@@ -15,7 +15,8 @@ export class CustomerDto {
 export class OrderDto {
   @Field('leyyo.core.PlainText') id!: string;
   // The parents of a batch field are the answers as their DTO shapes them, so the customer's id
-  // is a field of the order, as the use case of graphql-mono writes it.
+  // is a field of the order, as the use case of graphql-mono writes it; without it the batch
+  // field fails with `leyyo.graphql.parent-field-unknown`, naming OrderDto and customerId.
   @Field('leyyo.core.PlainText') customerId!: string;
   @Field('leyyo.core.Integer') totalCents!: number;
   @CanView({ role: ['staff'] })

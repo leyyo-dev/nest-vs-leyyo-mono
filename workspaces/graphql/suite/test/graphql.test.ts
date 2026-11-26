@@ -117,24 +117,29 @@ describe('field-level authorization', () => {
   // The complaint: a guard on a field resolver does not run. Nest's documentation says so too:
   // guards, interceptors and filters run for field resolvers only with `fieldResolverEnhancers`.
   // Leyyo: `@CanView({ role: ['staff'] })` on the field of the DTO; a caller who may not see it
-  // reads `null`, with no error. The roles come from the app's security, which an operation of
-  // public resolvers only does not run, so under a public root the staff reads `null` too; an
-  // authenticated root (`signedOrders`) gives the staff the note.
+  // reads `null`, with no error. An operation of public resolvers only needs no token, but when
+  // the call sends one, `ReadCaller` of `@leyyo/security` reads the caller anyway (a token it
+  // refuses is no caller, not a 401), so the staff reads the note under the public root too; an
+  // authenticated root (`signedOrders`) still refuses a call without a token.
   test(
-    '[nvl-t3] A27 a staff-only note under a public root: Nest by default hands it to anyone, Leyyo hides it from everyone; the staff reads it through an authenticated root',
+    '[nvl-t3] A27 a staff-only note under a public root: Nest by default hands it to anyone, Leyyo only to the staff, with no token needed and none refused',
     async () => {
       const notes = '{ orders { id internalNote } }';
-      for (const token of [undefined, 'customer-token', 'staff-token']) {
+      const allNotes = Array.from(
+        { length: ORDER_COUNT },
+        (_, i) => `margin note ${String(i + 1)}`,
+      );
+      for (const token of [undefined, 'customer-token', 'staff-token', 'forged-token']) {
         const fromNest = await query(nest, notes, token);
         assert.deepEqual(errorsOf(fromNest), [], String(token));
-        assert.deepEqual(
-          notesOf(fromNest),
-          Array.from({ length: ORDER_COUNT }, (_, i) => `margin note ${String(i + 1)}`),
-          String(token),
-        );
+        assert.deepEqual(notesOf(fromNest), allNotes, String(token));
         const fromLeyyo = await query(leyyo, notes, token);
         assert.deepEqual(errorsOf(fromLeyyo), [], String(token));
-        assert.deepEqual(notesOf(fromLeyyo), Array(ORDER_COUNT).fill(null), String(token));
+        assert.deepEqual(
+          notesOf(fromLeyyo),
+          token === 'staff-token' ? allNotes : Array(ORDER_COUNT).fill(null),
+          String(token),
+        );
       }
       const signed = '{ signedOrders { id internalNote } }';
       const staff = await query(leyyo, signed, 'staff-token');
@@ -151,9 +156,10 @@ describe('field-level authorization', () => {
   );
 
   // With `fieldResolverEnhancers: ['guards']` the guard runs once per order: a caller who is not
-  // staff gets one FORBIDDEN error per order and null notes.
+  // staff gets one FORBIDDEN error per order and null notes. Leyyo's field rule under the same
+  // public root: the notes for the staff, null for a customer, no error for either.
   test(
-    "[nvl-t4] A27 Nest with fieldResolverEnhancers: ['guards']: the field guard runs per order, 50 FORBIDDEN errors for a customer, the notes for the staff",
+    "[nvl-t4] A27 Nest with fieldResolverEnhancers: ['guards']: the field guard runs per order, 50 FORBIDDEN errors for a customer, the notes for the staff; Leyyo the same notes without an error",
     async () => {
       const notes = '{ orders { id internalNote } }';
       const customer = await query(nestGuards, notes, 'customer-token');
@@ -167,6 +173,12 @@ describe('field-level authorization', () => {
       const staff = await query(nestGuards, notes, 'staff-token');
       assert.deepEqual(errorsOf(staff), []);
       assert.equal(notesOf(staff)[49], 'margin note 50');
+      const leyyoCustomer = await query(leyyo, notes, 'customer-token');
+      assert.deepEqual(errorsOf(leyyoCustomer), []);
+      assert.deepEqual(notesOf(leyyoCustomer), Array(ORDER_COUNT).fill(null));
+      const leyyoStaff = await query(leyyo, notes, 'staff-token');
+      assert.deepEqual(errorsOf(leyyoStaff), []);
+      assert.equal(notesOf(leyyoStaff)[49], 'margin note 50');
     },
     TEST_TIMEOUT_MS,
   );

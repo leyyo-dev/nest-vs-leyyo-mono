@@ -62,7 +62,7 @@ const shutdownOf = async (framework: Framework): Promise<Shutdown> => {
 
 describe('shutdown', () => {
   test(
-    '[samples-t19] A28 SIGTERM during a 2 s request: both finish it and refuse new connections; Leyyo then waits for the kept-alive connection and exits 1',
+    '[samples-t19] A28 SIGTERM during a 2 s request: both finish it, refuse new connections and end cleanly',
     async () => {
       const [fromLeyyo, fromNest] = await Promise.all([shutdownOf('leyyo'), shutdownOf('nest')]);
       // Both: the running request completes, a new connection is refused at once.
@@ -76,16 +76,12 @@ describe('shutdown', () => {
       // process with the signal it got, after its shutdown hooks.
       assert.equal(fromNest.exit.signal, 'SIGTERM');
       assert.ok(fromNest.exit.afterMs < 8_000, String(fromNest.exit.afterMs));
-      // Leyyo, a defect: the connection that answered stays open after its answer, so closing
-      // the server waits its whole drain time (10 s), which is also the time limit of the drain
-      // hook; the hook fails and the process exits 1. With `Connection: close` it exits 0 as soon
-      // as the request is answered.
-      assert.equal(fromLeyyo.exit.code, 1);
-      assert.ok(fromLeyyo.exit.afterMs >= 9_000, String(fromLeyyo.exit.afterMs));
-      assert.match(
-        fromLeyyo.output,
-        /drain hook HttpServerHost\.stop did not finish within 10000 ms/,
-      );
+      // Leyyo: the answer carries `Connection: close` while it drains, so the connection closes
+      // with it; the process exits 0 as soon as the request is answered (about 2 s after the
+      // signal), and no drain hook fails.
+      assert.equal(fromLeyyo.exit.code, 0);
+      assert.ok(fromLeyyo.exit.afterMs < 5_000, String(fromLeyyo.exit.afterMs));
+      assert.doesNotMatch(fromLeyyo.output, /did not finish within/);
     },
     TEST_TIMEOUT_MS,
   );

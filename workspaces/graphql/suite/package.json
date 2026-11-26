@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-graphql",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "GraphQL, NestJS next to Leyyo: A27: N+1 and DataLoader, guards per field, expected errors in the log",
   "keywords": [

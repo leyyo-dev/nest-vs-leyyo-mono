@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-shutdown",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Graceful shutdown, NestJS next to Leyyo: A28: SIGTERM while a request runs",
   "keywords": [
