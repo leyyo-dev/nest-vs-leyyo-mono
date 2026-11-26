@@ -71,19 +71,20 @@ Every topic is a folder of three workspaces: `leyyo/` and `nest/` are the applic
 built with its own compiler settings (Leyyo on the standard decorators, NestJS on TypeScript's
 legacy decorators and their metadata), and `suite/` holds the scenarios.
 
-| Folder                     | Topic                                                                                 | Scenarios                  | Needs           |
-| -------------------------- | ------------------------------------------------------------------------------------- | -------------------------- | --------------- |
-| `workspaces/validation`    | input validation (A6, A7, A8, A9, C1)                                                 | samples-t1 to samples-t8   | nothing         |
-| `workspaces/output-routes` | answers and routes (A10, A11, A14)                                                    | samples-t9 to samples-t12  | nothing         |
-| `workspaces/di`            | dependency injection (A1)                                                             | samples-t13                | nothing         |
-| `workspaces/websocket`     | WebSocket authentication (A21)                                                        | samples-t14                | nothing         |
-| `workspaces/messaging`     | events on Kafka (A22, A23, A24)                                                       | samples-t15 to samples-t17 | `my-kafka-test` |
-| `workspaces/cron`          | a cron job on two replicas (A25)                                                      | samples-t18                | `my-postgres`   |
-| `workspaces/shutdown`      | SIGTERM while a request runs (A28)                                                    | samples-t19                | nothing         |
-| `workspaces/interceptor`   | interceptors and guards (A15)                                                         | samples-t20                | nothing         |
-| `workspaces/cqrs`          | in-process events (A26)                                                               | samples-t21                | nothing         |
-| `workspaces/graphql`       | GraphQL: N+1, guards per field, errors (A27)                                          | nvl-t1 to nvl-t5           | nothing         |
-| `workspaces/shared`        | what the topics share: the shop data, the NestJS bootstrap, the helpers of the suites | –                          | –               |
+| Folder                     | Topic                                                                                            | Scenarios                  | Needs              |
+| -------------------------- | ------------------------------------------------------------------------------------------------ | -------------------------- | ------------------ |
+| `workspaces/validation`    | input validation (A6, A7, A8, A9, C1)                                                            | samples-t1 to samples-t8   | nothing            |
+| `workspaces/output-routes` | answers and routes (A10, A11, A14)                                                               | samples-t9 to samples-t12  | nothing            |
+| `workspaces/di`            | dependency injection (A1)                                                                        | samples-t13                | nothing            |
+| `workspaces/websocket`     | WebSocket authentication (A21)                                                                   | samples-t14                | nothing            |
+| `workspaces/messaging`     | events on Kafka (A22, A23, A24)                                                                  | samples-t15 to samples-t17 | `my-kafka-test`    |
+| `workspaces/cron`          | a cron job on two replicas (A25)                                                                 | samples-t18                | `my-postgres`      |
+| `workspaces/shutdown`      | SIGTERM while a request runs (A28)                                                               | samples-t19                | nothing            |
+| `workspaces/interceptor`   | interceptors and guards (A15)                                                                    | samples-t20                | nothing            |
+| `workspaces/cqrs`          | in-process events (A26)                                                                          | samples-t21                | nothing            |
+| `workspaces/graphql`       | GraphQL: N+1, guards per field, errors (A27)                                                     | nvl-t1 to nvl-t5           | nothing            |
+| `workspaces/footprint`     | the size and the start of a new application (common-78): `node_modules`, packages, the first 200 | –                          | the Leyyo registry |
+| `workspaces/shared`        | what the topics share: the shop data, the NestJS bootstrap, the helpers of the suites            | –                          | –                  |
 
 The Leyyo applications each attach their own HTTP server and security: in Leyyo only the
 application attaches providers, never a package it imports.
