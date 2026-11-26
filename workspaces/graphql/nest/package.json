@@ -1,0 +1,54 @@
+{
+  "name": "@leyyo/nest-vs-leyyo-graphql-nest",
+  "version": "1.0.0",
+  "private": true,
+  "description": "GraphQL: the NestJS application of the topic",
+  "keywords": [
+    "leyyo",
+    "velo",
+    "nestjs",
+    "graphql",
+    "typescript",
+    "x-nest-app",
+    "x-mr-child"
+  ],
+  "homepage": "https://github.com/leyyo-dev/nest-vs-leyyo-mono#readme",
+  "bugs": {
+    "url": "https://github.com/leyyo-dev/nest-vs-leyyo-mono/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/leyyo-dev/nest-vs-leyyo-mono.git",
+    "directory": "workspaces/graphql/nest"
+  },
+  "license": "ISC",
+  "author": {
+    "name": "Mustafa Yelmer"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "rimraf dist && tsc -p tsconfig.build.json",
+    "clean": "rimraf dist",
+    "start": "node --env-file-if-exists=.env dist/main.js",
+    "x:type": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@apollo/server": "^5.5.2",
+    "@as-integrations/express5": "^1.1.2",
+    "@leyyo/nest-vs-leyyo-shared": "*",
+    "@nestjs/apollo": "^14.2.2",
+    "@nestjs/common": "^12.6.3",
+    "@nestjs/core": "^12.6.3",
+    "@nestjs/graphql": "^14.2.2",
+    "@nestjs/platform-express": "^12.6.3",
+    "class-transformer": "^0.5.1",
+    "class-validator": "^0.15.1",
+    "dataloader": "^2.2.3",
+    "graphql": "^16.11.0",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2"
+  }
+}

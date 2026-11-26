@@ -1,0 +1,43 @@
+{
+  "name": "@leyyo/nest-vs-leyyo-messaging",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Messaging on Kafka, NestJS next to Leyyo: A22, A23 and A24: event payloads checked, the call context in consumers, retries and dead letters",
+  "keywords": [
+    "leyyo",
+    "velo",
+    "nestjs",
+    "comparison",
+    "kafka",
+    "messaging",
+    "typescript",
+    "x-bare-app",
+    "x-mr-child"
+  ],
+  "homepage": "https://github.com/leyyo-dev/nest-vs-leyyo-mono#readme",
+  "bugs": {
+    "url": "https://github.com/leyyo-dev/nest-vs-leyyo-mono/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/leyyo-dev/nest-vs-leyyo-mono.git",
+    "directory": "workspaces/messaging/suite"
+  },
+  "license": "ISC",
+  "author": {
+    "name": "Mustafa Yelmer"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "x:type": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@leyyo/nest-vs-leyyo-shared": "*",
+    "kafkajs": "^2.2.4"
+  }
+}

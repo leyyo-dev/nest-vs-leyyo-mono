@@ -1,0 +1,42 @@
+{
+  "name": "@leyyo/nest-vs-leyyo-output-routes",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Output and routes, NestJS next to Leyyo: A10, A11 and A14: answers as a whitelist, circular answers, a fixed segment after /:id",
+  "keywords": [
+    "leyyo",
+    "velo",
+    "nestjs",
+    "comparison",
+    "output",
+    "routes",
+    "typescript",
+    "x-bare-app",
+    "x-mr-child"
+  ],
+  "homepage": "https://github.com/leyyo-dev/nest-vs-leyyo-mono#readme",
+  "bugs": {
+    "url": "https://github.com/leyyo-dev/nest-vs-leyyo-mono/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/leyyo-dev/nest-vs-leyyo-mono.git",
+    "directory": "workspaces/output-routes/suite"
+  },
+  "license": "ISC",
+  "author": {
+    "name": "Mustafa Yelmer"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "x:type": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@leyyo/nest-vs-leyyo-shared": "*"
+  }
+}

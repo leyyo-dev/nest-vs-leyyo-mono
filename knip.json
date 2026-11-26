@@ -1,0 +1,95 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "workspaces": {
+    "workspaces/validation/leyyo": {
+      "entry": ["src/**/*.ts"]
+    },
+    "workspaces/validation/nest": {
+      "entry": ["src/*main.ts"]
+    },
+    "workspaces/validation/suite": {
+      "entry": ["test/**/*.test.ts"]
+    },
+    "workspaces/output-routes/leyyo": {
+      "entry": ["src/**/*.ts"]
+    },
+    "workspaces/output-routes/nest": {
+      "entry": ["src/*main.ts"]
+    },
+    "workspaces/output-routes/suite": {
+      "entry": ["test/**/*.test.ts"]
+    },
+    "workspaces/di/leyyo": {
+      "entry": ["src/**/*.ts"]
+    },
+    "workspaces/di/nest": {
+      "entry": ["src/*main.ts"]
+    },
+    "workspaces/di/suite": {
+      "entry": ["test/**/*.test.ts"]
+    },
+    "workspaces/websocket/leyyo": {
+      "entry": ["src/**/*.ts"]
+    },
+    "workspaces/websocket/nest": {
+      "entry": ["src/*main.ts"]
+    },
+    "workspaces/websocket/suite": {
+      "entry": ["test/**/*.test.ts"]
+    },
+    "workspaces/messaging/leyyo": {
+      "entry": ["src/**/*.ts"]
+    },
+    "workspaces/messaging/nest": {
+      "entry": ["src/*main.ts"]
+    },
+    "workspaces/messaging/suite": {
+      "entry": ["test/**/*.test.ts"]
+    },
+    "workspaces/cron/leyyo": {
+      "entry": ["src/**/*.ts"]
+    },
+    "workspaces/cron/nest": {
+      "entry": ["src/*main.ts"]
+    },
+    "workspaces/cron/suite": {
+      "entry": ["test/**/*.test.ts"]
+    },
+    "workspaces/shutdown/leyyo": {
+      "entry": ["src/**/*.ts"]
+    },
+    "workspaces/shutdown/nest": {
+      "entry": ["src/*main.ts"]
+    },
+    "workspaces/shutdown/suite": {
+      "entry": ["test/**/*.test.ts"]
+    },
+    "workspaces/interceptor/leyyo": {
+      "entry": ["src/**/*.ts"]
+    },
+    "workspaces/interceptor/nest": {
+      "entry": ["src/*main.ts"]
+    },
+    "workspaces/interceptor/suite": {
+      "entry": ["test/**/*.test.ts"]
+    },
+    "workspaces/cqrs/leyyo": {
+      "entry": ["src/**/*.ts"]
+    },
+    "workspaces/cqrs/nest": {
+      "entry": ["src/*main.ts"]
+    },
+    "workspaces/cqrs/suite": {
+      "entry": ["test/**/*.test.ts"]
+    },
+    "workspaces/graphql/leyyo": {
+      "entry": ["src/**/*.ts"]
+    },
+    "workspaces/graphql/nest": {
+      "entry": ["src/*main.ts"]
+    },
+    "workspaces/graphql/suite": {
+      "entry": ["test/**/*.test.ts"]
+    }
+  }
+}

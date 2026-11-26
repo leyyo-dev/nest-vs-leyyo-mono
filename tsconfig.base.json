@@ -1,0 +1,37 @@
+// Compiler options shared by every workspace; each workspace extends it in its tsconfig.json
+// (editor, x:type, ESLint, tests) and builds with its own tsconfig.build.json.
+{
+  "compilerOptions": {
+    // With nodenext, moduleResolution becomes nodenext as well.
+    "module": "nodenext",
+    // Same as the default (es2025) but pinned on purpose: with ESNext, TS would not transform
+    // decorators, and Node.js does not run them natively yet.
+    "target": "ES2025",
+    // esnext.decorators: types of decorator contexts and Symbol.metadata.
+    "lib": ["ES2025", "esnext.decorators"],
+    // strict is on by default in TS 6; additional strictness:
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
+    "noImplicitOverride": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    "noPropertyAccessFromIndexSignature": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    // Imports/exports are emitted as written; type imports must use `import type`.
+    "verbatimModuleSyntax": true,
+    "isolatedModules": true,
+    // .ts extension in relative imports; rewritten to .js in the build.
+    "allowImportingTsExtensions": true,
+    "rewriteRelativeImportExtensions": true,
+    "resolveJsonModule": true,
+    "skipLibCheck": true,
+    // types defaults to [] in TS 6; Node types are added explicitly.
+    "types": ["node"],
+    // Inside the monorepo, packages resolve to their source without a build (condition in package.json
+    // exports). Each Leyyo monorepo has its own condition: packages of another one come from the
+    // registry and must resolve to their dist/.
+    "customConditions": ["@leyyo/nest-vs-leyyo-mono"],
+    "noEmit": true
+  }
+}

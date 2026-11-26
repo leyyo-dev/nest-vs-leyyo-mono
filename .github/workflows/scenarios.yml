@@ -1,0 +1,93 @@
+# Runs the scenarios of every topic against the newest NestJS 12.x (and @nestjs/graphql 14.x, its
+# GraphQL package for Nest 12), so a fix in NestJS turns its row red.
+#
+# Started by hand only, for now: the @leyyo packages come from a private registry (Verdaccio) that
+# GitHub's runners cannot reach. Once a registry the runners can reach serves them, set the
+# repository variable LEYYO_REGISTRY_URL (e.g. https://registry.example.com/) and the secret
+# LEYYO_REGISTRY_TOKEN, then turn on the schedule and push triggers below. Actions minutes of a
+# private repository count against the account's quota; a weekly run of about ten minutes and the
+# pushes stay within the free minutes of most plans, but check before turning them on.
+name: scenarios
+
+on:
+  workflow_dispatch:
+  # schedule:
+  #   - cron: '0 5 * * 1' # Mondays, 05:00 UTC
+  # push:
+  #   branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  scenarios:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      # The Kafka of the messaging topic, as my-kafka-test of the Docker catalog: KRaft, one node,
+      # PLAINTEXT, no topics created on their own; the host reaches it at localhost:9095.
+      kafka:
+        image: apache/kafka:4.1.0
+        ports:
+          - 9095:9094
+        env:
+          KAFKA_NODE_ID: 1
+          KAFKA_PROCESS_ROLES: broker,controller
+          KAFKA_LISTENERS: INTERNAL://:9092,CONTROLLER://:9093,EXTERNAL://:9094
+          KAFKA_ADVERTISED_LISTENERS: INTERNAL://localhost:9092,EXTERNAL://localhost:9095
+          KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT,EXTERNAL:PLAINTEXT
+          KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+          KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+          KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
+          KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+          KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+          KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+          KAFKA_AUTO_CREATE_TOPICS_ENABLE: 'false'
+        options: >-
+          --health-cmd "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092"
+          --health-interval 10s --health-timeout 10s --health-retries 12
+      # The PostgreSQL of the cron topic, as my-postgres of the Docker catalog; a throwaway
+      # database of the job.
+      postgres:
+        image: postgres:16-alpine
+        ports:
+          - 5432:5432
+        env:
+          POSTGRES_USER: scenarios
+          POSTGRES_PASSWORD: scenarios
+          POSTGRES_DB: leyyo_test
+        options: >-
+          --health-cmd "pg_isready -U scenarios" --health-interval 5s --health-timeout 5s
+          --health-retries 12
+    env:
+      BROKER_KAFKA_BROKERS: localhost:9095
+      SQL_POSTGRES_HOST: 127.0.0.1
+      SQL_POSTGRES_PORT: 5432
+      SQL_POSTGRES_DATABASE: leyyo_test
+      SQL_POSTGRES_USER: scenarios
+      SQL_POSTGRES_PASSWORD: scenarios
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Point the @leyyo scope at the registry
+        env:
+          LEYYO_REGISTRY_URL: ${{ vars.LEYYO_REGISTRY_URL }}
+          LEYYO_REGISTRY_TOKEN: ${{ secrets.LEYYO_REGISTRY_TOKEN }}
+        run: |
+          test -n "$LEYYO_REGISTRY_URL" || { echo "LEYYO_REGISTRY_URL is not set"; exit 1; }
+          npm config set @leyyo:registry "$LEYYO_REGISTRY_URL"
+          npm config set "//${LEYYO_REGISTRY_URL#*://}:_authToken" "$LEYYO_REGISTRY_TOKEN"
+      - run: npm ci
+      # The newest release inside the ranges of the Nest applications (^12 for NestJS, ^14 for
+      # @nestjs/graphql and @nestjs/apollo), not the version of the lock file.
+      - name: The newest NestJS 12.x
+        run: |
+          npm update --workspaces \
+            @nestjs/common @nestjs/core @nestjs/platform-express @nestjs/platform-ws \
+            @nestjs/websockets @nestjs/microservices @nestjs/schedule @nestjs/cqrs \
+            @nestjs/graphql @nestjs/apollo @apollo/server class-validator class-transformer
+          npm ls @nestjs/core @nestjs/graphql --workspaces
+      - run: npm test

@@ -1,0 +1,108 @@
+{
+  "name": "@leyyo/nest-vs-leyyo-mono",
+  "description": "NestJS next to Leyyo: the same requests to a NestJS and a Leyyo application of the Velo web shop, one workspace per topic, and what each framework answers",
+  "private": true,
+  "keywords": [
+    "leyyo",
+    "monorepo",
+    "nestjs",
+    "comparison",
+    "velo",
+    "typescript",
+    "x-monorepo"
+  ],
+  "homepage": "https://github.com/leyyo-dev/nest-vs-leyyo-mono#readme",
+  "bugs": {
+    "url": "https://github.com/leyyo-dev/nest-vs-leyyo-mono/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/leyyo-dev/nest-vs-leyyo-mono.git"
+  },
+  "license": "ISC",
+  "author": {
+    "name": "Mustafa Yelmer"
+  },
+  "type": "module",
+  "workspaces": [
+    "workspaces/shared",
+    "workspaces/validation/leyyo",
+    "workspaces/validation/nest",
+    "workspaces/validation/suite",
+    "workspaces/output-routes/leyyo",
+    "workspaces/output-routes/nest",
+    "workspaces/output-routes/suite",
+    "workspaces/di/leyyo",
+    "workspaces/di/nest",
+    "workspaces/di/suite",
+    "workspaces/websocket/leyyo",
+    "workspaces/websocket/nest",
+    "workspaces/websocket/suite",
+    "workspaces/messaging/leyyo",
+    "workspaces/messaging/nest",
+    "workspaces/messaging/suite",
+    "workspaces/cron/leyyo",
+    "workspaces/cron/nest",
+    "workspaces/cron/suite",
+    "workspaces/shutdown/leyyo",
+    "workspaces/shutdown/nest",
+    "workspaces/shutdown/suite",
+    "workspaces/interceptor/leyyo",
+    "workspaces/interceptor/nest",
+    "workspaces/interceptor/suite",
+    "workspaces/cqrs/leyyo",
+    "workspaces/cqrs/nest",
+    "workspaces/cqrs/suite",
+    "workspaces/graphql/leyyo",
+    "workspaces/graphql/nest",
+    "workspaces/graphql/suite"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "npm run build --workspaces --if-present",
+    "test": "vitest run",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --check .",
+    "format:fix": "prettier --write .",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
+    "check": "npm run x:type && npm run lint && npm run format && npm run knip && npm run test",
+    "fix": "npm run format:fix && npm run lint:fix",
+    "clean": "npm run clean --workspaces --if-present",
+    "knip": "knip",
+    "prepare": "git config core.hooksPath .githooks || exit 0",
+    "x:type": "tsc -p tsconfig.json && npm run x:type --workspaces"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@leyyo/build": "^2.0.37",
+    "@types/node": "^26.6.5",
+    "@vitest/coverage-v8": "^5.0.5",
+    "@vitest/eslint-plugin": "^1.6.28",
+    "esbuild": "^0.28.2",
+    "eslint": "^10.13.0",
+    "eslint-config-prettier": "^10.1.8",
+    "eslint-plugin-jsdoc": "^65.4.2",
+    "knip": "^6.43.0",
+    "prettier": "^3.9.10",
+    "rimraf": "^6.1.3",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.72.0",
+    "vite": "^8.3.5",
+    "vitest": "^5.0.5"
+  },
+  "overrides": {
+    "@nestjs/graphql": {
+      "graphql": "^16.11.0"
+    },
+    "@nestjs/apollo": {
+      "graphql": "^16.11.0"
+    },
+    "@apollo/server": {
+      "graphql": "^16.11.0"
+    }
+  }
+}
