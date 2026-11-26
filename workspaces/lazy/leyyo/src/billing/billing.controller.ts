@@ -1,0 +1,21 @@
+import { catalog, container, Fqn, NoInput, Output } from '@leyyo/core';
+import { Get } from '@leyyo/common-http';
+import { Public } from '@leyyo/security';
+import { Controller } from '@leyyo/server';
+import { FQN } from '../namespace.ts';
+import type { BillingService } from './billing.service.ts';
+
+/** `GET /billing`: an invoice of a rental. */
+@Controller({ path: '/billing' })
+@Fqn(FQN)
+@Public()
+export class BillingController {
+  /** Loads the billing unit on the first call, then asks its service. */
+  @Get()
+  @NoInput()
+  @Output('string')
+  async invoice(): Promise<string> {
+    const service = (await catalog.resolve('velo.shop.BillingService')) as typeof BillingService;
+    return container.get(service).invoice(4_500);
+  }
+}

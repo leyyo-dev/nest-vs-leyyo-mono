@@ -83,6 +83,7 @@ legacy decorators and their metadata), and `suite/` holds the scenarios.
 | `workspaces/interceptor`   | interceptors and guards (A15)                                                                    | samples-t20                | nothing            |
 | `workspaces/cqrs`          | in-process events (A26)                                                                          | samples-t21                | nothing            |
 | `workspaces/graphql`       | GraphQL: N+1, guards per field, errors (A27)                                                     | nvl-t1 to nvl-t5           | nothing            |
+| `workspaces/lazy`          | lazy loading: five feature areas, units against eager modules and `LazyModuleLoader` (nvl-9)     | nvl-t10 to nvl-t12         | nothing            |
 | `workspaces/footprint`     | the size and the start of a new application (common-78): `node_modules`, packages, the first 200 | –                          | the Leyyo registry |
 | `workspaces/shared`        | what the topics share: the shop data, the NestJS bootstrap, the helpers of the suites            | –                          | –                  |
 
@@ -187,6 +188,33 @@ Where NestJS did not show the reported pitfall:
   `NotFoundException` of a resolver, so the complaint does not hold; it logs nothing for a 5xx
   either, and answers a 404 with the code `INTERNAL_SERVER_ERROR`.
 
+## Lazy loading
+
+One application with five feature areas (rentals, billing, reports, notifications, admin), each
+with a controller, a service and a package of its own (luxon, stripe, pdfkit, nodemailer,
+exceljs), measured after the start and after a first `GET /reports`. Leyyo loads the services as
+catalog units (`defineUnit`); NestJS twice, with eager feature modules and with
+`LazyModuleLoader` as its documentation shows. Built output, ES modules as `nest new` 12
+generates them, fresh processes, the modules counted by the same `module.registerHooks` on every
+side. Method, code and what was not measured: `workspaces/lazy/README.md`; run it with
+`node workspaces/lazy/commands/lazy.cjs`.
+
+Results (2026-11-27): Node.js 26.13.0, macOS arm64, Apple M3 Max; `@leyyo/core` 2.0.105,
+`@leyyo/server` 2.0.39, `@nestjs/core` 12.6.3 on Express; 20 runs per row, median (min–max).
+
+| Row                        | Modules at start (app + `node_modules`) | Packages at start | Area packages at start | Modules after `/reports` | Packages after | First 200 of `/ping` | First `/reports`    | Spawn to `/reports` | Heap at start | Heap after `/reports` |
+| -------------------------- | --------------------------------------- | ----------------- | ---------------------- | ------------------------ | -------------- | -------------------- | ------------------- | ------------------- | ------------- | --------------------- |
+| Leyyo, units               | 369 (13 + 356)                          | 29                | none                   | 421                      | 37             | 198 ms (191–259)     | 29.9 ms (28.6–34.7) | 228 ms (220–294)    | 16.3 MB       | 20.3 MB               |
+| NestJS, eager modules      | 1,791 (13 + 1,778)                      | 213               | all five               | 1,793                    | 213            | 391 ms (361–544)     | 5.4 ms (4.9–7.4)    | 397 ms (366–549)    | 34.6 MB       | 35.0 MB               |
+| NestJS, `LazyModuleLoader` | 849 (8 + 841)                           | 83                | none                   | 902                      | 91             | 237 ms (219–318)     | 30.2 ms (28.7–38.7) | 268 ms (248–353)    | 18.3 MB       | 22.3 MB               |
+
+- NestJS's `LazyModuleLoader` defers the areas as well as Leyyo's units: no area package at start
+  on either, and the first report adds the same PDFKit modules (52 and 53), the same 4.0 MB of heap
+  and the same 30 ms.
+- Leyyo's lead over the lazy NestJS row (369 against 849 modules, 198 against 237 ms, 16.3 against
+  18.3 MB) is the framework under the areas, as in `workspaces/footprint`, not the lazy loading.
+- Eager modules are what costs: every area package at start, 1,791 modules, 391 ms and 34.6 MB.
+
 ## Where NestJS is ahead or equal
 
 - **C1**, a body that is no object: NestJS refused it from the start; Leyyo read it as `{}` until
@@ -204,6 +232,8 @@ Where NestJS did not show the reported pitfall:
   a public root, whose operation does not run the app's security, until graphql-210 (2026-11-26):
   `ReadCaller` of `@leyyo/security` now reads the caller of a public call that sends credentials,
   so both give the staff the note, and Leyyo with no error for anyone (nvl-t3, nvl-t4).
+- **Lazy loading:** `LazyModuleLoader` keeps the areas out of the start as Leyyo's units do, and
+  the first request to an area costs the same on both (nvl-t10, nvl-t12, `workspaces/lazy`).
 
 ## Test ids
 
@@ -223,6 +253,7 @@ key `nvl` (`node commands/next-id.cjs nvl N --kind t` in leyyo/common-mono).
 | samples-t20                | `workspaces/interceptor`   |
 | samples-t21                | `workspaces/cqrs`          |
 | nvl-t1 to nvl-t5           | `workspaces/graphql`       |
+| nvl-t10 to nvl-t12         | `workspaces/lazy`          |
 
 ## Continuous integration
 

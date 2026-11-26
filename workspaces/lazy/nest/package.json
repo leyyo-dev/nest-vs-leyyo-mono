@@ -1,0 +1,56 @@
+{
+  "name": "@leyyo/nest-vs-leyyo-lazy-nest",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Lazy loading: the NestJS applications of the topic, five feature areas as eager modules and through LazyModuleLoader",
+  "keywords": [
+    "leyyo",
+    "velo",
+    "nestjs",
+    "lazy-loading",
+    "typescript",
+    "x-nest-app",
+    "x-mr-child"
+  ],
+  "homepage": "https://github.com/leyyo-dev/nest-vs-leyyo-mono#readme",
+  "bugs": {
+    "url": "https://github.com/leyyo-dev/nest-vs-leyyo-mono/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/leyyo-dev/nest-vs-leyyo-mono.git",
+    "directory": "workspaces/lazy/nest"
+  },
+  "license": "ISC",
+  "author": {
+    "name": "Mustafa Yelmer"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "rimraf dist && tsc -p tsconfig.build.json",
+    "clean": "rimraf dist",
+    "start": "node --env-file-if-exists=.env dist/eager-main.js",
+    "start:lazy": "node --env-file-if-exists=.env dist/lazy-main.js",
+    "x:type": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@nestjs/common": "^12.6.3",
+    "@nestjs/core": "^12.6.3",
+    "@nestjs/platform-express": "^12.6.3",
+    "exceljs": "^4.4.0",
+    "luxon": "^3.7.2",
+    "nodemailer": "^10.6.1",
+    "pdfkit": "^0.21.0",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2",
+    "stripe": "^23.2.0"
+  },
+  "devDependencies": {
+    "@types/luxon": "^3.7.6",
+    "@types/nodemailer": "^8.0.2",
+    "@types/pdfkit": "^0.17.7"
+  }
+}

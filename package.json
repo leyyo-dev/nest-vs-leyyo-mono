@@ -55,7 +55,10 @@
     "workspaces/cqrs/suite",
     "workspaces/graphql/leyyo",
     "workspaces/graphql/nest",
-    "workspaces/graphql/suite"
+    "workspaces/graphql/suite",
+    "workspaces/lazy/leyyo",
+    "workspaces/lazy/nest",
+    "workspaces/lazy/suite"
   ],
   "engines": {
     "node": ">=24"
