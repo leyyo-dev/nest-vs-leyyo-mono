@@ -16,11 +16,11 @@ its loading visible. The packages are the same real npm packages on every side, 
 `GET /ping` answers on every side without touching an area. Part of todo nvl-9 of
 leyyo/common-mono; the results table is also in the README of the repository.
 
-| Row                        | Where                         | How the areas load                                                                                                                                                                    |
-| -------------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Leyyo, units               | `leyyo/`, `dist/main.js`      | the controllers are imported at start; each service is the entry of a unit (`defineUnit`), and the controller asks `catalog.resolve('velo.shop.ReportsService')` on its first call    |
-| NestJS, eager modules      | `nest/`, `dist/eager-main.js` | one module per area (controller and service), imported by the application module, as the documentation sets up feature modules                                                        |
-| NestJS, `LazyModuleLoader` | `nest/`, `dist/lazy-main.js`  | a lazily loaded module cannot register controllers, so the controllers sit in the application module and load their area's module with `LazyModuleLoader`, as the documentation shows |
+| Row                        | Where                         | How the areas load                                                                                                                                                                                                                     |
+| -------------------------- | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Leyyo, units               | `leyyo/`, `dist/main.js`      | the controllers are imported at start; each service is the entry of a unit (`defineUnit`), and the controller takes it through `lazyEntry<ReportsService>('velo.shop.ReportsService')`, whose `get()` loads the unit on its first call |
+| NestJS, eager modules      | `nest/`, `dist/eager-main.js` | one module per area (controller and service), imported by the application module, as the documentation sets up feature modules                                                                                                         |
+| NestJS, `LazyModuleLoader` | `nest/`, `dist/lazy-main.js`  | a lazily loaded module cannot register controllers, so the controllers sit in the application module and load their area's module with `LazyModuleLoader`, as the documentation shows                                                  |
 
 ## Run it
 
@@ -90,7 +90,17 @@ What the numbers say:
   against 5 ms on the eager row); every later request finds it loaded. In NestJS the areas'
   controllers must stay in the eager application module, since a lazily loaded module cannot
   register controllers, and each one writes the two `import()` paths and the `load` itself; in
-  Leyyo the controller names the service by its FQN and the unit lists the import once.
+  Leyyo the controller names the service once, `lazyEntry<ReportsService>('velo.shop.ReportsService')`
+  at the top of its file (checked at start: an FQN that no unit lists fails the start), the handler
+  is one line, `return (await reports.get()).monthly('2026-11');`, and the unit lists the import
+  once.
+- **Code size of the lazy wiring:** the five controllers and their units or modules, counted
+  without blank lines and comments, are 115 lines on Leyyo (five controllers of 18, five units of 5)
+  against 85 on the lazy NestJS row (five controllers of 13, five modules of 4); the entry files and
+  NestJS's application module are not counted. The lazy call is shorter on Leyyo (two lines
+  against five); the gap is the rest of each Leyyo controller: its imports (`@leyyo/core`,
+  `@leyyo/common-http`, `@leyyo/security`, `@leyyo/server`, the namespace, the service's type) and
+  its decorators (`@Fqn`, `@Public`, `@NoInput`, `@Output`).
 
 ## Not measured
 
