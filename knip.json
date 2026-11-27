@@ -2,7 +2,11 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "workspaces": {
     ".": {
-      "entry": ["workspaces/footprint/commands/*.cjs", "workspaces/lazy/commands/*.cjs"]
+      "entry": [
+        "workspaces/footprint/commands/*.cjs",
+        "workspaces/lazy/commands/*.cjs",
+        "workspaces/lazy-curve/commands/*.cjs"
+      ]
     },
     "workspaces/validation/leyyo": {
       "entry": ["src/**/*.ts"]
@@ -101,6 +105,15 @@
       "entry": ["src/*main.ts"]
     },
     "workspaces/lazy/suite": {
+      "entry": ["test/**/*.test.ts"]
+    },
+    "workspaces/lazy-curve/leyyo": {
+      "entry": ["src/**/*.ts"]
+    },
+    "workspaces/lazy-curve/nest": {
+      "entry": ["src/*main.ts"]
+    },
+    "workspaces/lazy-curve/suite": {
       "entry": ["test/**/*.test.ts"]
     }
   }

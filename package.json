@@ -58,7 +58,10 @@
     "workspaces/graphql/suite",
     "workspaces/lazy/leyyo",
     "workspaces/lazy/nest",
-    "workspaces/lazy/suite"
+    "workspaces/lazy/suite",
+    "workspaces/lazy-curve/leyyo",
+    "workspaces/lazy-curve/nest",
+    "workspaces/lazy-curve/suite"
   ],
   "engines": {
     "node": ">=24"
