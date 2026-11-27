@@ -1,9 +1,12 @@
-import { catalog, container, Fqn, NoInput, Output } from '@leyyo/core';
+import { Fqn, lazyEntry, NoInput, Output } from '@leyyo/core';
 import { Get } from '@leyyo/common-http';
 import { Public } from '@leyyo/security';
 import { Controller } from '@leyyo/server';
 import { FQN } from '../namespace.ts';
 import type { NotificationsService } from './notifications.service.ts';
+
+/** The service of the notifications unit, imported by the first call that asks for it. */
+const notifications = lazyEntry<NotificationsService>('velo.shop.NotificationsService');
 
 /** `GET /notifications`: a reminder mail. */
 @Controller({ path: '/notifications' })
@@ -15,9 +18,6 @@ export class NotificationsController {
   @NoInput()
   @Output('string')
   async remind(): Promise<string> {
-    const service = (await catalog.resolve(
-      'velo.shop.NotificationsService',
-    )) as typeof NotificationsService;
-    return container.get(service).remind('rider@velo.example');
+    return (await notifications.get()).remind('rider@velo.example');
   }
 }

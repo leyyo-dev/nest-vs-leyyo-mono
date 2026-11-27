@@ -1,9 +1,12 @@
-import { catalog, container, Fqn, NoInput, Output } from '@leyyo/core';
+import { Fqn, lazyEntry, NoInput, Output } from '@leyyo/core';
 import { Get } from '@leyyo/common-http';
 import { Public } from '@leyyo/security';
 import { Controller } from '@leyyo/server';
 import { FQN } from '../namespace.ts';
 import type { RentalsService } from './rentals.service.ts';
+
+/** The service of the rentals unit, imported by the first call that asks for it. */
+const rentals = lazyEntry<RentalsService>('velo.shop.RentalsService');
 
 /** `GET /rentals`: the return date of a rental. */
 @Controller({ path: '/rentals' })
@@ -15,7 +18,6 @@ export class RentalsController {
   @NoInput()
   @Output('string')
   async dueDate(): Promise<string> {
-    const service = (await catalog.resolve('velo.shop.RentalsService')) as typeof RentalsService;
-    return container.get(service).dueDate('2026-11-27T10:00:00Z', 3);
+    return (await rentals.get()).dueDate('2026-11-27T10:00:00Z', 3);
   }
 }

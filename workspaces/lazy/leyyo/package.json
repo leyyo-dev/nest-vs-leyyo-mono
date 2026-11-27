@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-lazy-leyyo",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Lazy loading: the Leyyo application of the topic, five feature areas as catalog units",
   "keywords": [
@@ -36,7 +36,7 @@
   },
   "dependencies": {
     "@leyyo/common-http": "^2.0.57",
-    "@leyyo/core": "^2.0.103",
+    "@leyyo/core": "^2.0.110",
     "@leyyo/security": "^2.0.19",
     "@leyyo/server": "^2.0.37",
     "@leyyo/server-node": "^2.0.8",
