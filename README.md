@@ -120,7 +120,7 @@ and their keys; without the keys they are skipped. Both applications of a topic 
 ```sh
 export BROKER_KAFKA_BROKERS=localhost:39095
 export SQL_POSTGRES_HOST=127.0.0.1 SQL_POSTGRES_PORT=35432 SQL_POSTGRES_DATABASE=leyyo_test
-export SQL_POSTGRES_USER=yelmer SQL_POSTGRES_PASSWORD='Foobar123!!'
+export SQL_POSTGRES_USER=leyyo SQL_POSTGRES_PASSWORD='Foobar123!!'
 npm test
 ```
 

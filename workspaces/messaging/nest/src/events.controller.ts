@@ -6,7 +6,7 @@ import { OrderPlacedDto } from './shop-events.dto.ts';
 import { ORDER_PLACED } from './topics.ts';
 
 /** The Kafka brokers, the same key as the Leyyo half reads (`h1:9092;h2:9092`). */
-export const KAFKA_BROKERS = (process.env['BROKER_KAFKA_BROKERS'] ?? 'localhost:9094').split(';');
+export const KAFKA_BROKERS = (process.env['BROKER_KAFKA_BROKERS'] ?? 'localhost:39095').split(';');
 
 /** Publishes the shop's events over HTTP and shows what its handlers saw. */
 @Controller('events')
