@@ -1,4 +1,4 @@
-// A22–A24, events on Kafka (`my-kafka-test`, `BROKER_KAFKA_BROKERS=localhost:9095`; skipped
+// A22–A24, events on Kafka (`ly-kafka-test`, `BROKER_KAFKA_BROKERS=localhost:39095`; skipped
 // without it). Nest runs as a hybrid application, the HTTP shop plus a Kafka microservice
 // (`connectMicroservice`) with the documented global `ValidationPipe` and without
 // `inheritAppConfig`; Leyyo with a broker and listeners. Each run has topics of its own, deleted

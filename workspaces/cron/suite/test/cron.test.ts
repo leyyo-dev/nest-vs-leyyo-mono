@@ -1,4 +1,4 @@
-// A25, a cron job on two replicas (`my-postgres`, `SQL_POSTGRES_*`; skipped without it). Two
+// A25, a cron job on two replicas (`ly-postgres`, `SQL_POSTGRES_*`; skipped without it). Two
 // processes of each application run a job every two seconds that writes a row per run into the
 // shared table `samples_cron_ticks`; after about ten seconds the rows of each tick are counted.
 // Nest's `@nestjs/schedule` runs in each process on its own; Leyyo's scheduler claims each tick
@@ -21,7 +21,7 @@ describe.skipIf(HOST === undefined)('cron', () => {
   beforeAll(async () => {
     pool = new pg.Pool({
       host: HOST,
-      port: Number(process.env['SQL_POSTGRES_PORT'] ?? 5432),
+      port: Number(process.env['SQL_POSTGRES_PORT'] ?? 35432),
       database: process.env['SQL_POSTGRES_DATABASE'],
       user: process.env['SQL_POSTGRES_USER'],
       password: process.env['SQL_POSTGRES_PASSWORD'],

@@ -77,8 +77,8 @@ legacy decorators and their metadata), and `suite/` holds the scenarios.
 | `workspaces/output-routes` | answers and routes (A10, A11, A14)                                                               | samples-t9 to samples-t12  | nothing            |
 | `workspaces/di`            | dependency injection (A1)                                                                        | samples-t13                | nothing            |
 | `workspaces/websocket`     | WebSocket authentication (A21)                                                                   | samples-t14                | nothing            |
-| `workspaces/messaging`     | events on Kafka (A22, A23, A24)                                                                  | samples-t15 to samples-t17 | `my-kafka-test`    |
-| `workspaces/cron`          | a cron job on two replicas (A25)                                                                 | samples-t18                | `my-postgres`      |
+| `workspaces/messaging`     | events on Kafka (A22, A23, A24)                                                                  | samples-t15 to samples-t17 | `ly-kafka-test`    |
+| `workspaces/cron`          | a cron job on two replicas (A25)                                                                 | samples-t18                | `ly-postgres`      |
 | `workspaces/shutdown`      | SIGTERM while a request runs (A28)                                                               | samples-t19                | nothing            |
 | `workspaces/interceptor`   | interceptors and guards (A15)                                                                    | samples-t20                | nothing            |
 | `workspaces/cqrs`          | in-process events (A26)                                                                          | samples-t21                | nothing            |
@@ -112,13 +112,14 @@ One topic; its suite builds the shared workspace and its two applications first:
 npm test -w @leyyo/nest-vs-leyyo-graphql
 ```
 
-The messaging and cron scenarios need the containers `my-kafka-test` and `my-postgres` of the
-Docker catalog (`~/projects/manage/docker/README.md`) and their keys; without the keys they are
-skipped. Both applications of a topic read the same keys:
+The messaging and cron scenarios need the containers `ly-kafka-test` and `ly-postgres` of the
+leyyo catalog (`test-containers/README.md` of leyyo/docker-compose; start them with
+`docker compose -f ~/projects/leyyo/docker-compose/test-containers/compose.yaml --profile kafka-test --profile postgres up -d`)
+and their keys; without the keys they are skipped. Both applications of a topic read the same keys:
 
 ```sh
-export BROKER_KAFKA_BROKERS=localhost:9095
-export SQL_POSTGRES_HOST=127.0.0.1 SQL_POSTGRES_PORT=5432 SQL_POSTGRES_DATABASE=leyyo_test
+export BROKER_KAFKA_BROKERS=localhost:39095
+export SQL_POSTGRES_HOST=127.0.0.1 SQL_POSTGRES_PORT=35432 SQL_POSTGRES_DATABASE=leyyo_test
 export SQL_POSTGRES_USER=yelmer SQL_POSTGRES_PASSWORD='Foobar123!!'
 npm test
 ```

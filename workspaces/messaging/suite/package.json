@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-messaging",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Messaging on Kafka, NestJS next to Leyyo: A22, A23 and A24: event payloads checked, the call context in consumers, retries and dead letters",
   "keywords": [

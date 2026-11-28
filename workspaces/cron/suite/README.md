@@ -51,6 +51,6 @@ each from its build in a process of its own on a free port, and send both the sa
 npm test -w @leyyo/nest-vs-leyyo-cron
 ```
 
-It needs the container `my-postgres` of the Docker catalog and the `SQL_POSTGRES_*` keys; without `SQL_POSTGRES_HOST` the scenario is skipped.
+It needs the container `ly-postgres` of the leyyo catalog and the `SQL_POSTGRES_*` keys; without `SQL_POSTGRES_HOST` the scenario is skipped.
 
 The table of what each framework answers is in the README of the repository.

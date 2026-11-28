@@ -55,6 +55,6 @@ each from its build in a process of its own on a free port, and send both the sa
 npm test -w @leyyo/nest-vs-leyyo-messaging
 ```
 
-It needs the container `my-kafka-test` of the Docker catalog and `BROKER_KAFKA_BROKERS=localhost:9095`; without the key the scenarios are skipped.
+It needs the container `ly-kafka-test` of the leyyo catalog and `BROKER_KAFKA_BROKERS=localhost:39095`; without the key the scenarios are skipped.
 
 The table of what each framework answers is in the README of the repository.
