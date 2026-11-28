@@ -46,34 +46,31 @@ in `~/.npmrc`) and npmjs for the rest. Nothing of the repository is changed.
    "Cold" is a new process every time; the operating system's file cache is warm after the first
    start of each.
 
-## Results (2026-11-27)
+## Results (2026-11-28)
 
-Node.js 26.13.0, macOS arm64, Apple M3 Max; leyyo CLI 2.0.48 (cli-mono build; the global one was
-2.0.25), `@nestjs/cli` 12.0.15; 10 cold starts each.
+Node.js 26.12.1, macOS arm64, Apple M3 Max; leyyo CLI from the cli-mono build, `@nestjs/cli`
+12.0.15; 5 cold starts each, on a machine busy with other builds.
 
-| Application                | Core version | Direct deps (prod + dev) | Packages, prod | Packages, all | `node_modules`, prod  | `node_modules`, all     | First 200, median (min–max) | RSS at first 200 |
-| -------------------------- | ------------ | ------------------------ | -------------- | ------------- | --------------------- | ----------------------- | --------------------------- | ---------------- |
-| Leyyo (`leyyo new`)        | 2.0.106      | 5 + 16                   | 78             | 197           | 69.9 MB (2,229 files) | 163.5 MB (7,064 files)  | 196 ms (194–198)            | 95 MB            |
-| NestJS (`nest new`)        | 12.6.3       | 6 + 16                   | 99             | 337           | 11.1 MB (4,389 files) | 140.0 MB (10,253 files) | 233 ms (228–240)            | 99 MB            |
-| Leyyo, without the leak \* | 2.0.106      | 5 + 16                   | 29             | –             | 7.5 MB (1,332 files)  | –                       | –                           | –                |
+| Application         | Core version | Direct deps (prod + dev) | Packages, prod | Packages, all | `node_modules`, prod  | `node_modules`, all     | First 200, median (min–max) | RSS at first 200 |
+| ------------------- | ------------ | ------------------------ | -------------- | ------------- | --------------------- | ----------------------- | --------------------------- | ---------------- |
+| Leyyo (`leyyo new`) | 2.0.131      | 5 + 16                   | 29             | 197           | 8.1 MB (1,398 files)  | 164.5 MB (7,141 files)  | 181 ms (172–261)            | 130 MB           |
+| NestJS (`nest new`) | 12.6.3       | 6 + 16                   | 99             | 337           | 11.1 MB (4,389 files) | 140.0 MB (10,253 files) | 203 ms (197–213)            | 116 MB           |
 
-\* `@leyyo/server` 2.0.40 declares `vitest` `^5.0.0` as an optional peer dependency (for its
-`testing/suite` exports). The generated application has `vitest` as a dev dependency, so npm marks
-`vitest` and everything under it `devOptional`, and `npm ci --omit=dev` keeps them: vite,
-rolldown with its native binding (18 MB), esbuild (10 MB), lightningcss (8 MB), terser,
-`@types/node` and the rest, about 62 MB and 49 packages of test tooling in the production install.
-The last row is the same production folder installed with `--omit=dev --omit=optional`, which
-drops them; the application still starts and answers. It shows what Leyyo's runtime weighs once
-the peer is gone from `@leyyo/server` (or its test suites move to a package of their own).
+Until 2026-11-28 `@leyyo/server` declared `vitest` as an optional peer dependency for its shared
+test suites; the generated application has `vitest` as a dev dependency, so npm marked `vitest` and
+its tree `devOptional` and `npm ci --omit=dev` kept about 62 MB and 49 packages of test tooling
+(78 packages, 69.9 MB on 2026-11-27). The suites now live in `@leyyo/server-testing` (one
+`-testing` package per monorepo), and no production package declares `vitest`.
 
 What the numbers say:
 
-- **Time to the first answer:** Leyyo answers about 37 ms (16 %) sooner, with a tight spread
-  (194–198 ms against 228–240 ms). Leyyo's own log puts its lifecycle start (config, routes,
-  providers) at about 32 ms of it; the rest is Node.js starting and loading the modules.
-- **Packages:** Leyyo installs 197 packages in all against NestJS's 337, and 29 at runtime against
-  99 once the leak is fixed (78 today).
-- **Size:** in all (with the dev tooling) Leyyo is the larger, 163.5 MB against 140.0 MB: its
+- **Time to the first answer:** Leyyo answers about 22 ms (11 %) sooner at the median. Leyyo's own
+  log puts its lifecycle start (config, routes, providers) at about 32 ms of it; the rest is
+  Node.js starting and loading the modules. With 5 runs on a busy machine the spread is wider than
+  on 2026-11-27 (194–198 ms against 228–240 ms with 10 runs).
+- **Packages:** Leyyo installs 197 packages in all against NestJS's 337, and 29 at runtime against 99.
+- **Size:** in all (with the dev tooling) Leyyo is the larger, 164.5 MB against 140.0 MB: its
   template brings ESLint, Vitest 5, tsx and esbuild, NestJS's oxlint and Vitest 4. At runtime
-  Leyyo is 7.5 MB against 11.1 MB without the leak, 69.9 MB with it.
-- **Memory** at the first answer is about the same, 95 MB against 99 MB.
+  Leyyo is 8.1 MB against 11.1 MB.
+- **Memory** at the first answer: 130 MB against 116 MB in this run, 95 MB against 99 MB on
+  2026-11-27; rerun on a quiet machine before quoting it.
