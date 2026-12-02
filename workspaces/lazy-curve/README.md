@@ -94,6 +94,7 @@ node workspaces/lazy-curve/commands/curve.cjs                       # builds, 20
 node workspaces/lazy-curve/commands/curve.cjs --runs 10 --no-build
 node workspaces/lazy-curve/commands/curve.cjs --only steps          # or week, jobs, isolated
 node workspaces/lazy-curve/commands/curve.cjs --no-build --timing-only --only steps,jobs,isolated --suffix quiet
+node workspaces/lazy-curve/commands/curve.cjs --no-build --rss --runs 10 --suffix linux-glibc   # in Docker, see "RSS on Linux"
 npm test -w @leyyo/nest-vs-leyyo-lazy-curve                         # nvl-t69 to nvl-t74, nvl-t81 to nvl-t87
 ```
 
@@ -332,15 +333,17 @@ at 1 day).
   Over the week, the isolated rows end at 764 modules and 30.4 MB (Leyyo) and 1,490 / 1,504
   modules and 31.7 / 32.1 MB (NestJS), against 1,488 and 2,173 on their main-thread lazy rows:
   ExcelJS and PDFKit are never on the main thread.
-- **The RSS does not come back, on either side.** The process's RSS rises by 30 to 50 MB during
-  an isolated call (the worker's own V8 isolate and its imports), is still there one second later,
-  and grows with each later call (179 MB after five admin calls on Leyyo, 174 MB on
+- **The RSS comes back late, on both sides** (corrected 2026-12-02, see "RSS on Linux"). The
+  process's RSS rises by 30 to 50 MB during an isolated call (the worker's own V8 isolate and its
+  imports), is still there one second later, and grows with the first calls (179 MB after five admin calls on Leyyo, 174 MB on
   `worker_threads`, 176 MB on Piscina, against 151 and 160 MB when the area is loaded once on the
-  main thread). macOS's allocator keeps the freed pages for the process. In the week the isolated
+  main thread). It falls back once the process is idle: 10–30 s after the last call on Linux
+  (glibc and musl, under a 512 MB and a 1 GB limit) and about 60 s on macOS, through V8's memory
+  reducer; the readings above were taken one second after the call. In the week the isolated
   rows end with the highest RSS of the lazy rows (206 and 207 MB against 191 and 196 MB). So a
   worker per call frees the main thread's heap and module cache, which keeps later GCs small, but
-  not the memory the pod is charged for, at least not within seconds on this machine; on Linux
-  with glibc the result may differ and was not measured.
+  not the memory the pod is charged for, at least not within seconds on this machine. Read later,
+  it does come back, on macOS and on Linux, once the process idles: see "RSS on Linux".
 - **The cost per call:** every call pays the worker's start and its imports: admin about 170 ms
   on Leyyo and about 194 ms on NestJS's workers, reports 81 against 109–116 ms (calls 2–5,
   medians; equal by the ranges), against 8 and 1.4 ms on the main thread once loaded. Leyyo's
@@ -354,6 +357,134 @@ at 1 day).
   a runner (21 lines, shared), a worker file and a controller (34 lines for admin; 35 for the
   job); Piscina needs a task file and a pool with `minThreads: 0` (18 lines; 19 for the job), as
   its defaults keep a thread per core alive with the task's imports.
+
+### RSS on Linux (2026-12-02)
+
+On macOS the RSS read one second after an isolated call had not come back (above), so the heavy
+calls ran again on Linux, in Docker with a memory limit, to see whether a pod gets the memory
+back: the five rows of "The heavy calls" (the two main-thread rows as the baseline, `@Isolated()`,
+the hand-written `worker_threads` worker and Piscina), five calls of an area in a fresh process,
+10 processes per row, the rows alternating, `measure.cjs` preloaded (`gc()` before every read).
+The memory is read before the first call, right after every call and 1, 10, 20, 30, 45 and 60 s
+after the fifth: the RSS of the row's process, and the container's cgroup, `memory.current` (what a
+Kubernetes limit counts: the row, the command that drives it, about 20 MB, and the page cache) and
+its anonymous memory (`memory.stat`).
+
+```sh
+# from the repository root; the repository mounted read-only, its build (dist) as it is
+docker run --rm --memory=512m -v "$PWD":/repo:ro \
+  -v "$PWD/workspaces/lazy-curve/results":/repo/workspaces/lazy-curve/results \
+  -w /repo node:26 node workspaces/lazy-curve/commands/curve.cjs --no-build --rss --runs 10 \
+  --areas admin --settle 1,10,20,30,45,60 --suffix linux-glibc
+```
+
+- **Images:** `node:26` (Debian, glibc;
+  `node@sha256:6d0ae40489ede3f88e546051a5cfb39e4f84390909f8966590da1956b37ad65c`) and
+  `node:26-alpine` (musl;
+  `node@sha256:0b8e30cad39525bc7475b098af04fae90f37a981945a51bc129288087ec9129f`), both Node.js
+  26.14.0, linux arm64 (Docker Desktop 29.9.2 on the M3 Max, cgroup v2, 16 CPUs); each with
+  `--memory=512m` and `--memory=1g`. The build of the macOS runs was used as it is: every package
+  of these rows is plain JavaScript, so nothing was rebuilt in the container (`@leyyo/core` was
+  2.0.141 by then).
+- **Runs:** admin (exceljs) up to 60 s after the fifth call (parts `rss-512m-60s`, `rss-1g-60s`);
+  before it, admin and reports (pdfkit) up to 10 s (parts `rss-512m`, `rss-1g`). Every run:
+  `results/curve-2026-12-02-linux-glibc.json` and `results/curve-2026-12-02-linux-musl.json`. The
+  four setups ran side by side, so the times of the calls are not used.
+
+RSS of the row's process in MB, median (min–max) of 10 processes:
+
+#### glibc (`node:26`), `--memory=512m`, admin
+
+| Row                                      | RSS before  | after call 1  | after call 5  | 1 s           | 10 s          | 20 s          | 60 s          | `memory.current` before → call 5 → 60 s |
+| ---------------------------------------- | ----------- | ------------- | ------------- | ------------- | ------------- | ------------- | ------------- | --------------------------------------- |
+| Leyyo, `@Lazy()` (main thread)           | 96 (95–97)  | 108 (107–110) | 110 (109–112) | 110 (109–112) | 110 (109–112) | 109 (102–111) | 101 (100–103) | 77 (75–79) → 92 (91–95) → 78 (73–79)    |
+| Leyyo, `@Isolated()`                     | 97 (96–97)  | 126 (125–127) | 135 (127–136) | 127 (127–129) | 127 (127–129) | 96 (96–99)    | 95 (94–98)    | 76 (69–79) → 116 (110–122) → 71 (66–74) |
+| NestJS, `LazyModuleLoader` (main thread) | 98 (98–99)  | 111 (110–113) | 114 (113–116) | 114 (113–116) | 114 (113–116) | 107 (106–108) | 106 (105–106) | 82 (78–87) → 100 (95–104) → 83 (78–86)  |
+| NestJS, `worker_threads`                 | 99 (97–100) | 129 (127–134) | 134 (131–138) | 133 (131–138) | 132 (104–138) | 101 (99–107)  | 100 (98–105)  | 82 (79–84) → 119 (114–124) → 76 (72–83) |
+| NestJS, Piscina                          | 99 (98–100) | 130 (129–134) | 137 (132–141) | 135 (132–140) | 134 (132–140) | 103 (101–107) | 103 (99–106)  | 82 (79–84) → 122 (117–125) → 80 (76–81) |
+
+#### glibc (`node:26`), `--memory=1g`, admin
+
+| Row                                      | RSS before    | after call 1  | after call 5  | 1 s           | 10 s          | 20 s          | 60 s          | `memory.current` before → call 5 → 60 s |
+| ---------------------------------------- | ------------- | ------------- | ------------- | ------------- | ------------- | ------------- | ------------- | --------------------------------------- |
+| Leyyo, `@Lazy()` (main thread)           | 104 (103–105) | 116 (115–118) | 119 (117–119) | 119 (117–119) | 118 (117–119) | 118 (102–119) | 102 (100–104) | 83 (80–90) → 100 (94–106) → 76 (68–77)  |
+| Leyyo, `@Isolated()`                     | 104 (104–106) | 145 (140–148) | 151 (150–153) | 143 (142–144) | 142 (142–144) | 97 (95–98)    | 95 (94–96)    | 82 (75–84) → 129 (122–133) → 68 (64–70) |
+| NestJS, `LazyModuleLoader` (main thread) | 107 (105–107) | 119 (118–121) | 122 (120–123) | 121 (120–122) | 121 (120–122) | 106 (105–107) | 105 (103–106) | 88 (84–90) → 105 (100–111) → 79 (77–81) |
+| NestJS, `worker_threads`                 | 107 (105–108) | 147 (145–152) | 155 (152–159) | 153 (148–155) | 153 (103–155) | 105 (101–106) | 104 (100–105) | 88 (85–97) → 138 (131–143) → 76 (72–80) |
+| NestJS, Piscina                          | 107 (106–108) | 146 (144–151) | 157 (151–161) | 155 (150–157) | 154 (150–157) | 107 (103–109) | 107 (101–108) | 89 (85–91) → 140 (133–144) → 80 (74–88) |
+
+#### musl (`node:26-alpine`), `--memory=512m`, admin
+
+| Row                                      | RSS before    | after call 1  | after call 5  | 1 s           | 10 s          | 20 s          | 60 s          | `memory.current` before → call 5 → 60 s |
+| ---------------------------------------- | ------------- | ------------- | ------------- | ------------- | ------------- | ------------- | ------------- | --------------------------------------- |
+| Leyyo, `@Lazy()` (main thread)           | 103 (102–105) | 114 (113–116) | 114 (113–116) | 114 (112–115) | 114 (112–115) | 113 (106–115) | 105 (103–107) | 67 (63–71) → 82 (75–88) → 65 (60–67)    |
+| Leyyo, `@Isolated()`                     | 103 (102–105) | 129 (128–140) | 138 (138–140) | 129 (129–131) | 129 (100–130) | 97 (97–99)    | 96 (95–97)    | 66 (59–70) → 106 (96–111) → 54 (48–61)  |
+| NestJS, `LazyModuleLoader` (main thread) | 106 (105–108) | 117 (116–119) | 118 (116–119) | 117 (115–118) | 116 (109–117) | 109 (108–110) | 108 (107–108) | 71 (65–74) → 86 (79–91) → 66 (64–73)    |
+| NestJS, `worker_threads`                 | 106 (106–107) | 133 (131–139) | 136 (133–143) | 133 (132–134) | 133 (132–133) | 101 (100–101) | 99 (99–100)   | 72 (65–76) → 106 (95–113) → 58 (55–66)  |
+| NestJS, Piscina                          | 106 (106–107) | 133 (132–138) | 134 (133–141) | 133 (132–134) | 132 (120–133) | 101 (100–101) | 100 (99–100)  | 70 (65–77) → 106 (95–113) → 59 (56–63)  |
+
+#### musl (`node:26-alpine`), `--memory=1g`, admin
+
+| Row                                      | RSS before    | after call 1  | after call 5  | 1 s           | 10 s          | 20 s          | 60 s          | `memory.current` before → call 5 → 60 s |
+| ---------------------------------------- | ------------- | ------------- | ------------- | ------------- | ------------- | ------------- | ------------- | --------------------------------------- |
+| Leyyo, `@Lazy()` (main thread)           | 111 (110–112) | 122 (121–123) | 122 (121–123) | 122 (120–122) | 122 (120–122) | 121 (106–122) | 105 (104–106) | 76 (72–82) → 89 (81–100) → 66 (62–72)   |
+| Leyyo, `@Isolated()`                     | 111 (110–111) | 153 (143–153) | 154 (152–155) | 145 (143–146) | 144 (114–146) | 97 (97–98)    | 96 (95–96)    | 74 (71–79) → 119 (115–125) → 54 (52–57) |
+| NestJS, `LazyModuleLoader` (main thread) | 114 (113–114) | 125 (123–126) | 125 (124–126) | 125 (124–125) | 124 (123–125) | 109 (108–110) | 108 (107–109) | 81 (77–84) → 99 (91–103) → 70 (64–76)   |
+| NestJS, `worker_threads`                 | 114 (113–116) | 154 (148–158) | 158 (150–160) | 149 (148–151) | 148 (137–151) | 101 (100–103) | 100 (99–101)  | 79 (75–84) → 124 (119–131) → 60 (55–66) |
+| NestJS, Piscina                          | 114 (113–116) | 149 (148–156) | 149 (148–157) | 149 (148–151) | 149 (147–150) | 101 (100–102) | 100 (99–102)  | 82 (76–86) → 120 (113–129) → 61 (55–68) |
+
+#### reports (pdfkit), all four setups, the first run (up to 10 s)
+
+| Row                                      | glibc 512m: RSS before → call 5 → 10 s        | glibc 1g                                      | musl 512m                                     | musl 1g                                       |
+| ---------------------------------------- | --------------------------------------------- | --------------------------------------------- | --------------------------------------------- | --------------------------------------------- |
+| Leyyo, `@Lazy()` (main thread)           | 98 (97–99) → 104 (103–105) → 104 (103–105)    | 105 (105–106) → 111 (110–112) → 111 (110–112) | 104 (103–105) → 110 (109–111) → 110 (109–111) | 111 → 117 (116–117) → 117                     |
+| Leyyo, `@Isolated()`                     | 98 (97–98) → 128 (121–129) → 121 (120–122)    | 106 (105–106) → 136 (130–139) → 129 (129–132) | 103 (103–105) → 133 (132–134) → 124 (98–125)  | 111 → 141 (140–141) → 132 (131–132)           |
+| NestJS, `LazyModuleLoader` (main thread) | 100 (100–101) → 106 (105–107) → 106 (106–107) | 109 (108–109) → 115 (114–115) → 115 (114–115) | 107 (106–108) → 112 (111–114) → 112 (111–114) | 114 (113–115) → 120 (120–121) → 120 (120–121) |
+| NestJS, `worker_threads`                 | 101 (100–102) → 125 (123–127) → 125 (123–127) | 109 (108–109) → 134 (133–135) → 134 (133–135) | 107 (106–109) → 127 (126–129) → 127 (125–128) | 114 (114–115) → 136 (135–136) → 135 (134–136) |
+| NestJS, Piscina                          | 101 (100–102) → 130 (124–132) → 125 (124–127) | 109 (108–111) → 137 (135–140) → 135 (133–136) | 107 (106–109) → 131 (126–136) → 127 (125–128) | 115 (114–115) → 140 (136–144) → 136 (135–136) |
+
+**The verdict.**
+
+- **The RSS comes back after an isolated call, on glibc and on musl, under either limit, but not
+  at once.** Right after the first call the process holds 26 to 42 MB more (the worker's isolate and
+  its imports), the same on Leyyo's `@Isolated()`, the hand-written worker and Piscina; it grows a
+  few MB more over the next calls and then stays level (28 to 50 MB after the fifth; no growth per
+  call as on macOS). It is still there 1 s and, in nearly every process, 10 s after the last call.
+  Between 10 and 20 s (20 and 30 s without the preload) it falls back to where the process started
+  or below it: 95–107 MB on glibc and 96–100 MB on musl at 60 s, against 97–114 MB before the first
+  call. The cgroup's `memory.current` falls with it, below its value before the first call (68–80
+  MB on glibc, 54–61 MB on musl).
+- **The reports runs** (up to 10 s only) show the same first part: +20 to +30 MB, most of it still there 10 s
+  after the fifth call.
+- **The main-thread rows are trimmed too, but keep the area loaded.** They grow by 11 to 16 MB over
+  the five calls and fall by 8 to 17 MB at the same time as the worker rows, ending between 6 MB
+  below and 8 MB above their start (the start includes the garbage of the start-up). At 60 s the
+  worker rows are 5 to 10 MB below the main-thread row of the same framework, except NestJS on
+  glibc with 1 GB (equal); that is ExcelJS still loaded on the main thread.
+- **What gives it back is V8's memory reducer of the main thread**, which runs once the process is
+  idle: a probe without `measure.cjs` showed the same fall between 20 and 30 s, and started with
+  `--no-memory-reducer` (on the hand-written worker row; Leyyo's `@Isolated()` refuses that flag in
+  its worker's `execArgv`, see "Not measured") the process kept the 33 MB after 60 s. A process
+  that never goes idle, a pod under steady traffic, may therefore keep the worker's memory until it
+  does.
+- **The limit changes the levels, not the return.** With `--memory=1g` V8 sizes its heap for the
+  larger limit: the processes start 7 to 8 MB higher and five isolated calls add 35 to 50 MB
+  instead of 28 to 38 MB; both fall back the same way. Nothing came near either limit (the highest
+  `memory.current` was 160 MB), and no process was killed for memory.
+- **glibc against musl:** musl starts 7 MB higher in RSS and 7 to 10 MB lower in the cgroup;
+  after the fall both end in the same range. No difference in whether the memory comes back.
+- **macOS does the same, later.** A probe on the host (the same five rows, two processes each,
+  `ps` read up to 60 s) found the RSS still at 173–179 MB after 30 s and back to 100–129 MB at
+  60 s, the main-thread rows too (150 to 82–118 MB); the "does not come back" above is a reading at
+  one second.
+
+**For common-1463.** A `worker_threads` worker per call is enough to give the memory back in a
+pod: once the worker is terminated and the process idles for 10 to 30 s, the RSS and the cgroup's
+memory return to their level before the call, on glibc and on musl, under a 512 MB and a 1 GB limit;
+a child-process mode is not needed for that. What a worker does not do is keep the peak low: during
+a call the pod needs the worker's 25 to 50 MB on top, and a pod that is never idle keeps it longer;
+the limit has to cover the peak of the concurrent isolated calls. The docs say both: memory comes
+back after the worker ends and the process idles, not at once.
 
 ### Against 2026-11-27
 
@@ -630,9 +761,11 @@ config and errors across.
   so every isolated call of a process started with `--expose-gc` fails with a 500. The preload of
   these measurements therefore takes `gc()` through V8 instead of the flag. Reported to
   leyyo/common-mono; not worked around in the application.
-- **Memory given back on Linux.** The RSS after a worker is the one of macOS's allocator; glibc and
-  musl (Alpine) may return freed pages sooner or later. A container with a memory limit was not
-  tried.
+- **RSS on Linux under load.** "RSS on Linux" reads an idle process; a process that keeps serving
+  requests between isolated calls (V8's memory reducer waits for idle) and several isolated calls
+  at once were not measured. Nor were amd64, a real Kubernetes node or memory pressure near the
+  limit. `--no-memory-reducer`, like `--expose-gc`, cannot be given to a process with `@Isolated()`
+  calls: Node.js refuses it in the worker's `execArgv`.
 - **A run that exited.** One timing run of the `worker_threads` job row (and one in an earlier,
   aborted run of the whole command) ended with exit code 1 during the first runs of the jobs; the
   output of those runs is not kept, and 25 runs of the same steps afterwards did not repeat it.

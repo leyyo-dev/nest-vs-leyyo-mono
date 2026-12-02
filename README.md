@@ -278,9 +278,9 @@ ahead); details in "Busy against quiet machine" of `workspaces/lazy-curve/README
 - Loaded code is never unloaded on the main thread, on either side. A worker per heavy call
   (`@Isolated()`, `worker_threads`, Piscina) keeps ExcelJS and PDFKit off the main thread on both:
   its modules and heap after the call are those before it (764 against 1,488 modules after the
-  week on Leyyo). The RSS of the process does not come back: it rises 30–50 MB per call and stays
-  (179 MB after five admin calls on Leyyo, 174 and 176 MB on NestJS's workers, against 151 and
-  160 MB with the area loaded once on the main thread). Each call pays the worker: about 170 ms
+  week on Leyyo). The RSS of the process rises 30–50 MB per call (179 MB after five admin calls on Leyyo, 174 and
+  176 MB on NestJS's workers) and comes back once the process is idle: 10–30 s after the last call
+  on Linux, about 60 s on macOS ("RSS on Linux" in `workspaces/lazy-curve/README.md`). Each call pays the worker: about 170 ms
   for admin on Leyyo and 194 ms on NestJS, equal by the ranges.
 - `@Isolated()` is one decorator and an `isolated.entry` at the caller, or `@Lazy() @Isolated()`
   on a job (13 lines); NestJS's hand-written worker takes a runner, a worker file and the caller
@@ -317,7 +317,7 @@ ahead); details in "Busy against quiet machine" of `workspaces/lazy-curve/README
   `scheduler.lazy` (13.9 against 16.1 ms, −16%, quiet), the first run of the synchronous payouts
   job on the eager rows (0.0 against 2.1 ms quiet, 2.4 ms busy) and the RSS after a day of the areas on the unit row
   (161 against 181 MB, −12%). RSS is equal almost everywhere, also with a worker per call, where it comes back on
-  neither side; the workers cost the same per call (nvl-t69 to nvl-t74, nvl-t81 to nvl-t87,
+  both sides once the process is idle (10–30 s on Linux); the workers cost the same per call (nvl-t69 to nvl-t74, nvl-t81 to nvl-t87,
   `workspaces/lazy-curve`).
 
 ## Test ids

@@ -4,11 +4,17 @@
  * called slowly, as a process meets them over its life.
  *
  *   node workspaces/lazy-curve/commands/curve.cjs [--runs 20] [--no-build]
- *        [--only steps,week,jobs,isolated] [--timing-only] [--suffix quiet]
+ *        [--only steps,week,jobs,isolated] [--timing-only] [--suffix quiet] [--rss]
  *
  * `--timing-only` leaves out pass 2 of the steps and the jobs (modules and heap are
  * deterministic); the isolated part runs whole, its times come from its one pass. `--suffix quiet`
- * writes `curve-<date>-quiet.json`, beside the file of a full run of the same day.
+ * writes `curve-<date>-quiet.json`, beside the file of a full run of the same day. `--rss` runs
+ * only the heavy calls (both areas, or `--areas admin`) and reads the memory after every call and
+ * at the seconds of `--settle` after the fifth (`1,10` by default), with the cgroup's
+ * `memory.current` and anonymous memory beside the RSS where the process runs in a cgroup v2 (a
+ * container). Its part is `rss-<memory.max>`, or `rss-<memory.max>-<last>s` when the last second
+ * is not 10, so two limits share one file (`--suffix linux-glibc`). The README's "RSS on Linux"
+ * says how it runs in Docker.
  *
  * Every row is started from its build (`node dist/....js`, ES modules as `nest new` 12 makes
  * them) on the Node.js of `.nvmrc`, in a fresh process every time, the rows alternating. The
@@ -288,6 +294,7 @@ async function measure(child, watched) {
     watched: watched.filter((p) => packages.has(p)).length,
     heapMb: sample.heapUsed / 1024 / 1024,
     rssMb: sample.rss / 1024 / 1024,
+    cgroup: cgroupMemory(),
   };
 }
 
@@ -434,6 +441,48 @@ const HEAVY = [
 ];
 const HEAVY_CALLS = 5;
 const SETTLE_MS = 1000;
+const isRss = process.argv.includes('--rss');
+/** `--rss`: the seconds after the fifth call at which the memory is read (`--settle 1,10,30,60`). */
+const RSS_SETTLE_S = (process.argv.includes('--settle')
+  ? process.argv[process.argv.indexOf('--settle') + 1]
+  : '1,10'
+)
+  .split(',')
+  .map(Number);
+/** `--rss`: the heavy areas to call (`--areas admin`); both by default. */
+const RSS_AREAS = (process.argv.includes('--areas')
+  ? process.argv[process.argv.indexOf('--areas') + 1]
+  : 'admin,reports'
+).split(',');
+const CGROUP = '/sys/fs/cgroup';
+
+/**
+ * The memory of the cgroup this command runs in (cgroup v2), in MB: `memory.current`, what a
+ * Kubernetes limit counts (this command, the row's process and the page cache together), and the
+ * anonymous memory of `memory.stat`; undefined outside a cgroup v2 (macOS).
+ */
+function cgroupMemory() {
+  try {
+    const current = Number(fs.readFileSync(path.join(CGROUP, 'memory.current'), 'utf8'));
+    const stat = fs.readFileSync(path.join(CGROUP, 'memory.stat'), 'utf8');
+    const anon = Number(/^anon (\d+)$/m.exec(stat)[1]);
+    return { currentMb: current / 1024 / 1024, anonMb: anon / 1024 / 1024 };
+  } catch {
+    return undefined;
+  }
+}
+
+/** The cgroup's `memory.max` as the name of a part: `512m`, `1g`, `max`. */
+function cgroupLimit() {
+  try {
+    const max = fs.readFileSync(path.join(CGROUP, 'memory.max'), 'utf8').trim();
+    if (max === 'max') return max;
+    const mb = Number(max) / 1024 / 1024;
+    return mb % 1024 === 0 ? `${mb / 1024}g` : `${mb}m`;
+  } catch {
+    return 'none';
+  }
+}
 
 /**
  * Five calls of a heavy area in a fresh process, `measure.cjs` preloaded: the time of each, and
@@ -453,13 +502,24 @@ async function heavyCalls(row, port, heavy) {
     const after = await measure(child, [heavy.pkg]);
     await sleep(SETTLE_MS);
     const settled = await measure(child, [heavy.pkg]);
+    const afterCalls = [after];
     for (let i = 1; i < HEAVY_CALLS; i++) {
       const at = process.hrtime.bigint();
       await getOk(port, row.routeOf(heavy.name));
       callsMs.push(ms(at));
+      if (isRss) afterCalls.push(await measure(child, [heavy.pkg]));
     }
     await sleep(SETTLE_MS);
     const afterAll = await measure(child, [heavy.pkg]);
+    if (isRss) {
+      const settled = [afterAll];
+      for (const [k, seconds] of RSS_SETTLE_S.entries()) {
+        if (k === 0) continue;
+        await sleep((seconds - RSS_SETTLE_S[k - 1]) * 1000);
+        settled.push(await measure(child, [heavy.pkg]));
+      }
+      return { callsMs, before, afterCalls, settled };
+    }
     return {
       callsMs,
       before,
@@ -634,9 +694,38 @@ function isolatedTables(results, out, comparisons) {
   }
 }
 
+/** The memory per call of `--rss`: RSS, and the cgroup's where there is one. */
+function rssTables(results, out) {
+  const heavies = HEAVY.filter((h) => RSS_AREAS.includes(h.name));
+  const points = (x) => [x.before, ...x.afterCalls, ...x.settled];
+  const columns = `before | call 1 | call 2 | call 3 | call 4 | call 5 | ${RSS_SETTLE_S.map((t) => `${t} s`).join(' | ')}`;
+  const measures = [
+    ['RSS', (s) => s.rssMb],
+    ['cgroup `memory.current`', (s) => s.cgroup?.currentMb],
+    ['cgroup anonymous', (s) => s.cgroup?.anonMb],
+  ];
+  for (const [title, valueOf] of measures) {
+    if (valueOf(results[heavies[0].name][0][0].before) === undefined) continue;
+    out.push(`### ${title}, MB, after each heavy call (limit ${cgroupLimit()})`);
+    out.push('');
+    out.push(`| Row | Area | ${columns} |`);
+    out.push(`| --- | --- | ${columns.split(' | ').map(() => '---').join(' | ')} |`);
+    for (const heavy of heavies) {
+      for (const [r, row] of ISOLATED_ROWS.entries()) {
+        const runs = results[heavy.name][r];
+        const cells = points(runs[0]).map((_, k) =>
+          spread(runs.map((x) => valueOf(points(x)[k])), 0, ''),
+        );
+        out.push(`| ${row.label} | ${heavy.name} | ${cells.join(' | ')} |`);
+      }
+    }
+    out.push('');
+  }
+}
+
 async function main() {
   const runs = Number(arg('--runs', '20'));
-  const only = arg('--only', 'steps,week,jobs,isolated').split(',');
+  const only = isRss ? ['rss'] : arg('--only', 'steps,week,jobs,isolated').split(',');
   const isTimingOnly = process.argv.includes('--timing-only');
   const fileSuffix = arg('--suffix', '');
   const nvmrc = fs.readFileSync(path.join(REPO, '.nvmrc'), 'utf8').trim();
@@ -699,7 +788,7 @@ async function main() {
   };
 
   log('warm-up: 1 start per row, not counted');
-  for (const row of [...AREA_ROWS, ...JOB_ROWS]) {
+  for (const row of isRss ? ISOLATED_ROWS : [...AREA_ROWS, ...JOB_ROWS]) {
     const child = start(row, nextPort, false);
     await firstOk(child, nextPort++);
     await stop(child);
@@ -882,6 +971,44 @@ async function main() {
                   rssMb: round1(x[phase].rssMb),
                 },
               ]),
+            ),
+          })),
+        })),
+      ]),
+    );
+  }
+  save();
+  if (isRss) {
+    const results = {};
+    for (const heavy of HEAVY.filter((h) => RSS_AREAS.includes(h.name))) {
+      results[heavy.name] = await alternate(
+        ISOLATED_ROWS,
+        runs,
+        `heavy calls with the memory of every call, ${heavy.name}`,
+        (row, port) => heavyCalls(row, port, heavy),
+      );
+    }
+    rssTables(results, out);
+    const point = (s) => ({
+      modules: s.modules,
+      watched: s.watched,
+      heapMb: round1(s.heapMb),
+      rssMb: round1(s.rssMb),
+      ...(s.cgroup
+        ? { cgroupMb: round1(s.cgroup.currentMb), anonMb: round1(s.cgroup.anonMb) }
+        : {}),
+    });
+    raw[`rss-${cgroupLimit()}${RSS_SETTLE_S.at(-1) === 10 ? '' : `-${RSS_SETTLE_S.at(-1)}s`}`] = Object.fromEntries(
+      HEAVY.filter((h) => RSS_AREAS.includes(h.name)).map((heavy) => [
+        heavy.name,
+        ISOLATED_ROWS.map((row, r) => ({
+          row: row.name,
+          runs: results[heavy.name][r].map((x) => ({
+            callsMs: x.callsMs.map(round1),
+            before: point(x.before),
+            afterCalls: x.afterCalls.map(point),
+            ...Object.fromEntries(
+              RSS_SETTLE_S.map((seconds, k) => [`after${seconds}s`, point(x.settled[k])]),
             ),
           })),
         })),
