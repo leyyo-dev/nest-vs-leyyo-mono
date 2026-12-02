@@ -3,7 +3,12 @@
  * Lazy loading, NestJS next to Leyyo: one application of five feature areas (rentals, billing,
  * reports, notifications, admin), each with a controller, a service and a package of its own.
  *
- *   node workspaces/lazy/commands/lazy.cjs [--runs 20] [--no-build] [--no-bundle]
+ *   node workspaces/lazy/commands/lazy.cjs [--runs 20] [--no-build] [--no-bundle] [--timing-only]
+ *        [--suffix quiet]
+ *
+ * `--no-build` measures the builds as they are, the bundles too when they exist (`dist-bundle/`);
+ * `--timing-only` runs pass 1 alone (modules, heap and RSS are deterministic); `--suffix quiet`
+ * writes `lazy-<date>-quiet.json`, beside the file of a full run of the same day.
  *
  * Five rows, each started from its build (`node dist/....js`, ES modules as `nest new` 12 makes
  * them) on the Node.js of `.nvmrc`, in a fresh process every time:
@@ -217,11 +222,14 @@ const round1 = (v) => Math.round(v * 10) / 10;
 async function main() {
   const runs = Number(arg('--runs', '20'));
   const withBundle = !process.argv.includes('--no-bundle');
+  const isBuilt = process.argv.includes('--no-build');
+  const isTimingOnly = process.argv.includes('--timing-only');
+  const fileSuffix = arg('--suffix', '');
   const nvmrc = fs.readFileSync(path.join(REPO, '.nvmrc'), 'utf8').trim();
   if (process.versions.node.split('.')[0] !== nvmrc.split('.')[0]) {
     throw new Error(`run on Node.js ${nvmrc} (.nvmrc), not ${process.versions.node}`);
   }
-  if (!process.argv.includes('--no-build')) {
+  if (!isBuilt) {
     log('building');
     for (const dir of ['leyyo', 'nest']) {
       execFileSync('npm', ['run', 'build'], { cwd: path.join(TOPIC, dir), stdio: 'ignore' });
@@ -231,8 +239,12 @@ async function main() {
   if (withBundle) {
     log('bundling');
     for (const r of PLAIN_ROWS) {
-      bundle(r.cwd, r.bundleOf, r.name.startsWith('nest') ? NEST_OPTIONAL : []);
-      rows.push(bundled(r));
+      const b = bundled(r);
+      // With --no-build an existing bundle is measured as it is, like the build it was made from.
+      if (!isBuilt || !fs.existsSync(path.join(r.cwd, b.entry))) {
+        bundle(r.cwd, r.bundleOf, r.name.startsWith('nest') ? NEST_OPTIONAL : []);
+      }
+      rows.push(b);
     }
   }
   for (const r of rows) {
@@ -249,19 +261,25 @@ async function main() {
     const order = rows.map((_, k) => rows[(k + i) % rows.length]);
     for (const r of order) r.times.push(await timeRun(r, port++));
   }
-  log(`modules, heap and RSS: ${runs} runs per row, alternating`);
-  for (let i = 0; i < runs; i++) {
-    const order = rows.map((_, k) => rows[(k + i) % rows.length]);
-    for (const r of order) r.samples.push(await measureRun(r, port++));
+  if (!isTimingOnly) {
+    log(`modules, heap and RSS: ${runs} runs per row, alternating`);
+    for (let i = 0; i < runs; i++) {
+      const order = rows.map((_, k) => rows[(k + i) % rows.length]);
+      for (const r of order) r.samples.push(await measureRun(r, port++));
+    }
   }
 
   const results = rows.map((r) => {
-    const pick = (phase, key) => r.samples.map((s) => s[phase][key]);
-    return {
+    const timing = {
       row: r.name,
       startMs: r.times.map((t) => t.startMs),
       reportMs: r.times.map((t) => t.reportMs),
       untilReportMs: r.times.map((t) => t.startMs + t.reportMs),
+    };
+    if (isTimingOnly) return timing;
+    const pick = (phase, key) => r.samples.map((s) => s[phase][key]);
+    return {
+      ...timing,
       modulesAtStart: pick('atStart', 'modules'),
       modulesAfter: pick('afterReports', 'modules'),
       appModulesAtStart: pick('atStart', 'appModules'),
@@ -296,6 +314,7 @@ async function main() {
       ].map((name) => [name, version(name)]),
     ),
     runs,
+    passes: isTimingOnly ? ['timing'] : ['timing', 'modules'],
   };
   const out = [];
   out.push(
@@ -305,20 +324,22 @@ async function main() {
       `${withBundle ? `, esbuild ${meta.versions.esbuild}` : ''}; ${runs} fresh processes per row and pass.`,
   );
   out.push('');
-  out.push(
-    '| Row | Modules at start (app + packages) | Packages at start | Area packages at start | Modules after `/reports` | First 200 of `/ping` | First `/reports` | Spawn to `/reports` | Heap at start | Heap after `/reports` | RSS at start | RSS after `/reports` |',
-  );
-  out.push('| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |');
-  for (const [index, r] of results.entries()) {
-    const area = (list) => (list.length ? list.join(', ') : 'none');
+  if (!isTimingOnly) {
     out.push(
-      `| ${rows[index].label} | ${spread(r.modulesAtStart, 0, '')} (${spread(r.appModulesAtStart, 0, '')} + ` +
-        `${spread(r.modulesAtStart.map((m, k) => m - r.appModulesAtStart[k]), 0, '')}) | ` +
-        `${spread(r.packagesAtStart, 0, '')} | ${area(r.areaAtStart)} | ${spread(r.modulesAfter, 0, '')} | ` +
-        `${spread(r.startMs, 0, ' ms')} | ${spread(r.reportMs, 1, ' ms')} | ` +
-        `${spread(r.untilReportMs, 0, ' ms')} | ${spread(r.heapAtStartMb, 1, ' MB')} | ${spread(r.heapAfterMb, 1, ' MB')} | ` +
-        `${spread(r.rssAtStartMb, 0, ' MB')} | ${spread(r.rssAfterMb, 0, ' MB')} |`,
+      '| Row | Modules at start (app + packages) | Packages at start | Area packages at start | Modules after `/reports` | First 200 of `/ping` | First `/reports` | Spawn to `/reports` | Heap at start | Heap after `/reports` | RSS at start | RSS after `/reports` |',
     );
+    out.push('| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |');
+    for (const [index, r] of results.entries()) {
+      const area = (list) => (list.length ? list.join(', ') : 'none');
+      out.push(
+        `| ${rows[index].label} | ${spread(r.modulesAtStart, 0, '')} (${spread(r.appModulesAtStart, 0, '')} + ` +
+          `${spread(r.modulesAtStart.map((m, k) => m - r.appModulesAtStart[k]), 0, '')}) | ` +
+          `${spread(r.packagesAtStart, 0, '')} | ${area(r.areaAtStart)} | ${spread(r.modulesAfter, 0, '')} | ` +
+          `${spread(r.startMs, 0, ' ms')} | ${spread(r.reportMs, 1, ' ms')} | ` +
+          `${spread(r.untilReportMs, 0, ' ms')} | ${spread(r.heapAtStartMb, 1, ' MB')} | ${spread(r.heapAfterMb, 1, ' MB')} | ` +
+          `${spread(r.rssAtStartMb, 0, ' MB')} | ${spread(r.rssAfterMb, 0, ' MB')} |`,
+      );
+    }
   }
   out.push('');
   const comparisons = [];
@@ -345,6 +366,7 @@ async function main() {
       const data = [];
       for (const [label, key, digits, unit] of measures) {
         if (suffix && key.startsWith('modules')) continue; // one file: the module count says nothing
+        if (isTimingOnly && !key.endsWith('Ms')) continue; // pass 2 not run
         const c = compareRow(label, n[key], l[key], digits, unit);
         out.push(c.line);
         data.push(c.data);
@@ -358,12 +380,17 @@ async function main() {
     startMs: r.startMs.map(Math.round),
     reportMs: r.reportMs.map(round1),
     untilReportMs: r.untilReportMs.map(Math.round),
-    heapAtStartMb: r.heapAtStartMb.map(round1),
-    heapAfterMb: r.heapAfterMb.map(round1),
-    rssAtStartMb: r.rssAtStartMb.map(round1),
-    rssAfterMb: r.rssAfterMb.map(round1),
+    ...(isTimingOnly
+      ? {}
+      : {
+          heapAtStartMb: r.heapAtStartMb.map(round1),
+          heapAfterMb: r.heapAfterMb.map(round1),
+          rssAtStartMb: r.rssAtStartMb.map(round1),
+          rssAfterMb: r.rssAfterMb.map(round1),
+        }),
   }));
-  const file = path.join(TOPIC, 'results', `lazy-${meta.date.slice(0, 10)}.json`);
+  const name = `lazy-${meta.date.slice(0, 10)}${fileSuffix ? `-${fileSuffix}` : ''}.json`;
+  const file = path.join(TOPIC, 'results', name);
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, `${JSON.stringify({ meta, rows: raw, comparisons }, null, 1)}\n`);
   out.push(`Every run: \`${path.relative(REPO, file)}\`.`);

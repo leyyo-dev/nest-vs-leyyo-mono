@@ -40,11 +40,15 @@ node workspaces/lazy/commands/lazy.cjs              # builds and bundles, 20 run
 node workspaces/lazy/commands/lazy.cjs --runs 10    # fewer runs
 node workspaces/lazy/commands/lazy.cjs --no-build   # measure the builds as they are
 node workspaces/lazy/commands/lazy.cjs --no-bundle  # leave the bundled rows out
+node workspaces/lazy/commands/lazy.cjs --no-build --timing-only --suffix quiet  # the timings alone
+node workspaces/lazy/commands/busy-quiet.cjs        # the timings of two saved runs side by side
 npm test -w @leyyo/nest-vs-leyyo-lazy               # nvl-t10 to nvl-t12, nvl-t79, nvl-t80
 ```
 
 It prints the tables and writes every run to `results/lazy-<date>.json` (kept in the repository:
-`results/lazy-2026-12-02.json` holds the runs below). It needs the Node.js of `.nvmrc` (it
+`results/lazy-2026-12-02.json` holds the runs below, `results/lazy-2026-12-02-quiet.json` the
+timings of "Busy against quiet machine"). With `--no-build` the bundles in `dist-bundle/` are
+measured as they are too. It needs the Node.js of `.nvmrc` (it
 refuses another major) and the root `npm install`.
 
 ## Method
@@ -120,19 +124,21 @@ Bundled into one file each (esbuild; the module counts say nothing there and are
 ### Like with like
 
 (Nest − Leyyo) / Nest of the medians, positive when Leyyo is lower; in brackets the range the
-min–max values allow; "equal" where the min–max ranges overlap.
+min–max values allow; "equal" where the min–max ranges overlap. The two rows marked "(quiet)"
+changed their verdict in the run on a quieter machine (see "Busy against quiet machine"); every
+other timing kept it, and the bundled table is unchanged.
 
-| Measure                  | Eager: Leyyo / NestJS            | Eager                    | Lazy: `@Lazy()` / `LazyModuleLoader`   | Lazy                     | Lazy: units / `LazyModuleLoader`       | Lazy                      |
-| ------------------------ | -------------------------------- | ------------------------ | -------------------------------------- | ------------------------ | -------------------------------------- | ------------------------- |
-| Modules at start         | 1,125 / 1,791                    | +37%                     | 137 / 849                              | +84%                     | 146 / 849                              | +83%                      |
-| Modules after `/reports` | 1,127 / 1,793                    | +37%                     | 190 / 902                              | +79%                     | 198 / 902                              | +78%                      |
-| First 200 of `/ping`     | 336 (300–446) / 396 (343–734) ms | equal (+15%, −30 to +59) | 151 (140–210) / 224 (199–336) ms       | equal (+33%, −5 to +58)  | 157 (145–673) / 224 (199–336) ms       | equal (+30%, −237 to +57) |
-| First `/reports`         | 5.5 (4.9–6.4) / 6.6 (4.9–9.2) ms | equal (+16%, −30 to +47) | 35.3 (32.8–76.7) / 32.3 (28.3–45.7) ms | equal (−9%, −171 to +28) | 33.8 (30.9–76.3) / 32.3 (28.3–45.7) ms | equal (−5%, −169 to +32)  |
-| Spawn to `/reports`      | 341 / 403 ms                     | equal (+15%, −29 to +59) | 187 / 257 ms                           | equal (+27%, −17 to +53) | 191 / 257 ms                           | equal (+26%, −229 to +53) |
-| Heap at start            | 32.5 / 34.8 MB                   | +7%                      | 15.8 / 18.6 MB                         | +15%                     | 16.0 / 18.6 MB                         | +14%                      |
-| Heap after `/reports`    | 32.9 / 35.2 MB                   | +7%                      | 19.9 / 22.6 MB                         | +12%                     | 20.0 / 22.6 MB                         | +11% (+11 to +12)         |
-| RSS at start             | 163 / 163 MB                     | equal (+0%, −3 to +3)    | 118 / 120 MB                           | equal (+2%, −1 to +5)    | 118 / 120 MB                           | equal (+2%, −2 to +6)     |
-| RSS after `/reports`     | 163 / 164 MB                     | equal (+0%, −3 to +4)    | 127 / 129 MB                           | equal (+2%, −1 to +5)    | 126 / 129 MB                           | equal (+3%, −2 to +7)     |
+| Measure                  | Eager: Leyyo / NestJS                    | Eager                    | Lazy: `@Lazy()` / `LazyModuleLoader`     | Lazy                     | Lazy: units / `LazyModuleLoader`         | Lazy                     |
+| ------------------------ | ---------------------------------------- | ------------------------ | ---------------------------------------- | ------------------------ | ---------------------------------------- | ------------------------ |
+| Modules at start         | 1,125 / 1,791                            | +37%                     | 137 / 849                                | +84%                     | 146 / 849                                | +83%                     |
+| Modules after `/reports` | 1,127 / 1,793                            | +37%                     | 190 / 902                                | +79%                     | 198 / 902                                | +78%                     |
+| First 200 of `/ping`     | 282 (260–303) / 334 (304–363) ms (quiet) | **+16% (+0 to +28)**     | 136 (124–146) / 195 (180–217) ms (quiet) | **+30% (+19 to +43)**    | 137 (125–156) / 195 (180–217) ms (quiet) | **+30% (+13 to +42)**    |
+| First `/reports`         | 5.5 (4.9–6.4) / 6.6 (4.9–9.2) ms         | equal (+16%, −30 to +47) | 35.3 (32.8–76.7) / 32.3 (28.3–45.7) ms   | equal (−9%, −171 to +28) | 33.8 (30.9–76.3) / 32.3 (28.3–45.7) ms   | equal (−5%, −169 to +32) |
+| Spawn to `/reports`      | 287 / 341 ms (quiet)                     | **+16% (+1 to +28)**     | 170 / 225 ms (quiet)                     | **+24% (+12 to +38)**    | 167 / 225 ms (quiet)                     | **+26% (+9 to +38)**     |
+| Heap at start            | 32.5 / 34.8 MB                           | +7%                      | 15.8 / 18.6 MB                           | +15%                     | 16.0 / 18.6 MB                           | +14%                     |
+| Heap after `/reports`    | 32.9 / 35.2 MB                           | +7%                      | 19.9 / 22.6 MB                           | +12%                     | 20.0 / 22.6 MB                           | +11% (+11 to +12)        |
+| RSS at start             | 163 / 163 MB                             | equal (+0%, −3 to +3)    | 118 / 120 MB                             | equal (+2%, −1 to +5)    | 118 / 120 MB                             | equal (+2%, −2 to +6)    |
+| RSS after `/reports`     | 163 / 164 MB                             | equal (+0%, −3 to +4)    | 127 / 129 MB                             | equal (+2%, −1 to +5)    | 126 / 129 MB                             | equal (+3%, −2 to +7)    |
 
 Bundled:
 
@@ -148,9 +154,11 @@ Bundled:
 
 ### What the numbers say
 
-- **Every time is "equal" by the rule.** The medians favour Leyyo at start (151 against 224 ms
-  lazy, 336 against 396 ms eager), but one slow run on either side (673 ms on the unit row,
-  734 ms on the eager NestJS row) makes the min–max ranges overlap. The first `/reports` is equal
+- **Every time was "equal" by the rule in the busy run.** The medians favour Leyyo at start (151
+  against 224 ms lazy, 336 against 396 ms eager), but one slow run on either side (673 ms on the
+  unit row, 734 ms on the eager NestJS row) made the min–max ranges overlap. On a quieter machine
+  the start and spawn to `/reports` are lower on Leyyo beyond the spread, eager and lazy (+16% to
+  +30%); the bundled rows stay equal. The first `/reports` is equal
   on every pair and its median is lower on NestJS's lazy row (32.3 against 35.3 and 33.8 ms;
   bundled 17.9 against 20.2 and 19.4 ms). Bundled, the eager first `/reports` is 5.7 ms on NestJS
   against 5.8 ms on Leyyo.
@@ -249,6 +257,89 @@ build and its generated file in the repository.
   ranges are wider than on 2026-11-27 (one slow run of 600 to 750 ms on several rows). A check
   run of 10 more processes per row, after the runs, gave medians inside the ranges above on every
   row.
+
+### Busy against quiet machine
+
+The 2026-12-02 runs above were taken while other sessions built and tested on the machine; each
+row had one or two slow runs, and they made every timing "equal" while the medians differed by
+15–37%. The timing pass alone (first 200, first `/reports`, spawn to `/reports`, plain and
+bundled) was run again the same day without other builds and tests:
+`node workspaces/lazy/commands/lazy.cjs --no-build --timing-only --suffix quiet`, the same
+method (N = 20, the rows alternating, a fresh process per run, the built output), the builds of
+commit `692dff6` as they were and the bundles of the busy run (`dist-bundle/`, not made again).
+One difference: the plain Leyyo rows load `@leyyo/core` from `node_modules`, which is 2.0.141
+in the lock of `692dff6` (installed after the busy run, which used 2.0.140; the patch is a small
+change in how a handler's answer is chosen); the bundles still hold 2.0.140. Modules, heap and RSS are
+not run again: they do not depend on the load. Every run: `results/lazy-2026-12-02-quiet.json`;
+both runs side by side: `node workspaces/lazy/commands/busy-quiet.cjs`.
+
+**How the machine was kept quiet, and how quiet it was.** Before the run the 1-minute load
+average was checked every 2 minutes for 30 minutes, waiting for it to fall below 2.5; it never
+did (3.99 to 12.24, 15:00–15:30), so the run started anyway. The load came from processes that
+are not Node.js and could not be stopped: the Docker Desktop VM, running the containers of other
+projects at 63–295% CPU through the whole run, and a Chrome renderer at about 60%. No build or
+test of another session ran during the parts kept here: a 15-second sampler logged every
+process above 50% CPU, and before and after each part there was no other Node.js process using
+the CPU (only idle helpers of other apps at 0%). The first try of the heavy calls overlapped
+another session's `tsc --noEmit` and `vitest` (170–190% CPU from 15:42:40 to its end), so that
+part was run again whole; in the repeat a `tsc` showed in one 15-second sample only (15:46:25),
+under the one-minute rule.
+
+| Part (local time)                 | Load average before (1, 5, 15 min) | After            |
+| --------------------------------- | ---------------------------------- | ---------------- |
+| `lazy` timings, 15:31–15:32       | 6.46, 7.29, 6.98                   | 5.39, 6.86, 6.84 |
+| Step curve timings, 15:32–15:33   | 5.39, 6.86, 6.84                   | 3.23, 5.79, 6.43 |
+| Job timings, 15:33–15:34          | 3.23, 5.79, 6.43                   | 4.18, 5.58, 6.30 |
+| Heavy calls (repeat), 15:44–15:53 | 4.02, 4.10, 5.04                   | 6.10, 5.66, 5.43 |
+
+So "quiet" means no other builds or tests, not an idle machine: the load stayed at 3 to 6.5, as
+high as before, but steady. It shows in the spread: NestJS's eager start has a p10–p90 of 310–350
+ms instead of 356–566 ms, and the slowest start of a plain row is 363 ms instead of 600–770 ms. A
+few slow runs remain (239 ms on the bundled `@Lazy()` row against a median of 159 ms; 142 ms on
+the first isolated report against 83 ms).
+
+Median (min–max; p10–p90), Leyyo / NestJS, ms; p10 and p90 linear between the nearest runs. The
+verdict stays on min–max: "equal" where the ranges overlap, otherwise (Nest − Leyyo) / Nest of
+the medians; in bold the verdicts that changed. The busy figures come from the saved JSON, so a
+median can differ from the table above by 1 in the last digit (the JSON keeps rounded runs).
+
+| Pair                                          | Measure              | Busy: Leyyo / NestJS                                      | Busy                      | Quiet: Leyyo / NestJS                                     | Quiet                    |
+| --------------------------------------------- | -------------------- | --------------------------------------------------------- | ------------------------- | --------------------------------------------------------- | ------------------------ |
+| Eager                                         | First 200 of `/ping` | 336 (300–446; 311–398) / 396 (343–734; 356–566)           | equal (+15%, −30 to +59)  | 282 (260–303; 265–298) / 334 (304–363; 310–350)           | **+16% (+0 to +28)**     |
+| Eager                                         | First `/reports`     | 5.5 (4.9–6.4; 5.2–5.9) / 6.6 (4.9–9.2; 5.0–8.6)           | equal (+16%, −31 to +47)  | 5.1 (4.5–6.1; 4.6–5.9) / 5.9 (4.5–12.2; 4.7–7.6)          | equal (+14%, −36 to +63) |
+| Eager                                         | Spawn to `/reports`  | 341 (305–452; 316–404) / 403 (350–742; 363–574)           | equal (+15%, −29 to +59)  | 287 (266–308; 270–303) / 341 (310–369; 318–356)           | **+16% (+1 to +28)**     |
+| Lazy: `@Lazy()` / `LazyModuleLoader`          | First 200 of `/ping` | 151 (140–210; 142–159) / 225 (199–336; 212–305)           | equal (+33%, −6 to +58)   | 136 (124–146; 131–142) / 195 (180–217; 183–200)           | **+30% (+19 to +43)**    |
+| Lazy: `@Lazy()` / `LazyModuleLoader`          | First `/reports`     | 35.3 (32.8–76.7; 33.8–41.6) / 32.3 (28.3–45.7; 29.7–36.7) | equal (−9%, −171 to +28)  | 32.3 (28.1–34.4; 28.8–34.2) / 27.9 (24.7–30.8; 25.7–30.4) | equal (−16%, −39 to +9)  |
+| Lazy: `@Lazy()` / `LazyModuleLoader`          | Spawn to `/reports`  | 187 (173–268; 178–203) / 257 (228–372; 241–342)           | equal (+27%, −18 to +53)  | 170 (152–179; 161–176) / 225 (204–245; 209–230)           | **+24% (+12 to +38)**    |
+| Lazy: units / `LazyModuleLoader`              | First 200 of `/ping` | 157 (145–673; 148–178) / 225 (199–336; 212–305)           | equal (+30%, −238 to +57) | 137 (125–156; 127–144) / 195 (180–217; 183–200)           | **+30% (+13 to +42)**    |
+| Lazy: units / `LazyModuleLoader`              | First `/reports`     | 33.9 (30.9–76.3; 31.3–40.0) / 32.3 (28.3–45.7; 29.7–36.7) | equal (−5%, −170 to +32)  | 29.1 (26.3–33.1; 26.5–31.6) / 27.9 (24.7–30.8; 25.7–30.4) | equal (−4%, −34 to +15)  |
+| Lazy: units / `LazyModuleLoader`              | Spawn to `/reports`  | 191 (176–749; 180–217) / 257 (228–372; 241–342)           | equal (+26%, −229 to +53) | 167 (151–185; 154–175) / 225 (204–245; 209–230)           | **+26% (+9 to +38)**     |
+| Bundled, eager                                | First 200 of `/ping` | 206 (194–276; 195–242) / 220 (205–344; 213–251)           | equal (+7%, −35 to +44)   | 186 (170–226; 178–196) / 200 (182–212; 190–209)           | equal (+7%, −24 to +20)  |
+| Bundled, eager                                | First `/reports`     | 5.9 (5.2–7.5; 5.4–6.4) / 5.7 (5.0–13.6; 5.3–7.8)          | equal (−4%, −50 to +62)   | 5.5 (4.7–6.6; 5.0–6.3) / 5.0 (4.6–6.2; 4.8–5.6)           | equal (−10%, −43 to +24) |
+| Bundled, eager                                | Spawn to `/reports`  | 211 (199–282; 201–248) / 226 (210–352; 218–258)           | equal (+6%, −34 to +43)   | 191 (175–232; 183–202) / 205 (186–218; 195–214)           | equal (+7%, −25 to +20)  |
+| Bundled, lazy: `@Lazy()` / `LazyModuleLoader` | First 200 of `/ping` | 171 (162–342; 163–197) / 181 (174–288; 175–219)           | equal (+6%, −97 to +44)   | 159 (145–239; 154–167) / 166 (153–175; 158–173)           | equal (+4%, −56 to +17)  |
+| Bundled, lazy: `@Lazy()` / `LazyModuleLoader` | First `/reports`     | 20.3 (19.4–29.0; 19.6–22.3) / 17.9 (16.7–27.6; 17.3–19.2) | equal (−13%, −74 to +30)  | 19.3 (17.1–21.1; 17.7–21.1) / 16.6 (15.0–18.5; 15.5–18.3) | equal (−16%, −41 to +8)  |
+| Bundled, lazy: `@Lazy()` / `LazyModuleLoader` | Spawn to `/reports`  | 191 (182–367; 182–218) / 198 (191–307; 193–238)           | equal (+4%, −92 to +41)   | 179 (162–257; 171–186) / 182 (171–193; 174–191)           | equal (+2%, −50 to +16)  |
+| Bundled, lazy: units / `LazyModuleLoader`     | First 200 of `/ping` | 168 (160–208; 161–181) / 181 (174–288; 175–219)           | equal (+7%, −20 to +44)   | 155 (146–165; 146–161) / 166 (153–175; 158–173)           | equal (+7%, −8 to +17)   |
+| Bundled, lazy: units / `LazyModuleLoader`     | First `/reports`     | 19.4 (17.7–23.9; 18.2–22.0) / 17.9 (16.7–27.6; 17.3–19.2) | equal (−8%, −43 to +36)   | 19.0 (16.1–20.4; 17.0–19.6) / 16.6 (15.0–18.5; 15.5–18.3) | equal (−14%, −36 to +13) |
+| Bundled, lazy: units / `LazyModuleLoader`     | Spawn to `/reports`  | 187 (178–231; 180–203) / 198 (191–307; 193–238)           | equal (+6%, −21 to +42)   | 173 (162–185; 163–181) / 182 (171–193; 174–191)           | equal (+5%, −8 to +16)   |
+
+What changed:
+
+- **Six timings are no longer equal; Leyyo is lower on all six.** The start (first 200 of
+  `/ping`) and spawn to `/reports` on the plain builds: eager +16% (282 against 334 ms), lazy
+  +30% (`@Lazy()` 136 and units 137 against 195 ms), spawn to `/reports` +16%, +24% and +26%.
+  The eager pair only just: the ranges miss each other by 1 ms (303 against 304 ms).
+- **Still equal, with NestJS's median lower:** the first `/reports` of both lazy pairs (27.9 ms
+  against 32.3 ms on `@Lazy()`, −16%, and 29.1 ms on units, −4%), bundled too (16.6 against 19.3
+  and 19.0 ms, −16% and −14%), and the eager bundled first `/reports` (5.0 against 5.5 ms,
+  −10%). The p10–p90 of the lazy `@Lazy()` pair barely touch (28.8–34.2 against 25.7–30.4 ms):
+  NestJS's `LazyModuleLoader` answers its first report a little sooner in most runs, inside the
+  rule's "equal".
+- **Still equal, with Leyyo's median lower:** the eager first `/reports` (+14%), every bundled
+  start and spawn (+2% to +7%). Bundled, the two frameworks start within 7–14 ms of each other.
+- **Every run got faster** on both sides (Leyyo's lazy start 151 → 136 ms, NestJS's 225 → 195
+  ms), and the slow outliers are gone, so the ranges are what separate the rows, not the medians.
 
 ## Not measured
 

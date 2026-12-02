@@ -205,12 +205,13 @@ with `node workspaces/lazy/commands/lazy.cjs`; every run in `workspaces/lazy/res
 Results (2026-12-02): Node.js 26.12.1, macOS arm64, Apple M3 Max; `@leyyo/core` 2.0.140,
 `@leyyo/server` 2.0.56, `@nestjs/core` 12.6.3 on Express; 20 runs per row, median (min–max).
 Like with like, (Nest − Leyyo) / Nest of the medians, positive when Leyyo is lower; "equal" where
-the min–max ranges overlap:
+the min–max ranges overlap. The first 200 is from a repeat of the timings on a quieter machine,
+where its verdict changed ("Busy against quiet machine" in `workspaces/lazy/README.md`):
 
 | Measure                | Eager: Leyyo / NestJS            | Eager                    | Lazy: `@Lazy()` / `LazyModuleLoader`   | Lazy                     |
 | ---------------------- | -------------------------------- | ------------------------ | -------------------------------------- | ------------------------ |
 | Modules at start       | 1,125 / 1,791                    | +37%                     | 137 / 849                              | +84%                     |
-| First 200 of `/ping`   | 336 (300–446) / 396 (343–734) ms | equal (+15%, −30 to +59) | 151 (140–210) / 224 (199–336) ms       | equal (+33%, −5 to +58)  |
+| First 200 of `/ping`   | 282 (260–303) / 334 (304–363) ms | +16% (+0 to +28)         | 136 (124–146) / 195 (180–217) ms       | +30% (+19 to +43)        |
 | First `/reports`       | 5.5 (4.9–6.4) / 6.6 (4.9–9.2) ms | equal (+16%, −30 to +47) | 35.3 (32.8–76.7) / 32.3 (28.3–45.7) ms | equal (−9%, −171 to +28) |
 | Heap at start          | 32.5 / 34.8 MB                   | +7%                      | 15.8 / 18.6 MB                         | +15%                     |
 | Heap after `/reports`  | 32.9 / 35.2 MB                   | +7%                      | 19.9 / 22.6 MB                         | +12%                     |
@@ -219,8 +220,10 @@ the min–max ranges overlap:
 | Bundled: heap at start | 22.8 / 26.0 MB                   | +12%                     | 16.0 / 19.1 MB                         | +16%                     |
 | Bundled: RSS at start  | 158 / 165 MB                     | +4% (+1 to +9)           | 140 / 148 MB                           | equal (+6%)              |
 
-- The times are equal on every pair; the medians favour Leyyo at start and NestJS on the first
-  `/reports` of the lazy rows. Both lazy rows keep every area package out of the start, and the
+- On a quiet machine Leyyo starts faster beyond the spread on the plain builds (+16% eager, +30%
+  lazy, and so spawn to `/reports`); in the first run, with other builds on the machine, every
+  time was equal. The first `/reports` stays equal, with NestJS's median lower on the lazy rows
+  (27.9 against 32.3 ms), and the bundled rows stay equal. Both lazy rows keep every area package out of the start, and the
   first report adds the same 53 modules and about 4 MB on both.
 - Leyyo is lower beyond the spread only in modules and heap, the framework under the areas (see
   `workspaces/footprint`), not the lazy loading. The units row (`lazyEntry`) measures as the
@@ -252,10 +255,10 @@ what was not measured: `workspaces/lazy-curve/README.md`; run it with
 
 | Like with like, (Nest − Leyyo) / Nest | Eager      | Lazy: `@Lazy()` | Worker: `worker_threads` | Worker: Piscina |
 | ------------------------------------- | ---------- | --------------- | ------------------------ | --------------- |
-| First 200                             | equal      | equal           | equal                    | equal           |
+| First 200 (quiet repeat)              | +15%       | +31%            | +31%                     | +31%            |
 | Modules / heap at start               | +26% / +7% | +84% / +16%     | +84% / +16%              | +84% / +17%     |
 | Modules / heap at step 20             | +26% / +3% | +26% / +3%      | +38% / +4%               | +38% / +5%      |
-| Start plus the 20 first calls         | equal      | equal           | equal                    | equal           |
+| Start plus the 20 first calls (quiet) | equal      | equal           | equal                    | +9%             |
 | Modules / heap after a week           | +26% / +5% | +32% / +3%      | +49% / +4%               | +49% / +5%      |
 | RSS at every point                    | equal      | equal           | equal                    | equal           |
 | The weekly call                       | equal      | equal           | equal                    | equal           |
@@ -264,8 +267,11 @@ The jobs: at start the lazy job rows (`@Lazy()`, `scheduler.lazy`, `lazyEntry`) 
 modules and 16.6–16.8 MB against 871 and 20.0 MB on `@Cron` with `LazyModuleLoader` (+79%,
 +16 to +17%), the plain rows 1,164 and 32.5 MB against 1,811 and 35.4 MB (+36%, +8%); after the
 week the lazy rows hold what the plain ones hold on both sides (1,167 and 1,817 modules). The
-first runs are equal on every pair but one: the synchronous payouts job, 0.0 ms on NestJS against
-2.4 ms on Leyyo (eager rows).
+first runs are equal on every pair but two: the synchronous payouts job, 0.0 ms on NestJS against
+2.4 ms on Leyyo (eager rows), and, in the quiet repeat, reminders on `scheduler.lazy` (13.9
+against 16.1 ms). The quiet repeat also puts the start of the lazy and worker job rows +28% on
+Leyyo, and the sum of the twenty first calls of the eager areas −69% (42 against 72 ms, NestJS
+ahead); details in "Busy against quiet machine" of `workspaces/lazy-curve/README.md`.
 
 - Lazy loading pays for code a process never or seldom calls, the same on both sides; once
   every area is called the lazy rows hold what the eager ones hold.
@@ -297,16 +303,20 @@ first runs are equal on every pair but one: the synchronous payouts job, 0.0 ms 
   a public root, whose operation does not run the app's security, until graphql-210 (2026-11-26):
   `ReadCaller` of `@leyyo/security` now reads the caller of a public call that sends credentials,
   so both give the staff the note, and Leyyo with no error for anyone (nvl-t3, nvl-t4).
-- **Lazy loading** (2026-12-02, nvl-9): every time is equal by the overlap rule, eager and lazy,
-  plain and bundled; the first `/reports` has a lower median on NestJS's lazy row (32.3 against
-  35.3 ms; bundled 17.9 against 20.2 ms) and so has the bundled eager one (5.7 against 5.8 ms);
+- **Lazy loading** (2026-12-02, nvl-9, nvl-88): on a quiet machine the start is lower on Leyyo
+  beyond the spread (plain builds); everything else is equal by the overlap rule, bundled starts
+  too. The first `/reports` has a lower median on NestJS's lazy row (27.9 against 32.3 ms quiet;
+  bundled 16.6 against 19.3 ms) and so has the bundled eager one (5.0 against 5.5 ms);
   RSS is equal on the plain builds (nvl-t10 to nvl-t12, nvl-t79, nvl-t80, `workspaces/lazy`).
-- **Where lazy loading pays** (2026-12-02, nvl-68, nvl-76): every time is equal (start, the twenty
-  first calls, the weekly call, the first runs of the jobs), with lower NestJS medians for the sum
-  of the first calls, the weekly call and most first runs of the lazy jobs. NestJS is ahead beyond
-  the spread in two places: the first run of the synchronous payouts job on the eager rows (0.0
-  against 2.4 ms) and the RSS after a day of the areas on the unit row (161 against 181 MB,
-  −12%). RSS is equal almost everywhere, also with a worker per call, where it comes back on
+- **Where lazy loading pays** (2026-12-02, nvl-68, nvl-76, nvl-88): on a quiet machine the start
+  is lower on Leyyo beyond the spread on every pair but the eager jobs; the twenty first calls,
+  the weekly call, the heavy calls and the first job runs are equal, with lower NestJS medians for
+  the sum of the first calls of the lazy rows, every first run of the lazy jobs and the first
+  heavy call on the main thread. NestJS is ahead beyond the spread in four places: the sum of the
+  twenty first calls on the eager rows (42 against 72 ms, −69%, quiet), the first reminders run on
+  `scheduler.lazy` (13.9 against 16.1 ms, −16%, quiet), the first run of the synchronous payouts
+  job on the eager rows (0.0 against 2.4 ms) and the RSS after a day of the areas on the unit row
+  (161 against 181 MB, −12%). RSS is equal almost everywhere, also with a worker per call, where it comes back on
   neither side; the workers cost the same per call (nvl-t69 to nvl-t74, nvl-t81 to nvl-t87,
   `workspaces/lazy-curve`).
 

@@ -4,7 +4,11 @@
  * called slowly, as a process meets them over its life.
  *
  *   node workspaces/lazy-curve/commands/curve.cjs [--runs 20] [--no-build]
- *        [--only steps,week,jobs,isolated]
+ *        [--only steps,week,jobs,isolated] [--timing-only] [--suffix quiet]
+ *
+ * `--timing-only` leaves out pass 2 of the steps and the jobs (modules and heap are
+ * deterministic); the isolated part runs whole, its times come from its one pass. `--suffix quiet`
+ * writes `curve-<date>-quiet.json`, beside the file of a full run of the same day.
  *
  * Every row is started from its build (`node dist/....js`, ES modules as `nest new` 12 makes
  * them) on the Node.js of `.nvmrc`, in a fresh process every time, the rows alternating. The
@@ -209,7 +213,6 @@ async function firstOk(child, port) {
   }
 }
 
-/** Starts a row; with `preload` measure.cjs. IPC is always open (the clock). */
 /** The servers started and not stopped yet; killed on every way out of this command. */
 const alive = new Set();
 const killAlive = () => {
@@ -223,6 +226,7 @@ for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
   });
 }
 
+/** Starts a row; with `preload` measure.cjs. IPC is always open (the clock). */
 function start(row, port, preload) {
   const args = preload ? ['--require', MEASURE, row.entry] : [row.entry];
   const child = spawn(process.execPath, args, {
@@ -633,6 +637,8 @@ function isolatedTables(results, out, comparisons) {
 async function main() {
   const runs = Number(arg('--runs', '20'));
   const only = arg('--only', 'steps,week,jobs,isolated').split(',');
+  const isTimingOnly = process.argv.includes('--timing-only');
+  const fileSuffix = arg('--suffix', '');
   const nvmrc = fs.readFileSync(path.join(REPO, '.nvmrc'), 'utf8').trim();
   if (process.versions.node.split('.')[0] !== nvmrc.split('.')[0]) {
     throw new Error(`run on Node.js ${nvmrc} (.nvmrc), not ${process.versions.node}`);
@@ -663,6 +669,7 @@ async function main() {
       ].map((name) => [name, version(name)]),
     ),
     runs,
+    ...(isTimingOnly ? { passes: ['timing'] } : {}),
   };
   out.push(
     `Node.js ${meta.node}, ${meta.platform}, ${meta.cpu}; ES modules; ` +
@@ -674,7 +681,8 @@ async function main() {
   out.push('');
   // The result file of the day: every part replaces its own entries, so parts can run apart
   // (`--only`), and each is written as soon as it is done.
-  const file = path.join(TOPIC, 'results', `curve-${meta.date.slice(0, 10)}.json`);
+  const name = `curve-${meta.date.slice(0, 10)}${fileSuffix ? `-${fileSuffix}` : ''}.json`;
+  const file = path.join(TOPIC, 'results', name);
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const kept = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : {};
   const save = () => {
@@ -697,7 +705,26 @@ async function main() {
     await stop(child);
   }
 
-  if (only.includes('steps')) {
+  if (only.includes('steps') && isTimingOnly) {
+    const timing = await alternate(AREA_ROWS, runs, 'steps, timing', stepsTiming);
+    pairTables(
+      'Step curve',
+      AREA_PAIRS,
+      AREA_ROWS,
+      [
+        ['First 200 of `/ping`', (r) => timing[r].map((t) => t.startMs), 0, ' ms'],
+        ['Steps 1–20, sum of the latencies', (r) => timing[r].map((t) => sum(t.latencies)), 0, ' ms'],
+        ['Start plus steps 1–20', (r) => timing[r].map((t) => t.startMs + sum(t.latencies)), 0, ' ms'],
+      ],
+      out,
+      comparisons,
+    );
+    raw.steps = AREA_ROWS.map((row, r) => ({
+      row: row.name,
+      startMs: timing[r].map((t) => Math.round(t.startMs)),
+      latencyMs: timing[r].map((t) => t.latencies.map(round1)),
+    }));
+  } else if (only.includes('steps')) {
     const timing = await alternate(AREA_ROWS, runs, 'steps, timing', stepsTiming);
     const samples = await alternate(AREA_ROWS, runs, 'steps, modules and heap', stepsMeasure);
     stepsTables(timing, samples, out, comparisons);
@@ -749,7 +776,30 @@ async function main() {
     }));
   }
   save();
-  if (only.includes('jobs')) {
+  if (only.includes('jobs') && isTimingOnly) {
+    const timing = await alternate(JOB_ROWS, runs, 'jobs, timing', jobsTiming);
+    pairTables(
+      'A week of the jobs',
+      JOB_PAIRS,
+      JOB_ROWS,
+      [
+        ['First 200 of `/ping`', (r) => timing[r].map((t) => t.startMs), 0, ' ms'],
+        ...JOBS.map((j) => [
+          `First run of ${j.name}`,
+          (r) => timing[r].map((t) => t.firstRunMs[j.name]),
+          1,
+          ' ms',
+        ]),
+      ],
+      out,
+      comparisons,
+    );
+    raw.jobs = JOB_ROWS.map((row, r) => ({
+      row: row.name,
+      startMs: timing[r].map((t) => Math.round(t.startMs)),
+      firstRunMs: timing[r].map((t) => t.firstRunMs),
+    }));
+  } else if (only.includes('jobs')) {
     const timing = await alternate(JOB_ROWS, runs, 'jobs, timing', jobsTiming);
     const weeks = await alternate(JOB_ROWS, runs, 'jobs, simulated week', jobsWeek);
     weekTable('A week of the jobs', JOB_ROWS, weeks, out, () => {

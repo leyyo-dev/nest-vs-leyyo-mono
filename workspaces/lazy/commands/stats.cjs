@@ -21,6 +21,19 @@ function median(values) {
   return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
 }
 
+/**
+ * The `p`-th percentile (0–100), linear between the two nearest ranks (the default of R, NumPy and
+ * Excel's PERCENTILE.INC): with 20 runs p10 lies between the 2nd and the 3rd lowest value, p90
+ * between the 18th and the 19th.
+ */
+function percentile(values, p) {
+  const sorted = [...values].sort((a, b) => a - b);
+  const rank = (p / 100) * (sorted.length - 1);
+  const low = Math.floor(rank);
+  const high = Math.ceil(rank);
+  return sorted[low] + (sorted[high] - sorted[low]) * (rank - low);
+}
+
 /** `196 ms (194–198)`, or the value alone when every run gave the same. */
 function spread(values, digits, unit) {
   const f = (v) => v.toLocaleString('en-US', {
@@ -108,4 +121,4 @@ function bundle(cwd, entry, external = []) {
   return `dist-bundle/${entry}.mjs`;
 }
 
-module.exports = { REPO, median, spread, compare, pctText, compareRow, bundle, NEST_OPTIONAL };
+module.exports = { REPO, median, percentile, spread, compare, pctText, compareRow, bundle, NEST_OPTIONAL };
