@@ -298,6 +298,11 @@ ms instead of 356–566 ms, and the slowest start of a plain row is 363 ms inste
 few slow runs remain (239 ms on the bundled `@Lazy()` row against a median of 159 ms; 142 ms on
 the first isolated report against 83 ms).
 
+Across both topics 19 timing verdicts changed between the busy and the quiet run: 17 are now
+lower on Leyyo beyond the spread and 2 on NestJS (the eager sum of the twenty first calls, the first
+reminders run on `scheduler.lazy`); two more rows stayed equal and only changed the side of the
+lower median. The payouts row was beyond the spread in both runs.
+
 Median (min–max; p10–p90), Leyyo / NestJS, ms; p10 and p90 linear between the nearest runs. The
 verdict stays on min–max: "equal" where the ranges overlap, otherwise (Nest − Leyyo) / Nest of
 the medians; in bold the verdicts that changed. The busy figures come from the saved JSON, so a

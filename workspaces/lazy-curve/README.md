@@ -300,9 +300,9 @@ at 1 day).
   117.8 ms on NestJS's lazy row against 20.3, 38.5 and 130.3 ms on Leyyo's `@Lazy()` row) and the
   first admin call on the main thread (116.7 against 135.0 ms). All of them inside the ranges.
 - **Where NestJS is ahead beyond the spread:** in the quiet run, the sum of the twenty first calls
-  on the eager rows (42 against 72 ms, −69%) and the first reminders run on `scheduler.lazy`
+  on the eager rows (42.4 against 71.5 ms, −69%) and the first reminders run on `scheduler.lazy`
   (13.9 against 16.1 ms, −16%); in both runs, the first run of the synchronous payouts job on the
-  eager rows (0.0 against 2.4 ms: Leyyo's run writes its run records); and, in the busy run (the
+  eager rows (0.0 against 2.1 ms quiet, 2.4 ms busy: Leyyo's run writes its run records); and, in the busy run (the
   memory was not run again), the RSS after a day of the areas on the unit row (161 against 181 MB, −12%; the `@Lazy()` row's −12% is inside the
   ranges).
 - **Where Leyyo is lower beyond the spread: modules and heap**, on every pair and at every point:
@@ -397,17 +397,19 @@ another session's `tsc --noEmit` and `vitest` (170–190% CPU from 15:42:40 to i
 part was run again whole; in the repeat a `tsc` showed in one 15-second sample only (15:46:25),
 under the one-minute rule.
 
-| Part (local time)                                                                                 | Load average before (1, 5, 15 min) | After            |
-| ------------------------------------------------------------------------------------------------- | ---------------------------------- | ---------------- |
-| `lazy` timings, 15:31–15:32                                                                       | 6.46, 7.29, 6.98                   | 5.39, 6.86, 6.84 |
-| Step curve timings, 15:32–15:33                                                                   | 5.39, 6.86, 6.84                   | 3.23, 5.79, 6.43 |
-| Job timings, 15:33–15:34                                                                          | 3.23, 5.79, 6.43                   | 4.18, 5.58, 6.30 |
-| Heavy calls (repeat), 15:44–15:53                                                                 | 4.02, 4.10, 5.04                   | 6.10, 5.66, 5.43 |
-| So "quiet" means no other builds or tests, not an idle machine: the load stayed at 3 to 6.5, as   |
-| high as before, but steady. It shows in the spread: NestJS's eager start has a p10–p90 of 419–476 |
-| ms instead of 523–950 ms, and the slowest start of any row is 496 ms instead of 1,223 ms. A few   |
-| slow runs remain (142 ms on the first isolated report against a median of 83 ms; 38.6 ms on one   |
-| first payouts run against 28.0 ms).                                                               |
+| Part (local time)                 | Load average before (1, 5, 15 min) | After            |
+| --------------------------------- | ---------------------------------- | ---------------- |
+| `lazy` timings, 15:31–15:32       | 6.46, 7.29, 6.98                   | 5.39, 6.86, 6.84 |
+| Step curve timings, 15:32–15:33   | 5.39, 6.86, 6.84                   | 3.23, 5.79, 6.43 |
+| Job timings, 15:33–15:34          | 3.23, 5.79, 6.43                   | 4.18, 5.58, 6.30 |
+| Heavy calls (repeat), 15:44–15:53 | 4.02, 4.10, 5.04                   | 6.10, 5.66, 5.43 |
+
+So "quiet" means no other builds or tests, not an idle machine: the load stayed at 3 to 6.5, as high as before, but steady. It shows in the spread: NestJS's eager start has a p10–p90 of 419–476 ms instead of 523–950 ms, and the slowest start of any row is 496 ms instead of 1,223 ms. A few slow runs remain (142 ms on the first isolated report against a median of 83 ms; 38.6 ms on one first payouts run against 28.0 ms).
+
+Across both topics 19 timing verdicts changed between the busy and the quiet run: 17 are now
+lower on Leyyo beyond the spread and 2 on NestJS (the eager sum of the twenty first calls, the first
+reminders run on `scheduler.lazy`); two more rows stayed equal and only changed the side of the
+lower median. The payouts row was beyond the spread in both runs.
 
 Median (min–max; p10–p90), Leyyo / NestJS, ms; p10 and p90 linear between the nearest runs. The
 verdict stays on min–max: "equal" where the ranges overlap, otherwise (Nest − Leyyo) / Nest of
@@ -496,7 +498,7 @@ What changed:
 - **Start plus the twenty first calls** is lower on Leyyo against Piscina, +9% (585 against
   645 ms), just beyond the spread; equal on the other four pairs (+2% to +8%).
 - **NestJS is ahead beyond the spread on two more timings.** The sum of the twenty first calls on
-  the eager rows: 42 against 72 ms, −69%. Each eager call is a few milliseconds, and Leyyo's takes
+  the eager rows: 42.4 against 71.5 ms, −69%. Each eager call is a few milliseconds, and Leyyo's takes
   1.5 ms more on average, so Leyyo's faster start (67 ms) still makes the total equal. And the
   first run of reminders on `scheduler.lazy`: 13.9 against 16.1 ms, −16%. The first payouts run
   on the eager rows stays ahead on NestJS as before (0.0 against 2.1 ms).

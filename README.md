@@ -268,9 +268,9 @@ modules and 16.6–16.8 MB against 871 and 20.0 MB on `@Cron` with `LazyModuleLo
 +16 to +17%), the plain rows 1,164 and 32.5 MB against 1,811 and 35.4 MB (+36%, +8%); after the
 week the lazy rows hold what the plain ones hold on both sides (1,167 and 1,817 modules). The
 first runs are equal on every pair but two: the synchronous payouts job, 0.0 ms on NestJS against
-2.4 ms on Leyyo (eager rows), and, in the quiet repeat, reminders on `scheduler.lazy` (13.9
+2.1 ms on Leyyo (eager rows, quiet; 2.4 ms busy), and, in the quiet repeat, reminders on `scheduler.lazy` (13.9
 against 16.1 ms). The quiet repeat also puts the start of the lazy and worker job rows +28% on
-Leyyo, and the sum of the twenty first calls of the eager areas −69% (42 against 72 ms, NestJS
+Leyyo, and the sum of the twenty first calls of the eager areas −69% (42.4 against 71.5 ms, NestJS
 ahead); details in "Busy against quiet machine" of `workspaces/lazy-curve/README.md`.
 
 - Lazy loading pays for code a process never or seldom calls, the same on both sides; once
@@ -313,9 +313,9 @@ ahead); details in "Busy against quiet machine" of `workspaces/lazy-curve/README
   the weekly call, the heavy calls and the first job runs are equal, with lower NestJS medians for
   the sum of the first calls of the lazy rows, every first run of the lazy jobs and the first
   heavy call on the main thread. NestJS is ahead beyond the spread in four places: the sum of the
-  twenty first calls on the eager rows (42 against 72 ms, −69%, quiet), the first reminders run on
+  twenty first calls on the eager rows (42.4 against 71.5 ms, −69%, quiet), the first reminders run on
   `scheduler.lazy` (13.9 against 16.1 ms, −16%, quiet), the first run of the synchronous payouts
-  job on the eager rows (0.0 against 2.4 ms) and the RSS after a day of the areas on the unit row
+  job on the eager rows (0.0 against 2.1 ms quiet, 2.4 ms busy) and the RSS after a day of the areas on the unit row
   (161 against 181 MB, −12%). RSS is equal almost everywhere, also with a worker per call, where it comes back on
   neither side; the workers cost the same per call (nvl-t69 to nvl-t74, nvl-t81 to nvl-t87,
   `workspaces/lazy-curve`).
