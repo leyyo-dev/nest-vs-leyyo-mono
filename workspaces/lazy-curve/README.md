@@ -468,8 +468,8 @@ p10–p90), Leyyo / NestJS; N = 10 processes per row.
 | musl 1g    | `@Isolated()` / `worker_threads` | 96 (95–96; 95–96) / 100 (99–101; 99–100)   | **+4% (+2 to +6)**     | 54 (52–57; 52–56) / 60 (55–66; 57–63) | equal (+9%, −2 to +22)  |
 | musl 1g    | `@Isolated()` / Piscina          | 96 (95–96; 95–96) / 100 (99–102; 100–101)  | **+4% (+2 to +7)**     | 54 (52–57; 52–56) / 61 (55–68; 57–67) | equal (+11%, −4 to +24) |
 
-Leyyo's isolated row is lower at 60 s beyond the ranges in RSS on seven of the eight pairs (3 to
-11 MB; equal on glibc 512m against `worker_threads`), and in `memory.current` on glibc only (three
+Leyyo's isolated row is lower at 60 s beyond the ranges in RSS on seven of the eight pairs (+3% to
++11%, medians 3 to 12 MB apart; equal on glibc 512m against `worker_threads`), and in `memory.current` on glibc only (three
 of four; equal on musl). Part of it is the start: before the first call the Leyyo row is already
 2 to 3 MB lower in RSS (the medians of the tables above). N = 10 per row, one machine, one day.
 

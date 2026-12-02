@@ -318,8 +318,10 @@ ahead); details in "Busy against quiet machine" of `workspaces/lazy-curve/README
   twenty first calls on the eager rows (42.4 against 71.5 ms, −69%, quiet), the first reminders run on
   `scheduler.lazy` (13.9 against 16.1 ms, −16%, quiet), the first run of the synchronous payouts
   job on the eager rows (0.0 against 2.1 ms quiet, 2.4 ms busy) and the RSS after a day of the areas on the unit row
-  (161 against 181 MB, −12%). RSS is equal almost everywhere, also with a worker per call, where it comes back on
-  both sides once the process is idle (10–30 s on Linux); the workers cost the same per call (nvl-t69 to nvl-t74, nvl-t81 to nvl-t87,
+  (161 against 181 MB, −12%). RSS is equal almost everywhere; with a worker per call it comes back on both sides once the
+  process is idle (10–30 s on Linux), and 60 s after the calls Leyyo's isolated row is lower than
+  NestJS's workers on seven of eight Linux pairs (+3% to +11%, partly its 2–3 MB lower start; equal
+  on glibc 512 MB against `worker_threads`); the workers cost the same per call (nvl-t69 to nvl-t74, nvl-t81 to nvl-t87,
   `workspaces/lazy-curve`).
 
 ## Test ids
