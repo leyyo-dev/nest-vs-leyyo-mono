@@ -46,15 +46,21 @@ in `~/.npmrc`) and npmjs for the rest. Nothing of the repository is changed.
    "Cold" is a new process every time; the operating system's file cache is warm after the first
    start of each.
 
-## Results (2026-11-28)
+## Results (2026-11-30)
 
-Node.js 26.12.1, macOS arm64, Apple M3 Max; leyyo CLI from the cli-mono build, `@nestjs/cli`
-12.0.15; 5 cold starts each, on a machine busy with other builds.
+Node.js 26.12.1, macOS arm64, Apple M3 Max; leyyo CLI 2.0.64 from the cli-mono build, `@nestjs/cli`
+12.0.15; 10 cold starts each.
 
 | Application         | Core version | Direct deps (prod + dev) | Packages, prod | Packages, all | `node_modules`, prod  | `node_modules`, all     | First 200, median (min–max) | RSS at first 200 |
 | ------------------- | ------------ | ------------------------ | -------------- | ------------- | --------------------- | ----------------------- | --------------------------- | ---------------- |
-| Leyyo (`leyyo new`) | 2.0.131      | 5 + 16                   | 29             | 197           | 8.1 MB (1,398 files)  | 164.5 MB (7,141 files)  | 181 ms (172–261)            | 130 MB           |
-| NestJS (`nest new`) | 12.6.3       | 6 + 16                   | 99             | 337           | 11.1 MB (4,389 files) | 140.0 MB (10,253 files) | 203 ms (197–213)            | 116 MB           |
+| Leyyo (`leyyo new`) | 2.0.136      | 5 + 16                   | 29             | 197           | 7.3 MB (981 files)    | 164.5 MB (6,743 files)  | 148 ms (146–203)            | 116 MB           |
+| NestJS (`nest new`) | 12.6.3       | 6 + 16                   | 99             | 337           | 11.1 MB (4,389 files) | 140.3 MB (10,253 files) | 209 ms (203–214)            | 118 MB           |
+
+Since 2.0.135 `@leyyo/core` ships as bundled ES modules (a file per `exports` entry, the worker and
+their shared chunks, instead of a file per source file): its import went from 63 ms to 25 ms, and
+the production install lost 417 files. On 2026-11-28, with core 2.0.131 and 5 cold starts on a busy
+machine, Leyyo's first 200 came after 181 ms (172–261) and its production install was 8.1 MB
+(1,398 files); NestJS's after 203 ms (197–213).
 
 Until 2026-11-28 `@leyyo/server` declared `vitest` as an optional peer dependency for its shared
 test suites; the generated application has `vitest` as a dev dependency, so npm marked `vitest` and
@@ -64,13 +70,15 @@ its tree `devOptional` and `npm ci --omit=dev` kept about 62 MB and 49 packages 
 
 What the numbers say:
 
-- **Time to the first answer:** Leyyo answers about 22 ms (11 %) sooner at the median. Leyyo's own
-  log puts its lifecycle start (config, routes, providers) at about 32 ms of it; the rest is
-  Node.js starting and loading the modules. With 5 runs on a busy machine the spread is wider than
-  on 2026-11-27 (194–198 ms against 228–240 ms with 10 runs).
+- **Time to the first answer:** Leyyo answers about 61 ms (29 %) sooner at the median. Of its
+  148 ms, Node.js itself is about 25 ms (`node -e ""`) and the import of the core about 25 ms; the
+  rest is the other packages, the lifecycle start (config, routes, providers) and the first
+  request. The 203 ms at the top of Leyyo's range is the first start of the run, before the
+  operating system had the files in its cache; the nine after it are 146 to 149 ms.
 - **Packages:** Leyyo installs 197 packages in all against NestJS's 337, and 29 at runtime against 99.
-- **Size:** in all (with the dev tooling) Leyyo is the larger, 164.5 MB against 140.0 MB: its
+- **Size:** in all (with the dev tooling) Leyyo is the larger, 164.5 MB against 140.3 MB: its
   template brings ESLint, Vitest 5, tsx and esbuild, NestJS's oxlint and Vitest 4. At runtime
-  Leyyo is 8.1 MB against 11.1 MB.
-- **Memory** at the first answer: 130 MB against 116 MB in this run, 95 MB against 99 MB on
-  2026-11-27; rerun on a quiet machine before quoting it.
+  Leyyo is 7.3 MB against 11.1 MB.
+- **Memory** at the first answer: 116 MB against 118 MB in this run, 130 MB against 116 MB on
+  2026-11-28, 95 MB against 99 MB on 2026-11-27; it moves with what else the machine does, so
+  rerun on a quiet machine before quoting it.

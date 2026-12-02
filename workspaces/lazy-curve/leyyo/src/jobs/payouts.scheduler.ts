@@ -1,6 +1,9 @@
-import { catalog, container } from '@leyyo/core';
+import { lazyEntry } from '@leyyo/core';
 import { BaseScheduler, Scheduler } from '@leyyo/scheduler';
 import type { BillingService } from '../areas/billing.service.ts';
+
+/** The service of the billing unit, imported by the first run that asks for it. */
+const billing = lazyEntry<BillingService>('velo.shop.BillingService');
 
 /**
  * Every hour: the payouts of the partner shops. The class is light, as its decorator runs at start;
@@ -8,9 +11,8 @@ import type { BillingService } from '../areas/billing.service.ts';
  */
 @Scheduler({ pattern: '0 * * * *', description: 'the payouts of the partner shops' })
 export class PayoutsScheduler extends BaseScheduler<{ result: string }> {
-  /** Resolves the service of the unit, then runs it. */
+  /** Loads the unit on the first run, then runs its service. */
   override async run(): Promise<{ result: string }> {
-    const service = (await catalog.resolve('velo.shop.BillingService')) as typeof BillingService;
-    return { result: container.get(service).invoice(1250) };
+    return { result: (await billing.get()).invoice(1250) };
   }
 }

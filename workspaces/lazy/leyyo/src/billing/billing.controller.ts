@@ -8,8 +8,8 @@ import type { BillingService } from './billing.service.ts';
 /** The service of the billing unit, imported by the first call that asks for it. */
 const billing = lazyEntry<BillingService>('velo.shop.BillingService');
 
-/** `GET /billing`: an invoice of a rental. */
-@Controller({ path: '/billing' })
+/** `GET /units/billing`: an invoice of a rental. */
+@Controller({ path: '/units/billing' })
 @Fqn(FQN)
 @Public()
 export class BillingController {

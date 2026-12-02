@@ -1,12 +1,15 @@
-import { catalog, container, Fqn, NoInput, Output } from '@leyyo/core';
+import { Fqn, lazyEntry, NoInput, Output } from '@leyyo/core';
 import { Get } from '@leyyo/common-http';
 import { Public } from '@leyyo/security';
 import { Controller } from '@leyyo/server';
 import { FQN } from '../namespace.ts';
 import type { SettingsService } from './settings.service.ts';
 
-/** `GET /settings`: the settings area (smol-toml). */
-@Controller({ path: '/settings' })
+/** The service of the settings unit, imported by the first call that asks for it. */
+const settings = lazyEntry<SettingsService>('velo.shop.SettingsService');
+
+/** `GET /units/settings`: the settings area (smol-toml). */
+@Controller({ path: '/units/settings' })
 @Fqn(FQN)
 @Public()
 export class SettingsController {
@@ -15,7 +18,6 @@ export class SettingsController {
   @NoInput()
   @Output('string')
   async read(): Promise<string> {
-    const service = (await catalog.resolve('velo.shop.SettingsService')) as typeof SettingsService;
-    return container.get(service).read();
+    return (await settings.get()).read();
   }
 }

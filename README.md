@@ -58,7 +58,7 @@ Everything of Velo is made up; see
 | Side   | Packages                                                                                                                                                                                                                                            |
 | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | NestJS | `@nestjs/*` 12.6.3 on Express, `@nestjs/cqrs` 12.1.3, `@nestjs/schedule` 12.0.4, class-validator 0.15.1, class-transformer 0.5.1, kafkajs 2.2.4; `@nestjs/graphql` and `@nestjs/apollo` 14.2.2, `@apollo/server` 5.5.2, graphql 16.15.0             |
-| Leyyo  | `@leyyo/core` 2.0.105, `@leyyo/server` 2.0.39 on `@leyyo/server-node`, `@leyyo/security`, `@leyyo/broker-kafka`, `@leyyo/scheduler`, `@leyyo/websocket`, `@leyyo/app-events`; `@leyyo/graphql` 2.0.31, `@leyyo/graphql-http` 2.0.16, graphql 17.1.0 |
+| Leyyo  | `@leyyo/core` 2.0.140, `@leyyo/server` 2.0.56 on `@leyyo/server-node`, `@leyyo/security`, `@leyyo/broker-kafka`, `@leyyo/scheduler`, `@leyyo/websocket`, `@leyyo/app-events`; `@leyyo/graphql` 2.0.31, `@leyyo/graphql-http` 2.0.16, graphql 17.1.0 |
 | Node   | 26 (`.nvmrc`), `engines` `>=24`                                                                                                                                                                                                                     |
 
 `@nestjs/graphql` 14 is the GraphQL package of NestJS 12. Apollo Server 5 takes graphql 16 and
@@ -71,22 +71,22 @@ Every topic is a folder of three workspaces: `leyyo/` and `nest/` are the applic
 built with its own compiler settings (Leyyo on the standard decorators, NestJS on TypeScript's
 legacy decorators and their metadata), and `suite/` holds the scenarios.
 
-| Folder                     | Topic                                                                                            | Scenarios                  | Needs              |
-| -------------------------- | ------------------------------------------------------------------------------------------------ | -------------------------- | ------------------ |
-| `workspaces/validation`    | input validation (A6, A7, A8, A9, C1)                                                            | samples-t1 to samples-t8   | nothing            |
-| `workspaces/output-routes` | answers and routes (A10, A11, A14)                                                               | samples-t9 to samples-t12  | nothing            |
-| `workspaces/di`            | dependency injection (A1)                                                                        | samples-t13                | nothing            |
-| `workspaces/websocket`     | WebSocket authentication (A21)                                                                   | samples-t14                | nothing            |
-| `workspaces/messaging`     | events on Kafka (A22, A23, A24)                                                                  | samples-t15 to samples-t17 | `ly-kafka-test`    |
-| `workspaces/cron`          | a cron job on two replicas (A25)                                                                 | samples-t18                | `ly-postgres`      |
-| `workspaces/shutdown`      | SIGTERM while a request runs (A28)                                                               | samples-t19                | nothing            |
-| `workspaces/interceptor`   | interceptors and guards (A15)                                                                    | samples-t20                | nothing            |
-| `workspaces/cqrs`          | in-process events (A26)                                                                          | samples-t21                | nothing            |
-| `workspaces/graphql`       | GraphQL: N+1, guards per field, errors (A27)                                                     | nvl-t1 to nvl-t5           | nothing            |
-| `workspaces/lazy`          | lazy loading: five feature areas, units against eager modules and `LazyModuleLoader` (nvl-9)     | nvl-t10 to nvl-t12         | nothing            |
-| `workspaces/lazy-curve`    | where lazy loading pays: twenty areas and four jobs called slowly over a simulated week (nvl-68) | nvl-t69 to nvl-t74         | nothing            |
-| `workspaces/footprint`     | the size and the start of a new application (common-78): `node_modules`, packages, the first 200 | –                          | the Leyyo registry |
-| `workspaces/shared`        | what the topics share: the shop data, the NestJS bootstrap, the helpers of the suites            | –                          | –                  |
+| Folder                     | Topic                                                                                                               | Scenarios                              | Needs              |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------- | -------------------------------------- | ------------------ |
+| `workspaces/validation`    | input validation (A6, A7, A8, A9, C1)                                                                               | samples-t1 to samples-t8               | nothing            |
+| `workspaces/output-routes` | answers and routes (A10, A11, A14)                                                                                  | samples-t9 to samples-t12              | nothing            |
+| `workspaces/di`            | dependency injection (A1)                                                                                           | samples-t13                            | nothing            |
+| `workspaces/websocket`     | WebSocket authentication (A21)                                                                                      | samples-t14                            | nothing            |
+| `workspaces/messaging`     | events on Kafka (A22, A23, A24)                                                                                     | samples-t15 to samples-t17             | `ly-kafka-test`    |
+| `workspaces/cron`          | a cron job on two replicas (A25)                                                                                    | samples-t18                            | `ly-postgres`      |
+| `workspaces/shutdown`      | SIGTERM while a request runs (A28)                                                                                  | samples-t19                            | nothing            |
+| `workspaces/interceptor`   | interceptors and guards (A15)                                                                                       | samples-t20                            | nothing            |
+| `workspaces/cqrs`          | in-process events (A26)                                                                                             | samples-t21                            | nothing            |
+| `workspaces/graphql`       | GraphQL: N+1, guards per field, errors (A27)                                                                        | nvl-t1 to nvl-t5                       | nothing            |
+| `workspaces/lazy`          | lazy loading: five feature areas, eager and lazy on both sides, plain and bundled (nvl-9)                           | nvl-t10 to nvl-t12, nvl-t79, nvl-t80   | nothing            |
+| `workspaces/lazy-curve`    | where lazy loading pays: twenty areas and four jobs over a simulated week, a worker per heavy call (nvl-68, nvl-76) | nvl-t69 to nvl-t74, nvl-t81 to nvl-t87 | nothing            |
+| `workspaces/footprint`     | the size and the start of a new application (common-78): `node_modules`, packages, the first 200                    | –                                      | the Leyyo registry |
+| `workspaces/shared`        | what the topics share: the shop data, the NestJS bootstrap, the helpers of the suites                               | –                                      | –                  |
 
 The Leyyo applications each attach their own HTTP server and security: in Leyyo only the
 application attaches providers, never a package it imports.
@@ -194,73 +194,91 @@ Where NestJS did not show the reported pitfall:
 
 One application with five feature areas (rentals, billing, reports, notifications, admin), each
 with a controller, a service and a package of its own (luxon, stripe, pdfkit, nodemailer,
-exceljs), measured after the start and after a first `GET /reports`. Leyyo loads the services as
-catalog units (`defineUnit`); NestJS twice, with eager feature modules and with
-`LazyModuleLoader` as its documentation shows. Built output, ES modules as `nest new` 12
-generates them, fresh processes, the modules counted by the same `module.registerHooks` on every
-side. Method, code and what was not measured: `workspaces/lazy/README.md`; run it with
-`node workspaces/lazy/commands/lazy.cjs`.
+exceljs), measured after the start and after a first `GET /reports`. Leyyo three ways: eager
+controllers, `@Lazy()` controllers mounted from the records of `leyyo gen`, and units taken
+through `lazyEntry`; NestJS twice, with eager feature modules and with `LazyModuleLoader` as its
+documentation shows. Built output, ES modules as `nest new` 12 generates them, fresh processes,
+the modules counted by the same `module.registerHooks` on every side; every row also bundled into
+one file with esbuild. Method, code and what was not measured: `workspaces/lazy/README.md`; run it
+with `node workspaces/lazy/commands/lazy.cjs`; every run in `workspaces/lazy/results/`.
 
-Results (2026-11-27): Node.js 26.13.0, macOS arm64, Apple M3 Max; `@leyyo/core` 2.0.105,
-`@leyyo/server` 2.0.39, `@nestjs/core` 12.6.3 on Express; 20 runs per row, median (min–max).
+Results (2026-12-02): Node.js 26.12.1, macOS arm64, Apple M3 Max; `@leyyo/core` 2.0.140,
+`@leyyo/server` 2.0.56, `@nestjs/core` 12.6.3 on Express; 20 runs per row, median (min–max).
+Like with like, (Nest − Leyyo) / Nest of the medians, positive when Leyyo is lower; "equal" where
+the min–max ranges overlap:
 
-| Row                        | Modules at start (app + `node_modules`) | Packages at start | Area packages at start | Modules after `/reports` | Packages after | First 200 of `/ping` | First `/reports`    | Spawn to `/reports` | Heap at start | Heap after `/reports` |
-| -------------------------- | --------------------------------------- | ----------------- | ---------------------- | ------------------------ | -------------- | -------------------- | ------------------- | ------------------- | ------------- | --------------------- |
-| Leyyo, units               | 369 (13 + 356)                          | 29                | none                   | 421                      | 37             | 198 ms (191–259)     | 29.9 ms (28.6–34.7) | 228 ms (220–294)    | 16.3 MB       | 20.3 MB               |
-| NestJS, eager modules      | 1,791 (13 + 1,778)                      | 213               | all five               | 1,793                    | 213            | 391 ms (361–544)     | 5.4 ms (4.9–7.4)    | 397 ms (366–549)    | 34.6 MB       | 35.0 MB               |
-| NestJS, `LazyModuleLoader` | 849 (8 + 841)                           | 83                | none                   | 902                      | 91             | 237 ms (219–318)     | 30.2 ms (28.7–38.7) | 268 ms (248–353)    | 18.3 MB       | 22.3 MB               |
+| Measure                | Eager: Leyyo / NestJS            | Eager                    | Lazy: `@Lazy()` / `LazyModuleLoader`   | Lazy                     |
+| ---------------------- | -------------------------------- | ------------------------ | -------------------------------------- | ------------------------ |
+| Modules at start       | 1,125 / 1,791                    | +37%                     | 137 / 849                              | +84%                     |
+| First 200 of `/ping`   | 336 (300–446) / 396 (343–734) ms | equal (+15%, −30 to +59) | 151 (140–210) / 224 (199–336) ms       | equal (+33%, −5 to +58)  |
+| First `/reports`       | 5.5 (4.9–6.4) / 6.6 (4.9–9.2) ms | equal (+16%, −30 to +47) | 35.3 (32.8–76.7) / 32.3 (28.3–45.7) ms | equal (−9%, −171 to +28) |
+| Heap at start          | 32.5 / 34.8 MB                   | +7%                      | 15.8 / 18.6 MB                         | +15%                     |
+| Heap after `/reports`  | 32.9 / 35.2 MB                   | +7%                      | 19.9 / 22.6 MB                         | +12%                     |
+| RSS at start           | 163 / 163 MB                     | equal (+0%)              | 118 / 120 MB                           | equal (+2%)              |
+| Bundled: first 200     | 205 / 220 ms                     | equal (+7%)              | 171 / 181 ms                           | equal (+6%)              |
+| Bundled: heap at start | 22.8 / 26.0 MB                   | +12%                     | 16.0 / 19.1 MB                         | +16%                     |
+| Bundled: RSS at start  | 158 / 165 MB                     | +4% (+1 to +9)           | 140 / 148 MB                           | equal (+6%)              |
 
-- NestJS's `LazyModuleLoader` defers the areas as well as Leyyo's units: no area package at start
-  on either, and the first report adds the same PDFKit modules (52 and 53), the same 4.0 MB of heap
-  and the same 30 ms.
-- Leyyo's lead over the lazy NestJS row (369 against 849 modules, 198 against 237 ms, 16.3 against
-  18.3 MB) is the framework under the areas, as in `workspaces/footprint`, not the lazy loading.
-- Eager modules are what costs: every area package at start, 1,791 modules, 391 ms and 34.6 MB.
+- The times are equal on every pair; the medians favour Leyyo at start and NestJS on the first
+  `/reports` of the lazy rows. Both lazy rows keep every area package out of the start, and the
+  first report adds the same 53 modules and about 4 MB on both.
+- Leyyo is lower beyond the spread only in modules and heap, the framework under the areas (see
+  `workspaces/footprint`), not the lazy loading. The units row (`lazyEntry`) measures as the
+  `@Lazy()` row.
+- With `@Lazy()` the lazy wiring is one decorator per controller (95 lines against 90 eager);
+  NestJS's lazy row adds a module per area and a four-line load per handler (85 lines against 60
+  eager). Total lines are still higher on Leyyo (95 against 85).
 
-### Where it pays (nvl-68)
+### Where it pays (nvl-68, nvl-76)
 
 Twenty areas, each with a real package (the five above and fifteen lighter ones), and four jobs
-(every 10 minutes, hourly, daily, weekly), called slowly: a step curve (the areas 1 to 20 in turn)
-and a simulated week with a compressed clock (per-minute, hourly, daily, weekly and never-called
-areas; the jobs at their patterns). Same method as above, 20 runs per row; `@leyyo/core` 2.0.108,
-`@leyyo/scheduler` 2.0.28. Method, code, the full tables and what was not measured:
-`workspaces/lazy-curve/README.md`; run it with `node workspaces/lazy-curve/commands/curve.cjs`.
+(every 10 minutes, hourly, daily, weekly), called slowly: a step curve (the areas 1 to 20 in turn),
+a simulated week with a compressed clock, and the rare heavy calls (admin with exceljs, reports
+with pdfkit, the weekly export) also in a worker per call: Leyyo's `@Isolated()`, NestJS with a
+hand-written `worker_threads` worker and with Piscina (NestJS has nothing of its own). Same
+method, 20 runs per row; `@leyyo/scheduler` 2.0.42, Piscina 5.3.2. Method, code, every table and
+what was not measured: `workspaces/lazy-curve/README.md`; run it with
+`node workspaces/lazy-curve/commands/curve.cjs`; every run in `workspaces/lazy-curve/results/`.
 
-| Row                        | Start                  | Step 5         | Step 10        | Step 20        | Start plus the 20 first calls |
-| -------------------------- | ---------------------- | -------------- | -------------- | -------------- | ----------------------------- |
-| Leyyo, units               | 382, 17.1 MB, 213 ms   | 755, 23.6 MB   | 1,009, 30.5 MB | 2,100, 47.2 MB | 572 ms (549–660)              |
-| NestJS, eager modules      | 2,577, 45.9 MB, 512 ms | 2,577, 46.2 MB | 2,579, 47.1 MB | 2,579, 48.2 MB | 556 ms (534–725)              |
-| NestJS, `LazyModuleLoader` | 864, 18.8 MB, 238 ms   | 1,242, 25.6 MB | 1,501, 32.1 MB | 2,599, 48.7 MB | 575 ms (553–713)              |
+| Areas (modules, heap)                         | Start, first 200       | Step 20        | 1 week of the areas | Weekly call (admin) |
+| --------------------------------------------- | ---------------------- | -------------- | ------------------- | ------------------- |
+| Leyyo, eager controllers                      | 1,911, 43.0 MB, 475 ms | 1,913, 47.1 MB | 1,913, 47.2 MB      | 14.0 ms             |
+| NestJS, eager modules                         | 2,577, 46.3 MB, 625 ms | 2,579, 48.6 MB | 2,579, 49.5 MB      | 13.8 ms             |
+| Leyyo, `@Lazy()` controllers                  | 137, 15.9 MB, 163 ms   | 1,914, 47.6 MB | 1,488, 42.3 MB      | 282.2 ms            |
+| NestJS, `LazyModuleLoader`                    | 864, 19.0 MB, 260 ms   | 2,599, 49.0 MB | 2,173, 43.5 MB      | 268.0 ms            |
+| Leyyo, reports and admin `@Isolated()`        | 137, 15.9 MB, 158 ms   | 1,190, 35.7 MB | 764, 30.4 MB        | 343.7 ms            |
+| NestJS, reports and admin in `worker_threads` | 865, 19.0 MB, 276 ms   | 1,916, 37.2 MB | 1,490, 31.7 MB      | 354.4 ms            |
+| NestJS, reports and admin in Piscina          | 879, 19.3 MB, 246 ms   | 1,930, 37.5 MB | 1,504, 32.1 MB      | 367.0 ms            |
 
-| A simulated week (modules, heap) | 0 h            | 1 h            | 1 day          | before the weekly call | 1 week         |
-| -------------------------------- | -------------- | -------------- | -------------- | ---------------------- | -------------- |
-| Leyyo, units                     | 382, 17.1 MB   | 849, 26.1 MB   | 1,049, 33.6 MB | 1,049, 34.1 MB         | 1,682, 42.2 MB |
-| NestJS, eager modules            | 2,577, 45.9 MB | 2,577, 46.9 MB | 2,579, 48.1 MB | 2,579, 48.5 MB         | 2,579, 49.2 MB |
-| NestJS, `LazyModuleLoader`       | 864, 18.8 MB   | 1,338, 27.5 MB | 1,542, 34.7 MB | 1,542, 35.2 MB         | 2,173, 43.3 MB |
+| Like with like, (Nest − Leyyo) / Nest | Eager      | Lazy: `@Lazy()` | Worker: `worker_threads` | Worker: Piscina |
+| ------------------------------------- | ---------- | --------------- | ------------------------ | --------------- |
+| First 200                             | equal      | equal           | equal                    | equal           |
+| Modules / heap at start               | +26% / +7% | +84% / +16%     | +84% / +16%              | +84% / +17%     |
+| Modules / heap at step 20             | +26% / +3% | +26% / +3%      | +38% / +4%               | +38% / +5%      |
+| Start plus the 20 first calls         | equal      | equal           | equal                    | equal           |
+| Modules / heap after a week           | +26% / +5% | +32% / +3%      | +49% / +4%               | +49% / +5%      |
+| RSS at every point                    | equal      | equal           | equal                    | equal           |
+| The weekly call                       | equal      | equal           | equal                    | equal           |
 
-| A simulated week of the jobs (modules, heap) | 0 h            | 1 day          | 1 week         | First weekly run |
-| -------------------------------------------- | -------------- | -------------- | -------------- | ---------------- |
-| Leyyo, job resolves a unit in `run()`        | 407, 17.1 MB   | 719, 26.8 MB   | 1,352, 36.3 MB | 102.9 ms         |
-| Leyyo, job imports its service               | 1,349, 32.6 MB | 1,351, 34.3 MB | 1,351, 36.2 MB | 13.4 ms          |
-| Leyyo, `scheduler.lazy`                      | 403, 17.0 MB   | 718, 26.8 MB   | 1,352, 36.3 MB | 103.3 ms         |
-| NestJS, `@Cron` with the service imported    | 1,811, 35.1 MB | 1,813, 35.9 MB | 1,813, 36.8 MB | 12.9 ms          |
-| NestJS, `@Cron` with `LazyModuleLoader`      | 871, 19.7 MB   | 1,186, 28.7 MB | 1,817, 37.1 MB | 98.6 ms          |
+The jobs: at start the lazy job rows (`@Lazy()`, `scheduler.lazy`, `lazyEntry`) hold 179–183
+modules and 16.6–16.8 MB against 871 and 20.0 MB on `@Cron` with `LazyModuleLoader` (+79%,
++16 to +17%), the plain rows 1,164 and 32.5 MB against 1,811 and 35.4 MB (+36%, +8%); after the
+week the lazy rows hold what the plain ones hold on both sides (1,167 and 1,817 modules). The
+first runs are equal on every pair but one: the synchronous payouts job, 0.0 ms on NestJS against
+2.4 ms on Leyyo (eager rows).
 
-- Lazy loading pays for code a process never or seldom calls: after the week the lazy NestJS row
-  holds 406 modules and 5.9 MB less than the eager one (the eight never-called areas), 1,037 and
-  13.3 MB less before the weekly call. The weekly call costs about 106–108 ms on both lazy rows
-  against 12.9 ms eager.
-- Once every area is called, lazy catches up: the lazy NestJS row equals the eager one at step 18
-  and passes it at 20 (2,599 against 2,579 modules, 48.7 against 48.2 MB), and start plus the
-  twenty first calls is 575 ms against 556 ms. Leyyo's lower numbers at step 20 are its base, not
-  the lazy loading.
-- Jobs: a Leyyo job that resolves a unit in `run()`, a `scheduler.lazy` job and a NestJS `@Cron`
-  method with `LazyModuleLoader` start without their packages and hold the same as the plain jobs
-  after the weekly run. Leyyo's in-memory scheduler store keeps every run record for 30 days, so
-  its heap grows with the runs (3.6 MB over the week on the plain row, 1.7 MB on NestJS's).
-- Loaded code is never unloaded on either side (Leyyo `unit.ts`, NestJS's `LazyModuleLoader`
-  returning the module already loaded, Node.js's module cache): the weekly code stays until the pod
-  restarts. The gain is before first use and in pods that restart often.
+- Lazy loading pays for code a process never or seldom calls, the same on both sides; once
+  every area is called the lazy rows hold what the eager ones hold.
+- Loaded code is never unloaded on the main thread, on either side. A worker per heavy call
+  (`@Isolated()`, `worker_threads`, Piscina) keeps ExcelJS and PDFKit off the main thread on both:
+  its modules and heap after the call are those before it (764 against 1,488 modules after the
+  week on Leyyo). The RSS of the process does not come back: it rises 30–50 MB per call and stays
+  (179 MB after five admin calls on Leyyo, 174 and 176 MB on NestJS's workers, against 151 and
+  160 MB with the area loaded once on the main thread). Each call pays the worker: about 170 ms
+  for admin on Leyyo and 194 ms on NestJS, equal by the ranges.
+- `@Isolated()` is one decorator and an `isolated.entry` at the caller, or `@Lazy() @Isolated()`
+  on a job (13 lines); NestJS's hand-written worker takes a runner, a worker file and the caller
+  (35 lines for the job), Piscina a task file and a pool with `minThreads: 0` (19 lines).
 
 ## Where NestJS is ahead or equal
 
@@ -279,14 +297,18 @@ areas; the jobs at their patterns). Same method as above, 20 runs per row; `@ley
   a public root, whose operation does not run the app's security, until graphql-210 (2026-11-26):
   `ReadCaller` of `@leyyo/security` now reads the caller of a public call that sends credentials,
   so both give the staff the note, and Leyyo with no error for anyone (nvl-t3, nvl-t4).
-- **Lazy loading:** `LazyModuleLoader` keeps the areas out of the start as Leyyo's units do, and
-  the first request to an area costs the same on both (nvl-t10, nvl-t12, `workspaces/lazy`).
-- **Where lazy loading pays** (nvl-68): `LazyModuleLoader` and a `@Cron` method that loads its
-  module through it defer and keep code as Leyyo's units and lazy jobs do, the week and the jobs
-  measure the same on both; with every area called, the three rows are equal in time within the
-  spread of the runs (556, 572 and 575 ms; the ranges overlap) and the lazy NestJS row holds
-  slightly more than the eager one
-  (nvl-t69 to nvl-t74, `workspaces/lazy-curve`).
+- **Lazy loading** (2026-12-02, nvl-9): every time is equal by the overlap rule, eager and lazy,
+  plain and bundled; the first `/reports` has a lower median on NestJS's lazy row (32.3 against
+  35.3 ms; bundled 17.9 against 20.2 ms) and so has the bundled eager one (5.7 against 5.8 ms);
+  RSS is equal on the plain builds (nvl-t10 to nvl-t12, nvl-t79, nvl-t80, `workspaces/lazy`).
+- **Where lazy loading pays** (2026-12-02, nvl-68, nvl-76): every time is equal (start, the twenty
+  first calls, the weekly call, the first runs of the jobs), with lower NestJS medians for the sum
+  of the first calls, the weekly call and most first runs of the lazy jobs. NestJS is ahead beyond
+  the spread in two places: the first run of the synchronous payouts job on the eager rows (0.0
+  against 2.4 ms) and the RSS after a day of the areas on the unit row (161 against 181 MB,
+  −12%). RSS is equal almost everywhere, also with a worker per call, where it comes back on
+  neither side; the workers cost the same per call (nvl-t69 to nvl-t74, nvl-t81 to nvl-t87,
+  `workspaces/lazy-curve`).
 
 ## Test ids
 
@@ -308,6 +330,8 @@ key `nvl` (`node commands/next-id.cjs nvl N --kind t` in leyyo/common-mono).
 | nvl-t1 to nvl-t5           | `workspaces/graphql`       |
 | nvl-t10 to nvl-t12         | `workspaces/lazy`          |
 | nvl-t69 to nvl-t74         | `workspaces/lazy-curve`    |
+| nvl-t79, nvl-t80           | `workspaces/lazy`          |
+| nvl-t81 to nvl-t87         | `workspaces/lazy-curve`    |
 
 ## Continuous integration
 

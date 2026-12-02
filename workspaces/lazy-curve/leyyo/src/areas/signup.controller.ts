@@ -1,12 +1,15 @@
-import { catalog, container, Fqn, NoInput, Output } from '@leyyo/core';
+import { Fqn, lazyEntry, NoInput, Output } from '@leyyo/core';
 import { Get } from '@leyyo/common-http';
 import { Public } from '@leyyo/security';
 import { Controller } from '@leyyo/server';
 import { FQN } from '../namespace.ts';
 import type { SignupService } from './signup.service.ts';
 
-/** `GET /signup`: the signup area (validator). */
-@Controller({ path: '/signup' })
+/** The service of the signup unit, imported by the first call that asks for it. */
+const signup = lazyEntry<SignupService>('velo.shop.SignupService');
+
+/** `GET /units/signup`: the signup area (validator). */
+@Controller({ path: '/units/signup' })
 @Fqn(FQN)
 @Public()
 export class SignupController {
@@ -15,7 +18,6 @@ export class SignupController {
   @NoInput()
   @Output('string')
   async check(): Promise<string> {
-    const service = (await catalog.resolve('velo.shop.SignupService')) as typeof SignupService;
-    return container.get(service).check('rider@velo.example');
+    return (await signup.get()).check('rider@velo.example');
   }
 }

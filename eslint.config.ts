@@ -42,7 +42,14 @@ const ASSERT_MESSAGE = 'node:assert throws native errors; only tests use it.';
 
 export default defineConfig(
   {
-    ignores: ['**/dist/', '**/coverage/', '**/src/assets/', '**/node_modules/', '**/commands/'],
+    ignores: [
+      '**/dist/',
+      '**/dist-bundle/',
+      '**/coverage/',
+      '**/src/assets/',
+      '**/node_modules/',
+      '**/commands/',
+    ],
   },
   js.configs.recommended,
   tseslint.configs.strictTypeChecked,
@@ -102,6 +109,11 @@ export default defineConfig(
       'jsdoc/require-param': 'off',
       'jsdoc/require-returns': 'off',
     },
+  },
+  {
+    // The records of the @Lazy() classes, written by `leyyo gen` and never edited by hand.
+    files: ['**/src/leyyo.lazy.gen.ts'],
+    rules: { 'jsdoc/require-jsdoc': 'off' },
   },
   {
     // NestJS applications run on legacy decorators with type metadata: a class used only as the

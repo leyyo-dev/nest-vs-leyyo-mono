@@ -111,7 +111,7 @@
       "entry": ["src/**/*.ts"]
     },
     "workspaces/lazy-curve/nest": {
-      "entry": ["src/*main.ts"]
+      "entry": ["src/*main.ts", "src/workers/*.{worker,task}.ts"]
     },
     "workspaces/lazy-curve/suite": {
       "entry": ["test/**/*.test.ts"]

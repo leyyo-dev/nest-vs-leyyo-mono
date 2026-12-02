@@ -1,12 +1,15 @@
-import { catalog, container, Fqn, NoInput, Output } from '@leyyo/core';
+import { Fqn, lazyEntry, NoInput, Output } from '@leyyo/core';
 import { Get } from '@leyyo/common-http';
 import { Public } from '@leyyo/security';
 import { Controller } from '@leyyo/server';
 import { FQN } from '../namespace.ts';
 import type { WebhooksService } from './webhooks.service.ts';
 
-/** `GET /webhooks`: the webhooks area (ajv). */
-@Controller({ path: '/webhooks' })
+/** The service of the webhooks unit, imported by the first call that asks for it. */
+const webhooks = lazyEntry<WebhooksService>('velo.shop.WebhooksService');
+
+/** `GET /units/webhooks`: the webhooks area (ajv). */
+@Controller({ path: '/units/webhooks' })
 @Fqn(FQN)
 @Public()
 export class WebhooksController {
@@ -15,7 +18,6 @@ export class WebhooksController {
   @NoInput()
   @Output('string')
   async accept(): Promise<string> {
-    const service = (await catalog.resolve('velo.shop.WebhooksService')) as typeof WebhooksService;
-    return container.get(service).accept({ event: 'bike.returned' });
+    return (await webhooks.get()).accept({ event: 'bike.returned' });
   }
 }

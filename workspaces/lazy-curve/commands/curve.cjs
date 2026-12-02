@@ -3,7 +3,8 @@
  * Where lazy loading pays, NestJS next to Leyyo: twenty feature areas and four scheduled jobs,
  * called slowly, as a process meets them over its life.
  *
- *   node workspaces/lazy-curve/commands/curve.cjs [--runs 10] [--no-build] [--only steps,week,jobs]
+ *   node workspaces/lazy-curve/commands/curve.cjs [--runs 20] [--no-build]
+ *        [--only steps,week,jobs,isolated]
  *
  * Every row is started from its build (`node dist/....js`, ES modules as `nest new` 12 makes
  * them) on the Node.js of `.nvmrc`, in a fresh process every time, the rows alternating. The
@@ -20,17 +21,27 @@
  *   jobs   a simulated week of four scheduled jobs (every 10 minutes, hourly, daily, weekly).
  *          Pass 1, nothing preloaded: the start and the first run of each job. Pass 2,
  *          measure.cjs preloaded: the modules and the heap at every simulated hour.
+ *   isolated  the rare heavy calls (admin with exceljs, reports with pdfkit) on the rows that run
+ *          them on the main thread and on those that run them in a worker per call: the time of
+ *          five calls each, and the modules, heap and RSS of the main process before the first,
+ *          at its peak during it, right after it and one second later.
+ *
+ * The modules and the heap are those of the main thread; the RSS is the whole process's, the memory
+ * of its workers included.
  *
  * The clock is compressed: a simulated minute is the requests and the job runs due in it, sent
  * one after the other with no wait between them; the week starts on Wednesday 2026-11-25 00:00
  * UTC, so the weekly call (Monday 03:00) falls on hour 123. The method and the last results are in
- * workspaces/lazy-curve/README.md.
+ * workspaces/lazy-curve/README.md. Every run is written to
+ * `workspaces/lazy-curve/results/curve-<date>.json`; the tables of eager against eager, lazy
+ * against lazy and isolated against a worker give (Nest − Leyyo) / Nest (`../../lazy/commands/stats.cjs`).
  */
 const { execFileSync, spawn } = require('node:child_process');
 const fs = require('node:fs');
 const http = require('node:http');
 const os = require('node:os');
 const path = require('node:path');
+const { spread, compareRow } = require('../../lazy/commands/stats.cjs');
 
 const TOPIC = path.resolve(__dirname, '..');
 const REPO = path.resolve(TOPIC, '..', '..');
@@ -90,23 +101,65 @@ const AREA_DUE = {
   never: () => false,
 };
 
-const app = (folder, entry, name, label) => ({
+const app = (folder, entry, name, label, routes = {}) => ({
   name,
   label,
   cwd: path.join(TOPIC, folder),
   entry,
+  routeOf: (area) => routes[area] ?? `${routes['*'] ?? ''}/${area}`,
 });
+const ISOLATED_ROUTES = { reports: '/isolated/reports', admin: '/isolated/admin' };
 const AREA_ROWS = [
-  app('leyyo', 'dist/main.js', 'leyyo', 'Leyyo, units'),
+  app('leyyo', 'dist/eager-main.js', 'leyyo-eager', 'Leyyo, eager controllers', { '*': '/eager' }),
+  app('leyyo', 'dist/main.js', 'leyyo', 'Leyyo, `@Lazy()` controllers'),
+  app('leyyo', 'dist/units-main.js', 'leyyo-units', 'Leyyo, units (`lazyEntry`)', { '*': '/units' }),
+  app(
+    'leyyo',
+    'dist/main.js',
+    'leyyo-isolated',
+    'Leyyo, `@Lazy()`, reports and admin `@Isolated()`',
+    ISOLATED_ROUTES,
+  ),
   app('nest', 'dist/eager-main.js', 'nest-eager', 'NestJS, eager modules'),
   app('nest', 'dist/lazy-main.js', 'nest-lazy', 'NestJS, `LazyModuleLoader`'),
+  app('nest', 'dist/worker-main.js', 'nest-worker', 'NestJS, `LazyModuleLoader`, reports and admin in `worker_threads`'),
+  app('nest', 'dist/piscina-main.js', 'nest-piscina', 'NestJS, `LazyModuleLoader`, reports and admin in Piscina'),
 ];
 const JOB_ROWS = [
-  app('leyyo', 'dist/jobs-main.js', 'leyyo-units', 'Leyyo, job resolves a unit in `run()`'),
   app('leyyo', 'dist/jobs-plain-main.js', 'leyyo-plain', 'Leyyo, job imports its service'),
-  app('leyyo', 'dist/jobs-lazy-main.js', 'leyyo-lazy', 'Leyyo, `scheduler.lazy` (scheduler-230)'),
+  app('leyyo', 'dist/jobs-main.js', 'leyyo-units', 'Leyyo, job takes a unit through `lazyEntry`'),
+  app('leyyo', 'dist/jobs-lazy-main.js', 'leyyo-lazy', 'Leyyo, `scheduler.lazy`'),
+  app('leyyo', 'dist/jobs-records-main.js', 'leyyo-records', 'Leyyo, `@Lazy()` jobs'),
+  app('leyyo', 'dist/jobs-isolated-main.js', 'leyyo-isolated', 'Leyyo, `@Lazy()`, weekly export `@Isolated()`'),
   app('nest', 'dist/jobs-eager-main.js', 'nest-eager', 'NestJS, `@Cron` with the service imported'),
   app('nest', 'dist/jobs-lazy-main.js', 'nest-lazy', 'NestJS, `@Cron` with `LazyModuleLoader`'),
+  app('nest', 'dist/jobs-worker-main.js', 'nest-worker', 'NestJS, `@Cron`, weekly export in `worker_threads`'),
+  app('nest', 'dist/jobs-piscina-main.js', 'nest-piscina', 'NestJS, `@Cron`, weekly export in Piscina'),
+];
+/** The rows of the isolated pass: the heavy calls on the main thread and in a worker. */
+const ISOLATED_ROWS = AREA_ROWS.filter((r) =>
+  ['leyyo', 'leyyo-isolated', 'nest-lazy', 'nest-worker', 'nest-piscina'].includes(r.name),
+);
+/** [Leyyo row, NestJS row, title] per part: eager against eager, lazy against lazy, worker against worker. */
+const AREA_PAIRS = [
+  ['leyyo-eager', 'nest-eager', 'Eager against eager'],
+  ['leyyo', 'nest-lazy', 'Lazy against lazy: `@Lazy()` controllers and `LazyModuleLoader`'],
+  ['leyyo-units', 'nest-lazy', 'Lazy against lazy: units and `LazyModuleLoader`'],
+  ['leyyo-isolated', 'nest-worker', 'A worker per heavy call: `@Isolated()` and `worker_threads`'],
+  ['leyyo-isolated', 'nest-piscina', 'A worker per heavy call: `@Isolated()` and Piscina'],
+];
+const JOB_PAIRS = [
+  ['leyyo-plain', 'nest-eager', 'Eager against eager'],
+  ['leyyo-records', 'nest-lazy', 'Lazy against lazy: `@Lazy()` jobs and `LazyModuleLoader`'],
+  ['leyyo-lazy', 'nest-lazy', 'Lazy against lazy: `scheduler.lazy` and `LazyModuleLoader`'],
+  ['leyyo-units', 'nest-lazy', 'Lazy against lazy: `lazyEntry` and `LazyModuleLoader`'],
+  ['leyyo-isolated', 'nest-worker', 'A worker per weekly export: `@Isolated()` and `worker_threads`'],
+  ['leyyo-isolated', 'nest-piscina', 'A worker per weekly export: `@Isolated()` and Piscina'],
+];
+const ISOLATED_PAIRS = [
+  ['leyyo', 'nest-lazy', 'On the main thread: `@Lazy()` and `LazyModuleLoader`'],
+  ['leyyo-isolated', 'nest-worker', 'In a worker: `@Isolated()` and `worker_threads`'],
+  ['leyyo-isolated', 'nest-piscina', 'In a worker: `@Isolated()` and Piscina'],
 ];
 
 function arg(name, fallback) {
@@ -156,10 +209,23 @@ async function firstOk(child, port) {
   }
 }
 
-/** Starts a row; with `preload` measure.cjs and `--expose-gc`. IPC is always open (the clock). */
+/** Starts a row; with `preload` measure.cjs. IPC is always open (the clock). */
+/** The servers started and not stopped yet; killed on every way out of this command. */
+const alive = new Set();
+const killAlive = () => {
+  for (const child of alive) child.kill('SIGKILL');
+};
+process.on('exit', killAlive);
+for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
+  process.on(signal, () => {
+    killAlive();
+    process.exit(130);
+  });
+}
+
 function start(row, port, preload) {
-  const args = preload ? ['--require', MEASURE, '--expose-gc', row.entry] : [row.entry];
-  return spawn(process.execPath, args, {
+  const args = preload ? ['--require', MEASURE, row.entry] : [row.entry];
+  const child = spawn(process.execPath, args, {
     cwd: row.cwd,
     env: {
       ...process.env,
@@ -170,6 +236,9 @@ function start(row, port, preload) {
     },
     stdio: ['ignore', 'ignore', 'ignore', 'ipc'],
   });
+  alive.add(child);
+  child.once('exit', () => alive.delete(child));
+  return child;
 }
 
 function stop(child) {
@@ -214,6 +283,7 @@ async function measure(child, watched) {
     packages: packages.size,
     watched: watched.filter((p) => packages.has(p)).length,
     heapMb: sample.heapUsed / 1024 / 1024,
+    rssMb: sample.rss / 1024 / 1024,
   };
 }
 
@@ -224,13 +294,26 @@ async function runJob(child, name, at) {
   return answer.ms;
 }
 
+/**
+ * One run of a row; a run whose process fails (a port taken by another program, a crash) is
+ * logged and run once more on the next port, so one stray failure does not lose the pass.
+ */
+async function once(row, fn, label) {
+  try {
+    return await fn(row, nextPort++);
+  } catch (e) {
+    log(`${label}, ${row.name}: ${e instanceof Error ? e.message : String(e)}; run again`);
+    return fn(row, nextPort++);
+  }
+}
+
 /** Runs `fn` once per run and row, the rows alternating; one start per row first, not counted. */
 async function alternate(rows, runs, label, fn) {
   const results = new Map(rows.map((row) => [row, []]));
   log(`${label}: ${runs} runs per row, alternating`);
   for (let i = 0; i < runs; i++) {
     const order = rows.map((_, k) => rows[(k + i) % rows.length]);
-    for (const row of order) results.get(row).push(await fn(row, nextPort++));
+    for (const row of order) results.get(row).push(await once(row, fn, label));
   }
   return rows.map((row) => results.get(row));
 }
@@ -248,7 +331,7 @@ async function stepsTiming(row, port) {
     const latencies = [];
     for (const area of AREAS) {
       const before = process.hrtime.bigint();
-      await getOk(port, `/${area.name}`);
+      await getOk(port, row.routeOf(area.name));
       latencies.push(ms(before));
     }
     return { startMs, latencies };
@@ -263,7 +346,7 @@ async function stepsMeasure(row, port) {
     await firstOk(child, port);
     const steps = [await measure(child, AREA_PACKAGES)];
     for (const area of AREAS) {
-      await getOk(port, `/${area.name}`);
+      await getOk(port, row.routeOf(area.name));
       steps.push(await measure(child, AREA_PACKAGES));
     }
     return steps;
@@ -288,7 +371,7 @@ async function areasWeek(row, port) {
       for (const area of AREAS) {
         if (!AREA_DUE[area.freq](at)) continue;
         const before = process.hrtime.bigint();
-        await getOk(port, `/${area.name}`, agent);
+        await getOk(port, row.routeOf(area.name), agent);
         if (area.freq === 'weekly') weeklyMs = ms(before);
         counts[area.name]++;
       }
@@ -339,24 +422,57 @@ async function jobsWeek(row, port) {
   }
 }
 
+// --- the heavy calls, on the main thread and in a worker ----------------------------------------
+
+const HEAVY = [
+  { name: 'admin', pkg: 'exceljs' },
+  { name: 'reports', pkg: 'pdfkit' },
+];
+const HEAVY_CALLS = 5;
+const SETTLE_MS = 1000;
+
+/**
+ * Five calls of a heavy area in a fresh process, `measure.cjs` preloaded: the time of each, and
+ * the modules, heap and RSS of the main process before the first, at the peak during it, right
+ * after it, one second later, and one second after the fifth.
+ */
+async function heavyCalls(row, port, heavy) {
+  const child = start(row, port, true);
+  try {
+    await firstOk(child, port);
+    const before = await measure(child, [heavy.pkg]);
+    await call(child, 'watch', (m) => m && m.watching);
+    const started = process.hrtime.bigint();
+    await getOk(port, row.routeOf(heavy.name));
+    const callsMs = [ms(started)];
+    const { peak } = await call(child, 'peak', (m) => m && m.peak);
+    const after = await measure(child, [heavy.pkg]);
+    await sleep(SETTLE_MS);
+    const settled = await measure(child, [heavy.pkg]);
+    for (let i = 1; i < HEAVY_CALLS; i++) {
+      const at = process.hrtime.bigint();
+      await getOk(port, row.routeOf(heavy.name));
+      callsMs.push(ms(at));
+    }
+    await sleep(SETTLE_MS);
+    const afterAll = await measure(child, [heavy.pkg]);
+    return {
+      callsMs,
+      before,
+      peak: { heapMb: peak.heapUsed / 1024 / 1024, rssMb: peak.rss / 1024 / 1024 },
+      after,
+      settled,
+      afterAll,
+    };
+  } finally {
+    await stop(child);
+  }
+}
+
 // --- the tables ---------------------------------------------------------------------------------
 
-function median(values) {
-  const sorted = [...values].sort((a, b) => a - b);
-  const mid = Math.floor(sorted.length / 2);
-  return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
-}
-
-/** `196 ms (194–198)`, or the value alone when every run gave the same. */
-function spread(values, digits, unit) {
-  const f = (v) => v.toFixed(digits);
-  const min = Math.min(...values);
-  const max = Math.max(...values);
-  const text = `${f(median(values))}${unit}`;
-  return f(min) === f(max) ? text : `${text} (${f(min)}–${f(max)})`;
-}
-
 const sum = (values) => values.reduce((a, b) => a + b, 0);
+const round1 = (v) => Math.round(v * 10) / 10;
 const STEP_POINTS = [0, 1, 3, 5, 10, 15, 20];
 const HOUR_POINTS = [
   [0, '0 h'],
@@ -366,13 +482,32 @@ const HOUR_POINTS = [
   [168, '1 week'],
 ];
 
-function stepsTables(timing, samples, out) {
+/** The comparison tables of `pairs`, each measure given as `[label, values of a row, digits, unit]`. */
+function pairTables(title, pairs, rows, measures, out, comparisons) {
+  const index = new Map(rows.map((row, r) => [row.name, r]));
+  for (const [leyyoName, nestName, pairTitle] of pairs) {
+    out.push(`#### ${title}: ${pairTitle}`);
+    out.push('');
+    out.push('| Measure | Leyyo | NestJS | (Nest − Leyyo) / Nest |');
+    out.push('| --- | --- | --- | --- |');
+    const data = [];
+    for (const [label, valuesOf, digits, unit] of measures) {
+      const c = compareRow(label, valuesOf(index.get(nestName)), valuesOf(index.get(leyyoName)), digits, unit);
+      out.push(c.line);
+      data.push(c.data);
+    }
+    out.push('');
+    comparisons.push({ part: title, leyyo: leyyoName, nest: nestName, data });
+  }
+}
+
+function stepsTables(timing, samples, out, comparisons) {
   out.push('### Step curve');
   out.push('');
   out.push(
-    '| Row | Step | Area called (package) | Modules | Area packages loaded | Heap after gc | Latency of the step |',
+    '| Row | Step | Area called (package) | Modules | Area packages loaded | Heap after gc | RSS | Latency of the step |',
   );
-  out.push('| --- | --- | --- | --- | --- | --- | --- |');
+  out.push('| --- | --- | --- | --- | --- | --- | --- | --- |');
   for (const [r, row] of AREA_ROWS.entries()) {
     for (const step of STEP_POINTS) {
       const at = samples[r].map((s) => s[step]);
@@ -383,7 +518,8 @@ function stepsTables(timing, samples, out) {
           : spread(timing[r].map((t) => t.latencies[step - 1]), 1, ' ms');
       out.push(
         `| ${row.label} | ${step} | ${area} | ${spread(at.map((s) => s.modules), 0, '')} | ` +
-          `${spread(at.map((s) => s.watched), 0, '')} | ${spread(at.map((s) => s.heapMb), 1, ' MB')} | ${latency} |`,
+          `${spread(at.map((s) => s.watched), 0, '')} | ${spread(at.map((s) => s.heapMb), 1, ' MB')} | ` +
+          `${spread(at.map((s) => s.rssMb), 0, ' MB')} | ${latency} |`,
       );
     }
   }
@@ -397,19 +533,41 @@ function stepsTables(timing, samples, out) {
     );
   }
   out.push('');
+  const step = (n, key) => (r) => samples[r].map((s) => s[n][key]);
+  pairTables(
+    'Step curve',
+    AREA_PAIRS,
+    AREA_ROWS,
+    [
+      ['First 200 of `/ping`', (r) => timing[r].map((t) => t.startMs), 0, ' ms'],
+      ['Modules at start', step(0, 'modules'), 0, ''],
+      ['Heap at start', step(0, 'heapMb'), 1, ' MB'],
+      ['RSS at start', step(0, 'rssMb'), 0, ' MB'],
+      ['Modules at step 10', step(10, 'modules'), 0, ''],
+      ['Heap at step 10', step(10, 'heapMb'), 1, ' MB'],
+      ['Modules at step 20', step(20, 'modules'), 0, ''],
+      ['Heap at step 20', step(20, 'heapMb'), 1, ' MB'],
+      ['RSS at step 20', step(20, 'rssMb'), 0, ' MB'],
+      ['Steps 1–20, sum of the latencies', (r) => timing[r].map((t) => sum(t.latencies)), 0, ' ms'],
+      ['Start plus steps 1–20', (r) => timing[r].map((t) => t.startMs + sum(t.latencies)), 0, ' ms'],
+    ],
+    out,
+    comparisons,
+  );
 }
 
 function weekTable(title, rows, runs, out, extra) {
   out.push(`### ${title}`);
   out.push('');
-  out.push('| Row | Time | Modules | Packages watched loaded | Heap after gc |');
-  out.push('| --- | --- | --- | --- | --- |');
+  out.push('| Row | Time | Modules | Packages watched loaded | Heap after gc | RSS |');
+  out.push('| --- | --- | --- | --- | --- | --- |');
   for (const [r, row] of rows.entries()) {
     for (const [hour, label] of HOUR_POINTS) {
       const at = runs[r].map((w) => w.hours[hour]);
       out.push(
         `| ${row.label} | ${label} | ${spread(at.map((s) => s.modules), 0, '')} | ` +
-          `${spread(at.map((s) => s.watched), 0, '')} | ${spread(at.map((s) => s.heapMb), 1, ' MB')} |`,
+          `${spread(at.map((s) => s.watched), 0, '')} | ${spread(at.map((s) => s.heapMb), 1, ' MB')} | ` +
+          `${spread(at.map((s) => s.rssMb), 0, ' MB')} |`,
       );
     }
   }
@@ -417,9 +575,64 @@ function weekTable(title, rows, runs, out, extra) {
   extra?.();
 }
 
+/** The measures of a week at the hours of `HOUR_POINTS` but the first. */
+function weekMeasures(runs) {
+  const at = (hour, key) => (r) => runs[r].map((w) => w.hours[hour][key]);
+  return HOUR_POINTS.slice(1).flatMap(([hour, label]) => [
+    [`Modules, ${label}`, at(hour, 'modules'), 0, ''],
+    [`Heap, ${label}`, at(hour, 'heapMb'), 1, ' MB'],
+    [`RSS, ${label}`, at(hour, 'rssMb'), 0, ' MB'],
+  ]);
+}
+
+function isolatedTables(results, out, comparisons) {
+  out.push('### The heavy calls, on the main thread and in a worker');
+  out.push('');
+  out.push(
+    '| Row | Area (package) | First call | Calls 2–5 | Main modules before → after | Area package on the main thread after | Heap before → peak → after → 1 s later | RSS before → peak → after → 1 s later → 1 s after call 5 |',
+  );
+  out.push('| --- | --- | --- | --- | --- | --- | --- | --- |');
+  for (const heavy of HEAVY) {
+    for (const [r, row] of ISOLATED_ROWS.entries()) {
+      const runs = results[heavy.name][r];
+      const v = (phase, key) => runs.map((x) => x[phase][key]);
+      const mb = (key, digits) =>
+        ['before', 'peak', 'after', 'settled', ...(key === 'rssMb' ? ['afterAll'] : [])]
+          .map((phase) => spread(v(phase, key), digits, ''))
+          .join(' → ');
+      out.push(
+        `| ${row.label} | ${heavy.name} (${heavy.pkg}) | ${spread(runs.map((x) => x.callsMs[0]), 1, ' ms')} | ` +
+          `${spread(runs.flatMap((x) => x.callsMs.slice(1)), 1, ' ms')} | ` +
+          `${spread(v('before', 'modules'), 0, '')} → ${spread(v('after', 'modules'), 0, '')} | ` +
+          `${runs[0].after.watched ? 'yes' : 'no'} | ${mb('heapMb', 1)} MB | ${mb('rssMb', 0)} MB |`,
+      );
+    }
+  }
+  out.push('');
+  for (const heavy of HEAVY) {
+    const v = (phase, key) => (r) => results[heavy.name][r].map((x) => x[phase][key]);
+    pairTables(
+      `${heavy.name} (${heavy.pkg})`,
+      ISOLATED_PAIRS,
+      ISOLATED_ROWS,
+      [
+        ['First call', (r) => results[heavy.name][r].map((x) => x.callsMs[0]), 1, ' ms'],
+        ['Calls 2–5', (r) => results[heavy.name][r].flatMap((x) => x.callsMs.slice(1)), 1, ' ms'],
+        ['Main modules after the call', v('after', 'modules'), 0, ''],
+        ['Heap after the call', v('after', 'heapMb'), 1, ' MB'],
+        ['Peak RSS during the call', v('peak', 'rssMb'), 0, ' MB'],
+        ['RSS 1 s after the call', v('settled', 'rssMb'), 0, ' MB'],
+        ['RSS 1 s after call 5', v('afterAll', 'rssMb'), 0, ' MB'],
+      ],
+      out,
+      comparisons,
+    );
+  }
+}
+
 async function main() {
-  const runs = Number(arg('--runs', '10'));
-  const only = arg('--only', 'steps,week,jobs').split(',');
+  const runs = Number(arg('--runs', '20'));
+  const only = arg('--only', 'steps,week,jobs,isolated').split(',');
   const nvmrc = fs.readFileSync(path.join(REPO, '.nvmrc'), 'utf8').trim();
   if (process.versions.node.split('.')[0] !== nvmrc.split('.')[0]) {
     throw new Error(`run on Node.js ${nvmrc} (.nvmrc), not ${process.versions.node}`);
@@ -432,13 +645,50 @@ async function main() {
   }
   const out = [];
   const raw = {};
+  const comparisons = [];
+  const meta = {
+    date: new Date().toISOString(),
+    node: process.versions.node,
+    platform: `${os.platform()} ${os.arch()}`,
+    cpu: os.cpus()[0].model,
+    versions: Object.fromEntries(
+      [
+        '@leyyo/core',
+        '@leyyo/server',
+        '@leyyo/scheduler',
+        '@nestjs/core',
+        '@nestjs/schedule',
+        'cron',
+        'piscina',
+      ].map((name) => [name, version(name)]),
+    ),
+    runs,
+  };
   out.push(
-    `Node.js ${process.versions.node}, ${os.platform()} ${os.arch()}, ${os.cpus()[0].model}; ` +
-      `ES modules; @leyyo/core ${version('@leyyo/core')}, @leyyo/server ${version('@leyyo/server')}, ` +
-      `@leyyo/scheduler ${version('@leyyo/scheduler')}, @nestjs/core ${version('@nestjs/core')} on Express, ` +
-      `@nestjs/schedule ${version('@nestjs/schedule')} (cron ${version('cron')}); ${runs} fresh processes per row and pass.`,
+    `Node.js ${meta.node}, ${meta.platform}, ${meta.cpu}; ES modules; ` +
+      Object.entries(meta.versions)
+        .map(([name, v]) => `${name} ${v}`)
+        .join(', ') +
+      `; ${runs} fresh processes per row and pass.`,
   );
   out.push('');
+  // The result file of the day: every part replaces its own entries, so parts can run apart
+  // (`--only`), and each is written as soon as it is done.
+  const file = path.join(TOPIC, 'results', `curve-${meta.date.slice(0, 10)}.json`);
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  const kept = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : {};
+  const save = () => {
+    const parts = Object.keys(raw);
+    const merged = { ...kept, meta, ...raw };
+    merged.comparisons = [
+      ...(kept.comparisons ?? []).filter((c) => !comparisons.some((n) => n.part === c.part)),
+      ...comparisons,
+    ];
+    merged.parts = [...new Set([...(kept.parts ?? []), ...parts])];
+    fs.writeFileSync(file, `${JSON.stringify(merged, null, 1)}\n`);
+    process.stdout.write(`${out.join('\n')}\n`);
+    out.length = 0;
+  };
 
   log('warm-up: 1 start per row, not counted');
   for (const row of [...AREA_ROWS, ...JOB_ROWS]) {
@@ -450,15 +700,18 @@ async function main() {
   if (only.includes('steps')) {
     const timing = await alternate(AREA_ROWS, runs, 'steps, timing', stepsTiming);
     const samples = await alternate(AREA_ROWS, runs, 'steps, modules and heap', stepsMeasure);
-    stepsTables(timing, samples, out);
+    stepsTables(timing, samples, out, comparisons);
     raw.steps = AREA_ROWS.map((row, r) => ({
       row: row.name,
       startMs: timing[r].map((t) => Math.round(t.startMs)),
-      latencyMs: timing[r].map((t) => t.latencies.map((v) => Math.round(v * 10) / 10)),
+      latencyMs: timing[r].map((t) => t.latencies.map(round1)),
       modules: samples[r].map((s) => s.map((x) => x.modules)),
-      heapMb: samples[r].map((s) => s.map((x) => Math.round(x.heapMb * 10) / 10)),
+      watched: samples[r].map((s) => s.map((x) => x.watched)),
+      heapMb: samples[r].map((s) => s.map((x) => round1(x.heapMb))),
+      rssMb: samples[r].map((s) => s.map((x) => round1(x.rssMb))),
     }));
   }
+  save();
   if (only.includes('week')) {
     const weeks = await alternate(AREA_ROWS, runs, 'areas, simulated week', areasWeek);
     weekTable('A week of the areas', AREA_ROWS, weeks, out, () => {
@@ -475,13 +728,27 @@ async function main() {
       }
       out.push('');
     });
+    pairTables(
+      'A week of the areas',
+      AREA_PAIRS,
+      AREA_ROWS,
+      [
+        ...weekMeasures(weeks),
+        ['The weekly call', (r) => weeks[r].map((w) => w.weeklyMs), 1, ' ms'],
+      ],
+      out,
+      comparisons,
+    );
     raw.week = AREA_ROWS.map((row, r) => ({
       row: row.name,
       modules: weeks[r].map((w) => w.hours.map((h) => h.modules)),
-      heapMb: weeks[r].map((w) => w.hours.map((h) => Math.round(h.heapMb * 10) / 10)),
-      weeklyMs: weeks[r].map((w) => Math.round(w.weeklyMs * 10) / 10),
+      watched: weeks[r].map((w) => w.hours.map((h) => h.watched)),
+      heapMb: weeks[r].map((w) => w.hours.map((h) => round1(h.heapMb))),
+      rssMb: weeks[r].map((w) => w.hours.map((h) => round1(h.rssMb))),
+      weeklyMs: weeks[r].map((w) => round1(w.weeklyMs)),
     }));
   }
+  save();
   if (only.includes('jobs')) {
     const timing = await alternate(JOB_ROWS, runs, 'jobs, timing', jobsTiming);
     const weeks = await alternate(JOB_ROWS, runs, 'jobs, simulated week', jobsWeek);
@@ -505,18 +772,75 @@ async function main() {
       }
       out.push('');
     });
+    pairTables(
+      'A week of the jobs',
+      JOB_PAIRS,
+      JOB_ROWS,
+      [
+        ['First 200 of `/ping`', (r) => timing[r].map((t) => t.startMs), 0, ' ms'],
+        ['Modules at start', (r) => weeks[r].map((w) => w.hours[0].modules), 0, ''],
+        ['Heap at start', (r) => weeks[r].map((w) => w.hours[0].heapMb), 1, ' MB'],
+        ['RSS at start', (r) => weeks[r].map((w) => w.hours[0].rssMb), 0, ' MB'],
+        ...weekMeasures(weeks),
+        ...JOBS.map((j) => [
+          `First run of ${j.name}`,
+          (r) => timing[r].map((t) => t.firstRunMs[j.name]),
+          1,
+          ' ms',
+        ]),
+      ],
+      out,
+      comparisons,
+    );
     raw.jobs = JOB_ROWS.map((row, r) => ({
       row: row.name,
       startMs: timing[r].map((t) => Math.round(t.startMs)),
       firstRunMs: timing[r].map((t) => t.firstRunMs),
       modules: weeks[r].map((w) => w.hours.map((h) => h.modules)),
-      heapMb: weeks[r].map((w) => w.hours.map((h) => Math.round(h.heapMb * 10) / 10)),
+      watched: weeks[r].map((w) => w.hours.map((h) => h.watched)),
+      heapMb: weeks[r].map((w) => w.hours.map((h) => round1(h.heapMb))),
+      rssMb: weeks[r].map((w) => w.hours.map((h) => round1(h.rssMb))),
+      weeklyExportMs: weeks[r].map((w) => w.runMs['weekly-export'].map(round1)),
     }));
   }
-  out.push('```json');
-  out.push(JSON.stringify(raw));
-  out.push('```');
-  process.stdout.write(`${out.join('\n')}\n`);
+  save();
+  if (only.includes('isolated')) {
+    const results = {};
+    for (const heavy of HEAVY) {
+      results[heavy.name] = await alternate(
+        ISOLATED_ROWS,
+        runs,
+        `heavy calls, ${heavy.name}`,
+        (row, port) => heavyCalls(row, port, heavy),
+      );
+    }
+    isolatedTables(results, out, comparisons);
+    raw.isolated = Object.fromEntries(
+      HEAVY.map((heavy) => [
+        heavy.name,
+        ISOLATED_ROWS.map((row, r) => ({
+          row: row.name,
+          runs: results[heavy.name][r].map((x) => ({
+            callsMs: x.callsMs.map(round1),
+            ...Object.fromEntries(
+              ['before', 'peak', 'after', 'settled', 'afterAll'].map((phase) => [
+                phase,
+                {
+                  modules: x[phase].modules,
+                  watched: x[phase].watched,
+                  heapMb: round1(x[phase].heapMb),
+                  rssMb: round1(x[phase].rssMb),
+                },
+              ]),
+            ),
+          })),
+        })),
+      ]),
+    );
+  }
+  save();
+  out.push(`Every run: \`${path.relative(REPO, file)}\`.`);
+  save();
 }
 
 main().catch((e) => {

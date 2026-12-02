@@ -1,12 +1,15 @@
-import { catalog, container, Fqn, NoInput, Output } from '@leyyo/core';
+import { Fqn, lazyEntry, NoInput, Output } from '@leyyo/core';
 import { Get } from '@leyyo/common-http';
 import { Public } from '@leyyo/security';
 import { Controller } from '@leyyo/server';
 import { FQN } from '../namespace.ts';
 import type { LedgerService } from './ledger.service.ts';
 
-/** `GET /ledger`: the ledger area (pg). */
-@Controller({ path: '/ledger' })
+/** The service of the ledger unit, imported by the first call that asks for it. */
+const ledger = lazyEntry<LedgerService>('velo.shop.LedgerService');
+
+/** `GET /units/ledger`: the ledger area (pg). */
+@Controller({ path: '/units/ledger' })
 @Fqn(FQN)
 @Public()
 export class LedgerController {
@@ -15,7 +18,6 @@ export class LedgerController {
   @NoInput()
   @Output('string')
   async quote(): Promise<string> {
-    const service = (await catalog.resolve('velo.shop.LedgerService')) as typeof LedgerService;
-    return container.get(service).quote("O'Neil");
+    return (await ledger.get()).quote("O'Neil");
   }
 }

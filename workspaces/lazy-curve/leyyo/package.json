@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-lazy-curve-leyyo",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Where lazy loading pays: the Leyyo applications of the topic, twenty feature areas as catalog units and four scheduled jobs",
   "keywords": [
@@ -29,7 +29,7 @@
     "node": ">=24"
   },
   "scripts": {
-    "build": "rimraf dist && tsc -p tsconfig.build.json && node -e \"const fs=require('node:fs');fs.existsSync('src/assets')&&fs.cpSync('src/assets','dist/assets',{recursive:true})\" && leyyo-build manifest",
+    "build": "leyyo gen && rimraf dist && tsc -p tsconfig.build.json && node -e \"const fs=require('node:fs');fs.existsSync('src/assets')&&fs.cpSync('src/assets','dist/assets',{recursive:true})\" && leyyo-build manifest",
     "clean": "rimraf dist",
     "start": "node --env-file-if-exists=.env dist/main.js",
     "start:jobs": "node --env-file-if-exists=.env dist/jobs-main.js",
@@ -38,12 +38,12 @@
     "x:type": "tsc --noEmit"
   },
   "dependencies": {
-    "@leyyo/common-http": "^2.0.57",
-    "@leyyo/core": "^2.0.103",
-    "@leyyo/scheduler": "^2.0.28",
-    "@leyyo/security": "^2.0.19",
-    "@leyyo/server": "^2.0.37",
-    "@leyyo/server-node": "^2.0.8",
+    "@leyyo/common-http": "^2.0.60",
+    "@leyyo/core": "^2.0.140",
+    "@leyyo/scheduler": "^2.0.42",
+    "@leyyo/security": "^2.0.25",
+    "@leyyo/server": "^2.0.56",
+    "@leyyo/server-node": "^2.0.19",
     "ajv": "^6.15.0",
     "class-transformer": "^0.5.1",
     "croner": "^11.0.1",
@@ -66,6 +66,7 @@
     "yaml": "^2.9.1"
   },
   "devDependencies": {
+    "@leyyo/cli-runner": "^2.0.66",
     "@types/luxon": "^3.7.6",
     "@types/nodemailer": "^8.0.2",
     "@types/pdfkit": "^0.17.7",

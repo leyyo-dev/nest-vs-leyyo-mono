@@ -8,8 +8,8 @@ import type { ReportsService } from './reports.service.ts';
 /** The service of the reports unit, imported by the first call that asks for it. */
 const reports = lazyEntry<ReportsService>('velo.shop.ReportsService');
 
-/** `GET /reports`: the monthly report as a PDF. */
-@Controller({ path: '/reports' })
+/** `GET /units/reports`: the monthly report as a PDF. */
+@Controller({ path: '/units/reports' })
 @Fqn(FQN)
 @Public()
 export class ReportsController {

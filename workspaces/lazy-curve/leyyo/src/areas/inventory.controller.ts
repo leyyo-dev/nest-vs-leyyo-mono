@@ -1,12 +1,15 @@
-import { catalog, container, Fqn, NoInput, Output } from '@leyyo/core';
+import { Fqn, lazyEntry, NoInput, Output } from '@leyyo/core';
 import { Get } from '@leyyo/common-http';
 import { Public } from '@leyyo/security';
 import { Controller } from '@leyyo/server';
 import { FQN } from '../namespace.ts';
 import type { InventoryService } from './inventory.service.ts';
 
-/** `GET /inventory`: the inventory area (dataloader). */
-@Controller({ path: '/inventory' })
+/** The service of the inventory unit, imported by the first call that asks for it. */
+const inventory = lazyEntry<InventoryService>('velo.shop.InventoryService');
+
+/** `GET /units/inventory`: the inventory area (dataloader). */
+@Controller({ path: '/units/inventory' })
 @Fqn(FQN)
 @Public()
 export class InventoryController {
@@ -15,9 +18,6 @@ export class InventoryController {
   @NoInput()
   @Output('string')
   async stock(): Promise<string> {
-    const service = (await catalog.resolve(
-      'velo.shop.InventoryService',
-    )) as typeof InventoryService;
-    return container.get(service).stock();
+    return (await inventory.get()).stock();
   }
 }

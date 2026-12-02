@@ -1,12 +1,15 @@
-import { catalog, container, Fqn, NoInput, Output } from '@leyyo/core';
+import { Fqn, lazyEntry, NoInput, Output } from '@leyyo/core';
 import { Get } from '@leyyo/common-http';
 import { Public } from '@leyyo/security';
 import { Controller } from '@leyyo/server';
 import { FQN } from '../namespace.ts';
 import type { EventsService } from './events.service.ts';
 
-/** `GET /events`: the events area (kafkajs). */
-@Controller({ path: '/events' })
+/** The service of the events unit, imported by the first call that asks for it. */
+const events = lazyEntry<EventsService>('velo.shop.EventsService');
+
+/** `GET /units/events`: the events area (kafkajs). */
+@Controller({ path: '/units/events' })
 @Fqn(FQN)
 @Public()
 export class EventsController {
@@ -15,7 +18,6 @@ export class EventsController {
   @NoInput()
   @Output('string')
   async producer(): Promise<string> {
-    const service = (await catalog.resolve('velo.shop.EventsService')) as typeof EventsService;
-    return container.get(service).producer();
+    return (await events.get()).producer();
   }
 }

@@ -8,8 +8,8 @@ import type { NotificationsService } from './notifications.service.ts';
 /** The service of the notifications unit, imported by the first call that asks for it. */
 const notifications = lazyEntry<NotificationsService>('velo.shop.NotificationsService');
 
-/** `GET /notifications`: a reminder mail. */
-@Controller({ path: '/notifications' })
+/** `GET /units/notifications`: a reminder mail. */
+@Controller({ path: '/units/notifications' })
 @Fqn(FQN)
 @Public()
 export class NotificationsController {

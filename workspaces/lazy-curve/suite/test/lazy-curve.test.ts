@@ -127,19 +127,35 @@ const runJob = async (child: ChildProcess, due: string): Promise<void> => {
   assert.notEqual(ran.status, 'failed');
 };
 
+/** Where a row serves an area: `/{area}` unless a prefix or a route of its own is given. */
+interface Routes {
+  readonly prefix?: string;
+  readonly reports?: string;
+  readonly admin?: string;
+}
+
+const routeOf = (routes: Routes, area: string): string =>
+  (routes as Record<string, string | undefined>)[area] ?? `${routes.prefix ?? ''}/${area}`;
+
 /**
  * The areas' packages held at start, after the areas of a day, after the weekly call and after
  * more of the day's traffic.
  */
-const areasLife = async (folder: string, entry: string): Promise<string[][]> => {
+const areasLife = async (
+  folder: string,
+  entry: string,
+  routes: Routes = {},
+): Promise<string[][]> => {
   const { child, url } = await startApp(folder, entry);
   try {
     const atStart = await held(child, AREA_PACKAGES);
-    for (const area of Object.keys(DAILY_AREAS)) await get(`${url}/${area}`);
+    for (const area of Object.keys(DAILY_AREAS)) await get(`${url}${routeOf(routes, area)}`);
     const afterDay = await held(child, AREA_PACKAGES);
-    await get(`${url}/admin`);
+    await get(`${url}${routeOf(routes, 'admin')}`);
     const afterWeekly = await held(child, AREA_PACKAGES);
-    for (const area of ['rentals', 'coupons', 'billing']) await get(`${url}/${area}`);
+    for (const area of ['rentals', 'coupons', 'billing']) {
+      await get(`${url}${routeOf(routes, area)}`);
+    }
     return [atStart, afterDay, afterWeekly, await held(child, AREA_PACKAGES)];
   } finally {
     child.kill('SIGKILL');
@@ -162,13 +178,43 @@ const jobsLife = async (folder: string, entry: string): Promise<string[][]> => {
 
 const DAY = Object.values(DAILY_AREAS);
 const DAY_AND_WEEKLY = AREA_PACKAGES.filter((p) => !NEVER_PACKAGES.includes(p));
+/** The day's packages without PDFKit: the reports area runs in a worker on the isolated rows. */
+const DAY_ON_MAIN = DAY.filter((p) => p !== 'pdfkit');
+const ISOLATED_ROUTES: Routes = { reports: '/isolated/reports', admin: '/isolated/admin' };
 
 describe('lazy curve: the packages a process holds over its life', () => {
   test(
-    '[nvl-t69] Leyyo units load an area package on its first call, keep it, and never load the unused ones',
+    '[nvl-t69] Leyyo units (lazyEntry) load an area package on its first call, keep it, and never load the unused ones',
+    async () => {
+      const life = await areasLife(apps.folderOf('leyyo'), 'units-main', { prefix: '/units' });
+      assert.deepEqual(life, [[], DAY, DAY_AND_WEEKLY, DAY_AND_WEEKLY]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  test(
+    '[nvl-t81] Leyyo @Lazy() controllers load an area package on its first call, keep it, and never load the unused ones',
     async () => {
       const life = await areasLife(apps.folderOf('leyyo'), 'main');
       assert.deepEqual(life, [[], DAY, DAY_AND_WEEKLY, DAY_AND_WEEKLY]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  test(
+    '[nvl-t82] Leyyo with eager controllers holds all twenty area packages from the start',
+    async () => {
+      const life = await areasLife(apps.folderOf('leyyo'), 'eager-main', { prefix: '/eager' });
+      assert.deepEqual(life, [AREA_PACKAGES, AREA_PACKAGES, AREA_PACKAGES, AREA_PACKAGES]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  test(
+    '[nvl-t83] Leyyo with reports and admin @Isolated() never holds PDFKit or ExcelJS on the main thread',
+    async () => {
+      const life = await areasLife(apps.folderOf('leyyo'), 'main', ISOLATED_ROUTES);
+      assert.deepEqual(life, [[], DAY_ON_MAIN, DAY_ON_MAIN, DAY_ON_MAIN]);
     },
     TEST_TIMEOUT_MS,
   );
@@ -192,7 +238,18 @@ describe('lazy curve: the packages a process holds over its life', () => {
   );
 
   test(
-    '[nvl-t72] a Leyyo job that resolves a unit loads its package on its first run and keeps it; a plain job loads it at start',
+    '[nvl-t84] NestJS with reports and admin in worker_threads or Piscina never holds PDFKit or ExcelJS on the main thread',
+    async () => {
+      const worker = await areasLife(apps.folderOf('nest'), 'worker-main');
+      assert.deepEqual(worker, [[], DAY_ON_MAIN, DAY_ON_MAIN, DAY_ON_MAIN]);
+      const piscina = await areasLife(apps.folderOf('nest'), 'piscina-main');
+      assert.deepEqual(piscina, [[], DAY_ON_MAIN, DAY_ON_MAIN, DAY_ON_MAIN]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  test(
+    '[nvl-t72] a Leyyo job that takes a unit through lazyEntry loads its package on its first run and keeps it; a plain job loads it at start',
     async () => {
       const units = await jobsLife(apps.folderOf('leyyo'), 'jobs-main');
       assert.deepEqual(units, [[], ['exceljs'], ['nodemailer', 'exceljs']]);
@@ -218,6 +275,35 @@ describe('lazy curve: the packages a process holds over its life', () => {
     async () => {
       const lazy = await jobsLife(apps.folderOf('leyyo'), 'jobs-lazy-main');
       assert.deepEqual(lazy, [[], ['exceljs'], ['nodemailer', 'exceljs']]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  test(
+    '[nvl-t85] a Leyyo job marked @Lazy() loads its file and package on its first run and keeps them',
+    async () => {
+      const lazy = await jobsLife(apps.folderOf('leyyo'), 'jobs-records-main');
+      assert.deepEqual(lazy, [[], ['exceljs'], ['nodemailer', 'exceljs']]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  test(
+    '[nvl-t86] a Leyyo job marked @Lazy() @Isolated() never loads its package on the main thread',
+    async () => {
+      const isolated = await jobsLife(apps.folderOf('leyyo'), 'jobs-isolated-main');
+      assert.deepEqual(isolated, [[], [], ['nodemailer']]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  test(
+    '[nvl-t87] a NestJS @Cron job that runs in worker_threads or Piscina never loads its package on the main thread',
+    async () => {
+      const worker = await jobsLife(apps.folderOf('nest'), 'jobs-worker-main');
+      assert.deepEqual(worker, [[], [], ['nodemailer']]);
+      const piscina = await jobsLife(apps.folderOf('nest'), 'jobs-piscina-main');
+      assert.deepEqual(piscina, [[], [], ['nodemailer']]);
     },
     TEST_TIMEOUT_MS,
   );

@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-lazy",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Lazy loading, NestJS next to Leyyo: five feature areas, what each loads at start and after the first request to one of them",
   "keywords": [

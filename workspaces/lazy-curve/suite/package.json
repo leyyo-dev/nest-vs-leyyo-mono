@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-lazy-curve",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Where lazy loading pays, NestJS next to Leyyo: twenty feature areas and four scheduled jobs called slowly, what each side loads and keeps",
   "keywords": [

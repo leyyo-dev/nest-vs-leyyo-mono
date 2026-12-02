@@ -1,30 +1,12 @@
-// The entry point, as `leyyo new` writes it, with twenty feature areas. Each area's controller is
-// imported here; its service, with the package it needs, is a unit: listed by name now, imported
-// by the first request that asks for it.
+// The entry point, as `leyyo new` writes it, with twenty feature areas. The controllers are marked
+// `@Lazy()`: `leyyo gen` writes their routes into `leyyo.lazy.gen.ts`, imported first, and the
+// server mounts them from there; a controller's file, its service and its package are imported by
+// the first request to one of its routes. `/isolated/reports` and `/isolated/admin` run their
+// area in a worker of its own (`@Isolated()`, `isolated.entry`).
 import { lifecycle } from '@leyyo/core';
 import { NodeHttpProvider } from '@leyyo/server-node';
+import './leyyo.lazy.gen.ts';
 import './ping.controller.ts';
-import './areas/units.ts';
-import './areas/rentals.controller.ts';
-import './areas/coupons.controller.ts';
-import './areas/profiles.controller.ts';
-import './areas/contacts.controller.ts';
-import './areas/billing.controller.ts';
-import './areas/signup.controller.ts';
-import './areas/reviews.controller.ts';
-import './areas/settings.controller.ts';
-import './areas/reports.controller.ts';
-import './areas/config.controller.ts';
-import './areas/webhooks.controller.ts';
-import './areas/maintenance.controller.ts';
-import './areas/notifications.controller.ts';
-import './areas/backups.controller.ts';
-import './areas/catalog.controller.ts';
-import './areas/events.controller.ts';
-import './areas/admin.controller.ts';
-import './areas/ledger.controller.ts';
-import './areas/live.controller.ts';
-import './areas/inventory.controller.ts';
 
 NodeHttpProvider.create()
   .http({ port: Number(process.env['PORT'] ?? 7261), host: '127.0.0.1' })

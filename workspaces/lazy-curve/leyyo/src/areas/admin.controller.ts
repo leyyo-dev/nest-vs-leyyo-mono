@@ -1,12 +1,15 @@
-import { catalog, container, Fqn, NoInput, Output } from '@leyyo/core';
+import { Fqn, lazyEntry, NoInput, Output } from '@leyyo/core';
 import { Get } from '@leyyo/common-http';
 import { Public } from '@leyyo/security';
 import { Controller } from '@leyyo/server';
 import { FQN } from '../namespace.ts';
 import type { AdminService } from './admin.service.ts';
 
-/** `GET /admin`: the admin area (exceljs). */
-@Controller({ path: '/admin' })
+/** The service of the admin unit, imported by the first call that asks for it. */
+const admin = lazyEntry<AdminService>('velo.shop.AdminService');
+
+/** `GET /units/admin`: the admin area (exceljs). */
+@Controller({ path: '/units/admin' })
 @Fqn(FQN)
 @Public()
 export class AdminController {
@@ -15,7 +18,6 @@ export class AdminController {
   @NoInput()
   @Output('string')
   async bikes(): Promise<string> {
-    const service = (await catalog.resolve('velo.shop.AdminService')) as typeof AdminService;
-    return container.get(service).bikes();
+    return (await admin.get()).bikes();
   }
 }

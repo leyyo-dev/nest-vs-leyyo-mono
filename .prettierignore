@@ -1,4 +1,7 @@
 dist/
+dist-bundle/
+**/results/
+**/src/leyyo.lazy.gen.ts
 coverage/
 **/src/assets/
 commands/

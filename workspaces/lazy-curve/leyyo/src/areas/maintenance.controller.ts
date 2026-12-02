@@ -1,12 +1,15 @@
-import { catalog, container, Fqn, NoInput, Output } from '@leyyo/core';
+import { Fqn, lazyEntry, NoInput, Output } from '@leyyo/core';
 import { Get } from '@leyyo/common-http';
 import { Public } from '@leyyo/security';
 import { Controller } from '@leyyo/server';
 import { FQN } from '../namespace.ts';
 import type { MaintenanceService } from './maintenance.service.ts';
 
-/** `GET /maintenance`: the maintenance area (croner). */
-@Controller({ path: '/maintenance' })
+/** The service of the maintenance unit, imported by the first call that asks for it. */
+const maintenance = lazyEntry<MaintenanceService>('velo.shop.MaintenanceService');
+
+/** `GET /units/maintenance`: the maintenance area (croner). */
+@Controller({ path: '/units/maintenance' })
 @Fqn(FQN)
 @Public()
 export class MaintenanceController {
@@ -15,9 +18,6 @@ export class MaintenanceController {
   @NoInput()
   @Output('string')
   async next(): Promise<string> {
-    const service = (await catalog.resolve(
-      'velo.shop.MaintenanceService',
-    )) as typeof MaintenanceService;
-    return container.get(service).next();
+    return (await maintenance.get()).next();
   }
 }

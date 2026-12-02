@@ -8,8 +8,8 @@ import type { RentalsService } from './rentals.service.ts';
 /** The service of the rentals unit, imported by the first call that asks for it. */
 const rentals = lazyEntry<RentalsService>('velo.shop.RentalsService');
 
-/** `GET /rentals`: the return date of a rental. */
-@Controller({ path: '/rentals' })
+/** `GET /units/rentals`: the return date of a rental. */
+@Controller({ path: '/units/rentals' })
 @Fqn(FQN)
 @Public()
 export class RentalsController {

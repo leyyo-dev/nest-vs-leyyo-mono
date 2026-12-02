@@ -56,8 +56,8 @@ const ask = (child: ChildProcess): Promise<Sample> =>
 const areaPackagesOf = (sample: Sample): string[] =>
   AREA_PACKAGES.filter((name) => sample.urls.some((u) => u.includes(`/node_modules/${name}/`)));
 
-/** Starts `dist/{entry}.js` with the hooks, waits for `/ping`, then asks `/reports`. */
-const loadedBy = async (folder: string, entry: string): Promise<Loaded> => {
+/** Starts `dist/{entry}.js` with the hooks, waits for `/ping`, then asks `{prefix}/reports`. */
+const loadedBy = async (folder: string, entry: string, prefix = ''): Promise<Loaded> => {
   const port = await freePort();
   const url = `http://127.0.0.1:${String(port)}`;
   const child = spawn(process.execPath, ['--require', MEASURE, `dist/${entry}.js`], {
@@ -77,7 +77,7 @@ const loadedBy = async (folder: string, entry: string): Promise<Loaded> => {
       await sleep(20);
     }
     const atStart = areaPackagesOf(await ask(child));
-    const reports = await fetch(`${url}/reports`);
+    const reports = await fetch(`${url}${prefix}/reports`);
     assert.equal(reports.status, 200);
     const afterReports = areaPackagesOf(await ask(child));
     return { atStart, afterReports };
@@ -88,10 +88,28 @@ const loadedBy = async (folder: string, entry: string): Promise<Loaded> => {
 
 describe('lazy loading: what is loaded after the start and after the first report', () => {
   test(
-    '[nvl-t10] Leyyo with catalog units loads no area package at start, only PDFKit for /reports',
+    '[nvl-t10] Leyyo with catalog units (lazyEntry) loads no area package at start, only PDFKit for /reports',
+    async () => {
+      const loaded = await loadedBy(apps.folderOf('leyyo'), 'units-main', '/units');
+      assert.deepEqual(loaded, { atStart: [], afterReports: ['pdfkit'] });
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  test(
+    '[nvl-t79] Leyyo with @Lazy() controllers loads no area package at start, only PDFKit for /reports',
     async () => {
       const loaded = await loadedBy(apps.folderOf('leyyo'), 'main');
       assert.deepEqual(loaded, { atStart: [], afterReports: ['pdfkit'] });
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  test(
+    '[nvl-t80] Leyyo with eager controllers loads every area package at start',
+    async () => {
+      const loaded = await loadedBy(apps.folderOf('leyyo'), 'eager-main', '/eager');
+      assert.deepEqual(loaded, { atStart: AREA_PACKAGES, afterReports: AREA_PACKAGES });
     },
     TEST_TIMEOUT_MS,
   );

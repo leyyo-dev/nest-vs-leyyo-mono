@@ -1,12 +1,15 @@
-import { catalog, container, Fqn, NoInput, Output } from '@leyyo/core';
+import { Fqn, lazyEntry, NoInput, Output } from '@leyyo/core';
 import { Get } from '@leyyo/common-http';
 import { Public } from '@leyyo/security';
 import { Controller } from '@leyyo/server';
 import { FQN } from '../namespace.ts';
 import type { ProfilesService } from './profiles.service.ts';
 
-/** `GET /profiles`: the profiles area (class-transformer). */
-@Controller({ path: '/profiles' })
+/** The service of the profiles unit, imported by the first call that asks for it. */
+const profiles = lazyEntry<ProfilesService>('velo.shop.ProfilesService');
+
+/** `GET /units/profiles`: the profiles area (class-transformer). */
+@Controller({ path: '/units/profiles' })
 @Fqn(FQN)
 @Public()
 export class ProfilesController {
@@ -15,7 +18,6 @@ export class ProfilesController {
   @NoInput()
   @Output('string')
   async show(): Promise<string> {
-    const service = (await catalog.resolve('velo.shop.ProfilesService')) as typeof ProfilesService;
-    return container.get(service).show('Ayse');
+    return (await profiles.get()).show('Ayse');
   }
 }

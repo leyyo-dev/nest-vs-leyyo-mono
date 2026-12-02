@@ -8,8 +8,8 @@ import type { AdminService } from './admin.service.ts';
 /** The service of the admin unit, imported by the first call that asks for it. */
 const admin = lazyEntry<AdminService>('velo.shop.AdminService');
 
-/** `GET /admin`: the bikes as a spreadsheet. */
-@Controller({ path: '/admin' })
+/** `GET /units/admin`: the bikes as a spreadsheet. */
+@Controller({ path: '/units/admin' })
 @Fqn(FQN)
 @Public()
 export class AdminController {

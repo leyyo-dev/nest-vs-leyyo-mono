@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "package": {
+    "name": "@leyyo/nest-vs-leyyo-lazy-leyyo"
+  },
+  "packages": {},
+  "versions": {},
+  "merged": true,
+  "types": {},
+  "handlers": {
+    "velo.shop.AdminController.bikes": {
+      "output": "string"
+    },
+    "velo.shop.BillingController.invoice": {
+      "output": "string"
+    },
+    "velo.shop.NotificationsController.remind": {
+      "output": "string"
+    },
+    "velo.shop.PingController.ping": {
+      "output": "string"
+    },
+    "velo.shop.RentalsController.dueDate": {
+      "output": "string"
+    },
+    "velo.shop.ReportsController.monthly": {
+      "output": "string"
+    }
+  }
+}

@@ -1,6 +1,9 @@
-import { catalog, container } from '@leyyo/core';
+import { lazyEntry } from '@leyyo/core';
 import { BaseScheduler, Scheduler } from '@leyyo/scheduler';
 import type { AdminService } from '../areas/admin.service.ts';
+
+/** The service of the admin unit, imported by the first run that asks for it. */
+const admin = lazyEntry<AdminService>('velo.shop.AdminService');
 
 /**
  * Every Monday at 03:00: the export of the bikes. The class is light, as its decorator runs at
@@ -8,9 +11,8 @@ import type { AdminService } from '../areas/admin.service.ts';
  */
 @Scheduler({ pattern: '0 3 * * 1', description: 'the export of the bikes' })
 export class WeeklyExportScheduler extends BaseScheduler<{ result: string }> {
-  /** Resolves the service of the unit, then runs it. */
+  /** Loads the unit on the first run, then runs its service. */
   override async run(): Promise<{ result: string }> {
-    const service = (await catalog.resolve('velo.shop.AdminService')) as typeof AdminService;
-    return { result: await container.get(service).bikes() };
+    return { result: await (await admin.get()).bikes() };
   }
 }
