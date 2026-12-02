@@ -333,17 +333,25 @@ at 1 day).
   Over the week, the isolated rows end at 764 modules and 30.4 MB (Leyyo) and 1,490 / 1,504
   modules and 31.7 / 32.1 MB (NestJS), against 1,488 and 2,173 on their main-thread lazy rows:
   ExcelJS and PDFKit are never on the main thread.
-- **The RSS comes back late, on both sides** (corrected 2026-12-02, see "RSS on Linux"). The
-  process's RSS rises by 30 to 50 MB during an isolated call (the worker's own V8 isolate and its
-  imports), is still there one second later, and grows with the first calls (179 MB after five admin calls on Leyyo, 174 MB on
-  `worker_threads`, 176 MB on Piscina, against 151 and 160 MB when the area is loaded once on the
-  main thread). It falls back once the process is idle: 10–30 s after the last call on Linux
-  (glibc and musl, under a 512 MB and a 1 GB limit) and about 60 s on macOS, through V8's memory
-  reducer; the readings above were taken one second after the call. In the week the isolated
-  rows end with the highest RSS of the lazy rows (206 and 207 MB against 191 and 196 MB). So a
-  worker per call frees the main thread's heap and module cache, which keeps later GCs small, but
-  not the memory the pod is charged for, at least not within seconds on this machine. Read later,
-  it does come back, on macOS and on Linux, once the process idles: see "RSS on Linux".
+- **The RSS comes back late, on both sides** (corrected 2026-12-02, see "RSS on Linux"). An
+  isolated admin call adds to the process's RSS, against its level before the first call, 26–42 MB
+  after the first call and 27–49 MB after five (Linux: medians of 10 processes, `@Isolated()`,
+  `worker_threads` and Piscina, glibc and musl, 512 MB and 1 GB; the worker's own V8 isolate and
+  its imports). On macOS, read one second after the call, it was 30 to 50 MB and grew with the
+  first calls (179 MB after five admin calls on Leyyo, 174 MB on `worker_threads`, 176 MB on
+  Piscina, against 151 and 160 MB when the area is loaded once on the main thread). It falls back
+  once the process is idle: 10–30 s after the last call on Linux and about 60 s on macOS, through
+  V8's memory reducer. So a worker per call frees the main thread's heap and module cache at
+  once, which keeps later GCs small, and the memory the pod is charged for once the process idles.
+- **Why the week never fell.** In the week the isolated rows end with the highest RSS of the lazy
+  rows (206 and 207 MB against 191 and 196 MB). `curve.cjs` sends the requests of every simulated
+  minute one after the other and the next minute right after them, with no wait (the 31,000
+  requests of the week take a few seconds), and reads the last point right after the last minute;
+  the admin call of hour 123 is followed by 45 simulated hours of per-minute requests, about a
+  quarter of those few seconds. The process is never idle for the 10–30 s (Linux) or about 60 s (macOS)
+  after which the memory reducer gave the memory back above, so the week reads the worker's memory
+  before it can come back. This follows from the script and from the `--no-memory-reducer` probe
+  of "RSS on Linux"; a week with idle pauses was not run.
 - **The cost per call:** every call pays the worker's start and its imports: admin about 170 ms
   on Leyyo and about 194 ms on NestJS's workers, reports 81 against 109–116 ms (calls 2–5,
   medians; equal by the ranges), against 8 and 1.4 ms on the main thread once loaded. Leyyo's
@@ -443,19 +451,45 @@ RSS of the row's process in MB, median (min–max) of 10 processes:
 | NestJS, `worker_threads`                 | 101 (100–102) → 125 (123–127) → 125 (123–127) | 109 (108–109) → 134 (133–135) → 134 (133–135) | 107 (106–109) → 127 (126–129) → 127 (125–128) | 114 (114–115) → 136 (135–136) → 135 (134–136) |
 | NestJS, Piscina                          | 101 (100–102) → 130 (124–132) → 125 (124–127) | 109 (108–111) → 137 (135–140) → 135 (133–136) | 107 (106–109) → 131 (126–136) → 127 (125–128) | 115 (114–115) → 140 (136–144) → 136 (135–136) |
 
+#### At 60 s: `@Isolated()` against the worker rows (admin)
+
+The same rule as every other row: "equal" where the min–max ranges overlap, otherwise
+(NestJS − Leyyo) / NestJS of the medians, positive when Leyyo is lower. MB, median (min–max;
+p10–p90), Leyyo / NestJS; N = 10 processes per row.
+
+| Setup      | Pair                             | RSS 60 s after call 5                      | Verdict                | `memory.current` 60 s after call 5    | Verdict                 |
+| ---------- | -------------------------------- | ------------------------------------------ | ---------------------- | ------------------------------------- | ----------------------- |
+| glibc 512m | `@Isolated()` / `worker_threads` | 95 (94–98; 94–96) / 100 (98–105; 98–103)   | equal (+5%, −0 to +10) | 71 (66–74; 69–74) / 76 (72–83; 74–79) | equal (+6%, −3 to +21)  |
+| glibc 512m | `@Isolated()` / Piscina          | 95 (94–98; 94–96) / 103 (99–106; 99–105)   | **+8% (+1 to +11)**    | 71 (66–74; 69–74) / 80 (76–81; 77–81) | **+11% (+2 to +20)**    |
+| glibc 1g   | `@Isolated()` / `worker_threads` | 95 (94–96; 94–96) / 104 (100–105; 101–105) | **+8% (+4 to +10)**    | 68 (64–70; 65–70) / 76 (72–80; 74–79) | **+11% (+3 to +20)**    |
+| glibc 1g   | `@Isolated()` / Piscina          | 95 (94–96; 94–96) / 107 (101–108; 103–107) | **+11% (+4 to +12)**   | 68 (64–70; 65–70) / 80 (74–88; 77–82) | **+15% (+6 to +28)**    |
+| musl 512m  | `@Isolated()` / `worker_threads` | 96 (95–97; 95–97) / 99 (99–100; 99–100)    | **+3% (+1 to +4)**     | 54 (48–61; 49–58) / 58 (55–66; 57–62) | equal (+7%, −10 to +27) |
+| musl 512m  | `@Isolated()` / Piscina          | 96 (95–97; 95–97) / 100 (99–100; 99–100)   | **+4% (+2 to +5)**     | 54 (48–61; 49–58) / 59 (56–63; 57–62) | equal (+9%, −9 to +23)  |
+| musl 1g    | `@Isolated()` / `worker_threads` | 96 (95–96; 95–96) / 100 (99–101; 99–100)   | **+4% (+2 to +6)**     | 54 (52–57; 52–56) / 60 (55–66; 57–63) | equal (+9%, −2 to +22)  |
+| musl 1g    | `@Isolated()` / Piscina          | 96 (95–96; 95–96) / 100 (99–102; 100–101)  | **+4% (+2 to +7)**     | 54 (52–57; 52–56) / 61 (55–68; 57–67) | equal (+11%, −4 to +24) |
+
+Leyyo's isolated row is lower at 60 s beyond the ranges in RSS on seven of the eight pairs (3 to
+11 MB; equal on glibc 512m against `worker_threads`), and in `memory.current` on glibc only (three
+of four; equal on musl). Part of it is the start: before the first call the Leyyo row is already
+2 to 3 MB lower in RSS (the medians of the tables above). N = 10 per row, one machine, one day.
+
 **The verdict.**
 
 - **The RSS comes back after an isolated call, on glibc and on musl, under either limit, but not
-  at once.** Right after the first call the process holds 26 to 42 MB more (the worker's isolate and
-  its imports), the same on Leyyo's `@Isolated()`, the hand-written worker and Piscina; it grows a
-  few MB more over the next calls and then stays level (28 to 50 MB after the fifth; no growth per
-  call as on macOS). It is still there 1 s and, in nearly every process, 10 s after the last call.
+  at once.** Against its level before the first call, the process holds 26–42 MB more after the
+  first call and 27–49 MB more after five (admin; medians of 10 processes for `@Isolated()`, the
+  hand-written worker and Piscina, glibc and musl, 512 MB and 1 GB; the worker's isolate and its
+  imports), the same on the three rows; after the first calls it stays level (no growth per call
+  as on macOS). It is still there 1 s and, in nearly every process, 10 s after the last call.
   Between 10 and 20 s (20 and 30 s without the preload) it falls back to where the process started
   or below it: 95–107 MB on glibc and 96–100 MB on musl at 60 s, against 97–114 MB before the first
   call. The cgroup's `memory.current` falls with it, below its value before the first call (68–80
   MB on glibc, 54–61 MB on musl).
-- **The reports runs** (up to 10 s only) show the same first part: +20 to +30 MB, most of it still there 10 s
-  after the fifth call.
+- **At 60 s, `@Isolated()` against NestJS's workers:** lower in RSS on seven of the eight pairs
+  (+3 to +11%), equal on one; lower in `memory.current` on three of the four glibc pairs, equal on
+  the musl ones (the table above, N = 10).
+- **The reports runs** (up to 10 s only) show the same first part: 20–28 MB after the first call
+  and 20–30 MB after five (the same medians), most of it still there 10 s after the fifth call.
 - **The main-thread rows are trimmed too, but keep the area loaded.** They grow by 11 to 16 MB over
   the five calls and fall by 8 to 17 MB at the same time as the worker rows, ending between 6 MB
   below and 8 MB above their start (the start includes the garbage of the start-up). At 60 s the
@@ -468,21 +502,22 @@ RSS of the row's process in MB, median (min–max) of 10 processes:
   that never goes idle, a pod under steady traffic, may therefore keep the worker's memory until it
   does.
 - **The limit changes the levels, not the return.** With `--memory=1g` V8 sizes its heap for the
-  larger limit: the processes start 7 to 8 MB higher and five isolated calls add 35 to 50 MB
-  instead of 28 to 38 MB; both fall back the same way. Nothing came near either limit (the highest
+  larger limit: the processes start 7 to 8 MB higher and isolated admin calls add 35–42 MB after
+  the first and 35–49 MB after five, instead of 26–31 and 27–39 MB under 512 MB; both fall back the same way. Nothing came near either limit (the highest
   `memory.current` was 160 MB), and no process was killed for memory.
 - **glibc against musl:** musl starts 7 MB higher in RSS and 7 to 10 MB lower in the cgroup;
   after the fall both end in the same range. No difference in whether the memory comes back.
 - **macOS does the same, later.** A probe on the host (the same five rows, two processes each,
   `ps` read up to 60 s) found the RSS still at 173–179 MB after 30 s and back to 100–129 MB at
-  60 s, the main-thread rows too (150 to 82–118 MB); the "does not come back" above is a reading at
-  one second.
+  60 s, the main-thread rows too (150 to 82–118 MB); the earlier "does not come back" was a reading
+  at one second.
 
 **For common-1463.** A `worker_threads` worker per call is enough to give the memory back in a
 pod: once the worker is terminated and the process idles for 10 to 30 s, the RSS and the cgroup's
 memory return to their level before the call, on glibc and on musl, under a 512 MB and a 1 GB limit;
 a child-process mode is not needed for that. What a worker does not do is keep the peak low: during
-a call the pod needs the worker's 25 to 50 MB on top, and a pod that is never idle keeps it longer;
+a call the pod needs the worker's memory on top (admin: 26–42 MB after the first call, 27–49 MB
+after five; medians of 10, glibc and musl, 512 MB and 1 GB), and a pod that is never idle keeps it longer;
 the limit has to cover the peak of the concurrent isolated calls. The docs say both: memory comes
 back after the worker ends and the process idles, not at once.
 

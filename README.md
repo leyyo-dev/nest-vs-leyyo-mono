@@ -278,8 +278,10 @@ ahead); details in "Busy against quiet machine" of `workspaces/lazy-curve/README
 - Loaded code is never unloaded on the main thread, on either side. A worker per heavy call
   (`@Isolated()`, `worker_threads`, Piscina) keeps ExcelJS and PDFKit off the main thread on both:
   its modules and heap after the call are those before it (764 against 1,488 modules after the
-  week on Leyyo). The RSS of the process rises 30–50 MB per call (179 MB after five admin calls on Leyyo, 174 and
-  176 MB on NestJS's workers) and comes back once the process is idle: 10–30 s after the last call
+  week on Leyyo). On Linux an isolated admin call adds to the process's RSS 26–42 MB after the first call and
+  27–49 MB after five (medians of 10, glibc and musl, 512 MB and 1 GB; on macOS 30–50 MB, 179 MB
+  after five admin calls on Leyyo, 174 and 176 MB on NestJS's workers), and it comes back once the
+  process is idle: 10–30 s after the last call
   on Linux, about 60 s on macOS ("RSS on Linux" in `workspaces/lazy-curve/README.md`). Each call pays the worker: about 170 ms
   for admin on Leyyo and 194 ms on NestJS, equal by the ranges.
 - `@Isolated()` is one decorator and an `isolated.entry` at the caller, or `@Lazy() @Isolated()`
