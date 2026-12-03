@@ -1,0 +1,341 @@
+# Log fields in Elasticsearch and Kibana
+
+Which fields of a request arrive in Elasticsearch as filterable keywords, with the same names on
+every hop, on NestJS 12 and on Leyyo (nvl-32). Two services on each side: the orders service
+takes a checkout from a signed-in customer, reserves the bikes in the stock service over HTTP and
+publishes the placed order on Kafka; the stock service answers the reservation, handles the
+placed order from Kafka and counts its stock every second (a cron job). The suite sends three
+checkouts (one placed, one refused with 422 by the stock service, one that fails with 500 because
+the shelf of the stock service is down), ships what the two processes wrote into Elasticsearch
+and asks Elasticsearch what it got: the mapping of the fields and term queries, the filters of
+Kibana. Every service is built with its application's compiler settings and started from `dist/`
+as a process of its own, with `NODE_ENV=production`.
+
+```sh
+npm test -w @leyyo/nest-vs-leyyo-logs
+LOGS_KEEP=true npm test -w @leyyo/nest-vs-leyyo-logs   # leaves the indices and the data views
+```
+
+It needs `ly-elasticsearch` (`SEARCH_ELASTIC_NODES`), `ly-kibana` (`KIBANA_URL`) and
+`ly-kafka-test` (`BROKER_KAFKA_BROKERS`); without the three variables the scenarios are skipped.
+
+Tested (2026-12-03, macOS): Node.js 26.12.1, TypeScript 6.0.3, Elasticsearch 9.1.5, Kibana 9.1.5,
+Apache Kafka in `ly-kafka-test`; `@nestjs/core` and `@nestjs/common` 12.6.3 on Express,
+`@nestjs/axios` 12.0.2 (axios 1.22.0), `@nestjs/jwt` 12.0.5, `@nestjs/microservices` 12.6.3
+(kafkajs 2.2.4), `@nestjs/schedule` 12.0.4, nestjs-pino 5.3.2 (pino 10.4.0, pino-http 11.0.0),
+`@elastic/ecs-pino-format` 1.5.0, `@opentelemetry/auto-instrumentations-node` 0.83.1
+(`@opentelemetry/instrumentation` 0.301.2, `instrumentation-pino` 0.71.0); `@leyyo/core` 2.0.162,
+`@leyyo/log-ecs` 2.0.11, `@leyyo/app-otel` 2.0.17, `@leyyo/server` 2.0.69 on `@leyyo/server-node`
+2.0.22, `@leyyo/http` 2.0.50 on `@leyyo/http-fetch` 2.0.27, `@leyyo/broker` 2.0.59 on
+`@leyyo/broker-kafka` 2.0.29, `@leyyo/scheduler` 2.0.42 on `@leyyo/scheduler-croner` 2.0.17,
+`@leyyo/security` 2.0.31 with `@leyyo/security-jwt` 2.0.19, `@leyyo/caller` 2.0.16,
+`@leyyo/common-http` 2.0.65.
+
+## The rows
+
+- **NestJS, `json: true`**: `ConsoleLogger({ json: true })`, which the "Logger" page of the docs
+  shows for production. The application logs as the docs do, `logger.log({ message, ...fields })`.
+- **nestjs-pino and ECS** (a community row): nestjs-pino with `ecsFormat({ convertReqRes: true,
+serviceName })` of `@elastic/ecs-pino-format`, `genReqId` reading the caller's `Correlation-Id`,
+  `customProps` for the user and three `redact` paths (`nest/src/pino/pino-params.ts`). The README
+  of `@elastic/ecs-pino-format` 1.5.0 names pino 6 to 8; it ran here on pino 10.
+- **Leyyo**: `@leyyo/log-ecs` as its README sets it up, with the user of the call mapped to
+  `user.id` (`leyyo/src/shop/log-setup.ts`, 11 lines), and `logger.setFormat('json')`.
+
+Both sides run OpenTelemetry, since the trace and span ids of a line come from it: NestJS with
+`--experimental-loader=@opentelemetry/instrumentation/hook.mjs --require
+@opentelemetry/auto-instrumentations-node/register`, Leyyo with `--import
+@leyyo/app-otel/register`. No collector listens; the spans are made and not sent.
+
+On NestJS the id of the call is passed on by hand, the same code in both rows: the controller
+reads `Correlation-Id`, the service sends it as a header to the stock service and as a header of
+the Kafka message, and every log call of the application names it as a field (12 lines of code
+mention it). The Leyyo application has no line for it.
+
+## The shipper
+
+`suite/test/elastic.ts` stands in the place of Filebeat with its JSON decoding: every JSON line
+of a process goes into the index as it was written, in one bulk request; no field is renamed,
+added or removed. Lines that are not JSON (the first lines of NestJS before `app.useLogger`) are
+left out. Each row has an index of its own, `nvl-logs-{row}-fields`, made by an index template
+composed of `ecs@mappings`, the component template Elasticsearch itself applies to a `logs-*-*`
+data stream (strings become keywords, `message` a text, `@timestamp` a date). The Leyyo row adds
+the component template `ecs.buildTemplate()` of `@leyyo/log-ecs` prints. The suite deletes the
+templates, the indices, the data views, its Kafka topics and consumer groups at its end.
+
+## What arrives in the index
+
+| What                                         | NestJS, `json: true`                                 | nestjs-pino and ECS                                        | Leyyo                                                    | Test               |
+| -------------------------------------------- | ---------------------------------------------------- | ---------------------------------------------------------- | -------------------------------------------------------- | ------------------ |
+| Lines Elasticsearch took                     | 16 of 25: every line written with a field is refused | all 31 JSON lines; the first lines of NestJS are text      | all 41                                                   | nvl-t783           |
+| A time field for Kibana                      | no: `timestamp` is a number (`long`)                 | `@timestamp`                                               | `@timestamp`                                             | nvl-t784, nvl-t798 |
+| Correlation id                               | not in the index                                     | `req.id` (HTTP lines) and the hand-written `correlationId` | `ctx.correlationId`                                      | nvl-t784, nvl-t785 |
+| Filters for one request across both services | none                                                 | two fields joined by `or`, or `trace_id` alone             | one                                                      | nvl-t785, nvl-t786 |
+| Trace and span ids                           | none                                                 | `trace_id`, `span_id` (not the ECS names)                  | `trace.id`, `span.id`                                    | nvl-t784, nvl-t786 |
+| One trace id over HTTP and Kafka             | no id                                                | **yes**, all five lines                                    | Kafka yes; the HTTP hop starts a new trace               | nvl-t786, nvl-t800 |
+| Route as its template                        | no                                                   | no; `req.url`, the path as it was called                   | `http.route`, with `url.path` and `http.request.method`  | nvl-t787           |
+| Status                                       | no                                                   | **`http.response.status_code` on a line of every request** | no field; inside the text `ctx.fields` of a failure      | nvl-t788           |
+| Error class                                  | `error.name`                                         | `error.type`                                               | `error.type`, the FQN                                    | nvl-t789           |
+| The 500                                      | one line per service, the causes nested              | two lines per service, no cause                            | one line per service, the causes in a text and the stack | nvl-t790           |
+| The 422                                      | no line                                              | **a line with status and class in both services**          | no line                                                  | nvl-t791           |
+| Logger name                                  | `context`                                            | `context`; none on pino-http's lines                       | `log.logger`                                             | nvl-t792           |
+| User                                         | no                                                   | **`user.id` clear, on the last line of a request**         | `user.id` is `[Redacted]`, on every line of the request  | nvl-t793           |
+| Service                                      | the pid                                              | `service.name`                                             | `service.name`, `service.version`, `service.environment` | nvl-t794           |
+| The customer's address                       | clear in 7 lines (which the index refused)           | `[Redacted]` at the three paths written for it             | masked, `a***@velo.example`, by `@Pii()` on the DTO      | nvl-t795           |
+| The Kafka listener's line                    | not in the index                                     | what the handler wrote, and the trace id                   | topic, group, partition, offset, handler, correlation id | nvl-t796           |
+| A cron run                                   | not in the index                                     | the job's line with its logger name                        | an id, a trace and the handler per run, and its outcome  | nvl-t797           |
+
+The line counts are of one run (the cron job adds a line a second). The fields the table names
+are keywords, `aggregatable` in `_field_caps`; `http.response.status_code` is a `long`, and
+`ctx.fields`, `ctx.params` and `ctx.causes` are texts (nvl-t784).
+
+## One request across two services
+
+The placed checkout, by the `Correlation-Id` the suite sent (nvl-t785):
+
+- **Leyyo**: the term query `ctx.correlationId` finds four lines, every line of the request:
+  `reserving stock` and the broker's `connection opened on its first use` in the orders service,
+  `holding bikes back` (the HTTP handler) and `taking bikes off the shelf` (the Kafka listener)
+  in the stock service. In Kibana: `ctx.correlationId : "nvl-…-ok"`.
+- **nestjs-pino and ECS**: `req.id` finds the four lines written inside an HTTP request, in both
+  services; the Kafka handler's line has no `req`. The field the application writes by hand,
+  `correlationId`, is on its own three lines and not on pino-http's `request completed`. Both
+  fields together find the five lines: `req.id : "nvl-…-ok" or correlationId : "nvl-…-ok"`.
+  `trace_id` alone finds the same five lines (nvl-t786), for a reader who has the trace id of
+  one of them.
+- **NestJS, `json: true`**: the id is in three lines the application wrote, each with fields, and
+  Elasticsearch refused all three (nvl-t783). The lines of the row that are in the index have no
+  id, no path and no service.
+
+## What the rows show
+
+- **The JSON logger of NestJS and an index do not fit.** `logger.log({ message: 'reserving
+stock', correlationId, order })` writes the object as the value of `message`:
+  `{"level":"log","pid":…,"timestamp":…,"message":{"message":"reserving stock","correlationId":"…","order":{…}},"context":"OrderService"}`.
+  Every other line has a text there. Elasticsearch answers 400 for 9 of the 25 lines of the run quoted here, every line
+  the application wrote with a field: `failed to parse field [message] of type [match_only_text]
+… Preview of field's value: '{…}' … Expected text at … but found START_OBJECT` (nvl-t783). A plain index without `ecs@mappings`
+  refuses the same lines (`of type [text]`), seen by hand. What is left in the index: the lines of
+  NestJS itself, of kafkajs, and the two errors.
+- **The names differ per source on the pino row.** `ecsFormat` gives the ECS names to the level,
+  the service, the error and the response (`http.response.status_code`); the request stays
+  `req.id`, `req.url`, `req.method`, because `convertReqRes` does not reach the `req` nestjs-pino
+  binds to the logger; the trace is `trace_id`, `span_id`, the names of OpenTelemetry's pino
+  instrumentation, where ECS has `trace.id`, `span.id`; the logger name is `context`
+  (nvl-t784). The keys of the application's own objects become fields of the index, one per key
+  (`order.sku`, `reserve.quantity`, … seven here); on Leyyo they are one JSON text, `ctx.fields`,
+  searchable by its words and no column (nvl-t784, nvl-t799).
+- **Leyyo has no status field.** Its line of a request that failed has `"status":500` inside
+  `ctx.fields`; `match_phrase` on `ctx.fields` with `status 500` finds the two lines, a term
+  query cannot. A request that answered 201 or 422 leaves no line with a status at all: the
+  access line of the server is off by default and was not turned on here (nvl-t788). The pino row
+  has the status as a number on a line of every request, in both services.
+- **The 422 is logged only on the pino row**, at `info`, as `request errored` with
+  `error.type: UnprocessableEntityException` and status 422, in both services (nvl-t791). Leyyo
+  and the JSON logger of NestJS write nothing for an error the client caused.
+- **The 500.** Leyyo: one line at `error` in each service, with the same correlation id; the
+  stock service's line has `Caused by: Error: connect ECONNREFUSED 127.0.0.1:…` in
+  `error.stack_trace` and the cause in `ctx.causes`; the orders service's line has the failed
+  call as its cause (`leyyo.core.InternalServerError`, with the URL and the status 500), not the
+  reason, which is in the other service's line. The JSON logger of NestJS: one line per service
+  with the causes nested (`error.cause.code: ECONNREFUSED`; `error.cause.name: AxiosError` with
+  status 500), and nothing of the request. nestjs-pino with `ecsFormat`: two lines per service
+  (the exception filter's at `error`, pino-http's `request errored` at `info`), and the cause is
+  in neither: no `caused by` section in `error.stack_trace`, no `ECONNREFUSED`, no `AxiosError`
+  (nvl-t790). `workspaces/trace` measured nestjs-pino without `ecsFormat`, where the causes are in
+  the stack (nvl-t496).
+- **The user.** On the pino row `customProps` puts `user.id: ada-customer` on the line pino-http
+  writes at the end of a request; the application's own line of the same request has no user,
+  since the logger of the request was made before the guard ran. On Leyyo `user.id` is on all
+  five lines of the orders service's requests, with the value `[Redacted]`: `caller.tokens.userId`
+  is personal data, so a filter by one user is not possible (nvl-t793). No row has the user in
+  the stock service: the orders service does not send the customer's token on (nvl-t800).
+- **Personal data.** Leyyo masks the address in all eight lines that carry it, from `@Pii()` on
+  the three DTOs, and writes no header of the request. On the pino row pino-http binds the
+  request with its headers to every line, the `Authorization` header with the customer's token
+  included; three `redact` paths cover the token and the two objects the application logs, and a
+  fourth object logged under another name would be clear (nvl-t795).
+- **The trace.** On NestJS one `trace_id` covers the request in both services and the Kafka
+  handler. On Leyyo the Kafka listener continues the trace of the request, and the stock
+  service's HTTP handler is in a trace of its own (nvl-t786): the orders service sends
+  `traceparent: 00-<trace>-<span a>-01, 00-<trace>-<span b>-01`, two values joined by a comma,
+  where W3C Trace Context has one; the stock service cannot read it (nvl-t800).
+- **Kafka and cron lines.** Leyyo's line of the listener has `messaging.destination.name`,
+  `messaging.consumer.group.name`, the partition, the offset, `code.function.name` and
+  `ctx.kind: event`; a cron run has `ctx.kind: cron`, an id and a trace of its own, and the
+  scheduler writes `run finished` with the job, the status and the duration (nvl-t796, nvl-t797).
+  On NestJS these lines have what the handler wrote.
+
+## The lines
+
+The same line of the orders service, `reserving stock` (the host name shortened):
+
+```text
+NestJS, json: true (refused by the index)
+{"level":"log","pid":33615,"timestamp":…,
+ "message":{"message":"reserving stock","correlationId":"nvl-jaauptka-ok",
+  "order":{"orderId":"o-1001","sku":"bike-7","quantity":1,"email":"ada@velo.example"}},
+ "context":"OrderService"}
+
+nestjs-pino and ECS
+{"log.level":"info","@timestamp":"2026-12-03T20:16:20.740Z","process.pid":33680,"host.hostname":"…",
+ "ecs.version":"8.10.0","service.name":"orders-service","event.dataset":"orders-service",
+ "req":{"id":"nvl-jaauptka-ok","method":"POST","url":"/orders/o-1001/checkout","query":{},
+  "params":{"splat":["orders","o-1001","checkout"]},
+  "headers":{…,"authorization":"[Redacted]","correlation-id":"nvl-jaauptka-ok",…},
+  "remoteAddress":"127.0.0.1","remotePort":58200},
+ "trace_id":"2da4e2436e4b22aa589a8fcf85356b6a","span_id":"f27b9a89d4a72309","trace_flags":"01",
+ "context":"OrderService","message":"reserving stock","correlationId":"nvl-jaauptka-ok",
+ "order":{"orderId":"o-1001","sku":"bike-7","quantity":1,"email":"[Redacted]"}}
+
+Leyyo
+{"@timestamp":"2026-12-03T20:16:00.471Z","log":{"level":"info","logger":"OrderService"},
+ "message":"reserving stock","ecs":{"version":"8.11.0"},
+ "service":{"name":"orders-service","version":"1.0.0","environment":"production"},
+ "host":{"hostname":"…"},"process":{"pid":33572,"thread":{"id":2}},
+ "trace":{"id":"74d45176d888bd9901a9093c0499a239"},"span":{"id":"2c4f1fdc66be2185"},
+ "ctx":{"kind":"http","correlationId":"nvl-jaauptka-ok",
+  "fields":"{\"order\":{\"orderId\":\"o-1001\",\"sku\":\"bike-7\",\"quantity\":1,\"email\":\"a***@velo.example\"}}"},
+ "code":{"function":{"name":"OrdersController.checkout"}},
+ "http":{"request":{"method":"POST"},"route":"/orders/:orderId/checkout"},
+ "url":{"path":"/orders/o-1001/checkout"},"user":{"id":"[Redacted]"}}
+```
+
+Leyyo's line of the Kafka listener, in the stock service:
+
+```text
+{"@timestamp":"2026-12-03T20:16:04.034Z","log":{"level":"info","logger":"OrderPlacedListener"},
+ "message":"taking bikes off the shelf",…,"service":{"name":"stock-service",…},
+ "trace":{"id":"74d45176d888bd9901a9093c0499a239"},"span":{"id":"1249cc331a37db16"},
+ "ctx":{"kind":"event","correlationId":"nvl-jaauptka-ok","fields":"{\"order\":{…}}"},
+ "code":{"function":{"name":"OrderPlacedListener.placed"}},
+ "messaging":{"system":"kafka","destination":{"name":"nvl-logs-jaauptka-leyyo.order-placed","partition":{"id":1}},
+  "consumer":{"group":{"name":"stock-service.shelf"}},"kafka":{"offset":"0"}}}
+```
+
+The 500 in the stock service on Leyyo (the stack shortened):
+
+```text
+{"@timestamp":"2026-12-03T20:16:00.835Z","log":{"level":"error","logger":"StockController"},
+ "message":"handler failed",…,
+ "error":{"type":"velo.shop.ShelfUnavailableError","message":"The shelf is unavailable",
+  "stack_trace":"ShelfUnavailableError: The shelf is unavailable\n    at ShelfStore.lookUp (…)\n    at async StockController.reserve (…)\n    …\nCaused by: Error: connect ECONNREFUSED 127.0.0.1:57903"},
+ "ctx":{"causes":"[{\"name\":\"Error\",\"message\":\"connect ECONNREFUSED 127.0.0.1:57903\"}]",
+  "params":"{\"sku\":\"bike-broken\"}","kind":"http","correlationId":"nvl-jaauptka-500",
+  "fields":"{\"context\":\"http\",\"target\":\"StockController.reserve\",\"status\":500}"},
+ "trace":{"id":"c376ad9dacea3e61fbb06fecd091d502"},"span":{"id":"f5e4efc767eaf48e"},
+ "code":{"function":{"name":"StockController.reserve"}},
+ "http":{"request":{"method":"POST"},"route":"/stock/reservations"},"url":{"path":"/stock/reservations"}}
+```
+
+and the two lines of the orders service on the pino row (`req` and the stack shortened):
+
+```text
+{"log.level":"error",…,"service.name":"orders-service","req":{"id":"nvl-jaauptka-500",…},
+ "trace_id":"a8a9ac27aa05223db66938650bd645ff","span_id":"0373ec9ad26ede04","context":"ExceptionsHandler",
+ "error":{"type":"CheckoutFailedError","message":"Checkout failed","stack_trace":"CheckoutFailedError: Checkout failed\n    at OrderService.reserve (…)\n    …"},
+ "message":"Checkout failed"}
+{"log.level":"info",…,"service.name":"orders-service","req":{"id":"nvl-jaauptka-500",…},"user":{"id":"ada-customer"},
+ "trace_id":"a8a9ac27aa05223db66938650bd645ff","span_id":"aad6855c1f66de5a","responseTime":5,
+ "error":{"type":"CheckoutFailedError","message":"Checkout failed","stack_trace":"…"},
+ "http":{"response":{"status_code":500,"headers":{"x-powered-by":"Express","correlation-id":"nvl-jaauptka-500",…},"body":{"bytes":52}}},
+ "message":"request errored"}
+```
+
+## The template of `@leyyo/log-ecs`
+
+`ecs.buildTemplate()` returns a component template body, `{ _meta, template }`, with no name and
+no index pattern: the deployment names it and puts it into an index template (nvl-t799). The
+suite installs it as `nvl-logs-leyyo-fields@leyyo` and deletes it at its end. It types the ECS
+fields of the packages the process loaded and the `ctx` object, which is `dynamic: false`: a key
+the template does not name is kept in the document and is no field. Two fields of the listener's
+line are not in it, `messaging.destination.partition.id` and `messaging.kafka.offset`; the index
+maps them on its own (`long` and, from `ecs@mappings`, `keyword`).
+
+## Kibana
+
+The suite makes a data view per row through Kibana's HTTP API (`POST
+/api/data_views/data_view`): `nvl-logs-leyyo`, `nvl-logs-nest-json`, `nvl-logs-nest-pino`, each on
+the index of its row (nvl-t798). The Leyyo and pino rows get `@timestamp` as their time field;
+the JSON row has no date field to give, so its data view has no time filter. With
+`LOGS_KEEP=true` the indices and the data views stay for a look in Discover; the next run
+replaces them. The suite reads no page of Kibana: what a filter finds is asserted with the same
+term queries against Elasticsearch.
+
+Discover after one kept run, taken by hand and cut to the query and the result (not part of the
+suite). The same request across the two services:
+
+Leyyo, one filter, `ctx.correlationId : "…"`:
+
+![Kibana Discover, Leyyo: four lines of two services found by one filter](docs/kibana-leyyo.png)
+
+NestJS with nestjs-pino and `@elastic/ecs-pino-format`, two fields joined by `or`:
+
+![Kibana Discover, nestjs-pino: five lines found by two fields](docs/kibana-nest-pino.png)
+
+NestJS with `ConsoleLogger` and `json: true`, a search for the id:
+
+![Kibana Discover, the JSON logger: no line found](docs/kibana-nest-json.png)
+
+## Code
+
+Lines without blank lines and comments, of `src/`:
+
+| What                                  | NestJS, `json: true` | nestjs-pino and ECS | Leyyo |
+| ------------------------------------- | -------------------- | ------------------- | ----- |
+| The two services, files               | 18                   | 19                  | 27    |
+| The two services, lines               | 308                  | 342                 | 358   |
+| Of them, for the log                  | 14 (the two entries) | 48                  | 18    |
+| Lines that pass or log the id by hand | 12                   | 12                  | 0     |
+| Lines that mask personal data         | 0                    | 2 (`redact`)        | 3     |
+
+Leyyo's 18 lines are `log-setup.ts` (11) and `template.main.ts` (7), the entry that prints the
+template. Its file count is higher because a config, an error, a remote and a setup service are
+a file each.
+
+## Where NestJS is ahead or equal
+
+- **The status is a filterable number on a line of every request** on the pino row; Leyyo has no
+  status field and no line for a 201 or a 422 (nvl-t788, nvl-t791).
+- **One trace id finds the request in both services, over HTTP and Kafka**, with the
+  auto-instrumentations of OpenTelemetry; Leyyo's HTTP hop breaks the trace (nvl-t786, nvl-t800).
+- **The user is a clear value** on the pino row, so a filter by one customer works; Leyyo's is
+  `[Redacted]` (nvl-t793).
+- **The cause chain as structured fields**: the JSON logger of NestJS nests the causes with
+  their own properties (`error.cause.code`), each a keyword in the index; Leyyo has them in one
+  text (nvl-t784, nvl-t790).
+- **Equal**: the error class is a keyword on every row (nvl-t789); the logger name is a keyword on
+  every row (nvl-t792); the service name is on every line of the pino row and of Leyyo
+  (nvl-t794); the caller gets the same statuses and the same 422 body of the stock service, and
+  the 500 tells the caller nothing on both (nvl-t782); no row sends the customer's token to the
+  stock service (nvl-t800).
+
+## Findings on Leyyo
+
+- `@Remote` over `@leyyo/http-fetch` with `@leyyo/app-otel` sends `traceparent` with two values
+  joined by a comma (the same trace id, two span ids), so the called service starts a new trace
+  (nvl-t800, nvl-t786).
+- No status field in the log: the status of a failure is in the JSON text `ctx.fields`
+  (nvl-t788), and a 422 leaves no line (nvl-t791).
+- `user.id` mapped from `caller.tokens.userId` arrives as `[Redacted]` (nvl-t793).
+- `buildTemplate()` has no name, and lacks `messaging.destination.partition.id` and
+  `messaging.kafka.offset`, which the listener's line carries (nvl-t799).
+- The consumer group of a listener is `{service}.{purpose}` (`stock-service.shelf`); the suite
+  could not put its `nvl-logs` prefix on it and deletes the group by that name.
+- Seen by hand, not asserted: at its stop each service warns `traces not flushed: the collector
+cannot be reached`; with `SECURITY_JWT_SECRET` in the environment of the stock service, which
+  has no JWT provider, it warns that the key matches no config field.
+
+## Not measured
+
+- Filebeat or Elastic Agent themselves, their own fields (`agent.*`, `log.file.path`,
+  `container.*`) and their handling of a refused line; the shipper of the suite sends the lines
+  as they are.
+- A real `logs-*-*` data stream with ILM; the indices here are plain indices with `ecs@mappings`.
+- The Leyyo row without `ecs@mappings`, and the NestJS rows with a mapping written for them.
+- The access line of the Leyyo server and `LOG_PII_KEYS`; both were left at their defaults.
+- A fourth NestJS row with nestjs-cls and a filter of the application (`workspaces/trace`,
+  nvl-t501), and `json: true` with the fields passed another way than the docs' object.
+- OpenTelemetry's log export (OTLP logs) in place of stdout, and a collector receiving the spans.
+- The pages of Kibana (Discover, the field list): only its data views API was called.
+- Log volume, line sizes and throughput.

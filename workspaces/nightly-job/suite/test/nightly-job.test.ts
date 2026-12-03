@@ -21,6 +21,14 @@ const BEAT = { SCHEDULER_HEARTBEAT_MS: '300' };
 let pool: pg.Pool;
 let stage: Stage;
 
+/**
+ * A warning about the environment the suite was started in, not about the night: the missing
+ * `DEPLOY_ENV`, or a key of another topic's server (`CACHE_REDIS_URL` …) that matches no config
+ * field of this application.
+ */
+const isOfTheEnvironment = (line: string): boolean =>
+  line.includes('DEPLOY_ENV') || line.includes('leyyo.core.config.unmatched');
+
 describe.skipIf(HOST === undefined)('a nightly job across pods', () => {
   beforeAll(() => {
     pool = Stage.pool();
@@ -123,7 +131,7 @@ describe.skipIf(HOST === undefined)('a nightly job across pods', () => {
         assert.match(pod.output, /"message":"scheduler opened","fields":\{"store":"memory"/);
         const loud = pod.output
           .split('\n')
-          .filter((line) => /"level":"(warn|error)"/.test(line) && !line.includes('DEPLOY_ENV'));
+          .filter((line) => /"level":"(warn|error)"/.test(line) && !isOfTheEnvironment(line));
         assert.deepEqual(loud, []);
       }
     },
@@ -185,7 +193,7 @@ describe.skipIf(HOST === undefined)('a nightly job across pods', () => {
       assert.equal(alive.length, 1);
       const loud = (alive[0]?.output ?? '')
         .split('\n')
-        .filter((line) => /"level":"(warn|error)"/.test(line) && !line.includes('DEPLOY_ENV'));
+        .filter((line) => /"level":"(warn|error)"/.test(line) && !isOfTheEnvironment(line));
       assert.deepEqual(loud, []);
     },
     TEST_TIMEOUT_MS,

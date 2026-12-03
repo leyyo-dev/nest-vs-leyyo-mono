@@ -1,0 +1,63 @@
+{
+  "name": "@leyyo/nest-vs-leyyo-logs-nest",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Log fields in Elasticsearch: the two NestJS services of the topic",
+  "keywords": [
+    "leyyo",
+    "velo",
+    "nestjs",
+    "logs",
+    "ecs",
+    "elasticsearch",
+    "typescript",
+    "x-nest-app",
+    "x-mr-child"
+  ],
+  "homepage": "https://github.com/leyyo-dev/nest-vs-leyyo-mono#readme",
+  "bugs": {
+    "url": "https://github.com/leyyo-dev/nest-vs-leyyo-mono/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/leyyo-dev/nest-vs-leyyo-mono.git",
+    "directory": "workspaces/logs/nest"
+  },
+  "license": "ISC",
+  "author": {
+    "name": "Mustafa Yelmer"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "rimraf dist && tsc -p tsconfig.build.json",
+    "clean": "rimraf dist",
+    "start": "node --env-file-if-exists=.env --experimental-loader=@opentelemetry/instrumentation/hook.mjs --require @opentelemetry/auto-instrumentations-node/register dist/orders.main.js",
+    "start:stock": "node --env-file-if-exists=.env --experimental-loader=@opentelemetry/instrumentation/hook.mjs --require @opentelemetry/auto-instrumentations-node/register dist/stock.main.js",
+    "x:type": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@elastic/ecs-pino-format": "^1.5.0",
+    "@leyyo/nest-vs-leyyo-shared": "*",
+    "@nestjs/axios": "^12.0.2",
+    "@nestjs/common": "^12.6.3",
+    "@nestjs/core": "^12.6.3",
+    "@nestjs/jwt": "^12.0.5",
+    "@nestjs/microservices": "^12.6.3",
+    "@nestjs/platform-express": "^12.6.3",
+    "@nestjs/schedule": "^12.0.4",
+    "@opentelemetry/auto-instrumentations-node": "^0.83.0",
+    "@opentelemetry/instrumentation": "^0.301.2",
+    "axios": "^1.22.0",
+    "class-transformer": "^0.5.1",
+    "class-validator": "^0.15.1",
+    "kafkajs": "^2.2.4",
+    "nestjs-pino": "^5.3.2",
+    "pino": "^10.4.0",
+    "pino-http": "^11.0.0",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2"
+  }
+}

@@ -82,6 +82,15 @@
     "workspaces/messaging/suite": {
       "entry": ["test/**/*.test.ts"]
     },
+    "workspaces/metrics/leyyo": {
+      "entry": ["src/**/*.ts"]
+    },
+    "workspaces/metrics/nest": {
+      "entry": ["src/*main.ts"]
+    },
+    "workspaces/metrics/suite": {
+      "entry": ["test/**/*.test.ts"]
+    },
     "workspaces/cron/leyyo": {
       "entry": ["src/**/*.ts"]
     },
@@ -355,6 +364,15 @@
     "workspaces/trace/suite": {
       "entry": ["test/**/*.test.ts"]
     },
+    "workspaces/logs/leyyo": {
+      "entry": ["src/**/*.ts"]
+    },
+    "workspaces/logs/nest": {
+      "entry": ["src/*main.ts"]
+    },
+    "workspaces/logs/suite": {
+      "entry": ["test/**/*.test.ts"]
+    },
     "workspaces/idempotency/leyyo": {
       "entry": ["src/**/*.ts"]
     },
@@ -428,6 +446,25 @@
       "entry": ["src/*main.ts"]
     },
     "workspaces/nightly-job/suite": {
+      "entry": ["test/**/*.test.ts"]
+    },
+    "workspaces/context/leyyo": {
+      "entry": ["src/**/*.ts"]
+    },
+    "workspaces/context/nest": {
+      "entry": ["src/*main.ts"],
+      "ignoreDependencies": ["@grpc/proto-loader"]
+    },
+    "workspaces/context/suite": {
+      "entry": ["test/**/*.test.ts"]
+    },
+    "workspaces/upload/leyyo": {
+      "entry": ["src/**/*.ts"]
+    },
+    "workspaces/upload/nest": {
+      "entry": ["src/*main.ts"]
+    },
+    "workspaces/upload/suite": {
       "entry": ["test/**/*.test.ts"]
     }
   }

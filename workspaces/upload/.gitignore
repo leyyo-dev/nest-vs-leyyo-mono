@@ -1,0 +1,2 @@
+# The folders the suite uploads into (photos and temp files), one per test file; removed after the run
+.run-*/

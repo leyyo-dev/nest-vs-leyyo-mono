@@ -1,0 +1,67 @@
+{
+  "name": "@leyyo/nest-vs-leyyo-metrics-nest",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Prometheus metrics out of the box: the NestJS application of the topic",
+  "keywords": [
+    "leyyo",
+    "velo",
+    "nestjs",
+    "metrics",
+    "prometheus",
+    "typescript",
+    "x-nest-app",
+    "x-mr-child"
+  ],
+  "homepage": "https://github.com/leyyo-dev/nest-vs-leyyo-mono#readme",
+  "bugs": {
+    "url": "https://github.com/leyyo-dev/nest-vs-leyyo-mono/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/leyyo-dev/nest-vs-leyyo-mono.git",
+    "directory": "workspaces/metrics/nest"
+  },
+  "license": "ISC",
+  "author": {
+    "name": "Mustafa Yelmer"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "rimraf dist && tsc -p tsconfig.build.json",
+    "clean": "rimraf dist",
+    "start": "node --env-file-if-exists=.env dist/main.js",
+    "x:type": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@keyv/redis": "^5.1.6",
+    "@leyyo/nest-vs-leyyo-shared": "*",
+    "@nestjs/bullmq": "^12.0.2",
+    "@nestjs/cache-manager": "^12.0.5",
+    "@nestjs/common": "^12.6.3",
+    "@nestjs/core": "^12.6.3",
+    "@nestjs/microservices": "^12.6.3",
+    "@nestjs/observe": "^0.3.30",
+    "@nestjs/platform-express": "^12.6.3",
+    "@nestjs/schedule": "^12.0.4",
+    "@nestjs/typeorm": "^12.0.3",
+    "@prometheus-io/client": "^0.16.1",
+    "@willsoto/nestjs-prometheus": "^7.0.0",
+    "bullmq": "^6.7.12",
+    "cache-manager": "^7.2.9",
+    "class-transformer": "^0.5.1",
+    "class-validator": "^0.15.1",
+    "kafkajs": "^2.2.4",
+    "keyv": "^5.6.0",
+    "pg": "^8.23.1",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2",
+    "typeorm": "^1.1.4"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6"
+  }
+}

@@ -50,6 +50,9 @@
     "workspaces/messaging/leyyo",
     "workspaces/messaging/nest",
     "workspaces/messaging/suite",
+    "workspaces/metrics/leyyo",
+    "workspaces/metrics/nest",
+    "workspaces/metrics/suite",
     "workspaces/cron/leyyo",
     "workspaces/cron/nest",
     "workspaces/cron/suite",
@@ -135,6 +138,9 @@
     "workspaces/trace/leyyo",
     "workspaces/trace/nest",
     "workspaces/trace/suite",
+    "workspaces/logs/leyyo",
+    "workspaces/logs/nest",
+    "workspaces/logs/suite",
     "workspaces/idempotency/leyyo",
     "workspaces/idempotency/nest",
     "workspaces/idempotency/suite",
@@ -159,7 +165,13 @@
     "workspaces/history/suite",
     "workspaces/nightly-job/leyyo",
     "workspaces/nightly-job/nest",
-    "workspaces/nightly-job/suite"
+    "workspaces/nightly-job/suite",
+    "workspaces/context/leyyo",
+    "workspaces/context/nest",
+    "workspaces/context/suite",
+    "workspaces/upload/leyyo",
+    "workspaces/upload/nest",
+    "workspaces/upload/suite"
   ],
   "engines": {
     "node": ">=24"

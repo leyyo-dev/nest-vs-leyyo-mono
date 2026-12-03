@@ -1,0 +1,513 @@
+// Leyyo: a photo uploaded as a multipart form; where its bytes are while the request runs, what
+// refuses it and what is left afterwards.
+import { strict as assert } from 'node:assert';
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { afterAll, afterEach, beforeAll, describe, test } from 'vitest';
+import type { ShopApp } from '@leyyo/nest-vs-leyyo-shared/testing';
+import {
+  buffersOf,
+  filesOf,
+  filesWhen,
+  formOf,
+  growthOf,
+  hashOf,
+  logLines,
+  MIB,
+  photoForm,
+  pngOf,
+  post,
+  settledGrowthOf,
+  sleep,
+  SlowUpload,
+  Workdir,
+  type Form,
+  type Kept,
+  type Part,
+} from './uploads.ts';
+
+const TEST_TIMEOUT_MS = 60_000;
+const TEMP_NAME = /^leyyo-upload-\d+-[\w-]{24}$/;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+/** The answer to an uploaded photo. */
+interface Receipt {
+  readonly storedName: string;
+  readonly clientName: string;
+  readonly size: number;
+  readonly isOnDisk: boolean;
+  readonly caption: string;
+  readonly position: number;
+}
+
+/** The public form of an error of Leyyo, the parts the scenarios read. */
+interface Refusal {
+  readonly name: string;
+  readonly message: string;
+  readonly params?: object;
+  readonly items?: { readonly name: string; readonly message: string }[];
+}
+
+const png = (name: string, content: Buffer): Part => ({
+  name,
+  filename: 'bike.png',
+  type: 'image/png',
+  content,
+});
+const POSITION: Part = { name: 'position', value: '3' };
+const FIELDS: Part[] = [{ name: 'caption', value: 'Blue gravel bike' }, POSITION];
+
+describe('Leyyo: a file upload', () => {
+  let dir: Workdir;
+  let app: ShopApp;
+  let photos: string;
+  const open: SlowUpload[] = [];
+
+  /** The names in the photo folder now. */
+  const photoNames = async (): Promise<string[]> => (await filesOf(photos)).map((f) => f.name);
+  /** The temp folder once it is empty, or what it still holds after 3 s. */
+  const tempLeft = (): Promise<Kept[]> => filesWhen(dir.temp, (files) => files.length === 0);
+
+  /** A client that sends in parts; it is gone when its test ends, however it ends. */
+  const slow = (path: string, form: Form): SlowUpload => {
+    const upload = new SlowUpload(app, path, form);
+    open.push(upload);
+    return upload;
+  };
+
+  beforeAll(async () => {
+    dir = await Workdir.make();
+    photos = dir.photos('leyyo');
+    app = await dir.start('leyyo');
+  });
+
+  afterEach(() => {
+    for (const upload of open.splice(0)) {
+      upload.leave();
+    }
+  });
+
+  afterAll(async () => {
+    await app.stop();
+    await dir.remove();
+  });
+
+  test(
+    '[nvl-t802] Leyyo: by default the file of a running upload is in memory, no file on disk until the handler writes it',
+    async () => {
+      const content = pngOf(28 * MIB);
+      const before = await buffersOf(app);
+      const upload = slow('/photos/memory', photoForm(content));
+      await upload.sendTo(24 * MIB);
+      const grew = await growthOf(app, before, 20 * MIB);
+      assert.ok(grew >= 20 * MIB, `buffers grew by ${String(grew)}`);
+      assert.deepEqual(await filesOf(dir.temp), []);
+      assert.deepEqual(await filesOf(photos), []);
+      await upload.sendTo();
+      const answer = await upload.answer();
+      assert.equal(answer.status, 201);
+      const receipt = answer.body as Receipt;
+      assert.equal(receipt.isOnDisk, false);
+      assert.match(receipt.storedName, UUID);
+      assert.equal(hashOf(await readFile(join(photos, receipt.storedName))), hashOf(content));
+      assert.deepEqual(await filesOf(photos), [
+        { name: receipt.storedName, size: 28 * MIB, mode: 0o600 },
+      ]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  test(
+    "[nvl-t803] Leyyo: with @UploadStorage('temp') the bytes go to a temp file as they arrive, and the handler moves it",
+    async () => {
+      const content = pngOf(28 * MIB);
+      const known = await photoNames();
+      const before = await buffersOf(app);
+      const upload = slow('/photos/disk', photoForm(content));
+      await upload.sendTo(24 * MIB);
+      const [partial] = await filesWhen(dir.temp, (files) => (files[0]?.size ?? 0) >= 20 * MIB);
+      assert.ok(partial !== undefined && partial.size >= 20 * MIB, JSON.stringify(partial));
+      // A name of the server's own and a file only the process reads.
+      assert.match(partial.name, TEMP_NAME);
+      assert.equal(partial.mode, 0o600);
+      const grew = await settledGrowthOf(app, before, 8 * MIB);
+      assert.ok(grew < 8 * MIB, `buffers grew by ${String(grew)}`);
+      // The photo folder gets nothing until the handler moves the file.
+      assert.deepEqual(await photoNames(), known);
+      await upload.sendTo();
+      const answer = await upload.answer();
+      assert.equal(answer.status, 201);
+      const receipt = answer.body as Receipt;
+      assert.equal(receipt.isOnDisk, true);
+      assert.match(receipt.storedName, UUID);
+      assert.equal(hashOf(await readFile(join(photos, receipt.storedName))), hashOf(content));
+      assert.deepEqual(await tempLeft(), []);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  test(
+    '[nvl-t804] Leyyo: with { spillBytes } a small file stays in memory and a large one goes to a temp file',
+    async () => {
+      const small = await post(app, '/photos/spill', photoForm(pngOf(100_000)));
+      assert.equal(small.status, 201);
+      assert.equal((small.body as Receipt).isOnDisk, false);
+      const before = await buffersOf(app);
+      const upload = slow('/photos/spill', photoForm(pngOf(28 * MIB)));
+      await upload.sendTo(24 * MIB);
+      const [partial] = await filesWhen(dir.temp, (files) => (files[0]?.size ?? 0) >= 20 * MIB);
+      assert.ok(partial !== undefined && partial.size >= 20 * MIB, JSON.stringify(partial));
+      const grew = await settledGrowthOf(app, before, 8 * MIB);
+      assert.ok(grew < 8 * MIB, `buffers grew by ${String(grew)}`);
+      await upload.sendTo();
+      const answer = await upload.answer();
+      assert.equal(answer.status, 201);
+      assert.equal((answer.body as Receipt).isOnDisk, true);
+      assert.deepEqual(await tempLeft(), []);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  test(
+    '[nvl-t805] Leyyo: a form past uploadLimitBytes is refused on the stream: its temp file goes at once, the client gets 413',
+    async () => {
+      const known = await photoNames();
+      const tooLarge = {
+        name: 'leyyo.http.UploadTooLargeError',
+        message: 'The file of photo is larger than 33554432 bytes',
+        params: { field: 'photo', maxSizeBytes: 33554432 },
+      };
+      const cut = ({ name, message, params }: Refusal): object => ({ name, message, params });
+      // 36 MiB against 32 MiB: the client stops one MiB past the limit and looks.
+      const form = photoForm(pngOf(36 * MIB));
+      const upload = slow('/photos/disk', form);
+      await upload.sendTo(33 * MIB);
+      assert.deepEqual(await tempLeft(), []);
+      await sleep(300);
+      // No answer yet: the rest of the body is read and dropped first.
+      assert.equal(upload.isAnswered, false);
+      await upload.sendTo();
+      const answer = await upload.answer();
+      assert.equal(answer.status, 413);
+      assert.deepEqual(cut(answer.body as Refusal), tooLarge);
+      assert.equal(answer.sentWhenAnswered, form.body.length);
+      // A client that sends the form whole gets the same answer, in memory too.
+      for (const route of ['disk', 'memory']) {
+        const whole = await post(app, `/photos/${route}`, form);
+        assert.equal(whole.status, 413, route);
+        assert.deepEqual(cut(whole.body as Refusal), tooLarge, route);
+      }
+      // 48 MiB: more than 8 MiB past the limit. The answer comes while the client still sends,
+      // and the server reads no more: the connection stays open (`keep-alive`) with the rest of
+      // the body not taken, until the client gives up.
+      const larger = photoForm(pngOf(48 * MIB));
+      const second = slow('/photos/disk', larger);
+      let isSent = false;
+      void second.sendTo().then(() => {
+        isSent = true;
+      });
+      const early = await second.answer();
+      assert.equal(early.status, 413);
+      assert.deepEqual(cut(early.body as Refusal), tooLarge);
+      assert.ok(
+        early.sentWhenAnswered !== undefined && early.sentWhenAnswered < larger.body.length,
+        String(early.sentWhenAnswered),
+      );
+      assert.equal(early.connection, 'keep-alive');
+      assert.equal(await second.closedWithin(2_000), false);
+      assert.equal(isSent, false);
+      second.leave();
+      assert.equal((await post(app, '/photos/disk', larger)).status, 413);
+      assert.deepEqual(await tempLeft(), []);
+      assert.deepEqual(await photoNames(), known);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  test(
+    '[nvl-t806] Leyyo: the limit of one field, @Upload({ maxSizeBytes }), is checked once the file was received whole',
+    async () => {
+      const known = await photoNames();
+      const form = photoForm(pngOf(6 * MIB));
+      const upload = slow('/photos/thumbnail', form);
+      await upload.sendTo(form.body.length - 1000);
+      // Two MiB past the field's limit the temp file is still being written.
+      const [partial] = await filesWhen(
+        dir.temp,
+        (files) => (files[0]?.size ?? 0) >= 6 * MIB - 2000,
+      );
+      assert.ok(partial !== undefined && partial.size > 4 * MIB, JSON.stringify(partial));
+      assert.equal(upload.isAnswered, false);
+      await upload.sendTo();
+      const answer = await upload.answer();
+      assert.equal(answer.status, 413);
+      const { name, message, params } = answer.body as Refusal;
+      assert.deepEqual(
+        { name, message, params },
+        {
+          name: 'leyyo.http.UploadTooLargeError',
+          message: 'The file of photo is larger than 4194304 bytes',
+          params: { field: 'photo', maxSizeBytes: 4194304 },
+        },
+      );
+      assert.deepEqual(await tempLeft(), []);
+      assert.deepEqual(await photoNames(), known);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  test(
+    '[nvl-t807] Leyyo: a file of another media type is refused with 422 by the type the client declared; text declared as image/png is taken',
+    async () => {
+      const known = await photoNames();
+      const text = Buffer.from('just text, not a picture\n'.repeat(1000));
+      for (const route of ['memory', 'disk']) {
+        const refused = await post(
+          app,
+          `/photos/${route}`,
+          photoForm(text, { filename: 'notes.txt', type: 'text/plain' }),
+        );
+        assert.equal(refused.status, 422, route);
+        const { name, message, params } = refused.body as Refusal;
+        assert.deepEqual(
+          { name, message, params },
+          {
+            name: 'leyyo.http.UploadTypeError',
+            message: 'The file of photo must be one of image/png, image/jpeg',
+            params: { field: 'photo', types: 'image/png, image/jpeg' },
+          },
+          route,
+        );
+      }
+      assert.deepEqual(await tempLeft(), []);
+      assert.deepEqual(await photoNames(), known);
+      // The content is not looked at: the same text under the type of a photo is kept.
+      const disguised = await post(
+        app,
+        '/photos/disk',
+        photoForm(text, { filename: 'notes.png', type: 'image/png' }),
+      );
+      assert.equal(disguised.status, 201);
+      const kept = await readFile(join(photos, (disguised.body as Receipt).storedName));
+      assert.equal(hashOf(kept), hashOf(text));
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  test(
+    '[nvl-t808] Leyyo: no count limit of a route: a second file in the field is a 422, a file in an undeclared field is read and dropped, a form has at most 1000 parts',
+    async () => {
+      const known = await photoNames();
+      const content = pngOf(50_000);
+      const twice = await post(
+        app,
+        '/photos/disk',
+        formOf([...FIELDS, png('photo', content), png('photo', content)]),
+      );
+      assert.equal(twice.status, 422);
+      assert.deepEqual(
+        (twice.body as Refusal).items?.map((i) => i.message),
+        ['Expected leyyo.http.HttpFile at $.photo, got array'],
+      );
+      const none = await post(app, '/photos/disk', formOf(FIELDS));
+      assert.equal(none.status, 422);
+      assert.deepEqual(
+        (none.body as Refusal).items?.map((i) => i.message),
+        ['Expected leyyo.http.HttpFile at $.photo, got undefined'],
+      );
+      assert.deepEqual(await photoNames(), known);
+      // A file nobody declared: taken off the wire into the storage of the route, then dropped.
+      const strayForm = formOf([...FIELDS, png('other', pngOf(4 * MIB)), png('photo', content)]);
+      const stray = slow('/photos/disk', strayForm);
+      await stray.sendTo(3 * MIB);
+      const [partial] = await filesWhen(dir.temp, (files) => (files[0]?.size ?? 0) >= 2 * MIB);
+      assert.ok(partial !== undefined && partial.size >= 2 * MIB, JSON.stringify(partial));
+      await stray.sendTo();
+      const taken = await stray.answer();
+      assert.equal(taken.status, 201);
+      assert.equal((taken.body as Receipt).size, 50_000);
+      assert.deepEqual(await tempLeft(), []);
+      // Text fields nobody declared are dropped as well.
+      const extras = Array.from({ length: 9 }, (_, i) => ({
+        name: `extra${String(i)}`,
+        value: 'x',
+      }));
+      const many = await post(
+        app,
+        '/photos/disk',
+        formOf([...FIELDS, ...extras, png('photo', content)]),
+      );
+      assert.equal(many.status, 201);
+      assert.equal((await photoNames()).length, known.length + 2);
+      const parts = Array.from({ length: 1000 }, (_, i) => ({
+        name: `extra${String(i)}`,
+        value: 'x',
+      }));
+      const flood = await post(
+        app,
+        '/photos/disk',
+        formOf([...FIELDS, ...parts, png('photo', content)]),
+      );
+      assert.equal(flood.status, 413);
+      const { name, message } = flood.body as Refusal;
+      assert.deepEqual(
+        { name, message },
+        { name: 'leyyo.http.TooManyPartsError', message: 'The form has more than 1000 parts' },
+      );
+      assert.deepEqual(await tempLeft(), []);
+      assert.equal((await photoNames()).length, known.length + 2);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  test(
+    '[nvl-t809] Leyyo: a client that leaves mid-upload leaves no temp file and no line at info or above in the log',
+    async () => {
+      const known = await photoNames();
+      const logged = app.output.length;
+      const upload = slow('/photos/disk', photoForm(pngOf(28 * MIB)));
+      await upload.sendTo(20 * MIB);
+      const [partial] = await filesWhen(dir.temp, (files) => (files[0]?.size ?? 0) >= 16 * MIB);
+      assert.ok(partial !== undefined && partial.size >= 16 * MIB, JSON.stringify(partial));
+      upload.leave();
+      assert.equal((await upload.answer()).error, 'ECONNRESET');
+      assert.deepEqual(await tempLeft(), []);
+      assert.deepEqual(await photoNames(), known);
+      await sleep(300);
+      assert.equal(app.output.slice(logged), '');
+      const next = await post(app, '/photos/disk', photoForm(pngOf(50_000)));
+      assert.equal(next.status, 201);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  test(
+    '[nvl-t810] Leyyo: the text fields next to the file are checked by the same DTO: one 422 with a path per field, and the file is not kept',
+    async () => {
+      const known = await photoNames();
+      const content = pngOf(50_000);
+      const messagesOf = (body: unknown): string[] | undefined =>
+        (body as Refusal).items?.map((i) => i.message);
+      for (const route of ['memory', 'disk']) {
+        const bad = await post(
+          app,
+          `/photos/${route}`,
+          photoForm(content, {}, { caption: '', position: 'third' }),
+        );
+        assert.equal(bad.status, 422, route);
+        assert.equal((bad.body as Refusal).name, 'leyyo.core.ValidationError');
+        assert.deepEqual(
+          messagesOf(bad.body),
+          [
+            'Expected leyyo.core.PlainText at $.caption, got string',
+            'Expected leyyo.core.Integer at $.position, got string',
+          ],
+          route,
+        );
+        const missing = await post(app, `/photos/${route}`, photoForm(content, {}, {}));
+        assert.equal(missing.status, 422, route);
+        assert.deepEqual(
+          messagesOf(missing.body),
+          [
+            'Expected leyyo.core.PlainText at $.caption, got undefined',
+            'Expected leyyo.core.Integer at $.position, got undefined',
+          ],
+          route,
+        );
+        const outOfRange = await post(
+          app,
+          `/photos/${route}`,
+          photoForm(content, {}, { caption: 'ok', position: '21' }),
+        );
+        assert.equal(outOfRange.status, 422, route);
+        assert.deepEqual(messagesOf(outOfRange.body), ['Must be an integer from 1 to 20'], route);
+        // The fields may come after the file: the form is read whole before the check.
+        const late = await post(
+          app,
+          `/photos/${route}`,
+          formOf([png('photo', content), { name: 'caption', value: '' }, POSITION]),
+        );
+        assert.equal(late.status, 422, route);
+        assert.deepEqual(
+          messagesOf(late.body),
+          ['Expected leyyo.core.PlainText at $.caption, got string'],
+          route,
+        );
+      }
+      assert.deepEqual(await tempLeft(), []);
+      assert.deepEqual(await photoNames(), known);
+      // The text of a form field is cast to the type of its field; an undeclared field is dropped.
+      const good = await post(
+        app,
+        '/photos/disk',
+        photoForm(content, {}, { caption: 'Blue gravel bike', position: '20', admin: 'true' }),
+      );
+      assert.equal(good.status, 201);
+      const { caption, position, ...rest } = good.body as Receipt & { admin?: unknown };
+      assert.deepEqual({ caption, position }, { caption: 'Blue gravel bike', position: 20 });
+      assert.equal(rest.admin, undefined);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  test(
+    '[nvl-t811] Leyyo: a hostile file name does not leave the folder: the handler gets its last segment; a name of only dots is a 500',
+    async () => {
+      const content = pngOf(10_000);
+      const above = await filesOf(join(dir.root, '..'));
+      const hostile = [
+        ['../../escape.png', 'escape.png'],
+        ['..\\..\\escape2.png', 'escape2.png'],
+        ['/etc/abs.png', 'abs.png'],
+        ['a/../../b.png', 'b.png'],
+        ['%2e%2e%2fenc.png', '%2e%2e%2fenc.png'],
+      ] as const;
+      for (const [filename, expected] of hostile) {
+        // The developer's mistake: the file is kept under the name the client sent.
+        const naive = await post(app, '/photos/client-name', photoForm(content, { filename }));
+        assert.equal(naive.status, 201, filename);
+        assert.equal((naive.body as Receipt).storedName, expected, filename);
+        assert.equal((naive.body as Receipt).clientName, expected, filename);
+        // The documented way: a name of the application's own.
+        const safe = await post(app, '/photos/disk', photoForm(content, { filename }));
+        assert.equal(safe.status, 201, filename);
+        assert.match((safe.body as Receipt).storedName, UUID, filename);
+      }
+      const names = await photoNames();
+      for (const [, expected] of hostile) {
+        assert.ok(names.includes(expected), expected);
+      }
+      // Nothing outside the photo folder: the folders of the run and the topic are as before.
+      assert.deepEqual(
+        (await filesOf(dir.root)).map((f) => f.name),
+        ['leyyo-photos', 'leyyo-temp', 'nest-photos'],
+      );
+      assert.deepEqual(
+        (await filesOf(join(dir.root, '..'))).map((f) => f.name),
+        above.map((f) => f.name),
+      );
+      // A name that is only dots reaches the handler as a file with an empty name: the naive
+      // route cannot move it onto the folder, and a route that answers the name as PlainText
+      // fails on its own answer. Both are a 500; nothing is kept.
+      const before = names.length;
+      for (const filename of ['..', '.']) {
+        const logged = app.output.length;
+        const naive = await post(app, '/photos/client-name', photoForm(content, { filename }));
+        assert.equal(naive.status, 500, filename);
+        assert.equal((naive.body as Refusal).name, 'leyyo.core.InternalError', filename);
+        const moved = /"message":"The uploaded file could not be moved".*EISDIR/;
+        assert.match(await app.outputMatching(moved), moved);
+        const safe = await post(app, '/photos/disk', photoForm(content, { filename }));
+        assert.equal(safe.status, 500, filename);
+        const answered =
+          /"code":"leyyo\.core\.handler\.invalid-output".*\$\.clientName: expected leyyo\.core\.PlainText, got string/;
+        assert.match(await app.outputMatching(answered), answered);
+        assert.equal(logLines(app.output.slice(logged), 'error').length, 2);
+      }
+      assert.deepEqual(await tempLeft(), []);
+      // The second route had moved its file before its answer failed: two files stay.
+      assert.equal((await photoNames()).length, before + 2);
+    },
+    TEST_TIMEOUT_MS,
+  );
+});
