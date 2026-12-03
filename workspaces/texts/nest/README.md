@@ -67,5 +67,7 @@ npm start -w @leyyo/nest-vs-leyyo-texts-nest   # dist/main.js; PORT, 7262 by def
 The texts of `main` are `src/assets/texts/{en,tr}.json`; those of `i18n` are
 `src/assets/i18n/{en,tr}/{errors,stock,validation}.json`.
 
+The row of `@nestjs/i18n`, the official package, is the workspace `../official/nest`.
+
 The suite of the topic, `../suite`, runs them next to the other framework's application; the
 results are in `../README.md`.

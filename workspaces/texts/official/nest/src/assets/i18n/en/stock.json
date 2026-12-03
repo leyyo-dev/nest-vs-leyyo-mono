@@ -1,0 +1,9 @@
+{
+  "delivery": "Delivered in three working days",
+  "left": {
+    "one": "{count} bike left",
+    "other": "{count} bikes left"
+  },
+  "price": "Price: {price}",
+  "restock": "More arrive on {day}"
+}

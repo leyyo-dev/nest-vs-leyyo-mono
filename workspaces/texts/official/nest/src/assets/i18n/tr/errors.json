@@ -1,0 +1,4 @@
+{
+  "couponExpired": "{code} kuponunun süresi {expiredOn} tarihinde doldu",
+  "outOfStock": "{sku} ürününden yalnızca {available} adet kaldı"
+}

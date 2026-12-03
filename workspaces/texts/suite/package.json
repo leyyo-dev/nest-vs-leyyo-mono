@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-texts",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Texts in the caller's language, NestJS next to Leyyo: an error and validation messages in Turkish, the fallbacks, plurals and what stays English",
   "keywords": [

@@ -303,6 +303,9 @@
     "workspaces/texts/nest": {
       "entry": ["src/*main.ts"]
     },
+    "workspaces/texts/official/nest": {
+      "entry": ["src/main.ts"]
+    },
     "workspaces/texts/suite": {
       "entry": ["test/**/*.test.ts"]
     },

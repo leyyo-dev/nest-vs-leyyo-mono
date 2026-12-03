@@ -1,0 +1,8 @@
+{
+  "left": {
+    "one": "{count} bisiklet kaldı",
+    "other": "{count} bisiklet kaldı"
+  },
+  "price": "Fiyat: {price}",
+  "restock": "Yenileri {day} tarihinde geliyor"
+}

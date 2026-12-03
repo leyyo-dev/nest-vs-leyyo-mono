@@ -119,6 +119,7 @@
     "workspaces/roles/suite",
     "workspaces/texts/leyyo",
     "workspaces/texts/nest",
+    "workspaces/texts/official/nest",
     "workspaces/texts/suite",
     "workspaces/list/leyyo",
     "workspaces/list/nest",

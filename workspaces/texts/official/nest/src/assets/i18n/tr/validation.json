@@ -1,0 +1,4 @@
+{
+  "isEmail": "{property} bir e-posta adresi olmalı",
+  "min": "{property} en az {constraint1} olmalı"
+}
