@@ -1,0 +1,280 @@
+# Idempotency: the same POST twice
+
+A customer of the Velo web shop pays for an order, the answer is lost on the way, and the app
+sends `POST /charges` again. The topic measures what the second request does with an
+`Idempotency-Key` header: one charge or two, and what the caller gets back (nvl-64). Each side is
+one application built with its own compiler settings and started from `dist/` as a real process;
+the suite is the caller, and the application counts every charge that reached its payment
+provider (`GET /ledger`), so a double charge reads `charges: 2`.
+
+```sh
+npm test -w @leyyo/nest-vs-leyyo-idempotency
+```
+
+It needs no container: every row keeps its keys in the memory of the process. **A store in memory
+does not protect a service of several pods, on either side** (nvl-t573); what a shared store
+takes is under "Not measured".
+
+Tested (2026-12-03): Node.js 26.12.1, TypeScript 6.0.3; `@nestjs/core`, `@nestjs/common` and
+`@nestjs/platform-express` 12.6.3, `@nestjs/idempotency` 0.0.4, `@nestjs/jwt` 12.0.5,
+class-validator 0.15.1; `@leyyo/core` 2.0.160, `@leyyo/server` 2.0.69 on `@leyyo/server-node`
+2.0.22, `@leyyo/common-http` 2.0.65, `@leyyo/caller` 2.0.16, `@leyyo/caller-idempotency` 0.1.11,
+`@leyyo/lock` 0.1.7, `@leyyo/caller-testing` 0.1.5, `@leyyo/lock-testing` 0.1.4,
+`@leyyo/security` 2.0.31 with `@leyyo/security-jwt` 2.0.19.
+
+## Who has the feature
+
+Both frameworks have it as a package of their own, for any route, and both packages are below
+1.0.
+
+| Side                    | Package                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| NestJS, as documented   | **`@nestjs/idempotency` 0.0.4** (first published 2026-09-25; `github.com/nestjs/idempotency`, the maintainers of `@nestjs/core`). The chapter "Idempotency keys" of the documentation (`docs.nestjs.com/reliability/idempotency`) is its tutorial, and the README of the installed `@nestjs/core` 12.6.3 lists it (`Idempotency keys`, line 77). `IdempotencyModule.forRoot()` once, `@Idempotent()` on a route, a GraphQL mutation or a microservice handler. The task of this topic expected no such feature in NestJS; that is out of date                                                                      |
+| NestJS, written by hand | what a team wrote before that package, and still writes without it: one interceptor from the Interceptors chapter with a `Map` (`nest/src/hand/idempotency.interceptor.ts`, 46 lines)                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| NestJS, community       | `@node-idempotency/nestjs` 1.0.9 (the most downloaded one, 18,622 in the week to 2026-12-02, last published 2025-10-26) **does not install next to NestJS 12**: its peer range is `@nestjs/common@"^9.0.0 \|\| ^10.3.8 \|\| ^11.0.0"`, `npm install` stops with `ERESOLVE unable to resolve dependency tree`. See "The community row"                                                                                                                                                                                                                                                                              |
+| Leyyo                   | **`@leyyo/caller-idempotency` 0.1.11** (`caller-mono/workspaces/idempotency`, marked "Stability: experimental"): `@Idempotent()` on any route of `@leyyo/server`, and on a job of `@leyyo/queue` or a message of `@leyyo/broker`. It needs a store from the application (`idempotency.use(store)`) and a lock store of `@leyyo/lock` (`locks.use(store)`). Durable stores are shipped: `@leyyo/caller-idempotency-records` and `@leyyo/lock-records` on the entity stores (nine databases), `@leyyo/lock-cache` on Redis. The memory stores are in the test kits `@leyyo/caller-testing` and `@leyyo/lock-testing` |
+
+So Leyyo has idempotency for every route, not only in payment. What the other Leyyo packages do
+with the word is something else (read, not measured here):
+
+| Package                                                | What it does                                                                                                                                                                                                                                            | Where                                                                   |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `@leyyo/payment` and its drivers                       | the **outgoing** side: `create`, `checkout`, `capture`, `cancel` and `refund` send a key to the provider in the provider's own form (`Idempotency-Key` of Stripe, `PayPal-Request-Id`, …), and a failed call carries the key in `params.idempotencyKey` | `payment-mono/docs/design.md` decision 6, `workspaces/base/src/base.ts` |
+| `@leyyo/http`                                          | the client retries `GET`, `HEAD`, `PUT`, `DELETE` and `OPTIONS` by default; a `POST` is tried again only when the request names `retry: { methods: ['POST'] }`, with its own `Idempotency-Key` header                                                   | `http-mono/workspaces/base/README.md`, "retry"                          |
+| `@leyyo/core`, `@leyyo/server`                         | `X-Idempotency-Key` is renamed to `Idempotency-Key` before the middleware runs                                                                                                                                                                          | `common-mono/workspaces/core/src/asl/header-aliases.ts`                 |
+| `@leyyo/app-bulk`, `@leyyo/websocket-live`             | `idempotency-key` is one of the headers an entry of a bulk request or a live call may set itself                                                                                                                                                        | their READMEs, `BULK_ENTRY_HEADERS`, `WS_LIVE_CALL_HEADERS`             |
+| `@leyyo/webhook-receiver`                              | a 24-hour dedupe of received events by their id; its README says "handlers must be idempotent"                                                                                                                                                          | `webhook-mono/workspaces/receiver/README.md`                            |
+| `@leyyo/file`                                          | `save` with the same `idempotencyKey` answers the same file                                                                                                                                                                                             | `file-mono/workspaces/base/README.md`                                   |
+| `@leyyo/protect`, `@leyyo/cache`, `@leyyo/lock` itself | nothing of their own: `@leyyo/caller-idempotency` uses the first for `@Pii` fields of kept answers and the last for the running call; there is no Redis store for the answers ("never a cache only", its README)                                        | `caller-mono/workspaces/idempotency/README.md`, "Stores"                |
+
+## The rows
+
+| Row                     | Entry point             | What is written                                                                                                                                                                               |
+| ----------------------- | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Leyyo                   | `leyyo` `main`          | `@Idempotent()` on `POST /charges` and `POST /refunds`, `@Idempotent({ required: true })` on `POST /payments`; `idempotency.use(memoryIdempotencyStore())` and `locks.use(memoryLockStore())` |
+| NestJS, as documented   | `nest` `main`           | `IdempotencyModule.forRoot(...)`, the same three routes with `@Idempotent()` and `@Idempotent({ required: true })`; the default `InMemoryIdempotencyStore`                                    |
+| NestJS, written by hand | `nest` `hand.main`      | `@UseInterceptors(IdempotencyInterceptor)` on the controller of `POST /charges` and `POST /refunds`                                                                                           |
+| Leyyo, signed in        | `leyyo` `secured.main`  | the same `@Idempotent()`, every route behind `@leyyo/security` with the `jwt` scheme                                                                                                          |
+| NestJS, signed in       | `nest` `scoped.main`    | the `AuthGuard` of the authentication chapter and `scope: (req) => req.user?.sub`, as the tutorial writes it                                                                                  |
+| NestJS, scope forgotten | `nest` `unscoped.main`  | the same without the `scope` option                                                                                                                                                           |
+| Leyyo, store forgotten  | `leyyo` `no-store.main` | `main` without `idempotency.use` and `locks.use`                                                                                                                                              |
+
+The handler is the same on every row: it waits 400 ms for the payment provider, books the charge
+and answers `{ id, orderId, amountCents }` with 201. `POST /ledger/provider` makes the provider
+decline (402) or fail (500) the next charge.
+
+## The same POST again
+
+| Scenario                                                              | Leyyo                                                                                                                                                               | NestJS, as documented                                                                                            | NestJS, written by hand                               | Test     |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- | -------- |
+| the same POST twice, one key                                          | one charge; the second answer is the first again: 201, the same body, `Idempotent-Replayed: true`, `Idempotency-Key: pay-1`, `Cache-Status: leyyo-idempotency; hit` | one charge; 201, the same body, `Idempotent-Replayed: true`                                                      | one charge; 201, the same body, nothing marks it      | nvl-t562 |
+| two requests at once, one key                                         | one charge; the other is 409 `leyyo.caller.IdempotencyKeyRunningError` with `Retry-After: 1`; after that second the key answers the first result                    | one charge; the other is 409 `IDEMPOTENCY_KEY_IN_USE` with `Retry-After: 1`; the same afterwards                 | one charge; the other is 409 without `Retry-After`    | nvl-t563 |
+| the same key, another body                                            | 422 `leyyo.caller.IdempotencyKeyReusedError`, no charge                                                                                                             | 422 `IDEMPOTENCY_KEY_REUSED`, no charge                                                                          | 422, no charge                                        | nvl-t564 |
+| the same key, the same body with its fields in another order          | the same request: the first answer again                                                                                                                            | the same request: the first answer again                                                                         | **422**: `JSON.stringify` of the body is another text | nvl-t564 |
+| the first request failed with 500 before the card was charged         | the key is free; the retry runs and charges once                                                                                                                    | the same                                                                                                         | the same                                              | nvl-t565 |
+| the first request failed with 500 **after** the card was charged      | the key is free, **the retry charges a second time**                                                                                                                | the same: **a second charge**                                                                                    | the same: **a second charge**                         | nvl-t566 |
+| the handler refused the first request with 402 (card declined)        | the 402 is kept and answered again with `Idempotent-Replayed: true`; the handler does not run again                                                                 | the same                                                                                                         | nothing is kept: the retry runs and charges           | nvl-t567 |
+| the first request failed validation; then the corrected body, one key | 422 `leyyo.core.ValidationError` both times, **not kept**; the corrected body runs under the same key and charges                                                   | 400 kept and answered again with `Idempotent-Replayed: true`; the corrected body is 422 `IDEMPOTENCY_KEY_REUSED` | 400 both times, not kept; the corrected body runs     | nvl-t568 |
+
+The bodies of the refusals, as answered.
+
+Leyyo (the status line reads `409 leyyo.caller.IdempotencyKeyRunningError`):
+
+```json
+{"name":"leyyo.caller.IdempotencyKeyRunningError","message":"A request with this idempotency key is still running","params":{"retryAfterSeconds":1},"status":409,"time":1796320428845,"correlation":"f8b1a0a9-db87-4701-aaf1-6df8445ab18f","services":["nest-vs-leyyo-idempotency-leyyo"]}
+{"name":"leyyo.caller.IdempotencyKeyReusedError","message":"The idempotency key was used with another request","params":{},"status":422,"time":1796320429253,"correlation":"1880a23e-354a-4455-9175-91d98b90aa6a","services":["nest-vs-leyyo-idempotency-leyyo"]}
+```
+
+NestJS, as documented:
+
+```json
+{"statusCode":409,"error":"Conflict","code":"IDEMPOTENCY_KEY_IN_USE","message":"A request with this idempotency key is still being processed."}
+{"statusCode":422,"error":"Unprocessable Entity","code":"IDEMPOTENCY_KEY_REUSED","message":"This idempotency key was already used for a different request."}
+```
+
+Two rows need a word:
+
+- **A 500 after the charge** (nvl-t566) is the gap both packages leave by design: a 5xx frees the
+  key, so that a failure before the side effect can be tried again, and neither can know that the
+  card was already charged. The NestJS chapter names the gap and three ways to close it (a key for
+  the provider derived from the user and the idempotency key, `storeIf` to keep a 5xx of that
+  handler, a transactional outbox). The README of `@leyyo/caller-idempotency` says "a 5xx frees
+  the key" and names no way around it; `@Idempotent` has no option like `storeIf`.
+- **A validation error** (nvl-t568) is the one place where the two packages answer a caller
+  differently. In NestJS the pipes run inside the interceptor, so the 400 belongs to the key: a
+  client that corrects its body has to send a new key. In Leyyo the input is validated before
+  `@Idempotent` takes the key, so nothing is kept and the corrected body runs under the old key.
+  The table of the Leyyo README ("a new key: runs; a success or a 4xx is kept") does not say so.
+
+## The key
+
+| Scenario                                               | Leyyo                                                    | NestJS, as documented                                                                                | NestJS, written by hand                                                      | Test     |
+| ------------------------------------------------------ | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- | -------- |
+| no key, the same POST twice                            | two charges                                              | two charges                                                                                          | two charges                                                                  | nvl-t569 |
+| no key on a route marked `required: true`              | 400 `leyyo.caller.IdempotencyKeyMissingError`, no charge | 400 `IDEMPOTENCY_KEY_REQUIRED`, no charge                                                            | no such option                                                               | nvl-t569 |
+| a key of 256 characters                                | 400 `leyyo.caller.IdempotencyKeyInvalidError`            | 400 `IDEMPOTENCY_KEY_INVALID`                                                                        | –                                                                            | nvl-t570 |
+| an empty key (`Idempotency-Key:`)                      | 400 `leyyo.caller.IdempotencyKeyInvalidError`            | **no key**: the request runs and charges (400 `IDEMPOTENCY_KEY_REQUIRED` on a `required` route)      | –                                                                            | nvl-t570 |
+| the quoted form of the IETF draft, `"pay-1"`           | the same key as `pay-1`                                  | the same key as `pay-1`                                                                              | –                                                                            | nvl-t570 |
+| the key in `X-Idempotency-Key`                         | read as the key: the first answer again                  | **no key**: the request runs and charges again (the `header` option names one header)                | –                                                                            | nvl-t570 |
+| the key of a charge on another route (`POST /refunds`) | a key belongs to its route: the refund is made           | a key belongs to the caller; the URL is part of the request: 422 `IDEMPOTENCY_KEY_REUSED`, no refund | **the stored charge is answered for the refund**, 201, and no refund is made | nvl-t571 |
+
+`required` and the two errors of a missing or a wrong key, as answered:
+
+```json
+{"name":"leyyo.caller.IdempotencyKeyMissingError","message":"The Idempotency-Key header is required","params":{"header":"Idempotency-Key"},"status":400,…}
+{"name":"leyyo.caller.IdempotencyKeyInvalidError","message":"The Idempotency-Key header is not a valid idempotency key","params":{"header":"Idempotency-Key","maxKeyLength":255},"status":400,…}
+{"statusCode":400,"error":"Bad Request","code":"IDEMPOTENCY_KEY_REQUIRED","message":"An idempotency key is required for this operation."}
+{"statusCode":400,"error":"Bad Request","code":"IDEMPOTENCY_KEY_INVALID","message":"The idempotency key must be 1 to 255 printable ASCII characters."}
+```
+
+## The store, the lifetime and whose key it is
+
+| Scenario                                           | Leyyo                                                                                                                                                                                             | NestJS, as documented                                                                                                                                                                             | NestJS, written by hand                        | Test     |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- | -------- |
+| the lifetime of a key                              | 24 hours by default (`CALLER_IDEMPOTENCY_TTL_MS`, or `ttlMs` of a route); set to 2 s by the environment, no code: after it the same POST charges again                                            | 24 hours by default (`ttl` of the module or of a route; the module reads no environment); set to 2 s by an option the application reads from its own variable: charges again after it             | no lifetime in the map: the first result still | nvl-t572 |
+| the process restarts                               | the key is gone: the same POST runs again                                                                                                                                                         | the same                                                                                                                                                                                          | the same                                       | nvl-t573 |
+| a second process of the service                    | does not know the key of the first: runs it too                                                                                                                                                   | the same                                                                                                                                                                                          | the same                                       | nvl-t573 |
+| no store set up                                    | **the application starts**; a request with a key is 500 (`leyyo.core.InternalError`), no charge, and the log names `leyyo.caller.idempotency.no-store` with its fix; a request without a key runs | nothing to forget: the in-memory store is the default, and the start logs `IdempotencyStorage: InMemoryIdempotencyStore (the default: state is lost on restart and not shared between instances)` | –                                              | nvl-t574 |
+| the keys in memory, in production                  | starts and serves under `DEPLOY_ENV=production`, no warning in the log                                                                                                                            | **refuses to start** under `NODE_ENV=production` and names the interface to implement (or `allowInMemoryStorage: true`)                                                                           | –                                              | nvl-t575 |
+| two signed-in customers send the same key and body | each is charged, each key is the customer's own, **with no code**: the key is scoped by `caller.userId` of the verified token                                                                     | with `scope: (req) => req.user?.sub`: the same. **Without the option the second customer gets the receipt of the first** and is not charged; a `WARN` line names the option                       | –                                              | nvl-t576 |
+
+The default lifetimes are read from `CallerIdempotencyConfig` (`ttlMs = 86_400_000`) and from the
+reference of the NestJS chapter (`ttl`, `'24h'`), not waited for.
+
+What the two sides write when the setup is not right:
+
+```text
+Leyyo, no store, at the first request with a key (nvl-t574):
+"error":{"name":"leyyo.core.DeveloperError","code":"leyyo.caller.idempotency.no-store","address":"https://leyyo.dev/e-leyyo.caller.idempotency.no-store/","group":"developer","message":"An idempotent route was called, but idempotency has no store","params":{"hint":"The answers of idempotent routes are kept in a store the application attaches; there is no default, since a store in memory is lost on a restart and not shared by the pods.","fix":"Attach a store at startup: idempotency.use(store); in tests memoryIdempotencyStore() of @leyyo/caller-testing."}
+
+NestJS, production without a store, at the start (nvl-t575):
+Error: IdempotencyStorage: no IdempotencyStore is registered, and NODE_ENV is "production": in memory, idempotency records would be lost on restart and not shared between instances. Implement IdempotencyStore in a provider that injects IdempotencyStorage and calls `storage.registerSource(this)` in its constructor, or set `allowInMemoryStorage: true` in the IdempotencyModule options to run in memory anyway.
+
+NestJS, signed-in callers without `scope` (nvl-t576; the chapter says it is logged once for each handler):
+WARN [IdempotencyModule] SecuredChargesController.charge was called by a signed-in user (req.user is set), but no `scope` applies to http calls, so all users share one key namespace: a request that reuses another user's key gets that user's stored response. Set `scope`, for example `scope: (req) => req.user.id`, or `scope: false` if keys are unique across users on purpose.
+```
+
+## What is checked for you, and what breaks silently when forgotten
+
+| Step                                     | Leyyo                                                                                                                               | NestJS, as documented                                                                                                     |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| mark the route                           | forgotten: the route runs twice, nothing says so (as on every row, nvl-t569 shows a request without protection)                     | the same                                                                                                                  |
+| attach a store                           | forgotten: found at the first request with a key, as a 500 and a developer error in the log; the start does not check it (nvl-t574) | nothing to attach in development; in production the start fails (nvl-t575)                                                |
+| leave the memory store in for production | **silent**: no check, no log line (nvl-t575); the README of the test kit says "Never for a service"                                 | the start fails (nvl-t575)                                                                                                |
+| keep the keys of two users apart         | done from the caller's identity, nothing to write (nvl-t576)                                                                        | forgotten: **one user gets another user's stored answer**; a warning in the log, and the request still answers (nvl-t576) |
+| make the client send a key               | `required: true`, else a request without a key is unprotected (nvl-t569)                                                            | the same; an empty header counts as no key (nvl-t570)                                                                     |
+| a failure after the side effect          | silent on both: the retry runs again (nvl-t566)                                                                                     | silent on both; the chapter tells what to do                                                                              |
+
+## Code
+
+Lines without blanks and comments that exist only for idempotency, on the three routes of `main`.
+
+| Row                     | Files                                                                                                                     | Lines | Packages added                                                                                                       |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------- | ----- | -------------------------------------------------------------------------------------------------------------------- |
+| NestJS, as documented   | `app.module.ts` (the import, `IdempotencyModule.forRoot()`), `charges.controller.ts` (the import, three decorators)       | 6     | `@nestjs/idempotency`                                                                                                |
+| Leyyo                   | `shop/stores.ts` (6), `main.ts` (its import), `charges.controller.ts` (the import, three decorators)                      | 11    | `@leyyo/caller-idempotency`, `@leyyo/lock`, and for the memory stores `@leyyo/caller-testing`, `@leyyo/lock-testing` |
+| NestJS, written by hand | `idempotency.interceptor.ts` (46), the controller (the import, `@UseInterceptors`), the module (the import, the provider) | 50    | none                                                                                                                 |
+
+- The NestJS row of the suite has two lines more, to read the lifetime from `IDEMPOTENCY_TTL_MS`
+  for nvl-t572; Leyyo reads `CALLER_IDEMPOTENCY_*` itself.
+- The signed-in rows: Leyyo adds nothing for idempotency; NestJS adds the `scope` option, one line
+  and a type import.
+- The 46 lines by hand keep an answer per key, refuse a running key and another body. They have no
+  lifetime, no scope, no route in the key, no kept errors, no header on a replay and a
+  `JSON.stringify` for the body; each of these is a row above where the hand-written column
+  differs.
+
+## The community row
+
+`@nestjs/idempotency` is the documented way, so a community package is no longer what the
+documentation or common practice points to. The registry was checked for one all the same
+(2026-12-03, run in a scratch folder with `@nestjs/common` and `@nestjs/core` 12.6.3, not part of
+the suite):
+
+```text
+$ npm install @node-idempotency/nestjs
+npm error code ERESOLVE
+npm error ERESOLVE unable to resolve dependency tree
+npm error Found: @nestjs/common@12.6.3
+npm error Could not resolve dependency:
+npm error peer @nestjs/common@"^9.0.0 || ^10.3.8 || ^11.0.0" from @node-idempotency/nestjs@1.0.9
+```
+
+`@nathapp/nestjs-idempotency` 4.12.0 names NestJS 12 in its peer range and installs (1,598
+downloads in that week, one maintainer, with its peer `@nathapp/nestjs-common` 51 packages);
+`@nestjs-redisx/idempotency` 1.14.0 needs Redis. Neither was run.
+
+## Where NestJS is ahead or equal
+
+- **Equal on the retry itself**: one charge for the same POST twice and for two at once, 409 with
+  `Retry-After: 1` for the request that lost, 422 for another body, field order ignored, a 500
+  frees the key, a 4xx of the handler is kept (nvl-t562 to nvl-t567), `required` (nvl-t569), the
+  limit of 255 characters and the quoted key (nvl-t570), 24 hours by default.
+- **Ahead: less to set up.** 6 lines and one package against 11 lines and two packages plus two
+  test kits; an in-memory store is the default of the module, where Leyyo's only memory stores
+  live in `@leyyo/caller-testing` (which has `vitest` as a peer dependency) and
+  `@leyyo/lock-testing`.
+- **Ahead: the store is checked at the start.** NestJS says at the start which store it uses, and
+  refuses to start in production on the in-memory one (nvl-t575). Leyyo finds a missing store at
+  the first request with a key (nvl-t574) and says nothing about a memory store in production
+  (nvl-t575).
+- **Ahead: the failure after the side effect is documented**, with `storeIf` as an option of the
+  route (nvl-t566 measures the default, which is the same on both; `storeIf` was read, not run).
+- **Different, not better or worse**: a validation error belongs to the key in NestJS and not in
+  Leyyo (nvl-t568); a key belongs to the caller in NestJS and to the caller and the route in Leyyo
+  (nvl-t571).
+- Where Leyyo is ahead: the keys of two users are apart with no code, where a forgotten `scope`
+  hands one user the answer of another (nvl-t576); an empty key is refused instead of running
+  unprotected, and `X-Idempotency-Key` is read (nvl-t570); the settings come from the environment
+  with no code (nvl-t572); a replay names itself in `Cache-Status` and echoes the key (nvl-t562).
+  Leyyo also ships its durable stores, where the NestJS chapter has the application write its own
+  (106 lines for the Drizzle store, 89 for the Redis one, counted in the chapter); none of them
+  was run here.
+
+## Findings against Leyyo
+
+1. **A validation error is not kept, and the README does not say so** (nvl-t568). The same invalid
+   body twice with one key answers 422 `leyyo.core.ValidationError` twice with no
+   `Idempotent-Replayed`, and the corrected body then runs under that key (201, a charge), where
+   the README's table reads "a new key: runs; a success or a 4xx is kept" and "the key again,
+   another body: 422".
+2. **A missing store is found at the first request, not at the start** (nvl-t574): the
+   application starts, and `POST /charges` with a key answers
+   `500 {"name":"leyyo.core.InternalError","message":"Internal error",…}`; the log has
+   `leyyo.caller.idempotency.no-store`. Requests without a key keep working, so the mistake shows
+   only when a client sends a key.
+3. **The only stores that need no database are in two test kits** (`memoryIdempotencyStore` of
+   `@leyyo/caller-testing`, `memoryLockStore` of `@leyyo/lock-testing`), and nothing stops or
+   warns a service that runs on them in production (nvl-t575). `@leyyo/caller-testing` 0.1.5 has
+   `vitest` as a required peer dependency, so an application that takes the memory store takes
+   Vitest with it (read from its package.json).
+4. **Nothing in the package or its README covers a 500 after the side effect** (nvl-t566): the
+   retry charges again, and `@Idempotent` has no option to keep a 5xx.
+5. The package is `0.1.11` and marked experimental; `@nestjs/idempotency` is `0.0.4`. Both are
+   below 1.0.
+
+## Not measured
+
+- **A shared store.** Every row here is one process with its keys in memory, which protects
+  nothing across pods or restarts (nvl-t573). On Leyyo a shared store is
+  `recordsIdempotencyStore({ store: 'main' })` of `@leyyo/caller-idempotency-records` and
+  `recordsLockStore({ store: 'main' })` of `@leyyo/lock-records` (or `@leyyo/lock-cache` on
+  Redis) on an entity store, which needs a database container (PostgreSQL, MongoDB, …) and its
+  schema step; there is no Redis store for the answers. On NestJS it is an `IdempotencyStore` the
+  application writes (the chapter's Drizzle, TypeORM or Redis store) on a PostgreSQL or Redis
+  container, checked with `idempotencyStoreContract()` of `@nestjs/idempotency/testing`. Two
+  processes on one such store, a restart, and a pod that dies while it holds a key (the lease of
+  30 s on Leyyo, `lockTtl` of 60 s on NestJS) would be the scenarios.
+- The default lifetime of 24 hours was read, not waited for; the lease and its renewal, a handler
+  longer than the lease, `maxLockHold`.
+- GraphQL mutations and microservice handlers (NestJS), queue jobs and broker messages (Leyyo),
+  the key in a field of the input.
+- Kept headers (`Location`, `ETag`), streamed answers, encryption of kept answers (`@Pii` with
+  `@leyyo/protect`; `encryption` of the module), the events and diagnostics channels of
+  `@nestjs/idempotency`, `storeIf`, `fingerprint`, `keyFrom`, tenants (`idempotency.useTenant`).
+- `locks.use` forgotten while `idempotency.use` is set.
+- `@leyyo/payment`: its key goes out to a payment provider, and no provider was called.
+- The community packages beyond the install of `@node-idempotency/nestjs`.
+- The root `npm run check` and the whole `npx knip` were not run (other topics were being written
+  in the same checkout); the topic's own suite, ESLint, Prettier, `x:type` and knip for its three
+  workspaces were.

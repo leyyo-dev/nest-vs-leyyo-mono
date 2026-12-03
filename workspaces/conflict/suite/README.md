@@ -51,7 +51,7 @@ in a process of its own on a free port, and assert what each answered and wrote.
 dropped when the suite ends.
 
 ```sh
-NVL_CONFLICT_PG_HOST=127.0.0.1 NVL_CONFLICT_PG_PORT=5432 NVL_CONFLICT_PG_USER=... \
+NVL_CONFLICT_PG_HOST=127.0.0.1 NVL_CONFLICT_PG_PORT=35432 NVL_CONFLICT_PG_USER=... \
   NVL_CONFLICT_PG_PASSWORD=... NVL_CONFLICT_PG_DATABASE=... npm test -w @leyyo/nest-vs-leyyo-conflict
 ```
 

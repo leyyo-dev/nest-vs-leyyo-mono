@@ -106,11 +106,11 @@ describe('the answer of a handler', () => {
         runOf('leyyo', 'circular-raw.main', { requests, logged: /handler failed/ }),
       ]);
       assert.deepEqual(nest.replies, [NEST_500]);
-      // Where the stack runs out differs from run to run: the first frame is of class-transformer
-      // or of Node.js itself, with class-transformer right below it.
+      // Where the stack runs out differs from run to run: the first frames are of class-transformer
+      // or of Node.js itself (`Array.values`), with class-transformer's executor below them.
       assert.match(
         nest.output,
-        /ERROR \[ExceptionsHandler\] RangeError: Maximum call stack size exceeded\n(?: {4}at .*\(node:.*\n)? {4}at .*class-transformer\/cjs\/TransformOperationExecutor\.js/,
+        /ERROR \[ExceptionsHandler\] RangeError: Maximum call stack size exceeded\n(?: {4}at .*\n){0,3}? {4}at .*class-transformer\/cjs\/TransformOperationExecutor\.js/,
       );
       assert.doesNotMatch(nest.output, /circular|BikesController\.one/i);
 

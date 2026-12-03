@@ -123,9 +123,22 @@
     "workspaces/testing/leyyo",
     "workspaces/testing/nest",
     "workspaces/testing/suite",
+    "workspaces/abort/leyyo",
+    "workspaces/abort/nest",
+    "workspaces/abort/suite",
     "workspaces/config/leyyo",
     "workspaces/config/nest",
-    "workspaces/config/suite"
+    "workspaces/config/suite",
+    "workspaces/ide/leyyo",
+    "workspaces/ide/nest",
+    "workspaces/ide/suite",
+    "workspaces/trace/leyyo",
+    "workspaces/trace/nest",
+    "workspaces/trace/suite",
+    "workspaces/idempotency/leyyo",
+    "workspaces/idempotency/nest",
+    "workspaces/idempotency/suite",
+    "workspaces/first-endpoint/suite"
   ],
   "engines": {
     "node": ">=24"

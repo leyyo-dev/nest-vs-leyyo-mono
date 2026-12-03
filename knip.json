@@ -318,6 +318,15 @@
     "workspaces/testing/suite": {
       "entry": ["test/**/*.test.ts"]
     },
+    "workspaces/abort/leyyo": {
+      "entry": ["src/**/*.ts"]
+    },
+    "workspaces/abort/nest": {
+      "entry": ["src/*main.ts"]
+    },
+    "workspaces/abort/suite": {
+      "entry": ["test/**/*.test.ts", "test/warehouse.main.ts"]
+    },
     "workspaces/config/leyyo": {
       "entry": ["src/**/*.ts"]
     },
@@ -326,6 +335,36 @@
       "ignore": ["src/assets/**"]
     },
     "workspaces/config/suite": {
+      "entry": ["test/**/*.test.ts"]
+    },
+    "workspaces/ide/leyyo": {
+      "entry": ["src/**/*.ts"]
+    },
+    "workspaces/ide/nest": {
+      "entry": ["src/*main.ts"]
+    },
+    "workspaces/ide/suite": {
+      "entry": ["test/**/*.test.ts"]
+    },
+    "workspaces/trace/leyyo": {
+      "entry": ["src/**/*.ts"]
+    },
+    "workspaces/trace/nest": {
+      "entry": ["src/*main.ts"]
+    },
+    "workspaces/trace/suite": {
+      "entry": ["test/**/*.test.ts"]
+    },
+    "workspaces/idempotency/leyyo": {
+      "entry": ["src/**/*.ts"]
+    },
+    "workspaces/idempotency/nest": {
+      "entry": ["src/*main.ts"]
+    },
+    "workspaces/idempotency/suite": {
+      "entry": ["test/**/*.test.ts"]
+    },
+    "workspaces/first-endpoint/suite": {
       "entry": ["test/**/*.test.ts"]
     }
   }

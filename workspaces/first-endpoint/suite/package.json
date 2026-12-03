@@ -1,0 +1,38 @@
+{
+  "name": "@leyyo/nest-vs-leyyo-first-endpoint",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Zero to the first endpoint, NestJS next to Leyyo: nest new and npm create @leyyo run in a temporary folder, the steps typed, the files and packages they bring, and what it takes until GET /bikes of each generator answers 200",
+  "keywords": [
+    "leyyo",
+    "velo",
+    "nestjs",
+    "comparison",
+    "scaffold",
+    "typescript",
+    "x-bare-app",
+    "x-mr-child"
+  ],
+  "homepage": "https://github.com/leyyo-dev/nest-vs-leyyo-mono#readme",
+  "bugs": {
+    "url": "https://github.com/leyyo-dev/nest-vs-leyyo-mono/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/leyyo-dev/nest-vs-leyyo-mono.git",
+    "directory": "workspaces/first-endpoint/suite"
+  },
+  "license": "ISC",
+  "author": {
+    "name": "Mustafa Yelmer"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "x:type": "tsc --noEmit"
+  }
+}

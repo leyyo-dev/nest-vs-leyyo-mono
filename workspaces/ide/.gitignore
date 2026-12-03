@@ -1,0 +1,2 @@
+# Changed copies of the applications the suite builds and starts; removed after the run
+.run-*/
