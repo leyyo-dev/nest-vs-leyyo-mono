@@ -55,11 +55,11 @@ Everything of Velo is made up; see
 
 ## Tested versions
 
-| Side   | Packages                                                                                                                                                                                                                                            |
-| ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| NestJS | `@nestjs/*` 12.6.3 on Express, `@nestjs/cqrs` 12.1.3, `@nestjs/schedule` 12.0.4, class-validator 0.15.1, class-transformer 0.5.1, kafkajs 2.2.4; `@nestjs/graphql` and `@nestjs/apollo` 14.2.2, `@apollo/server` 5.5.2, graphql 16.15.0             |
-| Leyyo  | `@leyyo/core` 2.0.140, `@leyyo/server` 2.0.56 on `@leyyo/server-node`, `@leyyo/security`, `@leyyo/broker-kafka`, `@leyyo/scheduler`, `@leyyo/websocket`, `@leyyo/app-events`; `@leyyo/graphql` 2.0.31, `@leyyo/graphql-http` 2.0.16, graphql 17.1.0 |
-| Node   | 26 (`.nvmrc`), `engines` `>=24`                                                                                                                                                                                                                     |
+| Side   | Packages                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| NestJS | `@nestjs/*` 12.6.3 on Express, `@nestjs/cqrs` 12.1.3, `@nestjs/schedule` 12.0.4, class-validator 0.15.1, class-transformer 0.5.1, kafkajs 2.2.4; `@nestjs/graphql` and `@nestjs/apollo` 14.2.2, `@apollo/server` 5.5.2, graphql 16.15.0; `@casl/ability` 7.1.4 (a row of `workspaces/input`); `@nestjs/swagger` 12.1.3, `@nestjs/mapped-types` 12.0.1, `@nestjs/axios` 12.0.2 (axios 1.22.0); community rows: `@nestjsx/crud` 5.0.0-alpha.3 and `@dataui/crud` 5.3.4 (`workspaces/rules`), `@golevelup/nestjs-discovery` 7.1.0 (`workspaces/decorators`), typia 15.5.0 with `@nestia/core`, `@nestia/sdk`, `@nestia/fetcher` 14.4.0, built by ttsc 0.39.1 on TypeScript 7.0.2 (the alias `native-typescript` in those two workspaces only; `workspaces/types`, `workspaces/contract`) |
+| Leyyo  | `@leyyo/core` 2.0.150, `@leyyo/server` 2.0.56 on `@leyyo/server-node`, `@leyyo/security`, `@leyyo/broker-kafka`, `@leyyo/scheduler`, `@leyyo/websocket`, `@leyyo/app-events`; `@leyyo/graphql` 2.0.31, `@leyyo/graphql-http` 2.0.16, graphql 17.1.0; `@leyyo/http` 2.0.42 on `@leyyo/http-fetch` 2.0.24, `@leyyo/common-http` 2.0.60, `@leyyo/doc-openapi` 2.0.30 (`@leyyo/doc` 2.0.24), `@leyyo/rule-types` 2.0.23, `@leyyo/cli` 2.0.92 (`leyyo gen`)                                                                                                                                                                                                                                                                                                                                |
+| Node   | 26 (`.nvmrc`), `engines` `>=24`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 
 `@nestjs/graphql` 14 is the GraphQL package of NestJS 12. Apollo Server 5 takes graphql 16 and
 Leyyo's GraphQL graphql 17, so the Nest GraphQL application has a graphql 16 of its own (the
@@ -71,22 +71,29 @@ Every topic is a folder of three workspaces: `leyyo/` and `nest/` are the applic
 built with its own compiler settings (Leyyo on the standard decorators, NestJS on TypeScript's
 legacy decorators and their metadata), and `suite/` holds the scenarios.
 
-| Folder                     | Topic                                                                                                               | Scenarios                              | Needs              |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------- | -------------------------------------- | ------------------ |
-| `workspaces/validation`    | input validation (A6, A7, A8, A9, C1)                                                                               | samples-t1 to samples-t8               | nothing            |
-| `workspaces/output-routes` | answers and routes (A10, A11, A14)                                                                                  | samples-t9 to samples-t12              | nothing            |
-| `workspaces/di`            | dependency injection (A1)                                                                                           | samples-t13                            | nothing            |
-| `workspaces/websocket`     | WebSocket authentication (A21)                                                                                      | samples-t14                            | nothing            |
-| `workspaces/messaging`     | events on Kafka (A22, A23, A24)                                                                                     | samples-t15 to samples-t17             | `ly-kafka-test`    |
-| `workspaces/cron`          | a cron job on two replicas (A25)                                                                                    | samples-t18                            | `ly-postgres`      |
-| `workspaces/shutdown`      | SIGTERM while a request runs (A28)                                                                                  | samples-t19                            | nothing            |
-| `workspaces/interceptor`   | interceptors and guards (A15)                                                                                       | samples-t20                            | nothing            |
-| `workspaces/cqrs`          | in-process events (A26)                                                                                             | samples-t21                            | nothing            |
-| `workspaces/graphql`       | GraphQL: N+1, guards per field, errors (A27)                                                                        | nvl-t1 to nvl-t5                       | nothing            |
-| `workspaces/lazy`          | lazy loading: five feature areas, eager and lazy on both sides, plain and bundled (nvl-9)                           | nvl-t10 to nvl-t12, nvl-t79, nvl-t80   | nothing            |
-| `workspaces/lazy-curve`    | where lazy loading pays: twenty areas and four jobs over a simulated week, a worker per heavy call (nvl-68, nvl-76) | nvl-t69 to nvl-t74, nvl-t81 to nvl-t87 | nothing            |
-| `workspaces/footprint`     | the size and the start of a new application (common-78): `node_modules`, packages, the first 200                    | –                                      | the Leyyo registry |
-| `workspaces/shared`        | what the topics share: the shop data, the NestJS bootstrap, the helpers of the suites                               | –                                      | –                  |
+| Folder                     | Topic                                                                                                                                                            | Scenarios                              | Needs              |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- | ------------------ |
+| `workspaces/validation`    | input validation (A6, A7, A8, A9, C1)                                                                                                                            | samples-t1 to samples-t8               | nothing            |
+| `workspaces/output-routes` | answers and routes (A10, A11, A14)                                                                                                                               | samples-t9 to samples-t12              | nothing            |
+| `workspaces/di`            | dependency injection (A1)                                                                                                                                        | samples-t13                            | nothing            |
+| `workspaces/cycles`        | circular dependencies: two services, a ring, an import cycle, modules, eager resolution, async factories (nvl-36)                                                | nvl-t89 to nvl-t104                    | nothing            |
+| `workspaces/mistakes`      | what a developer sees after a mistake: ten mistakes one at a time, five at once (nvl-37, nvl-25)                                                                 | nvl-t105 to nvl-t124                   | nothing            |
+| `workspaces/input`         | hostile input: mass assignment with per-caller write rights, bodies made to exhaust a server (nvl-61, nvl-63)                                                    | nvl-t206 to nvl-t221                   | nothing            |
+| `workspaces/rules`         | rules (parametric bases): one CRUD base for three entities, a Leyyo rule next to a NestJS mixin, `@nestjsx/crud` and `@dataui/crud` (nvl-13)                     | nvl-t125 to nvl-t138                   | nothing            |
+| `workspaces/contract`      | an HTTP API contract and its client: three routes, a second service that calls them, and what an unchanged client sees after the server changed (nvl-15, nvl-18) | nvl-t145 to nvl-t160                   | nothing            |
+| `workspaces/decorators`    | decorators of the team: three decorators, an alias, the lookups of the start, four mistakes (nvl-17)                                                             | nvl-t165 to nvl-t181                   | nothing            |
+| `workspaces/types`         | generics and interfaces as DTOs: `Page<T>` validated, cut and documented per item type; an interface validated as written (nvl-19, nvl-20)                       | nvl-t185 to nvl-t203                   | nothing            |
+| `workspaces/websocket`     | WebSocket authentication (A21)                                                                                                                                   | samples-t14                            | nothing            |
+| `workspaces/messaging`     | events on Kafka (A22, A23, A24)                                                                                                                                  | samples-t15 to samples-t17             | `ly-kafka-test`    |
+| `workspaces/cron`          | a cron job on two replicas (A25)                                                                                                                                 | samples-t18                            | `ly-postgres`      |
+| `workspaces/shutdown`      | SIGTERM while a request runs (A28)                                                                                                                               | samples-t19                            | nothing            |
+| `workspaces/interceptor`   | interceptors and guards (A15)                                                                                                                                    | samples-t20                            | nothing            |
+| `workspaces/cqrs`          | in-process events (A26)                                                                                                                                          | samples-t21                            | nothing            |
+| `workspaces/graphql`       | GraphQL: N+1, guards per field, errors (A27)                                                                                                                     | nvl-t1 to nvl-t5                       | nothing            |
+| `workspaces/lazy`          | lazy loading: five feature areas, eager and lazy on both sides, plain and bundled (nvl-9)                                                                        | nvl-t10 to nvl-t12, nvl-t79, nvl-t80   | nothing            |
+| `workspaces/lazy-curve`    | where lazy loading pays: twenty areas and four jobs over a simulated week, a worker per heavy call (nvl-68, nvl-76)                                              | nvl-t69 to nvl-t74, nvl-t81 to nvl-t87 | nothing            |
+| `workspaces/footprint`     | the size and the start of a new application (common-78): `node_modules`, packages, the first 200                                                                 | –                                      | the Leyyo registry |
+| `workspaces/shared`        | what the topics share: the shop data, the NestJS bootstrap, the helpers of the suites                                                                            | –                                      | –                  |
 
 The Leyyo applications each attach their own HTTP server and security: in Leyyo only the
 application attaches providers, never a package it imports (common-t938).
@@ -189,6 +196,164 @@ Where NestJS did not show the reported pitfall:
 - A27, expected errors in the log (nestjs/graphql#2060): `@nestjs/graphql` 14 logs nothing for a
   `NotFoundException` of a resolver, so the complaint does not hold; it logs nothing for a 5xx
   either, and answers a 404 with the code `INTERNAL_SERVER_ERROR`.
+
+## Circular dependencies
+
+Six ways two parts of the shop come to need each other, each as first written and with the fix
+its documentation or its error gives; every variant is a process of its own (nvl-36). The
+messages as shown, the lines each fix changes and what was not measured:
+`workspaces/cycles/README.md`.
+
+| Case                                                                                       | NestJS answers                                                                                                                                                                                                                                                                                                                              | Leyyo answers                                                                                                                                                                                                                | Test                 |
+| ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- |
+| 1: `OrdersService` and `PaymentsService` in two files, each takes the other                | the import stops with a `ReferenceError` of Node.js at the emitted `design:paramtypes`, no line of NestJS; `forwardRef()` on both sides alone changes nothing on ES modules, with the `WrapperType<T>` of the SWC recipe it runs; built as CommonJS the start fails: `can't resolve dependencies ... index [0]` with the `import type` hint | the import stops with the same `ReferenceError` at the argument of `@Inject`, no Leyyo key; one `lazyRef` in the file that loads first runs, and breaks again when the other file loads first; `lazyRef` on both sides holds | nvl-t89 to nvl-t92   |
+| 2: a ring of three services                                                                | the same `ReferenceError`; `forwardRef()` and `WrapperType<T>` on the three sides run                                                                                                                                                                                                                                                       | the same `ReferenceError`; one `lazyRef` in the file that loads first runs                                                                                                                                                   | nvl-t93, nvl-t94     |
+| 3: no cycle of services, but the two files import each other (a constant)                  | the `ReferenceError` when the orders load first, 200 when the payments do; built as CommonJS a log line says `circular import` and the start fails at `index [0]`                                                                                                                                                                           | the `ReferenceError` when the orders load first, 200 when the payments do; a `lazyRef` in the payments runs in both orders                                                                                                   | nvl-t95 to nvl-t97   |
+| 4: `OrdersModule` and `PaymentsModule` import each other                                   | the `ReferenceError` in `payments.module.js`; built as CommonJS `Nest cannot create the PaymentsModule instance`, with the index, `forwardRef()` and the scope; `forwardRef()` on both imports runs                                                                                                                                         | no modules, so no counterpart: the same two services and controller answer 200 with nothing declared                                                                                                                         | nvl-t98, nvl-t99     |
+| 5: a cycle only the container can find (NestJS by token, Leyyo `inject()` at construction) | the start fails: `A circular dependency has been detected inside "OrdersService"`, naming `forwardRef()`                                                                                                                                                                                                                                    | the start succeeds; the first request is a 500, the log has `leyyo.core.di.cycle` with `OrdersService → PaymentsService → OrdersService` and a fix; with `eager: true` the start fails with it                               | nvl-t100 to nvl-t102 |
+| 6: two async factories that need each other                                                | the start fails with the same message and `factories ... are not supported`; `ModuleRef` in one factory runs                                                                                                                                                                                                                                | the start fails: `leyyo.core.di.cycle` with the chain and the dep to drop; `container.get` in one factory runs                                                                                                               | nvl-t103, nvl-t104   |
+
+## Mistakes
+
+What a developer sees after a mistake: ten everyday mistakes, each an entry point and a process
+of its own, and one application per side with five mistakes at once (nvl-37, nvl-25). "When" is
+the first moment the mistake shows; a start or an import that fails ends the process before it
+listens. The messages as printed, the yes/no columns (where, why, fix, key, `.TODO.md`), the
+lines of code and what was not measured: `workspaces/mistakes/README.md`.
+
+| Mistake                                                       | NestJS                                                                                                                                           | Leyyo                                                                                                                                                                                                  | Test               |
+| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------ |
+| 1: a provider nobody registered                               | the start fails: `Nest can't resolve dependencies of the BikesController (?)`, with the dependency, the module and three things to check; no key | the start fails: `leyyo.core.di.no-provider`, with the dependency, the member that asked and a fix; no file                                                                                            | nvl-t106           |
+| 2: `@Get` on the class                                        | does not compile: `TS1238` with the file and the line                                                                                            | compiles; the import stops with `leyyo.core.decorator.invalid-target` and a fix, its `where` a helper line of the emitted file                                                                         | nvl-t107           |
+| 3: two sources on one input                                   | never shows: the path wins, 201, nothing logged                                                                                                  | the import stops with `leyyo.core.decorator.conflict`, naming the field                                                                                                                                | nvl-t108           |
+| 4: a field of the input with no decorator                     | never shows: the value is dropped, 201, nothing logged                                                                                           | the value is dropped, 201; a warning at the request names the type, the field and a fix, with no key                                                                                                   | nvl-t110           |
+| 5: a route declared twice                                     | never shows: both logged as mapped, the first answers                                                                                            | a warning at the start, `leyyo.server.route.duplicate`, the second closed; written to `.TODO.md` under another key                                                                                     | nvl-t112, nvl-t122 |
+| 6: an environment key missing, one malformed                  | the start fails and names the key and the constraint (class-validator) or the reason (Joi); no fix, no key                                       | the start fails and names the key, the expected type and a fix; no key of the error                                                                                                                    | nvl-t113, nvl-t114 |
+| 7: a secret in a log call                                     | the default logger prints the password; nestjs-pino too, and the caller's `Authorization` header, until both paths are listed in `redact`        | the field is `[Redacted]` by its name; a secret inside the text stays clear, as on NestJS                                                                                                              | nvl-t115, nvl-t116 |
+| 8: the handler returns a field its type has not               | sent to the client, also with the class given to the `ClassSerializerInterceptor`; left out only with `@Expose` and `excludeExtraneousValues`    | dropped; a warning names the type, the field and a fix                                                                                                                                                 | nvl-t117           |
+| 9: the answer holds itself                                    | a plain 500; the log has the `TypeError` of `JSON.stringify` with the path of the circle (a `RangeError` under the `ClassSerializerInterceptor`) | a plain 500; with `@Output` the log has `leyyo.core.handler.invalid-output` and a type mismatch 21 levels deep, no word of a circle; with `@RawOutput()` `leyyo.core.handler.circular-output`, no path | nvl-t118, nvl-t119 |
+| 10: a second copy of the framework in a plugin                | never shows as such: a 404 thrown by the plugin is answered 500                                                                                  | the import stops with `leyyo.core.package.duplicate` and a fix                                                                                                                                         | nvl-t120           |
+| Five at once (three environment keys, a provider, a conflict) | start 1 reports the three keys, start 2 the provider, start 3 runs: 4 of 5 reported, the conflict still in it                                    | start 1 reports the conflict, start 2 the three keys, start 3 the provider, start 4 runs: 5 of 5 reported                                                                                              | nvl-t123, nvl-t124 |
+
+## Hostile input
+
+What a caller who means harm gets (nvl-61, nvl-63). Both sides use the same stand-in for "who is
+calling", two fixed bearer tokens. The messages, every setup, the measuring method, the lines of
+code and what was not measured: `workspaces/input/README.md`; the raw numbers:
+`workspaces/input/results/`.
+
+A customer sends `{ "name": "Ada R.", "role": "admin" }` to `PATCH /customers/:id` for its own
+profile; `role` is a field of the update DTO, because an admin may change it. Later `creditCents`
+joins the DTO and the one more step of the variant is forgotten:
+
+| Row                                             | Side   | Customer becomes admin?                                                                           | Answer                                                                    | The fix takes                | `creditCents` added, a step forgotten                                 | Test               |
+| ----------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | ---------------------------- | --------------------------------------------------------------------- | ------------------ |
+| The naive handler                               | NestJS | yes                                                                                               | 200, `role: "admin"`                                                      | –                            | –                                                                     | nvl-t206           |
+|                                                 | Leyyo  | yes                                                                                               | 200, `role: "admin"`                                                      | –                            | –                                                                     | nvl-t206           |
+| `whitelist: true`, `forbidNonWhitelisted: true` | NestJS | yes: `role` is in the DTO                                                                         | 200, `role: "admin"`                                                      | –                            | –                                                                     | nvl-t207           |
+| The field rule `@CanUpdate` alone               | Leyyo  | yes: nothing asks the rule                                                                        | 200, `role: "admin"`                                                      | 2 lines that check nothing   | –                                                                     | nvl-t209           |
+| A check in the handler                          | NestJS | no                                                                                                | 403 `Only an admin may change role`                                       | 10 lines, 1 file             | the customer writes it, 200, silently                                 | nvl-t211, nvl-t214 |
+| A second DTO, an admin route, the roles guard   | NestJS | **yes** with the default pipe; no with `whitelist` (200, dropped) or `forbidNonWhitelisted` (400) | 400 `property role should not exist` at best                              | 39 lines, 6 files            | the customer writes it, 200, silently                                 | nvl-t212, nvl-t214 |
+| CASL                                            | NestJS | no                                                                                                | 403 `Not allowed to change role`                                          | 47 lines, 3 files, a package | **refused**, 403: the ability fails closed                            | nvl-t213, nvl-t215 |
+| The field rule and `fieldGuard.authorizeWrite`  | Leyyo  | no                                                                                                | 403 `leyyo.security.FieldAccessDeniedError`, `Not allowed to change role` | 5 lines, 2 files             | the customer writes it, 200, silently: a field without a rule is open | nvl-t210, nvl-t214 |
+
+Three bodies against `POST /orders` with a DTO, the nesting once in a free object and once in a
+typed field. Results (2026-12-03): Node.js 26.12.1, macOS arm64, Apple M3 Max, a busy machine; a
+fresh process per sample, 5 samples per cell, median (min–max) of the time to answer; the event
+loop counts as blocked when a trivial `GET` sent meanwhile waited as long. (NestJS − Leyyo) /
+NestJS of the medians, positive when Leyyo is lower, a lead only where the ranges do not overlap.
+Every process survived and answered a normal order right after (nvl-t218 to nvl-t221).
+
+| Body                                      | Setup                                                       | NestJS                                                                              | Leyyo                                                                            | Time                      | Test     |
+| ----------------------------------------- | ----------------------------------------------------------- | ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | ------------------------- | -------- |
+| Array of 1,000,000 items, 4.0 MB          | defaults (body limit 100 KB / 1 MiB)                        | 413, 2.9 (2.5–3.7) ms                                                               | 413, 3.1 (2.9–3.5) ms                                                            | equal                     | nvl-t218 |
+|                                           | body limit 10 MB                                            | **201**, 179.3 (179.1–180.2) ms, loop blocked, peak RSS 332 MB                      | 422 `more than 10000 items`, 18.1 (17.1–20.0) ms, peak RSS 164 MB                | +90%                      | nvl-t218 |
+|                                           | and the limits (`@ArrayMaxSize(50)` / `INPUT_MAX_ITEMS=50`) | 400 after the same work, 239.5 (238.4–247.4) ms                                     | 422, 18.1 (17.7–18.8) ms                                                         | +92%                      | nvl-t218 |
+| Nested 10,000 levels, free object, 60 KB  | every setup                                                 | 500, `RangeError: Maximum call stack size exceeded` in the log, 27.7 (27.1–28.3) ms | **201**, the handler gets it, 2.2 (1.9–2.5) ms; `INPUT_MAX_DEPTH` does not apply | +92%, neither refuses     | nvl-t219 |
+| Nested 10,000 levels, typed field, 90 KB  | every setup                                                 | 500, the same `RangeError`, 31.5 (30.0–32.7) ms                                     | 422 `deeper than 64 levels`, 5.4 (4.9–5.7) ms                                    | +83%                      | nvl-t220 |
+| Object with 100,000 keys, 0.85 MB         | defaults                                                    | 413, 2.0 (1.7–2.2) ms                                                               | 422 `more than 1000 keys`, 67.5 (62.8–75.4) ms, loop blocked                     | **−3,275%**, NestJS ahead | nvl-t221 |
+|                                           | body limit 10 MB                                            | **201**, 4,298.5 (4,269.8–4,355.6) ms, loop blocked for all of it                   | 422, 70.7 (66.8–73.7) ms                                                         | +98%                      | nvl-t221 |
+|                                           | and `forbidNonWhitelisted: true` / `INPUT_MAX_KEYS=50`      | 400 with a 0.97 MB list of messages, 4,395.7 (4,348.8–4,424.4) ms                   | 422, 68.0 (66.2–70.9) ms                                                         | +98%                      | nvl-t221 |
+| The most keys that fit each default limit | defaults                                                    | 201, 12,800 keys in 100 KB, 103.2 (102.1–105.6) ms, loop blocked                    | 422, 121,837 keys in 1 MiB, 84.4 (78.1–89.1) ms, loop blocked                    | +18%                      | nvl-t217 |
+
+- NestJS has no limit of its own on the items of an array, the keys of an object or the depth of
+  a body: its default body limit of 100 KB is its protection, and it is a good one. Raised, as an
+  application with larger bodies does, the pipe works on 100,000 keys for 4.3 s before any option
+  answers; `@ArrayMaxSize` refuses after the work, not before.
+- Leyyo's input limits are on by default and refuse the array, the keys and the typed nesting
+  with a 422; they do not reach a free object (`Record<string, unknown>`), and refusing 100,000
+  keys still blocks its event loop for about 66 ms.
+- On Leyyo the field rule is a decorator and one call, and the rule alone protects nothing in a
+  hand-written handler; nothing warns about it (nvl-t209).
+
+## Rules (parametric bases)
+
+The list, get, create, update and delete of bikes, customers and rentals written once: a Leyyo
+rule (`defineRule`, `extends Crud({ ... })`), a hand-written NestJS mixin, and the community CRUD
+packages (nvl-13). Bodies as answered, code counts and what was not measured:
+`workspaces/rules/README.md`.
+
+| What                                        | NestJS answers                                                                                                                                                | Leyyo answers                                                                                                                           | Test                 |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | -------------------- |
+| Validation, output and 404 across the three | the same for the three: 400 with a message per field, only the exposed fields, 404 with one body                                                              | the same for the three: 422 with an item per field, only the declared fields, 404 with `{ entity, id }`                                 | nvl-t125 to nvl-t128 |
+| The base as first written                   | a mixin whose bodies are typed by type parameters checks nothing (`email: 42` stored, 201); a `ValidationPipe` with `expectedType` per body fixes it (+18 −6) | `@Input(o.create)` takes the class as a value                                                                                           | nvl-t129             |
+| Code                                        | base 70 lines in 1 file; an entity 26 to 30 lines in 2 files                                                                                                  | base 79 lines in 2 files; an entity 29 to 33 lines in 2 files                                                                           | –                    |
+| One entity without its delete route         | an override without decorators, +4 −1: 404                                                                                                                    | `@IgnoreRules()` on an override, +6 −1: 405 with `Allow`                                                                                | nvl-t130             |
+| One handler overridden as plain TypeScript  | the route is gone (404) and nothing says so; with `@Post()` and its body pipe repeated it works (+10 −3)                                                      | route, input check and output stay (+7 −1)                                                                                              | nvl-t131             |
+| A second base on the same controller        | `GET /bikes/count` answers                                                                                                                                    | the route is mounted, the router hands it to `/bikes/:id`: 404                                                                          | nvl-t138             |
+| `@nestjsx/crud` 5.0.0-alpha.3, unmaintained | installs and starts on NestJS 12; list and create answer, every route with an id is a 500 (`Cannot read properties of null (reading 'parsed')`)               | –                                                                                                                                       | nvl-t132             |
+| `@dataui/crud` 5.3.4                        | runs: the same validation, output and 404 for the three; delete answers 200                                                                                   | –                                                                                                                                       | nvl-t133             |
+| OpenAPI with nothing written for it         | 15 routes, no body, no answer type, no schema (`@nestjs/swagger` without the CLI plugin)                                                                      | 15 routes with answers, `POST` bodies, 404 and 422 typed per entity; the `PATCH` body and its `id`, typed by an expression, are missing | nvl-t134, nvl-t137   |
+| Route list                                  | a log line per route at start                                                                                                                                 | a count at start; the build manifest has no route for a controller on a rule                                                            | nvl-t135             |
+
+## An HTTP API and its client
+
+The stock service of the bike shop (three routes) and a second service that calls it, as real
+processes (nvl-15, nvl-18). Leyyo writes one `@HttpApi` contract that the controller and a
+`@Remote` client both extend; NestJS a controller and a hand-written client on `HttpService`;
+nestia (a community package, on TypeScript 7 and CommonJS) generates the client. Full tables and
+messages: `workspaces/contract/README.md`.
+
+|                                                            | Leyyo                                             | NestJS (`HttpService`)         | nestia                                                       |
+| ---------------------------------------------------------- | ------------------------------------------------- | ------------------------------ | ------------------------------------------------------------ |
+| Written for three routes and their client (nvl-t147)       | 13 files, 147 lines                               | 10 files, 158 lines            | 6 files, 105 lines; the client is generated                  |
+| A route's path changes                                     | 1 place; the client needs no edit (nvl-t149)      | 2 places, nothing ties them    | 1 place and a generation; every call site changes (nvl-t149) |
+| Answer field renamed, client not rebuilt (nvl-t153)        | 502, the log names the field                      | 200 without the value, silent  | 500 that names the field                                     |
+| The same, client on the new contract (nvl-t152)            | compile error                                     | nothing to compile against     | compile error                                                |
+| Request field made required, client not rebuilt (nvl-t155) | the server's 422 with its item reaches the caller | 500 `Internal server error`    | 400 around the body as a string                              |
+| A second error with a known status (nvl-t158)              | passes through by its name                        | read as "out of stock", silent | read as "out of stock", silent                               |
+| A server error in the client (nvl-t150, nvl-t151)          | its class, with its params                        | `AxiosError`: status and body  | `HttpError`: status and body as text                         |
+
+## Decorators of the team
+
+A class decorator (`@Audited`), two method decorators of one category (`@Report`, `@Export`), a
+role decorator and a narrower name for it (`@AdminOnly`), the lookups of the start, and four
+mistakes with them (nvl-17). Details: `workspaces/decorators/README.md`.
+
+| What                                                  | NestJS                                                         | Leyyo                                                                              | Test                                   |
+| ----------------------------------------------------- | -------------------------------------------------------------- | ---------------------------------------------------------------------------------- | -------------------------------------- |
+| The classes of a decorator, the methods of a category | the same lists; 56 lines (58 on `@golevelup/nestjs-discovery`) | the same lists; 34 lines                                                           | nvl-t165, nvl-t166, nvl-t168, nvl-t180 |
+| Defining the five decorators                          | 21 lines                                                       | 38 lines                                                                           | nvl-t179                               |
+| A method decorator on a class                         | never; at compile when typed `MethodDecorator`                 | import (`leyyo.core.decorator.invalid-target`); at compile when typed              | nvl-t170, nvl-t171                     |
+| Two decorators meant as either-or on one method       | never; at import with 37 lines written by hand                 | import (`leyyo.core.decorator.conflict`); never on a class with no class decorator | nvl-t172 to nvl-t174, nvl-t181         |
+| The same decorator twice on one method                | never, the upper one wins; at import by hand                   | import (`leyyo.core.decorator.repeated`)                                           | nvl-t175, nvl-t176                     |
+| An argument the alias fixed                           | compile (TS2554)                                               | compile (TS2554)                                                                   | nvl-t177                               |
+| The alias on a target it narrowed away                | never (`applyDecorators` takes every target)                   | import                                                                             | nvl-t178                               |
+
+## Generics and interfaces as DTOs
+
+`Page<T>` for two item types and an interface used as a DTO (nvl-19, nvl-20). Every message and the
+code counts: `workspaces/types/README.md`. Speed was not measured.
+
+| Question                                                    | NestJS, as documented                                                                               | NestJS, typia / nestia (ttsc on TypeScript 7)           | Leyyo                                                   | Test                 |
+| ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------- | ------------------------------------------------------- | -------------------- |
+| `Page<Bike>` as a body, one bad item among good ones        | 400 at `items.1.gears` with the mixin factory; as `GenericPageDto<BikeDto>` 201 and every item `{}` | 400 at `$input.items[1].gears`                          | 422 at `$.items[1].gears`                               | nvl-t186, nvl-t187   |
+| A handler returns `costCents` / `passwordHash` in the items | both reach the client; cut only with `@Expose()` on every field and `excludeExtraneousValues`       | cut per item                                            | cut per item, the log names the keys                    | nvl-t189, nvl-t190   |
+| OpenAPI: one schema per item type, `items` typed            | yes with a named class per item type; the factory used in place documents bikes as customers        | yes: `PageBike`, `PageCustomer`                         | yes: `velo.shop.Page_velo.shop.Bike`, `…Customer`       | nvl-t191 to nvl-t195 |
+| `interface CreateBike` as the body                          | 201 for anything: nothing validated, nothing stripped; a class with 16 decorators validates         | validated as written                                    | validated as written, through the record of `leyyo gen` | nvl-t198, nvl-t199   |
+| `isElectric: "yes"`, `gears: "22"` in a JSON body           | 400                                                                                                 | 400                                                     | 201: cast to `true` and `22`                            | nvl-t200             |
+| `isElectric: null` to an optional boolean                   | 201 with `"isElectric": null`                                                                       | 400                                                     | 500: the handler's answer no longer fits its type       | nvl-t201             |
+| The typia sources built by the repository's `tsc`           | –                                                                                                   | exit 1 at the start: `no transform has been configured` | –                                                       | nvl-t196             |
 
 ## Lazy loading
 
@@ -323,6 +488,87 @@ ahead); details in "Busy against quiet machine" of `workspaces/lazy-curve/README
   NestJS's workers on seven of eight Linux pairs (+3% to +11%, partly its 2–3 MB lower start; equal
   on glibc 512 MB against `worker_threads`); the workers cost the same per call (nvl-t69 to nvl-t74, nvl-t81 to nvl-t87,
   `workspaces/lazy-curve`).
+- **Cycles 1 to 3**, services or files that need each other (nvl-36): equal as first written, both
+  stop at the import with the same `ReferenceError` of Node.js and neither framework adds a word
+  (nvl-t89, nvl-t93, nvl-t95). NestJS is ahead after a move: the fix its documentation gives is on
+  both sides and holds when the other file loads first, while one `lazyRef`, the smallest Leyyo
+  fix, breaks again (nvl-t91). Built as CommonJS NestJS starts and reports the cycle itself
+  (nvl-t92, nvl-t97, nvl-t98); Leyyo has no such build (`workspaces/cycles`).
+- **Cycles 5**, a cycle only the container can find: NestJS fails the start; Leyyo starts and
+  answers 500 from the first request, because a service is created on first use (nvl-t100). Marked
+  `eager`, Leyyo fails the start too (nvl-t101).
+- **Cycles 6**, async factories that need each other: both fail the start with a message of
+  their own (nvl-t103).
+- **Mistakes 1**, a provider nobody registered (nvl-37): equal. Both fail the start and name the
+  class, the dependency, why and a fix, and neither names a file; NestJS adds the module to look
+  in, Leyyo a key of the error (nvl-t106).
+- **Mistakes 2**, a decorator on the wrong target: NestJS is ahead. `@Get` on a class does not
+  compile there (`TS1238`, with the file and the line); on Leyyo it compiles and stops at the
+  import, and the `where` of the error is a helper line of the emitted file (nvl-t107).
+- **Mistakes 4**, a field of the input with no decorator: the outcome is equal, both drop the
+  value and answer 201; Leyyo only adds a warning (nvl-t110).
+- **Mistakes 6**, the environment: equal on when and where, all rows fail the start and name the
+  key. Joi says most plainly what is wrong; no row shows the value or has a key of the error, and
+  Leyyo's fix offers a default the field has not (nvl-t113, nvl-t114).
+- **Mistakes 7**, a secret in a log call: with its paths listed in `redact`, nestjs-pino masks the
+  field as Leyyo does; a secret written into the text stays clear on every row (nvl-t115,
+  nvl-t116).
+- **Mistakes 9**, a circular answer: equal for the client, a plain 500 on both. NestJS is ahead in
+  the log: it passes on Node.js's message with the path of the circle, while Leyyo with a typed
+  `@Output` reports a type mismatch 21 levels deep with no word of a circle (nvl-t118); with
+  `@RawOutput()` Leyyo names the circle but not its path (nvl-t119).
+- **Mistakes, five at once** (nvl-25): NestJS reports three of the five in the first start and
+  runs at the third; Leyyo reports one in the first and runs at the fourth. Both report all wrong
+  environment keys in one start, and neither gathers mistakes of different kinds (nvl-t123,
+  nvl-t124).
+
+- **Hostile input, the naive handler** (nvl-61): equal. A customer who sends `role`, a field of
+  the update DTO, becomes admin on both, and neither logs a word (nvl-t206).
+- **Hostile input, a field added later**: NestJS with CASL is ahead. Its ability lists what a
+  customer may update, so a new `creditCents` is refused until somebody allows it; a Leyyo field
+  without a rule is open, and so is the field under NestJS's handler check and second DTO
+  (nvl-t214, nvl-t215).
+- **Hostile input, a field outside the DTO**: `whitelist: true` equals Leyyo's default, both drop
+  it (nvl-t208).
+- **Hostile input, the body limit** (nvl-63): equal in behaviour, exact to the byte on both
+  (nvl-t216); NestJS's default (100 KB) is ten times tighter than Leyyo's (1 MiB), so the array
+  is stopped by both in about 3 ms (nvl-t218) and **100,000 keys only by NestJS**: 413 in 2.0 ms
+  against Leyyo's 422 after 67.5 ms with its event loop blocked (nvl-t221).
+- **Hostile input, survival**: equal. No process of either side stopped in any cell
+  (nvl-t218 to nvl-t221).
+- **Hostile input, a free object 10,000 levels deep**: neither refuses it. NestJS answers a 500
+  with a `RangeError` in its log; Leyyo hands the object to the handler with 201, its depth limit
+  does not reach an `unknown` value (nvl-t219).
+- **Rules**, the result: with the mixin written right, validation, output and errors are the same
+  for three entities on both sides (nvl-t125 to nvl-t128); the mixin is 70 lines in one file
+  against 79 in two, and an entity 26 to 30 lines against 29 to 33.
+- **Rules**, a second base: a mixin stacked on the CRUD mixin serves its `GET /bikes/count`; the
+  stacked Leyyo rule mounts it and the router of `@leyyo/server` 2.0.56 hands the request to
+  `/bikes/:id` (nvl-t138).
+- **Rules**, the route list: NestJS logs every route of a mixin at start; Leyyo logs a count, and
+  its build manifest lists a controller on a rule with no route (nvl-t135).
+- **Rules**, a partial body: `PartialType` with `whitelist` gives a handler only the fields sent;
+  a Leyyo DTO class gives every declared field, the missing ones as `undefined` (nvl-t136).
+- **Rules**, the document of `PATCH`: `@nestjs/swagger` lists its `id` parameter; `@leyyo/doc-openapi`
+  has neither the parameter nor the body of an input typed by a type expression (nvl-t137).
+- **Rules**, the community row: `@dataui/crud` 5.3.4 runs on NestJS 12 (nvl-t133).
+- **Contract** (nvl-15): nestia writes the least (6 files, 105 lines, no client code; Leyyo 13 files, 147 lines; nvl-t147) and stops an unchanged client at compile time on a renamed or newly required field exactly as Leyyo does (nvl-t152, nvl-t154).
+- **Contract** (nvl-18): no row checks the client against the server at start (nvl-t159), and none sees a new error class at compile time (nvl-t156).
+- **Contract**: after a renamed answer field nestia's 500 names the field to the caller; Leyyo's 502 keeps it for the log (nvl-t153).
+- **Contract**: the Leyyo sources need a disable of `@typescript-eslint/no-unsafe-class-instance-assignment` to pass plain objects where the contract names DTO classes; the NestJS rows lint as written.
+- **Decorators of the team** (nvl-17): defining them takes 21 lines on NestJS and 38 on Leyyo (nvl-t179).
+  A team decorator typed as `MethodDecorator` fails at compile on a class; Leyyo's declared targets
+  fail at import, and the compile error takes a hand-written type there too (nvl-t170, nvl-t171).
+  A declared conflict of Leyyo is not checked on a class with no class decorator; a check written
+  inside the NestJS decorator finds it (nvl-t174). Leyyo's message for a decorator used twice names
+  the method without its class (nvl-t175). An argument given to an alias that fixed it is the same
+  TS2554 on both (nvl-t177). Neither side lists a decorated method of a plain class that has no
+  class decorator (nvl-t169).
+- **Generic page** (nvl-19, `workspaces/types`): with the documented mixin factory NestJS validates every item and drops undeclared keys as Leyyo does (nvl-t186, nvl-t188), and a named class per item type gives the right OpenAPI schemas without the `allOf` recipe (nvl-t192).
+- **Coercion** (`workspaces/types`): class-validator and typia refuse `"yes"` for a boolean and `"22"` for an integer in a JSON body; Leyyo casts both (nvl-t200).
+- **`null` for an optional boolean** (`workspaces/types`): NestJS answers 201 and typia 400; the same handler answers 500 on Leyyo (nvl-t201).
+- **typia / nestia** (`workspaces/types`): equal to Leyyo on item validation, the cut of the answer, the interface as a DTO and the OpenAPI document, with fewer lines and no generated file; its cost is a second compiler, `ttsc` on TypeScript 7 (nvl-t186, nvl-t189, nvl-t195, nvl-t196, nvl-t198).
+- **Interfaces** (nvl-20, `workspaces/types`): Leyyo's row needs `leyyo gen`, a committed `types.json` and an `@Fqn` on the controller; the NestJS class row needs no build step (nvl-t202).
 
 ## Test ids
 
@@ -346,6 +592,13 @@ key `nvl` (`node commands/next-id.cjs nvl N --kind t` in leyyo/common-mono).
 | nvl-t69 to nvl-t74         | `workspaces/lazy-curve`    |
 | nvl-t79, nvl-t80           | `workspaces/lazy`          |
 | nvl-t81 to nvl-t87         | `workspaces/lazy-curve`    |
+| nvl-t89 to nvl-t104        | `workspaces/cycles`        |
+| nvl-t105 to nvl-t124       | `workspaces/mistakes`      |
+| nvl-t125 to nvl-t138       | `workspaces/rules`         |
+| nvl-t145 to nvl-t160       | `workspaces/contract`      |
+| nvl-t165 to nvl-t181       | `workspaces/decorators`    |
+| nvl-t185 to nvl-t203       | `workspaces/types`         |
+| nvl-t206 to nvl-t221       | `workspaces/input`         |
 
 ## Continuous integration
 

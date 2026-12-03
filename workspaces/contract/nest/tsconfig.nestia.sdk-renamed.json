@@ -1,0 +1,9 @@
+// The unchanged nestia client, type-checked against the SDK generated from the "renamed" server.
+{
+  "extends": "./tsconfig.nestia.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "customConditions": ["sdk-renamed"]
+  },
+  "include": ["src/assets/nestia/client"]
+}

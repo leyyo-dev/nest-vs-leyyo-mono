@@ -1,0 +1,12 @@
+{
+  "type": "commonjs",
+  "imports": {
+    "#stock-sdk": {
+      "sdk-moved": "./sdk/moved/index.js",
+      "sdk-renamed": "./sdk/renamed/index.js",
+      "sdk-required": "./sdk/required/index.js",
+      "sdk-new-error": "./sdk/new-error/index.js",
+      "default": "./sdk/v1/index.js"
+    }
+  }
+}

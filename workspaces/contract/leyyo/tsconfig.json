@@ -1,0 +1,10 @@
+// For the editor, x:type and ESLint; builds use tsconfig.build.json. `#stock-api` of package.json
+// names the built contract; rootDir and outDir let TypeScript find its source.
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "dist"
+  },
+  "include": ["src"]
+}

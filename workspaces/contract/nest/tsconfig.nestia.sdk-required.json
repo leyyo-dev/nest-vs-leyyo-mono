@@ -1,0 +1,9 @@
+// The unchanged nestia client, type-checked against the SDK generated from the "required" server.
+{
+  "extends": "./tsconfig.nestia.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "customConditions": ["sdk-required"]
+  },
+  "include": ["src/assets/nestia/client"]
+}

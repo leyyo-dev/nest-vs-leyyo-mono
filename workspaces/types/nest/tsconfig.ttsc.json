@@ -1,0 +1,15 @@
+// The same sources built by ttsc on TypeScript 7 (the `native-typescript` alias), which runs the
+// transforms of typia and nestia; the output of the community row is dist/ttsc/.
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "rootDir": "src",
+    "outDir": "dist/ttsc",
+    "sourceMap": true,
+    "customConditions": [],
+    // Attaches the route metadata NestiaSwaggerComposer reads, in every build.
+    "plugins": [{ "transform": "@nestia/sdk/lib/transform" }]
+  },
+  "include": ["src"]
+}

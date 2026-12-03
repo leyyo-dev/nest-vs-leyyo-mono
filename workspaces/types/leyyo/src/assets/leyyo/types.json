@@ -1,0 +1,126 @@
+{
+  "version": 1,
+  "package": {
+    "name": "@leyyo/nest-vs-leyyo-types-leyyo"
+  },
+  "packages": {},
+  "versions": {},
+  "merged": true,
+  "types": {
+    "velo.shop.BikeListing": {
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "gears": {
+          "type": "number"
+        },
+        "priceCents": {
+          "type": "number"
+        },
+        "isElectric": {
+          "type": "boolean"
+        }
+      }
+    },
+    "velo.shop.CreateBike": {
+      "fields": {
+        "email": {
+          "type": "leyyo.core.Email"
+        },
+        "name": {
+          "type": "leyyo.core.PlainText",
+          "options": {
+            "max": 80
+          }
+        },
+        "gears": {
+          "type": "leyyo.core.Integer",
+          "options": {
+            "min": 1,
+            "max": 30
+          }
+        },
+        "priceCents": {
+          "type": "leyyo.core.Integer",
+          "options": {
+            "min": 0
+          }
+        },
+        "isElectric": {
+          "type": "boolean | undefined"
+        }
+      }
+    },
+    "velo.shop.StockBike": {
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "gears": {
+          "type": "number"
+        },
+        "priceCents": {
+          "type": "number"
+        },
+        "costCents": {
+          "type": "number"
+        }
+      }
+    },
+    "velo.shop.StockCustomer": {
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "email": {
+          "type": "string"
+        },
+        "passwordHash": {
+          "type": "string"
+        }
+      }
+    },
+    "velo.shop.StockPage": {
+      "params": [
+        "T"
+      ],
+      "fields": {
+        "items": {
+          "type": "T[]"
+        },
+        "pagination": {
+          "type": "velo.shop.StockPage.pagination"
+        }
+      }
+    },
+    "velo.shop.StockPage.pagination": {
+      "fields": {
+        "limit": {
+          "type": "number"
+        },
+        "offset": {
+          "type": "number"
+        },
+        "total": {
+          "type": "number"
+        }
+      }
+    }
+  },
+  "handlers": {
+    "velo.shop.ListingsController.create": {
+      "input": "velo.shop.CreateBike",
+      "output": "velo.shop.BikeListing"
+    }
+  }
+}

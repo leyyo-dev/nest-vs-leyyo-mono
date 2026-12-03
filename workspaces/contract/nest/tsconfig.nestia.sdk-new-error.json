@@ -1,0 +1,9 @@
+// The unchanged nestia client, type-checked against the SDK generated from the "new-error" server.
+{
+  "extends": "./tsconfig.nestia.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "customConditions": ["sdk-new-error"]
+  },
+  "include": ["src/assets/nestia/client"]
+}

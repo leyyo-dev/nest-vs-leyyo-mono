@@ -5,7 +5,8 @@
       "entry": [
         "workspaces/footprint/commands/*.cjs",
         "workspaces/lazy/commands/*.cjs",
-        "workspaces/lazy-curve/commands/*.cjs"
+        "workspaces/lazy-curve/commands/*.cjs",
+        "workspaces/mistakes/commands/*.cjs"
       ]
     },
     "workspaces/validation/leyyo": {
@@ -33,6 +34,33 @@
       "entry": ["src/*main.ts"]
     },
     "workspaces/di/suite": {
+      "entry": ["test/**/*.test.ts"]
+    },
+    "workspaces/cycles/leyyo": {
+      "entry": ["src/**/*.ts"]
+    },
+    "workspaces/cycles/nest": {
+      "entry": ["src/*main.ts", "src/cjs/*main.ts"]
+    },
+    "workspaces/cycles/suite": {
+      "entry": ["test/**/*.test.ts"]
+    },
+    "workspaces/mistakes/leyyo": {
+      "entry": ["src/**/*.ts"]
+    },
+    "workspaces/mistakes/nest": {
+      "entry": ["src/*main.ts", "src/assets/unbuilt/*/main.ts"]
+    },
+    "workspaces/mistakes/suite": {
+      "entry": ["test/**/*.test.ts"]
+    },
+    "workspaces/input/leyyo": {
+      "entry": ["src/**/*.ts"]
+    },
+    "workspaces/input/nest": {
+      "entry": ["src/*main.ts"]
+    },
+    "workspaces/input/suite": {
       "entry": ["test/**/*.test.ts"]
     },
     "workspaces/websocket/leyyo": {
@@ -114,6 +142,49 @@
       "entry": ["src/*main.ts", "src/workers/*.{worker,task}.ts"]
     },
     "workspaces/lazy-curve/suite": {
+      "entry": ["test/**/*.test.ts"]
+    },
+    "workspaces/decorators/leyyo": {
+      "entry": ["src/**/*.ts"]
+    },
+    "workspaces/decorators/nest": {
+      "entry": [
+        "src/*main.ts",
+        "src/assets/unbuilt/*/*.ts",
+        "src/outside/*.ts",
+        "src/conflict-checked-plain/*.ts"
+      ]
+    },
+    "workspaces/decorators/suite": {
+      "entry": ["test/**/*.test.ts"]
+    },
+    "workspaces/types/leyyo": {
+      "entry": ["src/**/*.ts"],
+      "ignoreDependencies": ["@leyyo/cli"],
+      "ignoreBinaries": ["leyyo"]
+    },
+    "workspaces/types/nest": {
+      "entry": ["src/*main.ts"]
+    },
+    "workspaces/types/suite": {
+      "entry": ["test/**/*.test.ts"]
+    },
+    "workspaces/rules/leyyo": {
+      "entry": ["src/**/*.ts"]
+    },
+    "workspaces/rules/nest": {
+      "entry": ["src/*main.ts"]
+    },
+    "workspaces/rules/suite": {
+      "entry": ["test/**/*.test.ts"]
+    },
+    "workspaces/contract/leyyo": {
+      "entry": ["src/**/*.ts"]
+    },
+    "workspaces/contract/nest": {
+      "entry": ["src/*main.ts", "src/assets/nestia/*main.ts", "src/assets/nestia/nestia.config.ts"]
+    },
+    "workspaces/contract/suite": {
       "entry": ["test/**/*.test.ts"]
     }
   }

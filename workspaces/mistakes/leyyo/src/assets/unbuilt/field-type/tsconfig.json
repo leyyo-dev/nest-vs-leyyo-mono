@@ -1,0 +1,14 @@
+// Mistake 4 with `@Field()` and no type stops the build of the application (`leyyo-build
+// manifest`), so it is kept out of its sources (src/assets is checked by no tool); the suite
+// compiles it with this file, runs the build step on it, and runs what tsc emitted.
+{
+  "extends": "../../../../tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "rootDir": ".",
+    "outDir": "../../../../dist/unbuilt/field-type",
+    "customConditions": []
+  },
+  "include": ["."],
+  "exclude": []
+}

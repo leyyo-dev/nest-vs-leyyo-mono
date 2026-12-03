@@ -1,0 +1,295 @@
+// Four mistakes with the decorators of the team, each in a process of its own on both sides.
+import { describe, test } from 'vitest';
+import { strict as assert } from 'node:assert';
+import { BACK_OFFICE, listsOf, LOOKUPS, sorted } from './lookups.ts';
+import { runOf, TEST_TIMEOUT_MS, toolOf } from './runs.ts';
+
+const requests = LOOKUPS;
+const UNBUILT = (name: string): string => `unbuilt/${name}/assets/unbuilt/${name}/main`;
+
+describe('mistakes with the decorators of the team', () => {
+  test(
+    '[nvl-t170] mistake 1, @Report on a class: both compile; NestJS starts and the lookup never lists it; Leyyo stops the import with leyyo.core.decorator.invalid-target',
+    async () => {
+      // The sources of both applications hold every built mistake of this file.
+      const [nestCompile, leyyoCompile] = await Promise.all([
+        toolOf('nest', 'tsc', ['--noEmit']),
+        toolOf('leyyo', 'tsc', ['--noEmit']),
+      ]);
+      assert.deepEqual(nestCompile, { code: 0, output: '' });
+      assert.deepEqual(leyyoCompile, { code: 0, output: '' });
+
+      const [nest, leyyo] = await Promise.all([
+        runOf('nest', 'on-class.main', { requests }),
+        runOf('leyyo', 'on-class.main'),
+      ]);
+      assert.equal(nest.isListening, true);
+      assert.match(nest.output, /Nest application successfully started/);
+      assert.doesNotMatch(nest.output, /ERROR|WARN/);
+      assert.deepEqual(listsOf(nest).backOffice, BACK_OFFICE);
+
+      assert.equal(leyyo.code, 1);
+      assert.match(
+        leyyo.output,
+        /DeveloperError: @velo\.shop\.Report cannot be used on a class \(ShippingService\); allowed: method/,
+      );
+      assert.match(leyyo.output, /'\$code': 'leyyo\.core\.decorator\.invalid-target'/);
+      assert.match(
+        leyyo.output,
+        /fix: 'Move @velo\.shop\.Report to a method, or use a decorator meant for a class\.'/,
+      );
+      assert.match(leyyo.output, /where: 'dist\/on-class\/shipping\.service\.js:\d+'/);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // One more type on each side: the function of the decorator says it returns a method decorator.
+  test(
+    '[nvl-t171] mistake 1 with the decorator typed as a method decorator: neither side compiles (TS1238)',
+    async () => {
+      const [nest, leyyo] = await Promise.all([
+        toolOf('nest', 'tsc', ['-p', 'src/assets/unbuilt/typed-target', '--noEmit']),
+        toolOf('leyyo', 'tsc', ['-p', 'src/assets/unbuilt/typed-target', '--noEmit']),
+      ]);
+      // Not 0: tsc found errors (1 on TypeScript 7, 2 on TypeScript 6) and, with --noEmit, wrote nothing.
+      assert.notEqual(nest.code, 0);
+      // `@TypedReport` and `@TypedAdminOnly` above the class, a TS1238 and a TS1270 each; the same
+      // two above the method compile.
+      assert.equal(nest.output.match(/error TS/g)?.length, 4);
+      assert.match(
+        nest.output,
+        /shipping\.service\.ts\(6,1\): error TS1238: Unable to resolve signature of class decorator when called as an expression\.\n {2}The runtime will invoke the decorator with 1 arguments, but the decorator expects 3\./,
+      );
+      assert.match(nest.output, /shipping\.service\.ts\(7,1\): error TS1238/);
+
+      assert.notEqual(leyyo.code, 0);
+      assert.equal(leyyo.output.match(/error TS/g)?.length, 1);
+      assert.match(
+        leyyo.output,
+        /shipping\.service\.ts\(6,2\): error TS1238: Unable to resolve signature of class decorator when called as an expression\.\n {2}Argument of type 'typeof ShippingService' is not assignable to parameter of type '\(\.\.\.args: never\[\]\) => unknown'\./,
+      );
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  test(
+    '[nvl-t172] mistake 2, @Report and @Export on one method: NestJS never says so and lists the method as both; Leyyo stops the import with leyyo.core.decorator.conflict',
+    async () => {
+      const [nest, leyyo] = await Promise.all([
+        runOf('nest', 'conflict.main', { requests }),
+        runOf('leyyo', 'conflict.main'),
+      ]);
+      assert.equal(nest.isListening, true);
+      assert.doesNotMatch(nest.output, /ERROR|WARN/);
+      assert.deepEqual(
+        listsOf(nest).backOffice,
+        sorted([
+          ...BACK_OFFICE,
+          {
+            className: 'InvoicesService',
+            member: 'monthlyInvoices',
+            decorator: 'Report',
+            kind: 'monthly',
+          },
+          {
+            className: 'InvoicesService',
+            member: 'monthlyInvoices',
+            decorator: 'Export',
+            format: 'csv',
+          },
+        ]),
+      );
+
+      assert.equal(leyyo.code, 1);
+      assert.match(
+        leyyo.output,
+        /DeveloperError: @velo\.shop\.Export and @velo\.shop\.Report cannot be used together: InvoicesService\.monthlyInvoices/,
+      );
+      assert.match(leyyo.output, /'\$code': 'leyyo\.core\.decorator\.conflict'/);
+      assert.match(
+        leyyo.output,
+        /fix: 'Remove @velo\.shop\.Export or @velo\.shop\.Report from InvoicesService\.monthlyInvoices;/,
+      );
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  test(
+    '[nvl-t173] mistake 2 on NestJS with the checks written by hand: the import stops with the message of the team; used as meant, the lookup lists the methods',
+    async () => {
+      const [mistaken, meant] = await Promise.all([
+        runOf('nest', 'conflict.checked.main'),
+        runOf('nest', 'checked.main', { requests }),
+      ]);
+      assert.equal(mistaken.code, 1);
+      assert.match(
+        mistaken.output,
+        /Error: @Report and @Export cannot be used together: InvoicesService\.monthlyInvoices/,
+      );
+      assert.match(mistaken.output, /dist\/conflict-checked\/invoices\.service\.js/);
+      assert.doesNotMatch(mistaken.output, /\[Nest\]/);
+
+      assert.deepEqual(
+        listsOf(meant).backOffice,
+        sorted([
+          ...BACK_OFFICE,
+          {
+            className: 'InvoicesService',
+            member: 'monthlyInvoices',
+            decorator: 'Report',
+            kind: 'monthly',
+          },
+          {
+            className: 'InvoicesService',
+            member: 'invoicesFile',
+            decorator: 'Export',
+            format: 'csv',
+          },
+        ]),
+      );
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // `InvoicePrinter` has no class decorator and is in no module; only its method is decorated.
+  test(
+    '[nvl-t174] mistake 2 on a class with no class decorator: Leyyo starts and never reports the declared conflict; the check written by hand on NestJS stops the import',
+    async () => {
+      const [nest, leyyo] = await Promise.all([
+        runOf('nest', 'conflict.checked.plain.main'),
+        runOf('leyyo', 'conflict.plain.main', { requests }),
+      ]);
+      assert.equal(nest.code, 1);
+      assert.match(
+        nest.output,
+        /Error: @Report and @Export cannot be used together: InvoicePrinter\.monthlyInvoices/,
+      );
+
+      assert.equal(leyyo.isListening, true);
+      assert.match(leyyo.output, /"message":"application started"/);
+      assert.doesNotMatch(
+        leyyo.output,
+        /"level":"error"|developer warning|conflict|InvoicePrinter/,
+      );
+      assert.deepEqual(listsOf(leyyo, 'velo.shop.').backOffice, BACK_OFFICE);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  test(
+    '[nvl-t175] mistake 3, @Report twice on one method: NestJS never says so and keeps the upper one; Leyyo stops the import with leyyo.core.decorator.repeated',
+    async () => {
+      const [nest, leyyo] = await Promise.all([
+        runOf('nest', 'twice.main', { requests }),
+        runOf('leyyo', 'twice.main'),
+      ]);
+      assert.equal(nest.isListening, true);
+      assert.doesNotMatch(nest.output, /ERROR|WARN/);
+      // `@Report({ kind: 'daily' })` is written above `@Report({ kind: 'monthly' })`.
+      assert.deepEqual(
+        listsOf(nest).backOffice,
+        sorted([
+          ...BACK_OFFICE,
+          {
+            className: 'InvoicesService',
+            member: 'monthlyInvoices',
+            decorator: 'Report',
+            kind: 'daily',
+          },
+        ]),
+      );
+
+      assert.equal(leyyo.code, 1);
+      assert.match(
+        leyyo.output,
+        /DeveloperError: @velo\.shop\.Report can be used only once on monthlyInvoices\n/,
+      );
+      assert.match(leyyo.output, /'\$code': 'leyyo\.core\.decorator\.repeated'/);
+      assert.match(
+        leyyo.output,
+        /fix: 'Keep one @velo\.shop\.Report \(or one of its aliases\) on monthlyInvoices and merge the options into it\.'/,
+      );
+      // The message and its params name the method, not its class; the file is in `where`.
+      assert.doesNotMatch(
+        leyyo.output,
+        /DeveloperError: .*InvoicesService|target: '.*InvoicesService/,
+      );
+      assert.match(leyyo.output, /where: 'dist\/twice\/invoices\.service\.js:\d+'/);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  test(
+    '[nvl-t176] mistake 3 on NestJS with the checks written by hand: the import stops with the message of the team',
+    async () => {
+      const nest = await runOf('nest', 'twice.checked.main');
+      assert.equal(nest.code, 1);
+      assert.match(
+        nest.output,
+        /Error: @Report can be used only once on InvoicesService\.monthlyInvoices/,
+      );
+      assert.match(nest.output, /dist\/twice-checked\/invoices\.service\.js/);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  test(
+    '[nvl-t177] mistake 4, a role given to @AdminOnly: neither side compiles (TS2554); run all the same, both ignore the role and keep admin',
+    async () => {
+      const [nestCompile, leyyoCompile] = await Promise.all([
+        toolOf('nest', 'tsc', ['-p', 'src/assets/unbuilt/alias-argument']),
+        toolOf('leyyo', 'tsc', ['-p', 'src/assets/unbuilt/alias-argument']),
+      ]);
+      const expected =
+        /^src\/assets\/unbuilt\/alias-argument\/couriers\.service\.ts\(8,14\): error TS2554: Expected 0 arguments, but got 1\.\n$/;
+      assert.equal(nestCompile.code, 2);
+      assert.match(nestCompile.output, expected);
+      assert.equal(leyyoCompile.code, 2);
+      assert.match(leyyoCompile.output, expected);
+
+      // tsc emits despite the error.
+      const [nest, leyyo] = await Promise.all([
+        runOf('nest', UNBUILT('alias-argument'), { requests }),
+        runOf('leyyo', UNBUILT('alias-argument'), { requests }),
+      ]);
+      const recall = { className: 'CouriersService', member: 'recallAll', roles: ['admin'] };
+      assert.deepEqual(
+        listsOf(nest).roles.find((u) => u.className === 'CouriersService'),
+        { ...recall, decorator: 'Roles' },
+      );
+      assert.deepEqual(
+        listsOf(leyyo).roles.find((u) => u.className === 'CouriersService'),
+        { ...recall, decorator: 'velo.shop.AdminOnly' },
+      );
+      assert.doesNotMatch(nest.output, /ERROR|WARN|clerk/);
+      assert.doesNotMatch(leyyo.output, /"level":"error"|developer warning|clerk/);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // `@Roles` takes a class or a method; `@AdminOnly` is meant for methods only. The alias of Leyyo
+  // says so (`targets: ['method']`); `applyDecorators` of NestJS has no place to say it.
+  test(
+    '[nvl-t178] mistake 4, @AdminOnly on a class: NestJS never says so and the class is listed with the role; Leyyo stops the import with leyyo.core.decorator.invalid-target',
+    async () => {
+      const [nest, leyyo] = await Promise.all([
+        runOf('nest', 'alias-target.main', { requests }),
+        runOf('leyyo', 'alias-target.main'),
+      ]);
+      assert.equal(nest.isListening, true);
+      assert.doesNotMatch(nest.output, /ERROR|WARN/);
+      assert.deepEqual(
+        listsOf(nest).roles.find((u) => u.className === 'CouriersService'),
+        { className: 'CouriersService', decorator: 'Roles', roles: ['admin'] },
+      );
+
+      assert.equal(leyyo.code, 1);
+      assert.match(
+        leyyo.output,
+        /DeveloperError: @velo\.shop\.AdminOnly cannot be used on a class \(CouriersService\); allowed: method/,
+      );
+      assert.match(leyyo.output, /'\$code': 'leyyo\.core\.decorator\.invalid-target'/);
+    },
+    TEST_TIMEOUT_MS,
+  );
+});

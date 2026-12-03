@@ -1,0 +1,421 @@
+# Mistakes
+
+What a developer sees after a mistake, on NestJS 12 and on Leyyo: ten everyday mistakes of the
+Velo web shop, each an entry point of its own (`src/{mistake}.main.ts`), and one application per
+side with five mistakes at once (nvl-37, nvl-25). Every entry point is built with its
+application's compiler settings and started from `dist/` as a process of its own; the suite
+asserts what that process printed, how it ended, what it answered over HTTP and whether it wrote
+a `.TODO.md`.
+
+```sh
+npm test -w @leyyo/nest-vs-leyyo-mistakes
+```
+
+It needs no container.
+
+Tested (2026-12-03): Node.js 26.12.1, TypeScript 6.0.3; `@nestjs/core` and `@nestjs/common` 12.6.3
+on Express, `@nestjs/config` 12.1.1, class-validator 0.15.1, class-transformer 0.5.1, and as rows
+of their own Joi 18.3.2 and nestjs-pino 5.3.2 (pino 10.4.0, pino-http 11.0.0); `@leyyo/core`
+2.0.150, `@leyyo/server` 2.0.56 on `@leyyo/server-node` 2.0.19.
+
+The NestJS side is written as its documentation tells: `@nestjs/config` with the `validate`
+function of the "Configuration" page, the global `ValidationPipe` (`whitelist`, `transform`), the
+`ClassSerializerInterceptor` of the "Serialization" page, the default logger. Joi (the other form
+of the "Configuration" page) and nestjs-pino (a community package) are rows of their own. The
+Leyyo side logs JSON, its default; the text form of a developer machine (`IS_LOCAL=true`) is a
+scenario of its own (nvl-t121).
+
+The only secret value of the topic is `Foobar123!!`, a test value.
+
+## How to read the tables
+
+| Column     | Says                                                                                                                       |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------- |
+| When       | the first moment the mistake shows: compile (`tsc`), build (a build step after `tsc`), import, start, first request, never |
+| Where      | yes: the output names the class, member, route or environment key of the application to change                             |
+| Line       | yes: the output names a line of the application's source                                                                   |
+| Why        | yes: the output says what is wrong with it                                                                                 |
+| Fix        | yes: the output says what to write instead                                                                                 |
+| Key        | yes: the output has a stable identifier of this kind of error that is not its sentence (a code, an address)                |
+| Client     | what a caller gets over HTTP: `–` when the process does not listen                                                         |
+| `.TODO.md` | yes: with `IS_LOCAL=true` the process wrote the problem to `.TODO.md` in its folder (nvl-t122)                             |
+
+"Import" is the moment Node.js loads the compiled files, before a line of the framework's start
+runs; "start" is the framework's own start. Both end the process with exit code 1 before it
+listens. Lint is not in the list: with the configuration of this repository no mistake of the
+checked sources shows at lint on either side (`npx eslint workspaces/mistakes` passes with them
+in).
+
+## The ten mistakes
+
+| Mistake                                            | Side                              | When          | Where | Line | Why | Fix | Key | Client                    | `.TODO.md` | Test               |
+| -------------------------------------------------- | --------------------------------- | ------------- | ----- | ---- | --- | --- | --- | ------------------------- | ---------- | ------------------ |
+| 1: a provider nobody registered                    | NestJS                            | start         | yes   | no   | yes | yes | no  | –                         | no         | nvl-t106           |
+|                                                    | Leyyo                             | start         | yes   | no   | yes | yes | yes | –                         | no         | nvl-t106           |
+| 2: `@Get` on the class                             | NestJS                            | compile       | yes   | yes  | yes | no  | yes | –                         | no         | nvl-t107           |
+|                                                    | Leyyo                             | import        | yes   | no   | yes | yes | yes | –                         | no         | nvl-t107           |
+| 3: two sources on one input                        | NestJS                            | never         | –     | –    | –   | –   | –   | 201, the path wins        | no         | nvl-t108           |
+|                                                    | Leyyo                             | import        | yes   | no   | yes | yes | yes | –                         | no         | nvl-t108           |
+| 4: a field of the input with no decorator          | NestJS                            | never         | –     | –    | –   | –   | –   | 201, the value is dropped | no         | nvl-t110           |
+|                                                    | Leyyo                             | first request | yes   | no   | yes | yes | no  | 201, the value is dropped | no         | nvl-t110           |
+| 5: a route declared twice                          | NestJS                            | never         | –     | –    | –   | –   | –   | 200, the first handler    | no         | nvl-t112           |
+|                                                    | Leyyo                             | start         | yes   | no   | yes | yes | yes | 200, the first handler    | yes        | nvl-t112, nvl-t122 |
+| 6: an environment key missing, one malformed       | NestJS, class-validator           | start         | yes   | no   | yes | no  | no  | –                         | no         | nvl-t113, nvl-t114 |
+|                                                    | NestJS, Joi                       | start         | yes   | no   | yes | no  | no  | –                         | no         | nvl-t113, nvl-t114 |
+|                                                    | Leyyo                             | start         | yes   | no   | yes | yes | no  | –                         | no         | nvl-t113, nvl-t114 |
+| 7: a secret in a log call, as a field of an object | NestJS, default logger            | never         | –     | –    | –   | –   | –   | 201                       | no         | nvl-t115           |
+|                                                    | NestJS, nestjs-pino               | never         | –     | –    | –   | –   | –   | 201                       | no         | nvl-t116           |
+|                                                    | NestJS, nestjs-pino with `redact` | never         | –     | –    | –   | –   | –   | 201                       | no         | nvl-t116           |
+|                                                    | Leyyo                             | never         | –     | –    | –   | –   | –   | 201                       | no         | nvl-t115           |
+| 8: the handler returns a field its type has not    | NestJS                            | never         | –     | –    | –   | –   | –   | 200 with the field        | no         | nvl-t117           |
+|                                                    | Leyyo                             | first request | yes   | no   | yes | yes | no  | 200 without the field     | no         | nvl-t117           |
+| 9: the answer holds itself                         | NestJS                            | first request | yes   | no   | yes | no  | no  | a plain 500               | no         | nvl-t118           |
+|                                                    | NestJS, serializer                | first request | no    | no   | no  | no  | no  | a plain 500               | no         | nvl-t119           |
+|                                                    | Leyyo, `@Output`                  | first request | yes   | no   | no  | yes | yes | a plain 500               | no         | nvl-t118           |
+|                                                    | Leyyo, `@RawOutput()`             | first request | yes   | no   | yes | yes | yes | a plain 500               | no         | nvl-t119           |
+| 10: a second copy of the framework in a plugin     | NestJS                            | never         | –     | –    | –   | –   | –   | 500 for the plugin's 404  | no         | nvl-t120           |
+|                                                    | Leyyo                             | import        | no    | no   | yes | yes | yes | –                         | no         | nvl-t120           |
+
+Mistake 7 has no message on any row; what differs there is what reaches the log, see below.
+
+### 1: a provider nobody registered
+
+`BikesController` takes `StockService`; on NestJS the service is in no `providers` (and, as a
+second entry point, in a module the controller's module does not import), on Leyyo the class has
+no `@Injectable()`. Both fail the start with exit code 1 (nvl-t106).
+
+NestJS (stderr, default logger):
+
+```text
+ERROR [ExceptionHandler] UnknownDependenciesException [Error]: Nest can't resolve dependencies of the BikesController (?). Please make sure that the argument StockService at index [0] is available in the AppModule module.
+
+Potential solutions:
+- Is AppModule a valid NestJS module?
+- If StockService is a provider, is it part of the current AppModule?
+- If StockService is exported from a separate @Module, is that module imported within AppModule?
+```
+
+and the address `https://docs.nestjs.com/faq/common-errors`. With the module not imported the
+same message names `BikesModule`.
+
+Leyyo (stdout, one JSON line `application start failed`; its `error`):
+
+```text
+name     leyyo.core.DeveloperError
+code     leyyo.core.di.no-provider
+message  No provider for StockService, required by the @Inject accessor BikesController._stock
+fix      Mark the class @Injectable(), or provide the key before start:
+         container.provide(StockService, { useValue: ... })
+address  https://leyyo.dev/e-leyyo.core.di.no-provider/
+```
+
+Equal on where, why and fix; neither names a file. NestJS adds the module to look in and a page
+for all such errors; Leyyo adds a key of this error and the member that asked.
+
+### 2: a decorator on the wrong target
+
+`@Get('bikes')` on the controller class instead of a method (nvl-t107).
+
+NestJS: the project does not compile, so the mistake shows before anything runs.
+
+```text
+bikes.controller.ts(4,1): error TS1238: Unable to resolve signature of class decorator when called as an expression.
+  The runtime will invoke the decorator with 1 arguments, but the decorator expects 3.
+```
+
+`tsc` emits the files all the same; started, they stop at the import with
+`TypeError: Cannot read properties of undefined (reading 'value')` in
+`@nestjs/common/decorators/http/request-mapping.decorator.js`, with no line of NestJS.
+
+Leyyo: `tsc` passes, a standard decorator has one signature for every target. The import stops,
+as Node.js prints an uncaught error (no log line of Leyyo):
+
+```text
+DeveloperError: @leyyo.http.Get cannot be used on a class (BikesController); allowed: method
+  hint: 'A decorator is defined for some kinds of targets only; elsewhere its work would not fit.'
+  fix: 'Move @leyyo.http.Get to a method, or use a decorator meant for a class.'
+  '$code': 'leyyo.core.decorator.invalid-target'
+  where: 'dist/wrong-target/bikes.controller.js:19'
+```
+
+NestJS is ahead: compile time, with the file and the line. Leyyo's `where` is line 19 of the
+emitted file, a line of the decorator helper `tsc` writes at the top of the file, not the line of
+the class.
+
+### 3: two decorators that contradict each other
+
+One input read from two places: `@Param('id') @Body('id') id` on NestJS, `@Path()` and `@Body()`
+on one field of the input DTO on Leyyo (nvl-t108).
+
+NestJS starts and logs nothing about it. `POST /bikes/gravel-one/reviews` with `{ "id": "from-body",
+"comment": "fast" }` answers 201 with `bikeId: 'gravel-one'`: the path wins, silently.
+
+Leyyo stops at the import:
+
+```text
+DeveloperError: @leyyo.http.Path and @leyyo.http.Body cannot be used together: velo.shop.NewReview.id
+  '$code': 'leyyo.core.decorator.conflict'
+  where: 'dist/conflict/review.dto.js:31'
+```
+
+with a `hint` and a `fix`; `where` is again a helper line of the emitted file.
+
+A second pair, `@Get` and `@Post` on one handler, is a mistake only on NestJS: it maps the GET,
+answers `Cannot POST /bikes/gravel-one` (404) and logs no warning; Leyyo mounts both routes and
+answers both (nvl-t109).
+
+### 4: a DTO field without a type or a validation decorator
+
+The input class has `comment` with no decorator (nvl-t110). On both sides the value is dropped
+before the handler and the answer is 201 with `{ "bikeId": "gravel-one" }`: NestJS by
+`whitelist: true`, Leyyo by its strip mode.
+
+NestJS prints nothing. Leyyo logs a warning at the request, logger `leyyo.core.Dto`:
+
+```text
+undeclared input fields were dropped
+  type  velo.shop.NewReview
+  keys  ["comment"]
+  fix   Declare the fields, or mark the DTO @AllowExtraProperties() or @Strict().
+```
+
+It has no key, and nothing shows at the start.
+
+Leyyo has a second form with no NestJS counterpart: `@Field()` with nothing in it, whose type the
+build fills in (nvl-t111). `tsc` passes; the build step `leyyo-build manifest` fails with
+
+```text
+src/review.dto.ts:11 @Field() of NewReviewDto.comment has no type; run leyyo fill
+```
+
+Started without that step, the import stops with `DeveloperError: @Field() has no type yet`
+(`leyyo.core.dto.no-type`, fix: `Run leyyo fill in the project, or write the type yourself:
+@Field('Record<string, number>').`). That runtime message names neither the class nor the field;
+its `where` is line 55 of the emitted file.
+
+### 5: a route declared twice
+
+Two handlers with `@Get(':id')` in one controller (nvl-t112). Both sides start and the first
+handler answers.
+
+NestJS logs `Mapped {/bikes/:id, GET} route` twice and no warning.
+
+Leyyo logs a warning at the start, `leyyo.core.DeveloperWarning` with the code
+`leyyo.server.route.duplicate`:
+
+```text
+GET /bikes/:id is served by both BikesController.one and BikesController.detail; BikesController.detail is closed
+```
+
+with a `hint`, a `fix` and its address; one route is mounted. On a developer machine the same
+problem is written to `.TODO.md`, there under another key, `leyyo.http.duplicate-route`
+(nvl-t122): two keys for one mistake.
+
+### 6: an environment key missing, and one malformed
+
+`SHOP_CURRENCY` (a text) and `SHOP_MAX_ITEMS` (an integer of at least 1), both required. All
+three rows fail the start with exit code 1 and name the key (nvl-t113, nvl-t114).
+
+| Row                     | `SHOP_CURRENCY` missing                                                     | `SHOP_MAX_ITEMS=many`                                                        |
+| ----------------------- | --------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| NestJS, class-validator | `- property SHOP_CURRENCY has failed the following constraints: isString`   | `- property SHOP_MAX_ITEMS has failed the following constraints: min, isInt` |
+| NestJS, Joi             | `Config validation error: SHOP_CURRENCY: "SHOP_CURRENCY" is required`       | `"SHOP_MAX_ITEMS" must be a number`                                          |
+| Leyyo                   | `SHOP_CURRENCY: Expected leyyo.core.PlainText at $.currency, got undefined` | `SHOP_MAX_ITEMS: Expected leyyo.core.Integer at $.maxItems, got string`      |
+
+The class-validator row starts with `ERROR [ExceptionHandler] Error: An instance of
+EnvironmentVariables has failed the validation:`. Leyyo's error is `leyyo.core.ConfigLoadError`,
+"Config could not be loaded", with the count of the keys, the lines above in its `fix`, and per
+key a `leyyo.core.ConfigValueError` with the key, the section (`velo.shop.ShopConfig`) and
+
+```text
+Set SHOP_CURRENCY to a value of leyyo.core.PlainText, or leave it unset for the field's default.
+```
+
+- Joi's sentences say most plainly what is wrong ("is required", "must be a number");
+  class-validator gives the names of the constraints; Leyyo gives its type names.
+- Only Leyyo adds a fix. Its sentence offers "the field's default" for a field that has none.
+- No row shows the wrong value (nvl-t114).
+- No row has a key of the error: Leyyo's has its class name and no `code` and no address
+  (nvl-t113).
+
+### 7: a secret in a log call
+
+`POST /logins` logs the login as an object, `{ user, password }`, and `POST /logins/text` logs it
+inside a sentence. Nothing warns on any row; the table says what is in the log (nvl-t115,
+nvl-t116).
+
+| Row                               | `password` of the logged object | `Authorization` header of the request log | The secret inside the text |
+| --------------------------------- | ------------------------------- | ----------------------------------------- | -------------------------- |
+| NestJS, default logger            | clear                           | not logged                                | clear                      |
+| NestJS, nestjs-pino               | clear                           | clear                                     | clear                      |
+| NestJS, nestjs-pino with `redact` | `[Redacted]`                    | `[Redacted]`                              | clear                      |
+| Leyyo                             | `[Redacted]`                    | not logged                                | clear                      |
+
+The default logger prints `password: 'Foobar123!!'`. nestjs-pino logs every request with its
+headers, so out of the box it adds the bearer token of the caller to the log; with
+`redact: ['password', 'req.headers.authorization']` both are masked. Leyyo masks the field by its
+name with nothing configured. A secret written into the sentence stays clear on every row: no
+logger can know it.
+
+### 8: a handler returns a field its type does not declare
+
+The handler's return type is the bike without its cost; the value is the stock row, which has
+`costCents` (nvl-t117).
+
+NestJS with the global `ClassSerializerInterceptor` answers 200 with `costCents: 41200`, also with
+`@SerializeOptions({ type: BikeDto })`, and logs nothing. The field is left out only when every
+field of the class has `@Expose()` and the options say `excludeExtraneousValues: true`.
+
+Leyyo answers 200 without the field and logs a warning, logger `leyyo.core.Dto`:
+
+```text
+undeclared output fields were dropped
+  type  velo.shop.Bike
+  keys  ["costCents"]
+  fix   Declare the fields in the DTO of the answer, or leave them out of what the handler returns.
+```
+
+with the handler in its attributes (`BikesController.one`) and no key.
+
+### 9: a circular response
+
+The bike holds its set and the set holds the bike. Every row answers a 500 with nothing of the
+cause in it; the cause is in the log (nvl-t118, nvl-t119).
+
+| Row    | The client gets                                                                |
+| ------ | ------------------------------------------------------------------------------ |
+| NestJS | `{"statusCode":500,"message":"Internal server error"}`                         |
+| Leyyo  | `{"name":"leyyo.core.InternalError","message":"Internal error","params":{},…}` |
+
+NestJS (the error of `JSON.stringify`, as Node.js writes it):
+
+```text
+ERROR [ExceptionsHandler] TypeError: Converting circular structure to JSON
+    --> starting at object with constructor 'Object'
+    |     property 'set' -> object with constructor 'Object'
+    |     property 'bikes' -> object with constructor 'Array'
+    --- index 0 closes the circle
+```
+
+The handler shows as the last frame of the stack, `at async BikesController.one`, in a file of
+NestJS. Under the `ClassSerializerInterceptor` the same answer is logged as `RangeError: Maximum
+call stack size exceeded` in class-transformer, with no word of a circle or of the handler.
+
+Leyyo with `@Output(BikeWithSetDto)`: `handler failed`, target `BikesController.one`, the code
+`leyyo.core.handler.invalid-output` and
+
+```text
+BikesController.one returned a value that does not match its @Output
+$.set.bikes[0].set.bikes[0]. … .set.name: expected leyyo.core.PlainText, got string
+$.set.bikes[0].set.bikes[0]. … .set.bikes: expected velo.shop.BikeWithSet[], got array
+```
+
+The cast walks the circle 21 levels deep and then reports a type mismatch ("expected
+leyyo.core.PlainText, got string"); the record has no word of a circle. NestJS is ahead here: the
+message of Node.js it passes on names the circle and its path.
+
+Leyyo with `@RawOutput()`: the code `leyyo.core.handler.circular-output`, "Output has a circular
+reference", with a hint, a fix and its address, and no path of the circle.
+
+### 10: a second copy of the framework
+
+Each build copies the installed framework package into `dist/second-copy/plugin/node_modules/`
+(`@nestjs/common`, `@leyyo/core`), so the plugin's files load their own copy (nvl-t120).
+
+NestJS starts and prints nothing about it. `GET /discounts/nope`, where the plugin throws its
+`NotFoundException`, answers 500 and logs `ERROR [ExceptionsHandler] NotFoundException: Bike nope
+not found`; the same exception thrown from the application's own copy answers 404. The class of
+the second copy is another class, so the filter does not know it.
+
+Leyyo stops at the import:
+
+```text
+DeveloperError: A second copy of @leyyo/core was loaded; force one version with overrides
+  '$code': 'leyyo.core.package.duplicate'
+  fix: 'Find the copies with npm ls @leyyo/core and force one version with overrides in package.json…'
+  where: undefined
+```
+
+The path of the second copy is only in the stack.
+
+## On a developer machine
+
+With `IS_LOCAL=true` Leyyo writes the same errors as text (nvl-t121):
+
+```text
+ERROR  leyyo.core.Lifecycle  application start failed
+leyyo.core.DeveloperError [leyyo.core.di.no-provider, developer]: No provider for StockService, …
+  why:  …
+  fix:  …
+  docs: https://leyyo.dev/e-leyyo.core.di.no-provider/
+```
+
+with no `where:` line. NestJS's output does not change with the machine.
+
+`.TODO.md`: Leyyo has the file, and of the mistakes of this topic it writes one to it, the route
+declared twice; the entry points of the nine other mistakes leave no file. NestJS writes no such
+file for mistakes 1 and 3 to 10 (nvl-t122); its mistake 2 does not compile.
+
+## Five mistakes in one application
+
+One application per side with five mistakes that show at the start on at least one side: three
+wrong environment keys (`SHOP_CURRENCY` missing, `SHOP_MAX_ITEMS=many`, `SHOP_STOCK_PORT=99999`),
+the provider of mistake 1 and the conflict of mistake 3. After every start the suite fixes what
+that start reported and starts again (nvl-t123, nvl-t124).
+
+| Start                | NestJS (class-validator and Joi alike)     | Leyyo                                            |
+| -------------------- | ------------------------------------------ | ------------------------------------------------ |
+| 1                    | the three keys, in the order of the schema | the conflict, at the import                      |
+| 2                    | the provider                               | the three keys, in the order of the config class |
+| 3                    | runs                                       | the provider                                     |
+| 4                    |                                            | runs                                             |
+| Reported             | 4 of 5; the conflict is still in it        | 5 of 5                                           |
+| In start 1           | 3                                          | 1                                                |
+| Starts until it runs | 3                                          | 4                                                |
+
+Both report all wrong keys of the environment in one start:
+
+```text
+SHOP_CURRENCY: "SHOP_CURRENCY" is required
+SHOP_MAX_ITEMS: "SHOP_MAX_ITEMS" must be a number
+SHOP_STOCK_PORT: "SHOP_STOCK_PORT" must be a valid port
+```
+
+(Joi) and
+
+```text
+SHOP_CURRENCY: Expected leyyo.core.PlainText at $.currency, got undefined
+SHOP_MAX_ITEMS: Expected leyyo.core.Integer at $.maxItems, got string
+SHOP_STOCK_PORT: Must be a port number (1-65535)
+```
+
+(Leyyo, count 3). Neither side gathers mistakes of different kinds: each start stops at the first
+kind that fails. NestJS is ahead on the first start (3 against 1) and on the number of starts (3
+against 4); Leyyo reports the fifth, which NestJS runs with (the path wins, as in mistake 3).
+
+## Code
+
+Lines without blank lines and comments.
+
+| What                                                | NestJS                                              | Leyyo                           |
+| --------------------------------------------------- | --------------------------------------------------- | ------------------------------- |
+| The application with no mistake (`baseline`)        | 67 lines, 6 files (17 of them the shared bootstrap) | 97 lines, 9 files               |
+| Two required environment keys, checked at the start | 19 lines (class-validator), 16 (the module, Joi)    | 9 lines                         |
+| The password masked in the log                      | 11 lines more (nestjs-pino, its paths)              | none                            |
+| The undeclared field kept out of the answer         | 14 lines (`@Expose`, the interceptor, the options)  | none besides the DTO (17 lines) |
+
+## Not measured
+
+- The Fastify adapter of NestJS; `nest build` and `nest start` of the Nest CLI, and SWC. Both
+  applications are built with `tsc`.
+- A CommonJS build of the NestJS application.
+- ESLint on the two projects that are kept out of the checked sources
+  (`src/assets/unbuilt/`); editor diagnostics.
+- `leyyo fill` and `leyyo doctor`: only `leyyo-build manifest`, the step of the build, was run.
+- A second copy of `@nestjs/core`, or two different versions of one package: the second copy is
+  `@nestjs/common` and `@leyyo/core`, the same version as the first.
+- The pages behind the addresses in the messages (`https://leyyo.dev/e-…/`,
+  `https://docs.nestjs.com/faq/common-errors`) were not opened.
+- nestjs-pino with `bufferLogs`, and other loggers (winston).
+- How often a warning repeats: mistakes 4 and 8 were measured with one request each.
+- A secret in a thrown error, in a URL or in a header on Leyyo's side beyond the two log calls.

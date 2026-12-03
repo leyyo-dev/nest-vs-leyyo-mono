@@ -1,0 +1,131 @@
+// Five start-time mistakes in one application, side by side (nvl-25): three wrong keys of the
+// environment, a service that is not registered and two decorators in conflict. How many does one
+// start report, and how many starts until the application runs when the developer fixes what
+// was reported and starts again.
+import { describe, test } from 'vitest';
+import { strict as assert } from 'node:assert';
+import { get, loggedErrorOf, post, runOf, TEST_TIMEOUT_MS, type VariantRun } from './runs.ts';
+
+/** `SHOP_CURRENCY` missing, `SHOP_MAX_ITEMS` no number, `SHOP_STOCK_PORT` no port. */
+const WRONG_ENV = { SHOP_MAX_ITEMS: 'many', SHOP_STOCK_PORT: '99999' };
+const RIGHT_ENV = { SHOP_CURRENCY: 'EUR', SHOP_MAX_ITEMS: '3', SHOP_STOCK_PORT: '7399' };
+
+/** How each of the five mistakes shows in an output, on either side. */
+const MARKS = {
+  currency: /SHOP_CURRENCY/,
+  maxItems: /SHOP_MAX_ITEMS/,
+  stockPort: /SHOP_STOCK_PORT/,
+  provider: /StockService/,
+  conflict: /cannot be used together|decorator\.conflict|@Param|@Body/,
+} as const;
+
+type Mistake = keyof typeof MARKS;
+
+/** The mistakes an output mentions, in the order it mentions them. */
+const reportedBy = (run: VariantRun): Mistake[] =>
+  (Object.keys(MARKS) as Mistake[])
+    .map((mistake) => ({ mistake, at: run.output.search(MARKS[mistake]) }))
+    .filter((found) => found.at >= 0)
+    .sort((a, b) => a.at - b.at)
+    .map((found) => found.mistake);
+
+const BIKE = { id: 'city-e', name: 'City E', priceCents: 159_800, currency: 'EUR' };
+
+describe('five mistakes at once', () => {
+  test(
+    '[nvl-t123] one start: Leyyo reports one of the five (the conflict, at the import), NestJS three (the keys of the environment, in their order), with class-validator and with Joi',
+    async () => {
+      const [leyyo, nest, joi] = await Promise.all([
+        runOf('leyyo', 'many.naive.main', { env: WRONG_ENV }),
+        runOf('nest', 'many.naive.main', { env: WRONG_ENV }),
+        runOf('nest', 'many.joi.main', { env: WRONG_ENV }),
+      ]);
+      assert.equal(leyyo.code, 1);
+      assert.deepEqual(reportedBy(leyyo), ['conflict']);
+      assert.match(leyyo.output, /'\$code': 'leyyo\.core\.decorator\.conflict'/);
+
+      assert.equal(nest.code, 1);
+      assert.deepEqual(reportedBy(nest), ['currency', 'maxItems', 'stockPort']);
+      assert.match(
+        nest.output,
+        / - property SHOP_CURRENCY has failed the following constraints: isString \n,An instance of EnvironmentVariables has failed the validation:\n - property SHOP_MAX_ITEMS has failed the following constraints: min, isInt \n,An instance of EnvironmentVariables has failed the validation:\n - property SHOP_STOCK_PORT has failed the following constraints: max /,
+      );
+
+      assert.equal(joi.code, 1);
+      assert.deepEqual(reportedBy(joi), ['currency', 'maxItems', 'stockPort']);
+      assert.match(
+        joi.output,
+        /Error: Config validation error: SHOP_CURRENCY: "SHOP_CURRENCY" is required\nSHOP_MAX_ITEMS: "SHOP_MAX_ITEMS" must be a number\nSHOP_STOCK_PORT: "SHOP_STOCK_PORT" must be a valid port/,
+      );
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  test(
+    '[nvl-t124] fix what was reported and start again: Leyyo runs at the fourth start with all five reported (1, 3, 1); NestJS runs at the third with four reported (3, 1) and the conflict still in it',
+    async () => {
+      const requests = [get('/bikes/city-e')];
+      // Leyyo: the conflict, then the three keys in one error, then the service.
+      const leyyo = [
+        await runOf('leyyo', 'many.naive.main', { env: WRONG_ENV }),
+        await runOf('leyyo', 'many.fixed-conflict.main', { env: WRONG_ENV }),
+        await runOf('leyyo', 'many.fixed-conflict.main', { env: RIGHT_ENV }),
+        await runOf('leyyo', 'many.fixed.main', { env: RIGHT_ENV, requests }),
+      ];
+      assert.deepEqual(leyyo.map(reportedBy), [
+        ['conflict'],
+        ['currency', 'maxItems', 'stockPort'],
+        ['provider'],
+        [],
+      ]);
+      const config = loggedErrorOf(leyyo[1]?.output ?? '', 'application start failed');
+      assert.equal(config?.params['count'], 3);
+      assert.equal(
+        config.params['fix'],
+        'Correct these keys (environment, .env or the config files), or unset them for their defaults:\nSHOP_CURRENCY: Expected leyyo.core.PlainText at $.currency, got undefined\nSHOP_MAX_ITEMS: Expected leyyo.core.Integer at $.maxItems, got string\nSHOP_STOCK_PORT: Must be a port number (1-65535)',
+      );
+      assert.equal(
+        loggedErrorOf(leyyo[2]?.output ?? '', 'application start failed')?.code,
+        'leyyo.core.di.no-provider',
+      );
+      assert.deepEqual(
+        leyyo.map((run) => run.isListening),
+        [false, false, false, true],
+      );
+      assert.deepEqual(leyyo[3]?.replies, [{ status: 200, body: BIKE }]);
+
+      // NestJS: the three keys in one error, then the service; then it runs.
+      const nest = [
+        await runOf('nest', 'many.naive.main', { env: WRONG_ENV }),
+        await runOf('nest', 'many.naive.main', { env: RIGHT_ENV }),
+        await runOf('nest', 'many.fixed-provider.main', {
+          env: RIGHT_ENV,
+          requests: [
+            ...requests,
+            post('/bikes/city-e/reviews', { id: 'from-body', comment: 'fast' }),
+          ],
+        }),
+      ];
+      assert.deepEqual(nest.map(reportedBy), [
+        ['currency', 'maxItems', 'stockPort'],
+        ['provider'],
+        [],
+      ]);
+      assert.match(
+        nest[1]?.output ?? '',
+        /Nest can't resolve dependencies of the ShopController \(\?, ConfigService\)\. Please make sure that the argument StockService at index \[0\] is available in the AppModule module\./,
+      );
+      assert.deepEqual(
+        nest.map((run) => run.isListening),
+        [false, false, true],
+      );
+      assert.deepEqual(nest[2]?.replies, [
+        { status: 200, body: BIKE },
+        // The fifth mistake was never reported and is still there: the path wins.
+        { status: 201, body: { bikeId: 'city-e', comment: 'fast' } },
+      ]);
+      assert.doesNotMatch(nest[2].output, /ERROR|WARN/);
+    },
+    TEST_TIMEOUT_MS,
+  );
+});

@@ -1,0 +1,17 @@
+// The same sources built as CommonJS modules into dist/commonjs/, as a NestJS application that has
+// not moved to ES modules is built; its entry points are src/cjs/*.main.ts (no top-level await).
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "module": "commonjs",
+    "moduleResolution": "bundler",
+    "verbatimModuleSyntax": false,
+    "rootDir": "src",
+    "outDir": "dist/commonjs",
+    "sourceMap": true,
+    "customConditions": []
+  },
+  "include": ["src"],
+  "exclude": ["src/*.main.ts"]
+}

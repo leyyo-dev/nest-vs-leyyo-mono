@@ -1,0 +1,9 @@
+// The unchanged client of src/client, type-checked against the contract of the "new-error" server:
+// what a team sees after it installs the new contract and changes nothing else.
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "customConditions": ["contract-new-error"]
+  },
+  "include": ["src/client", "src/client.main.ts"]
+}

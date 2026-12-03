@@ -1,0 +1,2 @@
+# The SDKs nestia generates at build, one per state of the stock service
+src/assets/nestia/sdk/

@@ -1,0 +1,12 @@
+import { Injectable } from '@leyyo/core';
+import { Report } from '../decorators/report.ts';
+
+/** The parcels of the web shop; the mistake: `@Report` above the class, not above the method. */
+@Injectable()
+@Report({ kind: 'daily' })
+export class ShippingService {
+  /** The parcels sent today. */
+  parcelsSent(): number {
+    return 9;
+  }
+}

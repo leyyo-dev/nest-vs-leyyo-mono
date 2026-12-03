@@ -1,0 +1,10 @@
+// Builds src into dist/.
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "sourceMap": true,
+    "customConditions": []
+  },
+  "include": ["src"]
+}

@@ -1,0 +1,13 @@
+// This mistake does not compile, so it is kept out of the application's sources (src/assets is
+// checked by no tool); the suite compiles it with this file and runs what tsc still emits.
+{
+  "extends": "../../../../tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "rootDir": "../../..",
+    "outDir": "../../../../dist/unbuilt/alias-argument",
+    "customConditions": []
+  },
+  "include": ["."],
+  "exclude": []
+}

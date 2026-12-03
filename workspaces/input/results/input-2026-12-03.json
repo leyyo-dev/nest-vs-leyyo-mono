@@ -1,0 +1,3456 @@
+{
+  "date": "2026-12-03T15:10:08.796Z",
+  "node": "v26.12.1",
+  "platform": "darwin arm64",
+  "cpu": "Apple M3 Max",
+  "repeats": 5,
+  "method": "a fresh process per sample; two normal orders, then the hostile body once; time at the client; CPU from process.cpuUsage() and peak RSS from process.resourceUsage().maxRSS of GET /test/usage before and after; maxPingMs is the slowest GET /test/ping sent while the hostile request was open",
+  "cells": [
+    {
+      "body": "array within the default limit",
+      "bodyBytes": 1048576,
+      "framework": "leyyo",
+      "setup": "defaults",
+      "samples": [
+        {
+          "status": 422,
+          "body": "{\"name\":\"leyyo.core.ValidationError\",\"message\":\"Input is not valid\",\"params\":{\"type\":\"velo.shop.NewOrder\"},\"items\":[{\"name\":\"leyyo.core.TypeMismatchError\",\"message\":\"Expected Array<…> at $.tags, got array\",\"params\":{\"path\":\"$.tags\",\"expected\":\"Array<…>\",\"actual\":\"array\",\"reason\":\"more than 10000 items\"}}],\"status\":422,\"time\":1796310488303,\"correlation\":\"007d6699-372a-457a-b9fe-a40bc4995355\",\"services\":[\"nest-vs-leyyo-input-leyyo\"]}",
+          "answerBytes": 439,
+          "ms": 6.5,
+          "maxPingMs": 4,
+          "cpuMs": 11.7,
+          "peakRssMb": 133.4,
+          "rssBeforeMb": 121.8,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.8,
+          "errors": []
+        },
+        {
+          "status": 422,
+          "body": "{\"name\":\"leyyo.core.ValidationError\",\"message\":\"Input is not valid\",\"params\":{\"type\":\"velo.shop.NewOrder\"},\"items\":[{\"name\":\"leyyo.core.TypeMismatchError\",\"message\":\"Expected Array<…> at $.tags, got array\",\"params\":{\"path\":\"$.tags\",\"expected\":\"Array<…>\",\"actual\":\"array\",\"reason\":\"more than 10000 items\"}}],\"status\":422,\"time\":1796310488593,\"correlation\":\"eab3c504-9f5b-4893-bd72-ef72f5565302\",\"services\":[\"nest-vs-leyyo-input-leyyo\"]}",
+          "answerBytes": 439,
+          "ms": 8,
+          "maxPingMs": 5.3,
+          "cpuMs": 13.2,
+          "peakRssMb": 133,
+          "rssBeforeMb": 122,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.7,
+          "errors": []
+        },
+        {
+          "status": 422,
+          "body": "{\"name\":\"leyyo.core.ValidationError\",\"message\":\"Input is not valid\",\"params\":{\"type\":\"velo.shop.NewOrder\"},\"items\":[{\"name\":\"leyyo.core.TypeMismatchError\",\"message\":\"Expected Array<…> at $.tags, got array\",\"params\":{\"path\":\"$.tags\",\"expected\":\"Array<…>\",\"actual\":\"array\",\"reason\":\"more than 10000 items\"}}],\"status\":422,\"time\":1796310488826,\"correlation\":\"da65a798-d7ab-44f1-a947-3d127b0580bd\",\"services\":[\"nest-vs-leyyo-input-leyyo\"]}",
+          "answerBytes": 439,
+          "ms": 7.5,
+          "maxPingMs": 4.7,
+          "cpuMs": 13.9,
+          "peakRssMb": 134.3,
+          "rssBeforeMb": 122.5,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 2.5,
+          "errors": []
+        },
+        {
+          "status": 422,
+          "body": "{\"name\":\"leyyo.core.ValidationError\",\"message\":\"Input is not valid\",\"params\":{\"type\":\"velo.shop.NewOrder\"},\"items\":[{\"name\":\"leyyo.core.TypeMismatchError\",\"message\":\"Expected Array<…> at $.tags, got array\",\"params\":{\"path\":\"$.tags\",\"expected\":\"Array<…>\",\"actual\":\"array\",\"reason\":\"more than 10000 items\"}}],\"status\":422,\"time\":1796310489061,\"correlation\":\"e8ee2e69-62ab-4f9f-8d38-819320177afc\",\"services\":[\"nest-vs-leyyo-input-leyyo\"]}",
+          "answerBytes": 439,
+          "ms": 6.7,
+          "maxPingMs": 3.9,
+          "cpuMs": 11.9,
+          "peakRssMb": 132.1,
+          "rssBeforeMb": 120.1,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.4,
+          "errors": []
+        },
+        {
+          "status": 422,
+          "body": "{\"name\":\"leyyo.core.ValidationError\",\"message\":\"Input is not valid\",\"params\":{\"type\":\"velo.shop.NewOrder\"},\"items\":[{\"name\":\"leyyo.core.TypeMismatchError\",\"message\":\"Expected Array<…> at $.tags, got array\",\"params\":{\"path\":\"$.tags\",\"expected\":\"Array<…>\",\"actual\":\"array\",\"reason\":\"more than 10000 items\"}}],\"status\":422,\"time\":1796310489348,\"correlation\":\"3446af0f-5173-422a-92a6-7c0395abe7cd\",\"services\":[\"nest-vs-leyyo-input-leyyo\"]}",
+          "answerBytes": 439,
+          "ms": 7.9,
+          "maxPingMs": 4.8,
+          "cpuMs": 11.4,
+          "peakRssMb": 132.9,
+          "rssBeforeMb": 121.1,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.3,
+          "errors": []
+        }
+      ],
+      "ms": {
+        "median": 7.5,
+        "min": 6.5,
+        "max": 8
+      },
+      "maxPingMs": {
+        "median": 4.7,
+        "min": 3.9,
+        "max": 5.3
+      },
+      "cpuMs": {
+        "median": 11.9,
+        "min": 11.4,
+        "max": 13.9
+      },
+      "peakRssMb": {
+        "median": 133,
+        "min": 132.1,
+        "max": 134.3
+      },
+      "statuses": [
+        422
+      ],
+      "survives": true
+    },
+    {
+      "body": "array within the default limit",
+      "bodyBytes": 102400,
+      "framework": "nest",
+      "setup": "defaults",
+      "samples": [
+        {
+          "status": 201,
+          "body": "{\"bikeId\":\"gravel-one\",\"tagCount\":25592,\"optionCount\":0,\"partDepth\":0}",
+          "answerBytes": 70,
+          "ms": 14.6,
+          "maxPingMs": 12.6,
+          "cpuMs": 42.1,
+          "peakRssMb": 155,
+          "rssBeforeMb": 135.3,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.2,
+          "errors": []
+        },
+        {
+          "status": 201,
+          "body": "{\"bikeId\":\"gravel-one\",\"tagCount\":25592,\"optionCount\":0,\"partDepth\":0}",
+          "answerBytes": 70,
+          "ms": 14.3,
+          "maxPingMs": 13.5,
+          "cpuMs": 47.4,
+          "peakRssMb": 155.3,
+          "rssBeforeMb": 135.4,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.7,
+          "errors": []
+        },
+        {
+          "status": 201,
+          "body": "{\"bikeId\":\"gravel-one\",\"tagCount\":25592,\"optionCount\":0,\"partDepth\":0}",
+          "answerBytes": 70,
+          "ms": 10.7,
+          "maxPingMs": 8.8,
+          "cpuMs": 41.7,
+          "peakRssMb": 155.4,
+          "rssBeforeMb": 135.6,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.8,
+          "errors": []
+        },
+        {
+          "status": 201,
+          "body": "{\"bikeId\":\"gravel-one\",\"tagCount\":25592,\"optionCount\":0,\"partDepth\":0}",
+          "answerBytes": 70,
+          "ms": 11,
+          "maxPingMs": 9,
+          "cpuMs": 41,
+          "peakRssMb": 156.3,
+          "rssBeforeMb": 136,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.3,
+          "errors": []
+        },
+        {
+          "status": 201,
+          "body": "{\"bikeId\":\"gravel-one\",\"tagCount\":25592,\"optionCount\":0,\"partDepth\":0}",
+          "answerBytes": 70,
+          "ms": 10.7,
+          "maxPingMs": 10.4,
+          "cpuMs": 41.1,
+          "peakRssMb": 154.8,
+          "rssBeforeMb": 133.4,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.2,
+          "errors": []
+        }
+      ],
+      "ms": {
+        "median": 11,
+        "min": 10.7,
+        "max": 14.6
+      },
+      "maxPingMs": {
+        "median": 10.4,
+        "min": 8.8,
+        "max": 13.5
+      },
+      "cpuMs": {
+        "median": 41.7,
+        "min": 41,
+        "max": 47.4
+      },
+      "peakRssMb": {
+        "median": 155.3,
+        "min": 154.8,
+        "max": 156.3
+      },
+      "statuses": [
+        201
+      ],
+      "survives": true
+    },
+    {
+      "body": "keys within the default limit",
+      "bodyBytes": 1048568,
+      "framework": "leyyo",
+      "setup": "defaults",
+      "samples": [
+        {
+          "status": 422,
+          "body": "{\"name\":\"leyyo.core.ValidationError\",\"message\":\"Input is not valid\",\"params\":{\"type\":\"velo.shop.NewOrder\"},\"items\":[{\"name\":\"leyyo.core.TypeMismatchError\",\"message\":\"Expected velo.shop.NewOrder at $, got object\",\"params\":{\"path\":\"$\",\"expected\":\"velo.shop.NewOrder\",\"actual\":\"object\",\"reason\":\"more than 1000 keys\"}}],\"status\":422,\"time\":1796310491603,\"correlation\":\"a426b815-1376-4d23-83a0-2eb4dbc4ef58\",\"services\":[\"nest-vs-leyyo-input-leyyo\"]}",
+          "answerBytes": 445,
+          "ms": 84.4,
+          "maxPingMs": 82.9,
+          "cpuMs": 95.8,
+          "peakRssMb": 175.2,
+          "rssBeforeMb": 120.2,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.7,
+          "errors": []
+        },
+        {
+          "status": 422,
+          "body": "{\"name\":\"leyyo.core.ValidationError\",\"message\":\"Input is not valid\",\"params\":{\"type\":\"velo.shop.NewOrder\"},\"items\":[{\"name\":\"leyyo.core.TypeMismatchError\",\"message\":\"Expected velo.shop.NewOrder at $, got object\",\"params\":{\"path\":\"$\",\"expected\":\"velo.shop.NewOrder\",\"actual\":\"object\",\"reason\":\"more than 1000 keys\"}}],\"status\":422,\"time\":1796310491915,\"correlation\":\"c8715ace-d83f-4be7-8d11-7b6b8194c323\",\"services\":[\"nest-vs-leyyo-input-leyyo\"]}",
+          "answerBytes": 445,
+          "ms": 86.6,
+          "maxPingMs": 85,
+          "cpuMs": 99.4,
+          "peakRssMb": 175.8,
+          "rssBeforeMb": 120.3,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.6,
+          "errors": []
+        },
+        {
+          "status": 422,
+          "body": "{\"name\":\"leyyo.core.ValidationError\",\"message\":\"Input is not valid\",\"params\":{\"type\":\"velo.shop.NewOrder\"},\"items\":[{\"name\":\"leyyo.core.TypeMismatchError\",\"message\":\"Expected velo.shop.NewOrder at $, got object\",\"params\":{\"path\":\"$\",\"expected\":\"velo.shop.NewOrder\",\"actual\":\"object\",\"reason\":\"more than 1000 keys\"}}],\"status\":422,\"time\":1796310492230,\"correlation\":\"99770ed8-f496-4bfb-9ff9-b5e1a45f0287\",\"services\":[\"nest-vs-leyyo-input-leyyo\"]}",
+          "answerBytes": 445,
+          "ms": 89.1,
+          "maxPingMs": 86.4,
+          "cpuMs": 102,
+          "peakRssMb": 174,
+          "rssBeforeMb": 118.5,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.3,
+          "errors": []
+        },
+        {
+          "status": 422,
+          "body": "{\"name\":\"leyyo.core.ValidationError\",\"message\":\"Input is not valid\",\"params\":{\"type\":\"velo.shop.NewOrder\"},\"items\":[{\"name\":\"leyyo.core.TypeMismatchError\",\"message\":\"Expected velo.shop.NewOrder at $, got object\",\"params\":{\"path\":\"$\",\"expected\":\"velo.shop.NewOrder\",\"actual\":\"object\",\"reason\":\"more than 1000 keys\"}}],\"status\":422,\"time\":1796310492537,\"correlation\":\"44f9afa7-ca1f-4c3d-b71a-59ce594907f0\",\"services\":[\"nest-vs-leyyo-input-leyyo\"]}",
+          "answerBytes": 445,
+          "ms": 80.3,
+          "maxPingMs": 77.8,
+          "cpuMs": 91.6,
+          "peakRssMb": 174.3,
+          "rssBeforeMb": 119.8,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.2,
+          "errors": []
+        },
+        {
+          "status": 422,
+          "body": "{\"name\":\"leyyo.core.ValidationError\",\"message\":\"Input is not valid\",\"params\":{\"type\":\"velo.shop.NewOrder\"},\"items\":[{\"name\":\"leyyo.core.TypeMismatchError\",\"message\":\"Expected velo.shop.NewOrder at $, got object\",\"params\":{\"path\":\"$\",\"expected\":\"velo.shop.NewOrder\",\"actual\":\"object\",\"reason\":\"more than 1000 keys\"}}],\"status\":422,\"time\":1796310492841,\"correlation\":\"ffbd8c05-12b5-42fd-900d-884c3bd4ab3b\",\"services\":[\"nest-vs-leyyo-input-leyyo\"]}",
+          "answerBytes": 445,
+          "ms": 78.1,
+          "maxPingMs": 75.2,
+          "cpuMs": 88.8,
+          "peakRssMb": 180,
+          "rssBeforeMb": 121.5,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.4,
+          "errors": []
+        }
+      ],
+      "ms": {
+        "median": 84.4,
+        "min": 78.1,
+        "max": 89.1
+      },
+      "maxPingMs": {
+        "median": 82.9,
+        "min": 75.2,
+        "max": 86.4
+      },
+      "cpuMs": {
+        "median": 95.8,
+        "min": 88.8,
+        "max": 102
+      },
+      "peakRssMb": {
+        "median": 175.2,
+        "min": 174,
+        "max": 180
+      },
+      "statuses": [
+        422
+      ],
+      "survives": true
+    },
+    {
+      "body": "keys within the default limit",
+      "bodyBytes": 101091,
+      "framework": "nest",
+      "setup": "defaults",
+      "samples": [
+        {
+          "status": 201,
+          "body": "{\"bikeId\":\"gravel-one\",\"tagCount\":0,\"optionCount\":0,\"partDepth\":0}",
+          "answerBytes": 66,
+          "ms": 102.7,
+          "maxPingMs": 100,
+          "cpuMs": 127.6,
+          "peakRssMb": 159.1,
+          "rssBeforeMb": 134.8,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.2,
+          "errors": []
+        },
+        {
+          "status": 201,
+          "body": "{\"bikeId\":\"gravel-one\",\"tagCount\":0,\"optionCount\":0,\"partDepth\":0}",
+          "answerBytes": 66,
+          "ms": 102.1,
+          "maxPingMs": 99.9,
+          "cpuMs": 126.7,
+          "peakRssMb": 157.2,
+          "rssBeforeMb": 134.1,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.2,
+          "errors": []
+        },
+        {
+          "status": 201,
+          "body": "{\"bikeId\":\"gravel-one\",\"tagCount\":0,\"optionCount\":0,\"partDepth\":0}",
+          "answerBytes": 66,
+          "ms": 103.2,
+          "maxPingMs": 100.4,
+          "cpuMs": 129.6,
+          "peakRssMb": 159.3,
+          "rssBeforeMb": 135.6,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.3,
+          "errors": []
+        },
+        {
+          "status": 201,
+          "body": "{\"bikeId\":\"gravel-one\",\"tagCount\":0,\"optionCount\":0,\"partDepth\":0}",
+          "answerBytes": 66,
+          "ms": 104.2,
+          "maxPingMs": 101.8,
+          "cpuMs": 128.8,
+          "peakRssMb": 157.1,
+          "rssBeforeMb": 135.2,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.5,
+          "errors": []
+        },
+        {
+          "status": 201,
+          "body": "{\"bikeId\":\"gravel-one\",\"tagCount\":0,\"optionCount\":0,\"partDepth\":0}",
+          "answerBytes": 66,
+          "ms": 105.6,
+          "maxPingMs": 103.4,
+          "cpuMs": 130.4,
+          "peakRssMb": 157.6,
+          "rssBeforeMb": 135.2,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.2,
+          "errors": []
+        }
+      ],
+      "ms": {
+        "median": 103.2,
+        "min": 102.1,
+        "max": 105.6
+      },
+      "maxPingMs": {
+        "median": 100.4,
+        "min": 99.9,
+        "max": 103.4
+      },
+      "cpuMs": {
+        "median": 128.8,
+        "min": 126.7,
+        "max": 130.4
+      },
+      "peakRssMb": {
+        "median": 157.6,
+        "min": 157.1,
+        "max": 159.3
+      },
+      "statuses": [
+        201
+      ],
+      "survives": true
+    },
+    {
+      "body": "array",
+      "bodyBytes": 4000032,
+      "framework": "leyyo",
+      "setup": "defaults",
+      "samples": [
+        {
+          "status": 413,
+          "body": "{\"name\":\"leyyo.http.BodyTooLargeError\",\"message\":\"The request body is larger than 1048576 bytes\",\"params\":{\"limitBytes\":1048576},\"status\":413,\"time\":1796310495359,\"correlation\":\"0c7b1ddd-82f4-4c04-924c-e52ebbdcb02e\",\"services\":[\"nest-vs-leyyo-input-leyyo\"]}",
+          "answerBytes": 257,
+          "ms": 3.1,
+          "maxPingMs": 0.8,
+          "cpuMs": 7.5,
+          "peakRssMb": 125.5,
+          "rssBeforeMb": 121.1,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.8,
+          "errors": []
+        },
+        {
+          "status": 413,
+          "body": "{\"name\":\"leyyo.http.BodyTooLargeError\",\"message\":\"The request body is larger than 1048576 bytes\",\"params\":{\"limitBytes\":1048576},\"status\":413,\"time\":1796310495584,\"correlation\":\"544e90de-062f-4a3f-8c80-06589ba06c14\",\"services\":[\"nest-vs-leyyo-input-leyyo\"]}",
+          "answerBytes": 257,
+          "ms": 3.2,
+          "maxPingMs": 0.8,
+          "cpuMs": 7.2,
+          "peakRssMb": 124.7,
+          "rssBeforeMb": 120.4,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.4,
+          "errors": []
+        },
+        {
+          "status": 413,
+          "body": "{\"name\":\"leyyo.http.BodyTooLargeError\",\"message\":\"The request body is larger than 1048576 bytes\",\"params\":{\"limitBytes\":1048576},\"status\":413,\"time\":1796310495810,\"correlation\":\"4d5c2c59-2aca-46b3-9c88-f6692ea9d379\",\"services\":[\"nest-vs-leyyo-input-leyyo\"]}",
+          "answerBytes": 257,
+          "ms": 2.9,
+          "maxPingMs": 0.8,
+          "cpuMs": 6,
+          "peakRssMb": 123.7,
+          "rssBeforeMb": 119.7,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.3,
+          "errors": []
+        },
+        {
+          "status": 413,
+          "body": "{\"name\":\"leyyo.http.BodyTooLargeError\",\"message\":\"The request body is larger than 1048576 bytes\",\"params\":{\"limitBytes\":1048576},\"status\":413,\"time\":1796310496034,\"correlation\":\"f2db9a25-2c8a-48b3-a10e-10bf8881514a\",\"services\":[\"nest-vs-leyyo-input-leyyo\"]}",
+          "answerBytes": 257,
+          "ms": 3.5,
+          "maxPingMs": 1.6,
+          "cpuMs": 9.1,
+          "peakRssMb": 124.6,
+          "rssBeforeMb": 120.8,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.4,
+          "errors": []
+        },
+        {
+          "status": 413,
+          "body": "{\"name\":\"leyyo.http.BodyTooLargeError\",\"message\":\"The request body is larger than 1048576 bytes\",\"params\":{\"limitBytes\":1048576},\"status\":413,\"time\":1796310496260,\"correlation\":\"4ab30e3d-82c4-4ee4-a890-4ec51c14f197\",\"services\":[\"nest-vs-leyyo-input-leyyo\"]}",
+          "answerBytes": 257,
+          "ms": 3,
+          "maxPingMs": 0.6,
+          "cpuMs": 7,
+          "peakRssMb": 125.1,
+          "rssBeforeMb": 121.2,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.5,
+          "errors": []
+        }
+      ],
+      "ms": {
+        "median": 3.1,
+        "min": 2.9,
+        "max": 3.5
+      },
+      "maxPingMs": {
+        "median": 0.8,
+        "min": 0.6,
+        "max": 1.6
+      },
+      "cpuMs": {
+        "median": 7.2,
+        "min": 6,
+        "max": 9.1
+      },
+      "peakRssMb": {
+        "median": 124.7,
+        "min": 123.7,
+        "max": 125.5
+      },
+      "statuses": [
+        413
+      ],
+      "survives": true
+    },
+    {
+      "body": "array",
+      "bodyBytes": 4000032,
+      "framework": "leyyo",
+      "setup": "body limit 10 MiB",
+      "samples": [
+        {
+          "status": 422,
+          "body": "{\"name\":\"leyyo.core.ValidationError\",\"message\":\"Input is not valid\",\"params\":{\"type\":\"velo.shop.NewOrder\"},\"items\":[{\"name\":\"leyyo.core.TypeMismatchError\",\"message\":\"Expected Array<…> at $.tags, got array\",\"params\":{\"path\":\"$.tags\",\"expected\":\"Array<…>\",\"actual\":\"array\",\"reason\":\"more than 10000 items\"}}],\"status\":422,\"time\":1796310496499,\"correlation\":\"cfa2230c-7cac-4f85-b5dc-06c84bafb19c\",\"services\":[\"nest-vs-leyyo-input-leyyo\"]}",
+          "answerBytes": 439,
+          "ms": 17.1,
+          "maxPingMs": 15,
+          "cpuMs": 22.9,
+          "peakRssMb": 162.3,
+          "rssBeforeMb": 118,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.7,
+          "errors": []
+        },
+        {
+          "status": 422,
+          "body": "{\"name\":\"leyyo.core.ValidationError\",\"message\":\"Input is not valid\",\"params\":{\"type\":\"velo.shop.NewOrder\"},\"items\":[{\"name\":\"leyyo.core.TypeMismatchError\",\"message\":\"Expected Array<…> at $.tags, got array\",\"params\":{\"path\":\"$.tags\",\"expected\":\"Array<…>\",\"actual\":\"array\",\"reason\":\"more than 10000 items\"}}],\"status\":422,\"time\":1796310496747,\"correlation\":\"c9824464-d5dd-43c3-8c87-ee6ec594f930\",\"services\":[\"nest-vs-leyyo-input-leyyo\"]}",
+          "answerBytes": 439,
+          "ms": 19.1,
+          "maxPingMs": 17.6,
+          "cpuMs": 25.6,
+          "peakRssMb": 163.8,
+          "rssBeforeMb": 119.1,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 2,
+          "errors": []
+        },
+        {
+          "status": 422,
+          "body": "{\"name\":\"leyyo.core.ValidationError\",\"message\":\"Input is not valid\",\"params\":{\"type\":\"velo.shop.NewOrder\"},\"items\":[{\"name\":\"leyyo.core.TypeMismatchError\",\"message\":\"Expected Array<…> at $.tags, got array\",\"params\":{\"path\":\"$.tags\",\"expected\":\"Array<…>\",\"actual\":\"array\",\"reason\":\"more than 10000 items\"}}],\"status\":422,\"time\":1796310496992,\"correlation\":\"d8467c97-dec0-4d86-9142-6173a6e50c79\",\"services\":[\"nest-vs-leyyo-input-leyyo\"]}",
+          "answerBytes": 439,
+          "ms": 18.1,
+          "maxPingMs": 15.3,
+          "cpuMs": 23.8,
+          "peakRssMb": 165.3,
+          "rssBeforeMb": 120.4,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.3,
+          "errors": []
+        },
+        {
+          "status": 422,
+          "body": "{\"name\":\"leyyo.core.ValidationError\",\"message\":\"Input is not valid\",\"params\":{\"type\":\"velo.shop.NewOrder\"},\"items\":[{\"name\":\"leyyo.core.TypeMismatchError\",\"message\":\"Expected Array<…> at $.tags, got array\",\"params\":{\"path\":\"$.tags\",\"expected\":\"Array<…>\",\"actual\":\"array\",\"reason\":\"more than 10000 items\"}}],\"status\":422,\"time\":1796310497236,\"correlation\":\"1ff138ca-b9c4-4864-9c5b-9d1f8bc504a8\",\"services\":[\"nest-vs-leyyo-input-leyyo\"]}",
+          "answerBytes": 439,
+          "ms": 18,
+          "maxPingMs": 15.5,
+          "cpuMs": 23.3,
+          "peakRssMb": 163.6,
+          "rssBeforeMb": 118.7,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.4,
+          "errors": []
+        },
+        {
+          "status": 422,
+          "body": "{\"name\":\"leyyo.core.ValidationError\",\"message\":\"Input is not valid\",\"params\":{\"type\":\"velo.shop.NewOrder\"},\"items\":[{\"name\":\"leyyo.core.TypeMismatchError\",\"message\":\"Expected Array<…> at $.tags, got array\",\"params\":{\"path\":\"$.tags\",\"expected\":\"Array<…>\",\"actual\":\"array\",\"reason\":\"more than 10000 items\"}}],\"status\":422,\"time\":1796310497487,\"correlation\":\"47f5e6bc-49e9-467b-8fe0-dbe071e64e9e\",\"services\":[\"nest-vs-leyyo-input-leyyo\"]}",
+          "answerBytes": 439,
+          "ms": 20,
+          "maxPingMs": 18.7,
+          "cpuMs": 26.9,
+          "peakRssMb": 164.7,
+          "rssBeforeMb": 119.9,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.7,
+          "errors": []
+        }
+      ],
+      "ms": {
+        "median": 18.1,
+        "min": 17.1,
+        "max": 20
+      },
+      "maxPingMs": {
+        "median": 15.5,
+        "min": 15,
+        "max": 18.7
+      },
+      "cpuMs": {
+        "median": 23.8,
+        "min": 22.9,
+        "max": 26.9
+      },
+      "peakRssMb": {
+        "median": 163.8,
+        "min": 162.3,
+        "max": 165.3
+      },
+      "statuses": [
+        422
+      ],
+      "survives": true
+    },
+    {
+      "body": "array",
+      "bodyBytes": 4000032,
+      "framework": "leyyo",
+      "setup": "body limit 10 MiB, INPUT_MAX_ITEMS=50, INPUT_MAX_KEYS=50, INPUT_MAX_DEPTH=8",
+      "samples": [
+        {
+          "status": 422,
+          "body": "{\"name\":\"leyyo.core.ValidationError\",\"message\":\"Input is not valid\",\"params\":{\"type\":\"velo.shop.NewOrder\"},\"items\":[{\"name\":\"leyyo.core.TypeMismatchError\",\"message\":\"Expected Array<…> at $.tags, got array\",\"params\":{\"path\":\"$.tags\",\"expected\":\"Array<…>\",\"actual\":\"array\",\"reason\":\"more than 50 items\"}}],\"status\":422,\"time\":1796310497735,\"correlation\":\"dc37c4f8-dfae-4130-a0d6-dbefa2ae9f07\",\"services\":[\"nest-vs-leyyo-input-leyyo\"]}",
+          "answerBytes": 436,
+          "ms": 18.6,
+          "maxPingMs": 16,
+          "cpuMs": 25.5,
+          "peakRssMb": 166.9,
+          "rssBeforeMb": 122.1,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.6,
+          "errors": []
+        },
+        {
+          "status": 422,
+          "body": "{\"name\":\"leyyo.core.ValidationError\",\"message\":\"Input is not valid\",\"params\":{\"type\":\"velo.shop.NewOrder\"},\"items\":[{\"name\":\"leyyo.core.TypeMismatchError\",\"message\":\"Expected Array<…> at $.tags, got array\",\"params\":{\"path\":\"$.tags\",\"expected\":\"Array<…>\",\"actual\":\"array\",\"reason\":\"more than 50 items\"}}],\"status\":422,\"time\":1796310497979,\"correlation\":\"cf7654ed-bc40-4460-951c-695c3679ae20\",\"services\":[\"nest-vs-leyyo-input-leyyo\"]}",
+          "answerBytes": 436,
+          "ms": 18.8,
+          "maxPingMs": 16.5,
+          "cpuMs": 25,
+          "peakRssMb": 166.2,
+          "rssBeforeMb": 122,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.4,
+          "errors": []
+        },
+        {
+          "status": 422,
+          "body": "{\"name\":\"leyyo.core.ValidationError\",\"message\":\"Input is not valid\",\"params\":{\"type\":\"velo.shop.NewOrder\"},\"items\":[{\"name\":\"leyyo.core.TypeMismatchError\",\"message\":\"Expected Array<…> at $.tags, got array\",\"params\":{\"path\":\"$.tags\",\"expected\":\"Array<…>\",\"actual\":\"array\",\"reason\":\"more than 50 items\"}}],\"status\":422,\"time\":1796310498220,\"correlation\":\"0278efb8-a867-4c53-ac53-ebc396d3a512\",\"services\":[\"nest-vs-leyyo-input-leyyo\"]}",
+          "answerBytes": 436,
+          "ms": 17.7,
+          "maxPingMs": 15.5,
+          "cpuMs": 23.1,
+          "peakRssMb": 164.7,
+          "rssBeforeMb": 120.9,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.3,
+          "errors": []
+        },
+        {
+          "status": 422,
+          "body": "{\"name\":\"leyyo.core.ValidationError\",\"message\":\"Input is not valid\",\"params\":{\"type\":\"velo.shop.NewOrder\"},\"items\":[{\"name\":\"leyyo.core.TypeMismatchError\",\"message\":\"Expected Array<…> at $.tags, got array\",\"params\":{\"path\":\"$.tags\",\"expected\":\"Array<…>\",\"actual\":\"array\",\"reason\":\"more than 50 items\"}}],\"status\":422,\"time\":1796310498464,\"correlation\":\"d69adf21-b13f-4a2c-8895-e5f9f96a2606\",\"services\":[\"nest-vs-leyyo-input-leyyo\"]}",
+          "answerBytes": 436,
+          "ms": 18.1,
+          "maxPingMs": 15.3,
+          "cpuMs": 23.8,
+          "peakRssMb": 164.8,
+          "rssBeforeMb": 119.9,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.4,
+          "errors": []
+        },
+        {
+          "status": 422,
+          "body": "{\"name\":\"leyyo.core.ValidationError\",\"message\":\"Input is not valid\",\"params\":{\"type\":\"velo.shop.NewOrder\"},\"items\":[{\"name\":\"leyyo.core.TypeMismatchError\",\"message\":\"Expected Array<…> at $.tags, got array\",\"params\":{\"path\":\"$.tags\",\"expected\":\"Array<…>\",\"actual\":\"array\",\"reason\":\"more than 50 items\"}}],\"status\":422,\"time\":1796310498706,\"correlation\":\"8ef27ca5-73bd-4f95-bc2a-23850ce51ea8\",\"services\":[\"nest-vs-leyyo-input-leyyo\"]}",
+          "answerBytes": 436,
+          "ms": 17.8,
+          "maxPingMs": 15.6,
+          "cpuMs": 23.7,
+          "peakRssMb": 167.1,
+          "rssBeforeMb": 122.5,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.4,
+          "errors": []
+        }
+      ],
+      "ms": {
+        "median": 18.1,
+        "min": 17.7,
+        "max": 18.8
+      },
+      "maxPingMs": {
+        "median": 15.6,
+        "min": 15.3,
+        "max": 16.5
+      },
+      "cpuMs": {
+        "median": 23.8,
+        "min": 23.1,
+        "max": 25.5
+      },
+      "peakRssMb": {
+        "median": 166.2,
+        "min": 164.7,
+        "max": 167.1
+      },
+      "statuses": [
+        422
+      ],
+      "survives": true
+    },
+    {
+      "body": "array",
+      "bodyBytes": 4000032,
+      "framework": "nest",
+      "setup": "defaults",
+      "samples": [
+        {
+          "status": 413,
+          "body": "{\"statusCode\":413,\"message\":\"request entity too large\"}",
+          "answerBytes": 55,
+          "ms": 3,
+          "maxPingMs": 1.9,
+          "cpuMs": 6.9,
+          "peakRssMb": 139.2,
+          "rssBeforeMb": 135,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.3,
+          "errors": []
+        },
+        {
+          "status": 413,
+          "body": "{\"statusCode\":413,\"message\":\"request entity too large\"}",
+          "answerBytes": 55,
+          "ms": 2.6,
+          "maxPingMs": 0.5,
+          "cpuMs": 5,
+          "peakRssMb": 136,
+          "rssBeforeMb": 132.2,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.2,
+          "errors": []
+        },
+        {
+          "status": 413,
+          "body": "{\"statusCode\":413,\"message\":\"request entity too large\"}",
+          "answerBytes": 55,
+          "ms": 2.5,
+          "maxPingMs": 0.4,
+          "cpuMs": 5.1,
+          "peakRssMb": 138.5,
+          "rssBeforeMb": 134.4,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.3,
+          "errors": []
+        },
+        {
+          "status": 413,
+          "body": "{\"statusCode\":413,\"message\":\"request entity too large\"}",
+          "answerBytes": 55,
+          "ms": 3.7,
+          "maxPingMs": 1.4,
+          "cpuMs": 7.6,
+          "peakRssMb": 137.3,
+          "rssBeforeMb": 133.4,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.4,
+          "errors": []
+        },
+        {
+          "status": 413,
+          "body": "{\"statusCode\":413,\"message\":\"request entity too large\"}",
+          "answerBytes": 55,
+          "ms": 2.9,
+          "maxPingMs": 1.3,
+          "cpuMs": 5.6,
+          "peakRssMb": 137.7,
+          "rssBeforeMb": 133.7,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.1,
+          "errors": []
+        }
+      ],
+      "ms": {
+        "median": 2.9,
+        "min": 2.5,
+        "max": 3.7
+      },
+      "maxPingMs": {
+        "median": 1.3,
+        "min": 0.4,
+        "max": 1.9
+      },
+      "cpuMs": {
+        "median": 5.6,
+        "min": 5,
+        "max": 7.6
+      },
+      "peakRssMb": {
+        "median": 137.7,
+        "min": 136,
+        "max": 139.2
+      },
+      "statuses": [
+        413
+      ],
+      "survives": true
+    },
+    {
+      "body": "array",
+      "bodyBytes": 4000032,
+      "framework": "nest",
+      "setup": "body limit 10mb",
+      "samples": [
+        {
+          "status": 201,
+          "body": "{\"bikeId\":\"gravel-one\",\"tagCount\":1000000,\"optionCount\":0,\"partDepth\":0}",
+          "answerBytes": 72,
+          "ms": 179.1,
+          "maxPingMs": 176.7,
+          "cpuMs": 235.8,
+          "peakRssMb": 333,
+          "rssBeforeMb": 135,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.4,
+          "errors": []
+        },
+        {
+          "status": 201,
+          "body": "{\"bikeId\":\"gravel-one\",\"tagCount\":1000000,\"optionCount\":0,\"partDepth\":0}",
+          "answerBytes": 72,
+          "ms": 179.3,
+          "maxPingMs": 176.8,
+          "cpuMs": 234.2,
+          "peakRssMb": 332,
+          "rssBeforeMb": 134.6,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.5,
+          "errors": []
+        },
+        {
+          "status": 201,
+          "body": "{\"bikeId\":\"gravel-one\",\"tagCount\":1000000,\"optionCount\":0,\"partDepth\":0}",
+          "answerBytes": 72,
+          "ms": 180.2,
+          "maxPingMs": 177.8,
+          "cpuMs": 236.5,
+          "peakRssMb": 332.6,
+          "rssBeforeMb": 134,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.3,
+          "errors": []
+        },
+        {
+          "status": 201,
+          "body": "{\"bikeId\":\"gravel-one\",\"tagCount\":1000000,\"optionCount\":0,\"partDepth\":0}",
+          "answerBytes": 72,
+          "ms": 180.2,
+          "maxPingMs": 178.1,
+          "cpuMs": 239.4,
+          "peakRssMb": 330.1,
+          "rssBeforeMb": 135.1,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.3,
+          "errors": []
+        },
+        {
+          "status": 201,
+          "body": "{\"bikeId\":\"gravel-one\",\"tagCount\":1000000,\"optionCount\":0,\"partDepth\":0}",
+          "answerBytes": 72,
+          "ms": 179.2,
+          "maxPingMs": 176.7,
+          "cpuMs": 237.4,
+          "peakRssMb": 331.2,
+          "rssBeforeMb": 134.3,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.4,
+          "errors": []
+        }
+      ],
+      "ms": {
+        "median": 179.3,
+        "min": 179.1,
+        "max": 180.2
+      },
+      "maxPingMs": {
+        "median": 176.8,
+        "min": 176.7,
+        "max": 178.1
+      },
+      "cpuMs": {
+        "median": 236.5,
+        "min": 234.2,
+        "max": 239.4
+      },
+      "peakRssMb": {
+        "median": 332,
+        "min": 330.1,
+        "max": 333
+      },
+      "statuses": [
+        201
+      ],
+      "survives": true
+    },
+    {
+      "body": "array",
+      "bodyBytes": 4000032,
+      "framework": "nest",
+      "setup": "body limit 10mb, whitelist: true",
+      "samples": [
+        {
+          "status": 201,
+          "body": "{\"bikeId\":\"gravel-one\",\"tagCount\":1000000,\"optionCount\":0,\"partDepth\":0}",
+          "answerBytes": 72,
+          "ms": 228.2,
+          "maxPingMs": 225.7,
+          "cpuMs": 301.6,
+          "peakRssMb": 351.2,
+          "rssBeforeMb": 134.5,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.3,
+          "errors": []
+        },
+        {
+          "status": 201,
+          "body": "{\"bikeId\":\"gravel-one\",\"tagCount\":1000000,\"optionCount\":0,\"partDepth\":0}",
+          "answerBytes": 72,
+          "ms": 225.3,
+          "maxPingMs": 223,
+          "cpuMs": 301.7,
+          "peakRssMb": 357.2,
+          "rssBeforeMb": 134.6,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.5,
+          "errors": []
+        },
+        {
+          "status": 201,
+          "body": "{\"bikeId\":\"gravel-one\",\"tagCount\":1000000,\"optionCount\":0,\"partDepth\":0}",
+          "answerBytes": 72,
+          "ms": 225.6,
+          "maxPingMs": 223.1,
+          "cpuMs": 294.1,
+          "peakRssMb": 348.9,
+          "rssBeforeMb": 134,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.3,
+          "errors": []
+        },
+        {
+          "status": 201,
+          "body": "{\"bikeId\":\"gravel-one\",\"tagCount\":1000000,\"optionCount\":0,\"partDepth\":0}",
+          "answerBytes": 72,
+          "ms": 220.3,
+          "maxPingMs": 218,
+          "cpuMs": 291.9,
+          "peakRssMb": 353,
+          "rssBeforeMb": 135.1,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.9,
+          "errors": []
+        },
+        {
+          "status": 201,
+          "body": "{\"bikeId\":\"gravel-one\",\"tagCount\":1000000,\"optionCount\":0,\"partDepth\":0}",
+          "answerBytes": 72,
+          "ms": 228.1,
+          "maxPingMs": 226,
+          "cpuMs": 298.2,
+          "peakRssMb": 348.2,
+          "rssBeforeMb": 131.5,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.2,
+          "errors": []
+        }
+      ],
+      "ms": {
+        "median": 225.6,
+        "min": 220.3,
+        "max": 228.2
+      },
+      "maxPingMs": {
+        "median": 223.1,
+        "min": 218,
+        "max": 226
+      },
+      "cpuMs": {
+        "median": 298.2,
+        "min": 291.9,
+        "max": 301.7
+      },
+      "peakRssMb": {
+        "median": 351.2,
+        "min": 348.2,
+        "max": 357.2
+      },
+      "statuses": [
+        201
+      ],
+      "survives": true
+    },
+    {
+      "body": "array",
+      "bodyBytes": 4000032,
+      "framework": "nest",
+      "setup": "body limit 10mb, forbidNonWhitelisted: true",
+      "samples": [
+        {
+          "status": 201,
+          "body": "{\"bikeId\":\"gravel-one\",\"tagCount\":1000000,\"optionCount\":0,\"partDepth\":0}",
+          "answerBytes": 72,
+          "ms": 225,
+          "maxPingMs": 222.7,
+          "cpuMs": 292.8,
+          "peakRssMb": 351.5,
+          "rssBeforeMb": 131.6,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.2,
+          "errors": []
+        },
+        {
+          "status": 201,
+          "body": "{\"bikeId\":\"gravel-one\",\"tagCount\":1000000,\"optionCount\":0,\"partDepth\":0}",
+          "answerBytes": 72,
+          "ms": 226.9,
+          "maxPingMs": 224.8,
+          "cpuMs": 301.4,
+          "peakRssMb": 351.6,
+          "rssBeforeMb": 133,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.4,
+          "errors": []
+        },
+        {
+          "status": 201,
+          "body": "{\"bikeId\":\"gravel-one\",\"tagCount\":1000000,\"optionCount\":0,\"partDepth\":0}",
+          "answerBytes": 72,
+          "ms": 230.1,
+          "maxPingMs": 227.4,
+          "cpuMs": 305,
+          "peakRssMb": 354.5,
+          "rssBeforeMb": 134.1,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.1,
+          "errors": []
+        },
+        {
+          "status": 201,
+          "body": "{\"bikeId\":\"gravel-one\",\"tagCount\":1000000,\"optionCount\":0,\"partDepth\":0}",
+          "answerBytes": 72,
+          "ms": 224.5,
+          "maxPingMs": 222.7,
+          "cpuMs": 300.1,
+          "peakRssMb": 352,
+          "rssBeforeMb": 134.8,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.3,
+          "errors": []
+        },
+        {
+          "status": 201,
+          "body": "{\"bikeId\":\"gravel-one\",\"tagCount\":1000000,\"optionCount\":0,\"partDepth\":0}",
+          "answerBytes": 72,
+          "ms": 224.4,
+          "maxPingMs": 220.9,
+          "cpuMs": 297.8,
+          "peakRssMb": 352.4,
+          "rssBeforeMb": 135.1,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.3,
+          "errors": []
+        }
+      ],
+      "ms": {
+        "median": 225,
+        "min": 224.4,
+        "max": 230.1
+      },
+      "maxPingMs": {
+        "median": 222.7,
+        "min": 220.9,
+        "max": 227.4
+      },
+      "cpuMs": {
+        "median": 300.1,
+        "min": 292.8,
+        "max": 305
+      },
+      "peakRssMb": {
+        "median": 352,
+        "min": 351.5,
+        "max": 354.5
+      },
+      "statuses": [
+        201
+      ],
+      "survives": true
+    },
+    {
+      "body": "array",
+      "bodyBytes": 4000032,
+      "framework": "nest",
+      "setup": "body limit 10mb, whitelist: true, @ArrayMaxSize(50)",
+      "samples": [
+        {
+          "status": 400,
+          "body": "{\"message\":[\"tags must contain no more than 50 elements\"],\"error\":\"Bad Request\",\"statusCode\":400}",
+          "answerBytes": 97,
+          "ms": 247.4,
+          "maxPingMs": 245.2,
+          "cpuMs": 306,
+          "peakRssMb": 339,
+          "rssBeforeMb": 133.6,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.3,
+          "errors": []
+        },
+        {
+          "status": 400,
+          "body": "{\"message\":[\"tags must contain no more than 50 elements\"],\"error\":\"Bad Request\",\"statusCode\":400}",
+          "answerBytes": 97,
+          "ms": 238.4,
+          "maxPingMs": 236,
+          "cpuMs": 306.6,
+          "peakRssMb": 341.9,
+          "rssBeforeMb": 134.3,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.3,
+          "errors": []
+        },
+        {
+          "status": 400,
+          "body": "{\"message\":[\"tags must contain no more than 50 elements\"],\"error\":\"Bad Request\",\"statusCode\":400}",
+          "answerBytes": 97,
+          "ms": 241.3,
+          "maxPingMs": 240.1,
+          "cpuMs": 313.1,
+          "peakRssMb": 338.5,
+          "rssBeforeMb": 134,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.4,
+          "errors": []
+        },
+        {
+          "status": 400,
+          "body": "{\"message\":[\"tags must contain no more than 50 elements\"],\"error\":\"Bad Request\",\"statusCode\":400}",
+          "answerBytes": 97,
+          "ms": 239.5,
+          "maxPingMs": 236.9,
+          "cpuMs": 305.1,
+          "peakRssMb": 341.5,
+          "rssBeforeMb": 134.1,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.2,
+          "errors": []
+        },
+        {
+          "status": 400,
+          "body": "{\"message\":[\"tags must contain no more than 50 elements\"],\"error\":\"Bad Request\",\"statusCode\":400}",
+          "answerBytes": 97,
+          "ms": 238.7,
+          "maxPingMs": 237.6,
+          "cpuMs": 310.7,
+          "peakRssMb": 340.1,
+          "rssBeforeMb": 134.6,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.3,
+          "errors": []
+        }
+      ],
+      "ms": {
+        "median": 239.5,
+        "min": 238.4,
+        "max": 247.4
+      },
+      "maxPingMs": {
+        "median": 237.6,
+        "min": 236,
+        "max": 245.2
+      },
+      "cpuMs": {
+        "median": 306.6,
+        "min": 305.1,
+        "max": 313.1
+      },
+      "peakRssMb": {
+        "median": 340.1,
+        "min": 338.5,
+        "max": 341.9
+      },
+      "statuses": [
+        400
+      ],
+      "survives": true
+    },
+    {
+      "body": "deep, free object",
+      "bodyBytes": 60035,
+      "framework": "leyyo",
+      "setup": "defaults",
+      "samples": [
+        {
+          "status": 201,
+          "body": "{\"bikeId\":\"gravel-one\",\"tagCount\":0,\"optionCount\":1,\"partDepth\":0}",
+          "answerBytes": 66,
+          "ms": 1.9,
+          "maxPingMs": 0.7,
+          "cpuMs": 5.4,
+          "peakRssMb": 123.4,
+          "rssBeforeMb": 122.3,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.3,
+          "errors": []
+        },
+        {
+          "status": 201,
+          "body": "{\"bikeId\":\"gravel-one\",\"tagCount\":0,\"optionCount\":1,\"partDepth\":0}",
+          "answerBytes": 66,
+          "ms": 2.1,
+          "maxPingMs": 0.6,
+          "cpuMs": 6.6,
+          "peakRssMb": 120.8,
+          "rssBeforeMb": 118.4,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 3.2,
+          "errors": []
+        },
+        {
+          "status": 201,
+          "body": "{\"bikeId\":\"gravel-one\",\"tagCount\":0,\"optionCount\":1,\"partDepth\":0}",
+          "answerBytes": 66,
+          "ms": 2.5,
+          "maxPingMs": 1.1,
+          "cpuMs": 6.3,
+          "peakRssMb": 124.5,
+          "rssBeforeMb": 122.8,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.2,
+          "errors": []
+        },
+        {
+          "status": 201,
+          "body": "{\"bikeId\":\"gravel-one\",\"tagCount\":0,\"optionCount\":1,\"partDepth\":0}",
+          "answerBytes": 66,
+          "ms": 2.2,
+          "maxPingMs": 0.8,
+          "cpuMs": 6.3,
+          "peakRssMb": 122.9,
+          "rssBeforeMb": 120.8,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.5,
+          "errors": []
+        },
+        {
+          "status": 201,
+          "body": "{\"bikeId\":\"gravel-one\",\"tagCount\":0,\"optionCount\":1,\"partDepth\":0}",
+          "answerBytes": 66,
+          "ms": 2.3,
+          "maxPingMs": 0.7,
+          "cpuMs": 7.2,
+          "peakRssMb": 124.4,
+          "rssBeforeMb": 122.3,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.6,
+          "errors": []
+        }
+      ],
+      "ms": {
+        "median": 2.2,
+        "min": 1.9,
+        "max": 2.5
+      },
+      "maxPingMs": {
+        "median": 0.7,
+        "min": 0.6,
+        "max": 1.1
+      },
+      "cpuMs": {
+        "median": 6.3,
+        "min": 5.4,
+        "max": 7.2
+      },
+      "peakRssMb": {
+        "median": 123.4,
+        "min": 120.8,
+        "max": 124.5
+      },
+      "statuses": [
+        201
+      ],
+      "survives": true
+    },
+    {
+      "body": "deep, free object",
+      "bodyBytes": 60035,
+      "framework": "leyyo",
+      "setup": "body limit 10 MiB",
+      "samples": [
+        {
+          "status": 201,
+          "body": "{\"bikeId\":\"gravel-one\",\"tagCount\":0,\"optionCount\":1,\"partDepth\":0}",
+          "answerBytes": 66,
+          "ms": 2.1,
+          "maxPingMs": 0.7,
+          "cpuMs": 5.7,
+          "peakRssMb": 119.2,
+          "rssBeforeMb": 118.1,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.3,
+          "errors": []
+        },
+        {
+          "status": 201,
+          "body": "{\"bikeId\":\"gravel-one\",\"tagCount\":0,\"optionCount\":1,\"partDepth\":0}",
+          "answerBytes": 66,
+          "ms": 2.4,
+          "maxPingMs": 0.9,
+          "cpuMs": 6.2,
+          "peakRssMb": 121.9,
+          "rssBeforeMb": 120,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.8,
+          "errors": []
+        },
+        {
+          "status": 201,
+          "body": "{\"bikeId\":\"gravel-one\",\"tagCount\":0,\"optionCount\":1,\"partDepth\":0}",
+          "answerBytes": 66,
+          "ms": 2,
+          "maxPingMs": 0.7,
+          "cpuMs": 5.4,
+          "peakRssMb": 123.1,
+          "rssBeforeMb": 121,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.2,
+          "errors": []
+        },
+        {
+          "status": 201,
+          "body": "{\"bikeId\":\"gravel-one\",\"tagCount\":0,\"optionCount\":1,\"partDepth\":0}",
+          "answerBytes": 66,
+          "ms": 2.4,
+          "maxPingMs": 0.8,
+          "cpuMs": 6.1,
+          "peakRssMb": 121.7,
+          "rssBeforeMb": 119.7,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.3,
+          "errors": []
+        },
+        {
+          "status": 201,
+          "body": "{\"bikeId\":\"gravel-one\",\"tagCount\":0,\"optionCount\":1,\"partDepth\":0}",
+          "answerBytes": 66,
+          "ms": 2.2,
+          "maxPingMs": 0.7,
+          "cpuMs": 6.1,
+          "peakRssMb": 121.6,
+          "rssBeforeMb": 119.6,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.7,
+          "errors": []
+        }
+      ],
+      "ms": {
+        "median": 2.2,
+        "min": 2,
+        "max": 2.4
+      },
+      "maxPingMs": {
+        "median": 0.7,
+        "min": 0.7,
+        "max": 0.9
+      },
+      "cpuMs": {
+        "median": 6.1,
+        "min": 5.4,
+        "max": 6.2
+      },
+      "peakRssMb": {
+        "median": 121.7,
+        "min": 119.2,
+        "max": 123.1
+      },
+      "statuses": [
+        201
+      ],
+      "survives": true
+    },
+    {
+      "body": "deep, free object",
+      "bodyBytes": 60035,
+      "framework": "leyyo",
+      "setup": "body limit 10 MiB, INPUT_MAX_ITEMS=50, INPUT_MAX_KEYS=50, INPUT_MAX_DEPTH=8",
+      "samples": [
+        {
+          "status": 201,
+          "body": "{\"bikeId\":\"gravel-one\",\"tagCount\":0,\"optionCount\":1,\"partDepth\":0}",
+          "answerBytes": 66,
+          "ms": 2.4,
+          "maxPingMs": 0.9,
+          "cpuMs": 6.6,
+          "peakRssMb": 122.7,
+          "rssBeforeMb": 121.3,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.4,
+          "errors": []
+        },
+        {
+          "status": 201,
+          "body": "{\"bikeId\":\"gravel-one\",\"tagCount\":0,\"optionCount\":1,\"partDepth\":0}",
+          "answerBytes": 66,
+          "ms": 2.8,
+          "maxPingMs": 1.3,
+          "cpuMs": 7,
+          "peakRssMb": 122.8,
+          "rssBeforeMb": 120.8,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.3,
+          "errors": []
+        },
+        {
+          "status": 201,
+          "body": "{\"bikeId\":\"gravel-one\",\"tagCount\":0,\"optionCount\":1,\"partDepth\":0}",
+          "answerBytes": 66,
+          "ms": 2.3,
+          "maxPingMs": 0.7,
+          "cpuMs": 6.2,
+          "peakRssMb": 122.5,
+          "rssBeforeMb": 120.5,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.3,
+          "errors": []
+        },
+        {
+          "status": 201,
+          "body": "{\"bikeId\":\"gravel-one\",\"tagCount\":0,\"optionCount\":1,\"partDepth\":0}",
+          "answerBytes": 66,
+          "ms": 2.2,
+          "maxPingMs": 0.7,
+          "cpuMs": 6.3,
+          "peakRssMb": 123.6,
+          "rssBeforeMb": 121.6,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.4,
+          "errors": []
+        },
+        {
+          "status": 201,
+          "body": "{\"bikeId\":\"gravel-one\",\"tagCount\":0,\"optionCount\":1,\"partDepth\":0}",
+          "answerBytes": 66,
+          "ms": 2,
+          "maxPingMs": 0.6,
+          "cpuMs": 6.3,
+          "peakRssMb": 122.1,
+          "rssBeforeMb": 120.7,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.7,
+          "errors": []
+        }
+      ],
+      "ms": {
+        "median": 2.3,
+        "min": 2,
+        "max": 2.8
+      },
+      "maxPingMs": {
+        "median": 0.7,
+        "min": 0.6,
+        "max": 1.3
+      },
+      "cpuMs": {
+        "median": 6.3,
+        "min": 6.2,
+        "max": 7
+      },
+      "peakRssMb": {
+        "median": 122.7,
+        "min": 122.1,
+        "max": 123.6
+      },
+      "statuses": [
+        201
+      ],
+      "survives": true
+    },
+    {
+      "body": "deep, free object",
+      "bodyBytes": 60035,
+      "framework": "nest",
+      "setup": "defaults",
+      "samples": [
+        {
+          "status": 500,
+          "body": "{\"statusCode\":500,\"message\":\"Internal server error\"}",
+          "answerBytes": 52,
+          "ms": 27.1,
+          "maxPingMs": 26.1,
+          "cpuMs": 40.1,
+          "peakRssMb": 138.1,
+          "rssBeforeMb": 132.9,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.2,
+          "errors": [
+            "[Nest] 80561  - 12/03/2026, 6:08:35 PM   ERROR [ExceptionsHandler] RangeError: Maximum call stack size exceeded"
+          ]
+        },
+        {
+          "status": 500,
+          "body": "{\"statusCode\":500,\"message\":\"Internal server error\"}",
+          "answerBytes": 52,
+          "ms": 27.7,
+          "maxPingMs": 25.4,
+          "cpuMs": 40.9,
+          "peakRssMb": 140.7,
+          "rssBeforeMb": 134.7,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.2,
+          "errors": [
+            "[Nest] 80562  - 12/03/2026, 6:08:35 PM   ERROR [ExceptionsHandler] RangeError: Maximum call stack size exceeded"
+          ]
+        },
+        {
+          "status": 500,
+          "body": "{\"statusCode\":500,\"message\":\"Internal server error\"}",
+          "answerBytes": 52,
+          "ms": 28.3,
+          "maxPingMs": 26.3,
+          "cpuMs": 41,
+          "peakRssMb": 140.1,
+          "rssBeforeMb": 133.9,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.3,
+          "errors": [
+            "[Nest] 80563  - 12/03/2026, 6:08:35 PM   ERROR [ExceptionsHandler] RangeError: Maximum call stack size exceeded"
+          ]
+        },
+        {
+          "status": 500,
+          "body": "{\"statusCode\":500,\"message\":\"Internal server error\"}",
+          "answerBytes": 52,
+          "ms": 27.7,
+          "maxPingMs": 25.5,
+          "cpuMs": 41.2,
+          "peakRssMb": 139.1,
+          "rssBeforeMb": 132.8,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.3,
+          "errors": [
+            "[Nest] 80564  - 12/03/2026, 6:08:36 PM   ERROR [ExceptionsHandler] RangeError: Maximum call stack size exceeded"
+          ]
+        },
+        {
+          "status": 500,
+          "body": "{\"statusCode\":500,\"message\":\"Internal server error\"}",
+          "answerBytes": 52,
+          "ms": 27.8,
+          "maxPingMs": 25.4,
+          "cpuMs": 40.8,
+          "peakRssMb": 140.2,
+          "rssBeforeMb": 133.3,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.5,
+          "errors": [
+            "[Nest] 80565  - 12/03/2026, 6:08:36 PM   ERROR [ExceptionsHandler] RangeError: Maximum call stack size exceeded"
+          ]
+        }
+      ],
+      "ms": {
+        "median": 27.7,
+        "min": 27.1,
+        "max": 28.3
+      },
+      "maxPingMs": {
+        "median": 25.5,
+        "min": 25.4,
+        "max": 26.3
+      },
+      "cpuMs": {
+        "median": 40.9,
+        "min": 40.1,
+        "max": 41.2
+      },
+      "peakRssMb": {
+        "median": 140.1,
+        "min": 138.1,
+        "max": 140.7
+      },
+      "statuses": [
+        500
+      ],
+      "survives": true
+    },
+    {
+      "body": "deep, free object",
+      "bodyBytes": 60035,
+      "framework": "nest",
+      "setup": "body limit 10mb",
+      "samples": [
+        {
+          "status": 500,
+          "body": "{\"statusCode\":500,\"message\":\"Internal server error\"}",
+          "answerBytes": 52,
+          "ms": 28.4,
+          "maxPingMs": 27.1,
+          "cpuMs": 41.3,
+          "peakRssMb": 138.8,
+          "rssBeforeMb": 133.1,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.5,
+          "errors": [
+            "[Nest] 80566  - 12/03/2026, 6:08:36 PM   ERROR [ExceptionsHandler] RangeError: Maximum call stack size exceeded"
+          ]
+        },
+        {
+          "status": 500,
+          "body": "{\"statusCode\":500,\"message\":\"Internal server error\"}",
+          "answerBytes": 52,
+          "ms": 28.5,
+          "maxPingMs": 26.3,
+          "cpuMs": 40.7,
+          "peakRssMb": 138.7,
+          "rssBeforeMb": 133.3,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.2,
+          "errors": [
+            "[Nest] 80567  - 12/03/2026, 6:08:37 PM   ERROR [ExceptionsHandler] RangeError: Maximum call stack size exceeded"
+          ]
+        },
+        {
+          "status": 500,
+          "body": "{\"statusCode\":500,\"message\":\"Internal server error\"}",
+          "answerBytes": 52,
+          "ms": 29.3,
+          "maxPingMs": 27.1,
+          "cpuMs": 43.2,
+          "peakRssMb": 140.7,
+          "rssBeforeMb": 133.4,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.2,
+          "errors": [
+            "[Nest] 80568  - 12/03/2026, 6:08:37 PM   ERROR [ExceptionsHandler] RangeError: Maximum call stack size exceeded"
+          ]
+        },
+        {
+          "status": 500,
+          "body": "{\"statusCode\":500,\"message\":\"Internal server error\"}",
+          "answerBytes": 52,
+          "ms": 28.7,
+          "maxPingMs": 26.6,
+          "cpuMs": 42.8,
+          "peakRssMb": 140.6,
+          "rssBeforeMb": 135.4,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.4,
+          "errors": [
+            "[Nest] 80571  - 12/03/2026, 6:08:37 PM   ERROR [ExceptionsHandler] RangeError: Maximum call stack size exceeded"
+          ]
+        },
+        {
+          "status": 500,
+          "body": "{\"statusCode\":500,\"message\":\"Internal server error\"}",
+          "answerBytes": 52,
+          "ms": 27.9,
+          "maxPingMs": 25.8,
+          "cpuMs": 40.2,
+          "peakRssMb": 140.3,
+          "rssBeforeMb": 134.7,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.4,
+          "errors": [
+            "[Nest] 80572  - 12/03/2026, 6:08:38 PM   ERROR [ExceptionsHandler] RangeError: Maximum call stack size exceeded"
+          ]
+        }
+      ],
+      "ms": {
+        "median": 28.5,
+        "min": 27.9,
+        "max": 29.3
+      },
+      "maxPingMs": {
+        "median": 26.6,
+        "min": 25.8,
+        "max": 27.1
+      },
+      "cpuMs": {
+        "median": 41.3,
+        "min": 40.2,
+        "max": 43.2
+      },
+      "peakRssMb": {
+        "median": 140.3,
+        "min": 138.7,
+        "max": 140.7
+      },
+      "statuses": [
+        500
+      ],
+      "survives": true
+    },
+    {
+      "body": "deep, free object",
+      "bodyBytes": 60035,
+      "framework": "nest",
+      "setup": "body limit 10mb, whitelist: true",
+      "samples": [
+        {
+          "status": 500,
+          "body": "{\"statusCode\":500,\"message\":\"Internal server error\"}",
+          "answerBytes": 52,
+          "ms": 29.9,
+          "maxPingMs": 28.4,
+          "cpuMs": 43.7,
+          "peakRssMb": 139.6,
+          "rssBeforeMb": 133.4,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.2,
+          "errors": [
+            "[Nest] 80573  - 12/03/2026, 6:08:38 PM   ERROR [ExceptionsHandler] RangeError: Maximum call stack size exceeded"
+          ]
+        },
+        {
+          "status": 500,
+          "body": "{\"statusCode\":500,\"message\":\"Internal server error\"}",
+          "answerBytes": 52,
+          "ms": 28,
+          "maxPingMs": 25.6,
+          "cpuMs": 41.4,
+          "peakRssMb": 140.8,
+          "rssBeforeMb": 133.8,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.2,
+          "errors": [
+            "[Nest] 80574  - 12/03/2026, 6:08:38 PM   ERROR [ExceptionsHandler] RangeError: Maximum call stack size exceeded"
+          ]
+        },
+        {
+          "status": 500,
+          "body": "{\"statusCode\":500,\"message\":\"Internal server error\"}",
+          "answerBytes": 52,
+          "ms": 28.2,
+          "maxPingMs": 25.6,
+          "cpuMs": 41.6,
+          "peakRssMb": 138.3,
+          "rssBeforeMb": 132.6,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.4,
+          "errors": [
+            "[Nest] 80575  - 12/03/2026, 6:08:39 PM   ERROR [ExceptionsHandler] RangeError: Maximum call stack size exceeded"
+          ]
+        },
+        {
+          "status": 500,
+          "body": "{\"statusCode\":500,\"message\":\"Internal server error\"}",
+          "answerBytes": 52,
+          "ms": 27.7,
+          "maxPingMs": 25.9,
+          "cpuMs": 40.8,
+          "peakRssMb": 140.3,
+          "rssBeforeMb": 134.1,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.4,
+          "errors": [
+            "[Nest] 80576  - 12/03/2026, 6:08:39 PM   ERROR [ExceptionsHandler] RangeError: Maximum call stack size exceeded"
+          ]
+        },
+        {
+          "status": 500,
+          "body": "{\"statusCode\":500,\"message\":\"Internal server error\"}",
+          "answerBytes": 52,
+          "ms": 28.2,
+          "maxPingMs": 25.5,
+          "cpuMs": 41,
+          "peakRssMb": 140.9,
+          "rssBeforeMb": 134.2,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.2,
+          "errors": [
+            "[Nest] 80593  - 12/03/2026, 6:08:39 PM   ERROR [ExceptionsHandler] RangeError: Maximum call stack size exceeded"
+          ]
+        }
+      ],
+      "ms": {
+        "median": 28.2,
+        "min": 27.7,
+        "max": 29.9
+      },
+      "maxPingMs": {
+        "median": 25.6,
+        "min": 25.5,
+        "max": 28.4
+      },
+      "cpuMs": {
+        "median": 41.4,
+        "min": 40.8,
+        "max": 43.7
+      },
+      "peakRssMb": {
+        "median": 140.3,
+        "min": 138.3,
+        "max": 140.9
+      },
+      "statuses": [
+        500
+      ],
+      "survives": true
+    },
+    {
+      "body": "deep, free object",
+      "bodyBytes": 60035,
+      "framework": "nest",
+      "setup": "body limit 10mb, forbidNonWhitelisted: true",
+      "samples": [
+        {
+          "status": 500,
+          "body": "{\"statusCode\":500,\"message\":\"Internal server error\"}",
+          "answerBytes": 52,
+          "ms": 27.6,
+          "maxPingMs": 25.5,
+          "cpuMs": 41.3,
+          "peakRssMb": 141.6,
+          "rssBeforeMb": 135.5,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.4,
+          "errors": [
+            "[Nest] 80600  - 12/03/2026, 6:08:40 PM   ERROR [ExceptionsHandler] RangeError: Maximum call stack size exceeded"
+          ]
+        },
+        {
+          "status": 500,
+          "body": "{\"statusCode\":500,\"message\":\"Internal server error\"}",
+          "answerBytes": 52,
+          "ms": 29.6,
+          "maxPingMs": 27.3,
+          "cpuMs": 43.3,
+          "peakRssMb": 139,
+          "rssBeforeMb": 133.4,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.7,
+          "errors": [
+            "[Nest] 80601  - 12/03/2026, 6:08:40 PM   ERROR [ExceptionsHandler] RangeError: Maximum call stack size exceeded"
+          ]
+        },
+        {
+          "status": 500,
+          "body": "{\"statusCode\":500,\"message\":\"Internal server error\"}",
+          "answerBytes": 52,
+          "ms": 28.8,
+          "maxPingMs": 26.6,
+          "cpuMs": 42.3,
+          "peakRssMb": 139.4,
+          "rssBeforeMb": 133.7,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.3,
+          "errors": [
+            "[Nest] 80602  - 12/03/2026, 6:08:41 PM   ERROR [ExceptionsHandler] RangeError: Maximum call stack size exceeded"
+          ]
+        },
+        {
+          "status": 500,
+          "body": "{\"statusCode\":500,\"message\":\"Internal server error\"}",
+          "answerBytes": 52,
+          "ms": 28.1,
+          "maxPingMs": 26.1,
+          "cpuMs": 41.2,
+          "peakRssMb": 138.1,
+          "rssBeforeMb": 133,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.5,
+          "errors": [
+            "[Nest] 80603  - 12/03/2026, 6:08:41 PM   ERROR [ExceptionsHandler] RangeError: Maximum call stack size exceeded"
+          ]
+        },
+        {
+          "status": 500,
+          "body": "{\"statusCode\":500,\"message\":\"Internal server error\"}",
+          "answerBytes": 52,
+          "ms": 27.9,
+          "maxPingMs": 25.7,
+          "cpuMs": 41.7,
+          "peakRssMb": 140.4,
+          "rssBeforeMb": 134.3,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.5,
+          "errors": [
+            "[Nest] 80604  - 12/03/2026, 6:08:41 PM   ERROR [ExceptionsHandler] RangeError: Maximum call stack size exceeded"
+          ]
+        }
+      ],
+      "ms": {
+        "median": 28.1,
+        "min": 27.6,
+        "max": 29.6
+      },
+      "maxPingMs": {
+        "median": 26.1,
+        "min": 25.5,
+        "max": 27.3
+      },
+      "cpuMs": {
+        "median": 41.7,
+        "min": 41.2,
+        "max": 43.3
+      },
+      "peakRssMb": {
+        "median": 139.4,
+        "min": 138.1,
+        "max": 141.6
+      },
+      "statuses": [
+        500
+      ],
+      "survives": true
+    },
+    {
+      "body": "deep, typed field",
+      "bodyBytes": 90024,
+      "framework": "leyyo",
+      "setup": "defaults",
+      "samples": [
+        {
+          "status": 422,
+          "body": "{\"name\":\"leyyo.core.ValidationError\",\"message\":\"Input is not valid\",\"params\":{\"type\":\"velo.shop.NewOrder\"},\"items\":[{\"name\":\"leyyo.core.TypeMismatchError\",\"message\":\"Expected leyyo.core.PlainText | undefined at $.part×64.name, got undefined\",\"params\":{\"path\":\"$.part×64.name\",\"expected\":\"leyyo.core.PlainText | undefined\",\"actual\":\"undefined\",\"reason\":\"deeper than 64 levels\"}},{\"name\":\"leyyo.core.TypeMismatchError\",\"message\":\"Expected velo.shop.Part | undefined at $.part×65, got object\",\"params\":{\"path\":\"$.part×65\",\"expected\":\"velo.shop.Part | undefined\",\"actual\":\"object\",\"reason\":\"deeper than 6",
+          "answerBytes": 1999,
+          "ms": 5.4,
+          "maxPingMs": 4,
+          "cpuMs": 12.3,
+          "peakRssMb": 122.6,
+          "rssBeforeMb": 120.5,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.6,
+          "errors": []
+        },
+        {
+          "status": 422,
+          "body": "{\"name\":\"leyyo.core.ValidationError\",\"message\":\"Input is not valid\",\"params\":{\"type\":\"velo.shop.NewOrder\"},\"items\":[{\"name\":\"leyyo.core.TypeMismatchError\",\"message\":\"Expected leyyo.core.PlainText | undefined at $.part×64.name, got undefined\",\"params\":{\"path\":\"$.part×64.name\",\"expected\":\"leyyo.core.PlainText | undefined\",\"actual\":\"undefined\",\"reason\":\"deeper than 64 levels\"}},{\"name\":\"leyyo.core.TypeMismatchError\",\"message\":\"Expected velo.shop.Part | undefined at $.part×65, got object\",\"params\":{\"path\":\"$.part×65\",\"expected\":\"velo.shop.Part | undefined\",\"actual\":\"object\",\"reason\":\"deeper than 6",
+          "answerBytes": 1999,
+          "ms": 5.4,
+          "maxPingMs": 2.8,
+          "cpuMs": 12.2,
+          "peakRssMb": 124.9,
+          "rssBeforeMb": 122.7,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.3,
+          "errors": []
+        },
+        {
+          "status": 422,
+          "body": "{\"name\":\"leyyo.core.ValidationError\",\"message\":\"Input is not valid\",\"params\":{\"type\":\"velo.shop.NewOrder\"},\"items\":[{\"name\":\"leyyo.core.TypeMismatchError\",\"message\":\"Expected leyyo.core.PlainText | undefined at $.part×64.name, got undefined\",\"params\":{\"path\":\"$.part×64.name\",\"expected\":\"leyyo.core.PlainText | undefined\",\"actual\":\"undefined\",\"reason\":\"deeper than 64 levels\"}},{\"name\":\"leyyo.core.TypeMismatchError\",\"message\":\"Expected velo.shop.Part | undefined at $.part×65, got object\",\"params\":{\"path\":\"$.part×65\",\"expected\":\"velo.shop.Part | undefined\",\"actual\":\"object\",\"reason\":\"deeper than 6",
+          "answerBytes": 1999,
+          "ms": 5.7,
+          "maxPingMs": 2.9,
+          "cpuMs": 12.7,
+          "peakRssMb": 124.4,
+          "rssBeforeMb": 122,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.6,
+          "errors": []
+        },
+        {
+          "status": 422,
+          "body": "{\"name\":\"leyyo.core.ValidationError\",\"message\":\"Input is not valid\",\"params\":{\"type\":\"velo.shop.NewOrder\"},\"items\":[{\"name\":\"leyyo.core.TypeMismatchError\",\"message\":\"Expected leyyo.core.PlainText | undefined at $.part×64.name, got undefined\",\"params\":{\"path\":\"$.part×64.name\",\"expected\":\"leyyo.core.PlainText | undefined\",\"actual\":\"undefined\",\"reason\":\"deeper than 64 levels\"}},{\"name\":\"leyyo.core.TypeMismatchError\",\"message\":\"Expected velo.shop.Part | undefined at $.part×65, got object\",\"params\":{\"path\":\"$.part×65\",\"expected\":\"velo.shop.Part | undefined\",\"actual\":\"object\",\"reason\":\"deeper than 6",
+          "answerBytes": 1999,
+          "ms": 4.9,
+          "maxPingMs": 2.4,
+          "cpuMs": 11,
+          "peakRssMb": 120.6,
+          "rssBeforeMb": 118.7,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.6,
+          "errors": []
+        },
+        {
+          "status": 422,
+          "body": "{\"name\":\"leyyo.core.ValidationError\",\"message\":\"Input is not valid\",\"params\":{\"type\":\"velo.shop.NewOrder\"},\"items\":[{\"name\":\"leyyo.core.TypeMismatchError\",\"message\":\"Expected leyyo.core.PlainText | undefined at $.part×64.name, got undefined\",\"params\":{\"path\":\"$.part×64.name\",\"expected\":\"leyyo.core.PlainText | undefined\",\"actual\":\"undefined\",\"reason\":\"deeper than 64 levels\"}},{\"name\":\"leyyo.core.TypeMismatchError\",\"message\":\"Expected velo.shop.Part | undefined at $.part×65, got object\",\"params\":{\"path\":\"$.part×65\",\"expected\":\"velo.shop.Part | undefined\",\"actual\":\"object\",\"reason\":\"deeper than 6",
+          "answerBytes": 1999,
+          "ms": 5.1,
+          "maxPingMs": 2.5,
+          "cpuMs": 11.6,
+          "peakRssMb": 122.3,
+          "rssBeforeMb": 120.4,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.4,
+          "errors": []
+        }
+      ],
+      "ms": {
+        "median": 5.4,
+        "min": 4.9,
+        "max": 5.7
+      },
+      "maxPingMs": {
+        "median": 2.8,
+        "min": 2.4,
+        "max": 4
+      },
+      "cpuMs": {
+        "median": 12.2,
+        "min": 11,
+        "max": 12.7
+      },
+      "peakRssMb": {
+        "median": 122.6,
+        "min": 120.6,
+        "max": 124.9
+      },
+      "statuses": [
+        422
+      ],
+      "survives": true
+    },
+    {
+      "body": "deep, typed field",
+      "bodyBytes": 90024,
+      "framework": "leyyo",
+      "setup": "body limit 10 MiB",
+      "samples": [
+        {
+          "status": 422,
+          "body": "{\"name\":\"leyyo.core.ValidationError\",\"message\":\"Input is not valid\",\"params\":{\"type\":\"velo.shop.NewOrder\"},\"items\":[{\"name\":\"leyyo.core.TypeMismatchError\",\"message\":\"Expected leyyo.core.PlainText | undefined at $.part×64.name, got undefined\",\"params\":{\"path\":\"$.part×64.name\",\"expected\":\"leyyo.core.PlainText | undefined\",\"actual\":\"undefined\",\"reason\":\"deeper than 64 levels\"}},{\"name\":\"leyyo.core.TypeMismatchError\",\"message\":\"Expected velo.shop.Part | undefined at $.part×65, got object\",\"params\":{\"path\":\"$.part×65\",\"expected\":\"velo.shop.Part | undefined\",\"actual\":\"object\",\"reason\":\"deeper than 6",
+          "answerBytes": 1999,
+          "ms": 5.5,
+          "maxPingMs": 2.7,
+          "cpuMs": 14.4,
+          "peakRssMb": 123.6,
+          "rssBeforeMb": 121.2,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.7,
+          "errors": []
+        },
+        {
+          "status": 422,
+          "body": "{\"name\":\"leyyo.core.ValidationError\",\"message\":\"Input is not valid\",\"params\":{\"type\":\"velo.shop.NewOrder\"},\"items\":[{\"name\":\"leyyo.core.TypeMismatchError\",\"message\":\"Expected leyyo.core.PlainText | undefined at $.part×64.name, got undefined\",\"params\":{\"path\":\"$.part×64.name\",\"expected\":\"leyyo.core.PlainText | undefined\",\"actual\":\"undefined\",\"reason\":\"deeper than 64 levels\"}},{\"name\":\"leyyo.core.TypeMismatchError\",\"message\":\"Expected velo.shop.Part | undefined at $.part×65, got object\",\"params\":{\"path\":\"$.part×65\",\"expected\":\"velo.shop.Part | undefined\",\"actual\":\"object\",\"reason\":\"deeper than 6",
+          "answerBytes": 1999,
+          "ms": 5.5,
+          "maxPingMs": 2.8,
+          "cpuMs": 11.9,
+          "peakRssMb": 124.3,
+          "rssBeforeMb": 122.2,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.4,
+          "errors": []
+        },
+        {
+          "status": 422,
+          "body": "{\"name\":\"leyyo.core.ValidationError\",\"message\":\"Input is not valid\",\"params\":{\"type\":\"velo.shop.NewOrder\"},\"items\":[{\"name\":\"leyyo.core.TypeMismatchError\",\"message\":\"Expected leyyo.core.PlainText | undefined at $.part×64.name, got undefined\",\"params\":{\"path\":\"$.part×64.name\",\"expected\":\"leyyo.core.PlainText | undefined\",\"actual\":\"undefined\",\"reason\":\"deeper than 64 levels\"}},{\"name\":\"leyyo.core.TypeMismatchError\",\"message\":\"Expected velo.shop.Part | undefined at $.part×65, got object\",\"params\":{\"path\":\"$.part×65\",\"expected\":\"velo.shop.Part | undefined\",\"actual\":\"object\",\"reason\":\"deeper than 6",
+          "answerBytes": 1999,
+          "ms": 5.8,
+          "maxPingMs": 3.3,
+          "cpuMs": 12.6,
+          "peakRssMb": 122.3,
+          "rssBeforeMb": 120.1,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.4,
+          "errors": []
+        },
+        {
+          "status": 422,
+          "body": "{\"name\":\"leyyo.core.ValidationError\",\"message\":\"Input is not valid\",\"params\":{\"type\":\"velo.shop.NewOrder\"},\"items\":[{\"name\":\"leyyo.core.TypeMismatchError\",\"message\":\"Expected leyyo.core.PlainText | undefined at $.part×64.name, got undefined\",\"params\":{\"path\":\"$.part×64.name\",\"expected\":\"leyyo.core.PlainText | undefined\",\"actual\":\"undefined\",\"reason\":\"deeper than 64 levels\"}},{\"name\":\"leyyo.core.TypeMismatchError\",\"message\":\"Expected velo.shop.Part | undefined at $.part×65, got object\",\"params\":{\"path\":\"$.part×65\",\"expected\":\"velo.shop.Part | undefined\",\"actual\":\"object\",\"reason\":\"deeper than 6",
+          "answerBytes": 1999,
+          "ms": 5.2,
+          "maxPingMs": 2.6,
+          "cpuMs": 12.8,
+          "peakRssMb": 121.5,
+          "rssBeforeMb": 119.8,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.7,
+          "errors": []
+        },
+        {
+          "status": 422,
+          "body": "{\"name\":\"leyyo.core.ValidationError\",\"message\":\"Input is not valid\",\"params\":{\"type\":\"velo.shop.NewOrder\"},\"items\":[{\"name\":\"leyyo.core.TypeMismatchError\",\"message\":\"Expected leyyo.core.PlainText | undefined at $.part×64.name, got undefined\",\"params\":{\"path\":\"$.part×64.name\",\"expected\":\"leyyo.core.PlainText | undefined\",\"actual\":\"undefined\",\"reason\":\"deeper than 64 levels\"}},{\"name\":\"leyyo.core.TypeMismatchError\",\"message\":\"Expected velo.shop.Part | undefined at $.part×65, got object\",\"params\":{\"path\":\"$.part×65\",\"expected\":\"velo.shop.Part | undefined\",\"actual\":\"object\",\"reason\":\"deeper than 6",
+          "answerBytes": 1999,
+          "ms": 5.2,
+          "maxPingMs": 2.7,
+          "cpuMs": 12.5,
+          "peakRssMb": 123,
+          "rssBeforeMb": 121.3,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.6,
+          "errors": []
+        }
+      ],
+      "ms": {
+        "median": 5.5,
+        "min": 5.2,
+        "max": 5.8
+      },
+      "maxPingMs": {
+        "median": 2.7,
+        "min": 2.6,
+        "max": 3.3
+      },
+      "cpuMs": {
+        "median": 12.6,
+        "min": 11.9,
+        "max": 14.4
+      },
+      "peakRssMb": {
+        "median": 123,
+        "min": 121.5,
+        "max": 124.3
+      },
+      "statuses": [
+        422
+      ],
+      "survives": true
+    },
+    {
+      "body": "deep, typed field",
+      "bodyBytes": 90024,
+      "framework": "leyyo",
+      "setup": "body limit 10 MiB, INPUT_MAX_ITEMS=50, INPUT_MAX_KEYS=50, INPUT_MAX_DEPTH=8",
+      "samples": [
+        {
+          "status": 422,
+          "body": "{\"name\":\"leyyo.core.ValidationError\",\"message\":\"Input is not valid\",\"params\":{\"type\":\"velo.shop.NewOrder\"},\"items\":[{\"name\":\"leyyo.core.TypeMismatchError\",\"message\":\"Expected leyyo.core.PlainText | undefined at $.part×8.name, got undefined\",\"params\":{\"path\":\"$.part×8.name\",\"expected\":\"leyyo.core.PlainText | undefined\",\"actual\":\"undefined\",\"reason\":\"deeper than 8 levels\"}},{\"name\":\"leyyo.core.TypeMismatchError\",\"message\":\"Expected velo.shop.Part | undefined at $.part×9, got object\",\"params\":{\"path\":\"$.part×9\",\"expected\":\"velo.shop.Part | undefined\",\"actual\":\"object\",\"reason\":\"deeper than 8 leve",
+          "answerBytes": 877,
+          "ms": 3.7,
+          "maxPingMs": 1.2,
+          "cpuMs": 8.6,
+          "peakRssMb": 122.5,
+          "rssBeforeMb": 120.9,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.5,
+          "errors": []
+        },
+        {
+          "status": 422,
+          "body": "{\"name\":\"leyyo.core.ValidationError\",\"message\":\"Input is not valid\",\"params\":{\"type\":\"velo.shop.NewOrder\"},\"items\":[{\"name\":\"leyyo.core.TypeMismatchError\",\"message\":\"Expected leyyo.core.PlainText | undefined at $.part×8.name, got undefined\",\"params\":{\"path\":\"$.part×8.name\",\"expected\":\"leyyo.core.PlainText | undefined\",\"actual\":\"undefined\",\"reason\":\"deeper than 8 levels\"}},{\"name\":\"leyyo.core.TypeMismatchError\",\"message\":\"Expected velo.shop.Part | undefined at $.part×9, got object\",\"params\":{\"path\":\"$.part×9\",\"expected\":\"velo.shop.Part | undefined\",\"actual\":\"object\",\"reason\":\"deeper than 8 leve",
+          "answerBytes": 877,
+          "ms": 3.8,
+          "maxPingMs": 1.1,
+          "cpuMs": 8.8,
+          "peakRssMb": 124.3,
+          "rssBeforeMb": 122.2,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.4,
+          "errors": []
+        },
+        {
+          "status": 422,
+          "body": "{\"name\":\"leyyo.core.ValidationError\",\"message\":\"Input is not valid\",\"params\":{\"type\":\"velo.shop.NewOrder\"},\"items\":[{\"name\":\"leyyo.core.TypeMismatchError\",\"message\":\"Expected leyyo.core.PlainText | undefined at $.part×8.name, got undefined\",\"params\":{\"path\":\"$.part×8.name\",\"expected\":\"leyyo.core.PlainText | undefined\",\"actual\":\"undefined\",\"reason\":\"deeper than 8 levels\"}},{\"name\":\"leyyo.core.TypeMismatchError\",\"message\":\"Expected velo.shop.Part | undefined at $.part×9, got object\",\"params\":{\"path\":\"$.part×9\",\"expected\":\"velo.shop.Part | undefined\",\"actual\":\"object\",\"reason\":\"deeper than 8 leve",
+          "answerBytes": 877,
+          "ms": 3.7,
+          "maxPingMs": 1.1,
+          "cpuMs": 8.2,
+          "peakRssMb": 121.6,
+          "rssBeforeMb": 120.3,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.4,
+          "errors": []
+        },
+        {
+          "status": 422,
+          "body": "{\"name\":\"leyyo.core.ValidationError\",\"message\":\"Input is not valid\",\"params\":{\"type\":\"velo.shop.NewOrder\"},\"items\":[{\"name\":\"leyyo.core.TypeMismatchError\",\"message\":\"Expected leyyo.core.PlainText | undefined at $.part×8.name, got undefined\",\"params\":{\"path\":\"$.part×8.name\",\"expected\":\"leyyo.core.PlainText | undefined\",\"actual\":\"undefined\",\"reason\":\"deeper than 8 levels\"}},{\"name\":\"leyyo.core.TypeMismatchError\",\"message\":\"Expected velo.shop.Part | undefined at $.part×9, got object\",\"params\":{\"path\":\"$.part×9\",\"expected\":\"velo.shop.Part | undefined\",\"actual\":\"object\",\"reason\":\"deeper than 8 leve",
+          "answerBytes": 877,
+          "ms": 4,
+          "maxPingMs": 1.1,
+          "cpuMs": 9.9,
+          "peakRssMb": 123,
+          "rssBeforeMb": 121.2,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 2.2,
+          "errors": []
+        },
+        {
+          "status": 422,
+          "body": "{\"name\":\"leyyo.core.ValidationError\",\"message\":\"Input is not valid\",\"params\":{\"type\":\"velo.shop.NewOrder\"},\"items\":[{\"name\":\"leyyo.core.TypeMismatchError\",\"message\":\"Expected leyyo.core.PlainText | undefined at $.part×8.name, got undefined\",\"params\":{\"path\":\"$.part×8.name\",\"expected\":\"leyyo.core.PlainText | undefined\",\"actual\":\"undefined\",\"reason\":\"deeper than 8 levels\"}},{\"name\":\"leyyo.core.TypeMismatchError\",\"message\":\"Expected velo.shop.Part | undefined at $.part×9, got object\",\"params\":{\"path\":\"$.part×9\",\"expected\":\"velo.shop.Part | undefined\",\"actual\":\"object\",\"reason\":\"deeper than 8 leve",
+          "answerBytes": 877,
+          "ms": 4.1,
+          "maxPingMs": 1.3,
+          "cpuMs": 10,
+          "peakRssMb": 122.1,
+          "rssBeforeMb": 120,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.5,
+          "errors": []
+        }
+      ],
+      "ms": {
+        "median": 3.8,
+        "min": 3.7,
+        "max": 4.1
+      },
+      "maxPingMs": {
+        "median": 1.1,
+        "min": 1.1,
+        "max": 1.3
+      },
+      "cpuMs": {
+        "median": 8.8,
+        "min": 8.2,
+        "max": 10
+      },
+      "peakRssMb": {
+        "median": 122.5,
+        "min": 121.6,
+        "max": 124.3
+      },
+      "statuses": [
+        422
+      ],
+      "survives": true
+    },
+    {
+      "body": "deep, typed field",
+      "bodyBytes": 90024,
+      "framework": "nest",
+      "setup": "defaults",
+      "samples": [
+        {
+          "status": 500,
+          "body": "{\"statusCode\":500,\"message\":\"Internal server error\"}",
+          "answerBytes": 52,
+          "ms": 32.7,
+          "maxPingMs": 30.6,
+          "cpuMs": 51.7,
+          "peakRssMb": 148.7,
+          "rssBeforeMb": 134.6,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.4,
+          "errors": [
+            "[Nest] 80654  - 12/03/2026, 6:08:45 PM   ERROR [ExceptionsHandler] RangeError: Maximum call stack size exceeded"
+          ]
+        },
+        {
+          "status": 500,
+          "body": "{\"statusCode\":500,\"message\":\"Internal server error\"}",
+          "answerBytes": 52,
+          "ms": 31.7,
+          "maxPingMs": 30.6,
+          "cpuMs": 48.3,
+          "peakRssMb": 148.4,
+          "rssBeforeMb": 134.9,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.2,
+          "errors": [
+            "[Nest] 80663  - 12/03/2026, 6:08:45 PM   ERROR [ExceptionsHandler] RangeError: Maximum call stack size exceeded"
+          ]
+        },
+        {
+          "status": 500,
+          "body": "{\"statusCode\":500,\"message\":\"Internal server error\"}",
+          "answerBytes": 52,
+          "ms": 30.1,
+          "maxPingMs": 29.2,
+          "cpuMs": 45.9,
+          "peakRssMb": 145.4,
+          "rssBeforeMb": 133.4,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.2,
+          "errors": [
+            "[Nest] 80664  - 12/03/2026, 6:08:46 PM   ERROR [ExceptionsHandler] RangeError: Maximum call stack size exceeded"
+          ]
+        },
+        {
+          "status": 500,
+          "body": "{\"statusCode\":500,\"message\":\"Internal server error\"}",
+          "answerBytes": 52,
+          "ms": 31.5,
+          "maxPingMs": 30.2,
+          "cpuMs": 47.5,
+          "peakRssMb": 148.2,
+          "rssBeforeMb": 135.1,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.3,
+          "errors": [
+            "[Nest] 80665  - 12/03/2026, 6:08:46 PM   ERROR [ExceptionsHandler] RangeError: Maximum call stack size exceeded"
+          ]
+        },
+        {
+          "status": 500,
+          "body": "{\"statusCode\":500,\"message\":\"Internal server error\"}",
+          "answerBytes": 52,
+          "ms": 30,
+          "maxPingMs": 28.4,
+          "cpuMs": 47,
+          "peakRssMb": 146.3,
+          "rssBeforeMb": 132.9,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.4,
+          "errors": [
+            "[Nest] 80666  - 12/03/2026, 6:08:46 PM   ERROR [ExceptionsHandler] RangeError: Maximum call stack size exceeded"
+          ]
+        }
+      ],
+      "ms": {
+        "median": 31.5,
+        "min": 30,
+        "max": 32.7
+      },
+      "maxPingMs": {
+        "median": 30.2,
+        "min": 28.4,
+        "max": 30.6
+      },
+      "cpuMs": {
+        "median": 47.5,
+        "min": 45.9,
+        "max": 51.7
+      },
+      "peakRssMb": {
+        "median": 148.2,
+        "min": 145.4,
+        "max": 148.7
+      },
+      "statuses": [
+        500
+      ],
+      "survives": true
+    },
+    {
+      "body": "deep, typed field",
+      "bodyBytes": 90024,
+      "framework": "nest",
+      "setup": "body limit 10mb",
+      "samples": [
+        {
+          "status": 500,
+          "body": "{\"statusCode\":500,\"message\":\"Internal server error\"}",
+          "answerBytes": 52,
+          "ms": 28.8,
+          "maxPingMs": 27.4,
+          "cpuMs": 44.4,
+          "peakRssMb": 146.6,
+          "rssBeforeMb": 133.1,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.4,
+          "errors": [
+            "[Nest] 80667  - 12/03/2026, 6:08:47 PM   ERROR [ExceptionsHandler] RangeError: Maximum call stack size exceeded"
+          ]
+        },
+        {
+          "status": 500,
+          "body": "{\"statusCode\":500,\"message\":\"Internal server error\"}",
+          "answerBytes": 52,
+          "ms": 29.8,
+          "maxPingMs": 28.5,
+          "cpuMs": 46.2,
+          "peakRssMb": 149.5,
+          "rssBeforeMb": 136.2,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.2,
+          "errors": [
+            "[Nest] 80668  - 12/03/2026, 6:08:47 PM   ERROR [ExceptionsHandler] RangeError: Maximum call stack size exceeded"
+          ]
+        },
+        {
+          "status": 500,
+          "body": "{\"statusCode\":500,\"message\":\"Internal server error\"}",
+          "answerBytes": 52,
+          "ms": 29.7,
+          "maxPingMs": 28.3,
+          "cpuMs": 46,
+          "peakRssMb": 148.7,
+          "rssBeforeMb": 134.7,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.2,
+          "errors": [
+            "[Nest] 80671  - 12/03/2026, 6:08:48 PM   ERROR [ExceptionsHandler] RangeError: Maximum call stack size exceeded"
+          ]
+        },
+        {
+          "status": 500,
+          "body": "{\"statusCode\":500,\"message\":\"Internal server error\"}",
+          "answerBytes": 52,
+          "ms": 29.9,
+          "maxPingMs": 28.6,
+          "cpuMs": 46.8,
+          "peakRssMb": 147.1,
+          "rssBeforeMb": 134.8,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.4,
+          "errors": [
+            "[Nest] 80672  - 12/03/2026, 6:08:48 PM   ERROR [ExceptionsHandler] RangeError: Maximum call stack size exceeded"
+          ]
+        },
+        {
+          "status": 500,
+          "body": "{\"statusCode\":500,\"message\":\"Internal server error\"}",
+          "answerBytes": 52,
+          "ms": 30.4,
+          "maxPingMs": 28.6,
+          "cpuMs": 47.3,
+          "peakRssMb": 148,
+          "rssBeforeMb": 134.7,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.3,
+          "errors": [
+            "[Nest] 80673  - 12/03/2026, 6:08:48 PM   ERROR [ExceptionsHandler] RangeError: Maximum call stack size exceeded"
+          ]
+        }
+      ],
+      "ms": {
+        "median": 29.8,
+        "min": 28.8,
+        "max": 30.4
+      },
+      "maxPingMs": {
+        "median": 28.5,
+        "min": 27.4,
+        "max": 28.6
+      },
+      "cpuMs": {
+        "median": 46.2,
+        "min": 44.4,
+        "max": 47.3
+      },
+      "peakRssMb": {
+        "median": 148,
+        "min": 146.6,
+        "max": 149.5
+      },
+      "statuses": [
+        500
+      ],
+      "survives": true
+    },
+    {
+      "body": "deep, typed field",
+      "bodyBytes": 90024,
+      "framework": "nest",
+      "setup": "body limit 10mb, whitelist: true",
+      "samples": [
+        {
+          "status": 500,
+          "body": "{\"statusCode\":500,\"message\":\"Internal server error\"}",
+          "answerBytes": 52,
+          "ms": 31.2,
+          "maxPingMs": 31.8,
+          "cpuMs": 45.4,
+          "peakRssMb": 145.9,
+          "rssBeforeMb": 132.3,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.2,
+          "errors": [
+            "[Nest] 80674  - 12/03/2026, 6:08:49 PM   ERROR [ExceptionsHandler] RangeError: Maximum call stack size exceeded"
+          ]
+        },
+        {
+          "status": 500,
+          "body": "{\"statusCode\":500,\"message\":\"Internal server error\"}",
+          "answerBytes": 52,
+          "ms": 29.5,
+          "maxPingMs": 28.3,
+          "cpuMs": 45.4,
+          "peakRssMb": 147.2,
+          "rssBeforeMb": 134.4,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.2,
+          "errors": [
+            "[Nest] 80675  - 12/03/2026, 6:08:49 PM   ERROR [ExceptionsHandler] RangeError: Maximum call stack size exceeded"
+          ]
+        },
+        {
+          "status": 500,
+          "body": "{\"statusCode\":500,\"message\":\"Internal server error\"}",
+          "answerBytes": 52,
+          "ms": 29.4,
+          "maxPingMs": 27.9,
+          "cpuMs": 44.7,
+          "peakRssMb": 146.8,
+          "rssBeforeMb": 133.9,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.3,
+          "errors": [
+            "[Nest] 80676  - 12/03/2026, 6:08:49 PM   ERROR [ExceptionsHandler] RangeError: Maximum call stack size exceeded"
+          ]
+        },
+        {
+          "status": 500,
+          "body": "{\"statusCode\":500,\"message\":\"Internal server error\"}",
+          "answerBytes": 52,
+          "ms": 31.3,
+          "maxPingMs": 29.9,
+          "cpuMs": 47.2,
+          "peakRssMb": 147.2,
+          "rssBeforeMb": 133.5,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.4,
+          "errors": [
+            "[Nest] 80677  - 12/03/2026, 6:08:50 PM   ERROR [ExceptionsHandler] RangeError: Maximum call stack size exceeded"
+          ]
+        },
+        {
+          "status": 500,
+          "body": "{\"statusCode\":500,\"message\":\"Internal server error\"}",
+          "answerBytes": 52,
+          "ms": 29.5,
+          "maxPingMs": 28.4,
+          "cpuMs": 45.6,
+          "peakRssMb": 148.1,
+          "rssBeforeMb": 134.8,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.1,
+          "errors": [
+            "[Nest] 80678  - 12/03/2026, 6:08:50 PM   ERROR [ExceptionsHandler] RangeError: Maximum call stack size exceeded"
+          ]
+        }
+      ],
+      "ms": {
+        "median": 29.5,
+        "min": 29.4,
+        "max": 31.3
+      },
+      "maxPingMs": {
+        "median": 28.4,
+        "min": 27.9,
+        "max": 31.8
+      },
+      "cpuMs": {
+        "median": 45.4,
+        "min": 44.7,
+        "max": 47.2
+      },
+      "peakRssMb": {
+        "median": 147.2,
+        "min": 145.9,
+        "max": 148.1
+      },
+      "statuses": [
+        500
+      ],
+      "survives": true
+    },
+    {
+      "body": "deep, typed field",
+      "bodyBytes": 90024,
+      "framework": "nest",
+      "setup": "body limit 10mb, forbidNonWhitelisted: true",
+      "samples": [
+        {
+          "status": 500,
+          "body": "{\"statusCode\":500,\"message\":\"Internal server error\"}",
+          "answerBytes": 52,
+          "ms": 28.9,
+          "maxPingMs": 27.7,
+          "cpuMs": 44.3,
+          "peakRssMb": 145.5,
+          "rssBeforeMb": 133.3,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.3,
+          "errors": [
+            "[Nest] 80684  - 12/03/2026, 6:08:50 PM   ERROR [ExceptionsHandler] RangeError: Maximum call stack size exceeded"
+          ]
+        },
+        {
+          "status": 500,
+          "body": "{\"statusCode\":500,\"message\":\"Internal server error\"}",
+          "answerBytes": 52,
+          "ms": 29.5,
+          "maxPingMs": 28.3,
+          "cpuMs": 45.7,
+          "peakRssMb": 145.1,
+          "rssBeforeMb": 132.5,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.6,
+          "errors": [
+            "[Nest] 80685  - 12/03/2026, 6:08:51 PM   ERROR [ExceptionsHandler] RangeError: Maximum call stack size exceeded"
+          ]
+        },
+        {
+          "status": 500,
+          "body": "{\"statusCode\":500,\"message\":\"Internal server error\"}",
+          "answerBytes": 52,
+          "ms": 30.5,
+          "maxPingMs": 29.3,
+          "cpuMs": 48.3,
+          "peakRssMb": 147.1,
+          "rssBeforeMb": 133.7,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.2,
+          "errors": [
+            "[Nest] 80686  - 12/03/2026, 6:08:51 PM   ERROR [ExceptionsHandler] RangeError: Maximum call stack size exceeded"
+          ]
+        },
+        {
+          "status": 500,
+          "body": "{\"statusCode\":500,\"message\":\"Internal server error\"}",
+          "answerBytes": 52,
+          "ms": 29.1,
+          "maxPingMs": 27.8,
+          "cpuMs": 45,
+          "peakRssMb": 146.9,
+          "rssBeforeMb": 134,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.7,
+          "errors": [
+            "[Nest] 80687  - 12/03/2026, 6:08:51 PM   ERROR [ExceptionsHandler] RangeError: Maximum call stack size exceeded"
+          ]
+        },
+        {
+          "status": 500,
+          "body": "{\"statusCode\":500,\"message\":\"Internal server error\"}",
+          "answerBytes": 52,
+          "ms": 29.1,
+          "maxPingMs": 28.3,
+          "cpuMs": 45.3,
+          "peakRssMb": 147.4,
+          "rssBeforeMb": 134.3,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.2,
+          "errors": [
+            "[Nest] 80688  - 12/03/2026, 6:08:52 PM   ERROR [ExceptionsHandler] RangeError: Maximum call stack size exceeded"
+          ]
+        }
+      ],
+      "ms": {
+        "median": 29.1,
+        "min": 28.9,
+        "max": 30.5
+      },
+      "maxPingMs": {
+        "median": 28.3,
+        "min": 27.7,
+        "max": 29.3
+      },
+      "cpuMs": {
+        "median": 45.3,
+        "min": 44.3,
+        "max": 48.3
+      },
+      "peakRssMb": {
+        "median": 146.9,
+        "min": 145.1,
+        "max": 147.4
+      },
+      "statuses": [
+        500
+      ],
+      "survives": true
+    },
+    {
+      "body": "keys",
+      "bodyBytes": 852035,
+      "framework": "leyyo",
+      "setup": "defaults",
+      "samples": [
+        {
+          "status": 422,
+          "body": "{\"name\":\"leyyo.core.ValidationError\",\"message\":\"Input is not valid\",\"params\":{\"type\":\"velo.shop.NewOrder\"},\"items\":[{\"name\":\"leyyo.core.TypeMismatchError\",\"message\":\"Expected velo.shop.NewOrder at $, got object\",\"params\":{\"path\":\"$\",\"expected\":\"velo.shop.NewOrder\",\"actual\":\"object\",\"reason\":\"more than 1000 keys\"}}],\"status\":422,\"time\":1796310532591,\"correlation\":\"a33b3a77-c881-4cf9-9092-498fe487c37b\",\"services\":[\"nest-vs-leyyo-input-leyyo\"]}",
+          "answerBytes": 445,
+          "ms": 71.6,
+          "maxPingMs": 69.2,
+          "cpuMs": 81.6,
+          "peakRssMb": 173.1,
+          "rssBeforeMb": 121.3,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.3,
+          "errors": []
+        },
+        {
+          "status": 422,
+          "body": "{\"name\":\"leyyo.core.ValidationError\",\"message\":\"Input is not valid\",\"params\":{\"type\":\"velo.shop.NewOrder\"},\"items\":[{\"name\":\"leyyo.core.TypeMismatchError\",\"message\":\"Expected velo.shop.NewOrder at $, got object\",\"params\":{\"path\":\"$\",\"expected\":\"velo.shop.NewOrder\",\"actual\":\"object\",\"reason\":\"more than 1000 keys\"}}],\"status\":422,\"time\":1796310532878,\"correlation\":\"8b58b7a1-0f4c-4e6c-8b0a-78a97f30d24e\",\"services\":[\"nest-vs-leyyo-input-leyyo\"]}",
+          "answerBytes": 445,
+          "ms": 62.8,
+          "maxPingMs": 61.3,
+          "cpuMs": 73,
+          "peakRssMb": 167.8,
+          "rssBeforeMb": 119.2,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.7,
+          "errors": []
+        },
+        {
+          "status": 422,
+          "body": "{\"name\":\"leyyo.core.ValidationError\",\"message\":\"Input is not valid\",\"params\":{\"type\":\"velo.shop.NewOrder\"},\"items\":[{\"name\":\"leyyo.core.TypeMismatchError\",\"message\":\"Expected velo.shop.NewOrder at $, got object\",\"params\":{\"path\":\"$\",\"expected\":\"velo.shop.NewOrder\",\"actual\":\"object\",\"reason\":\"more than 1000 keys\"}}],\"status\":422,\"time\":1796310533172,\"correlation\":\"e0e32622-843f-4c19-b4a3-f816fcd79506\",\"services\":[\"nest-vs-leyyo-input-leyyo\"]}",
+          "answerBytes": 445,
+          "ms": 67.5,
+          "maxPingMs": 65.8,
+          "cpuMs": 79.1,
+          "peakRssMb": 169.7,
+          "rssBeforeMb": 120.9,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.9,
+          "errors": []
+        },
+        {
+          "status": 422,
+          "body": "{\"name\":\"leyyo.core.ValidationError\",\"message\":\"Input is not valid\",\"params\":{\"type\":\"velo.shop.NewOrder\"},\"items\":[{\"name\":\"leyyo.core.TypeMismatchError\",\"message\":\"Expected velo.shop.NewOrder at $, got object\",\"params\":{\"path\":\"$\",\"expected\":\"velo.shop.NewOrder\",\"actual\":\"object\",\"reason\":\"more than 1000 keys\"}}],\"status\":422,\"time\":1796310533474,\"correlation\":\"76d7b3b9-38b5-4b98-bf28-e71c3cdb50ab\",\"services\":[\"nest-vs-leyyo-input-leyyo\"]}",
+          "answerBytes": 445,
+          "ms": 75.4,
+          "maxPingMs": 72.9,
+          "cpuMs": 87.3,
+          "peakRssMb": 169.8,
+          "rssBeforeMb": 120.1,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.3,
+          "errors": []
+        },
+        {
+          "status": 422,
+          "body": "{\"name\":\"leyyo.core.ValidationError\",\"message\":\"Input is not valid\",\"params\":{\"type\":\"velo.shop.NewOrder\"},\"items\":[{\"name\":\"leyyo.core.TypeMismatchError\",\"message\":\"Expected velo.shop.NewOrder at $, got object\",\"params\":{\"path\":\"$\",\"expected\":\"velo.shop.NewOrder\",\"actual\":\"object\",\"reason\":\"more than 1000 keys\"}}],\"status\":422,\"time\":1796310533762,\"correlation\":\"2cf2bc2b-9f58-4d2d-9e3e-28a74b357b38\",\"services\":[\"nest-vs-leyyo-input-leyyo\"]}",
+          "answerBytes": 445,
+          "ms": 63.1,
+          "maxPingMs": 60.7,
+          "cpuMs": 72.8,
+          "peakRssMb": 169.9,
+          "rssBeforeMb": 120,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.4,
+          "errors": []
+        }
+      ],
+      "ms": {
+        "median": 67.5,
+        "min": 62.8,
+        "max": 75.4
+      },
+      "maxPingMs": {
+        "median": 65.8,
+        "min": 60.7,
+        "max": 72.9
+      },
+      "cpuMs": {
+        "median": 79.1,
+        "min": 72.8,
+        "max": 87.3
+      },
+      "peakRssMb": {
+        "median": 169.8,
+        "min": 167.8,
+        "max": 173.1
+      },
+      "statuses": [
+        422
+      ],
+      "survives": true
+    },
+    {
+      "body": "keys",
+      "bodyBytes": 852035,
+      "framework": "leyyo",
+      "setup": "body limit 10 MiB",
+      "samples": [
+        {
+          "status": 422,
+          "body": "{\"name\":\"leyyo.core.ValidationError\",\"message\":\"Input is not valid\",\"params\":{\"type\":\"velo.shop.NewOrder\"},\"items\":[{\"name\":\"leyyo.core.TypeMismatchError\",\"message\":\"Expected velo.shop.NewOrder at $, got object\",\"params\":{\"path\":\"$\",\"expected\":\"velo.shop.NewOrder\",\"actual\":\"object\",\"reason\":\"more than 1000 keys\"}}],\"status\":422,\"time\":1796310534055,\"correlation\":\"f4bec756-89d6-46bb-9c74-78eceac3e450\",\"services\":[\"nest-vs-leyyo-input-leyyo\"]}",
+          "answerBytes": 445,
+          "ms": 66.8,
+          "maxPingMs": 64.1,
+          "cpuMs": 77.2,
+          "peakRssMb": 168.5,
+          "rssBeforeMb": 119.1,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.7,
+          "errors": []
+        },
+        {
+          "status": 422,
+          "body": "{\"name\":\"leyyo.core.ValidationError\",\"message\":\"Input is not valid\",\"params\":{\"type\":\"velo.shop.NewOrder\"},\"items\":[{\"name\":\"leyyo.core.TypeMismatchError\",\"message\":\"Expected velo.shop.NewOrder at $, got object\",\"params\":{\"path\":\"$\",\"expected\":\"velo.shop.NewOrder\",\"actual\":\"object\",\"reason\":\"more than 1000 keys\"}}],\"status\":422,\"time\":1796310534353,\"correlation\":\"d3fec4bb-4a00-4bb2-9cb2-5afd9a7f6885\",\"services\":[\"nest-vs-leyyo-input-leyyo\"]}",
+          "answerBytes": 445,
+          "ms": 70.5,
+          "maxPingMs": 68.9,
+          "cpuMs": 81.7,
+          "peakRssMb": 171.1,
+          "rssBeforeMb": 122.2,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.6,
+          "errors": []
+        },
+        {
+          "status": 422,
+          "body": "{\"name\":\"leyyo.core.ValidationError\",\"message\":\"Input is not valid\",\"params\":{\"type\":\"velo.shop.NewOrder\"},\"items\":[{\"name\":\"leyyo.core.TypeMismatchError\",\"message\":\"Expected velo.shop.NewOrder at $, got object\",\"params\":{\"path\":\"$\",\"expected\":\"velo.shop.NewOrder\",\"actual\":\"object\",\"reason\":\"more than 1000 keys\"}}],\"status\":422,\"time\":1796310534654,\"correlation\":\"391cd8b0-f9bc-4ee6-9cce-6638072deb61\",\"services\":[\"nest-vs-leyyo-input-leyyo\"]}",
+          "answerBytes": 445,
+          "ms": 73.7,
+          "maxPingMs": 72.1,
+          "cpuMs": 82.5,
+          "peakRssMb": 170.6,
+          "rssBeforeMb": 121.5,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.6,
+          "errors": []
+        },
+        {
+          "status": 422,
+          "body": "{\"name\":\"leyyo.core.ValidationError\",\"message\":\"Input is not valid\",\"params\":{\"type\":\"velo.shop.NewOrder\"},\"items\":[{\"name\":\"leyyo.core.TypeMismatchError\",\"message\":\"Expected velo.shop.NewOrder at $, got object\",\"params\":{\"path\":\"$\",\"expected\":\"velo.shop.NewOrder\",\"actual\":\"object\",\"reason\":\"more than 1000 keys\"}}],\"status\":422,\"time\":1796310534954,\"correlation\":\"d8837b29-f808-497e-9fb5-f6cdecc51fe5\",\"services\":[\"nest-vs-leyyo-input-leyyo\"]}",
+          "answerBytes": 445,
+          "ms": 73.4,
+          "maxPingMs": 70.9,
+          "cpuMs": 84.5,
+          "peakRssMb": 171.4,
+          "rssBeforeMb": 121.8,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.4,
+          "errors": []
+        },
+        {
+          "status": 422,
+          "body": "{\"name\":\"leyyo.core.ValidationError\",\"message\":\"Input is not valid\",\"params\":{\"type\":\"velo.shop.NewOrder\"},\"items\":[{\"name\":\"leyyo.core.TypeMismatchError\",\"message\":\"Expected velo.shop.NewOrder at $, got object\",\"params\":{\"path\":\"$\",\"expected\":\"velo.shop.NewOrder\",\"actual\":\"object\",\"reason\":\"more than 1000 keys\"}}],\"status\":422,\"time\":1796310535250,\"correlation\":\"9f198b9c-4c13-4d68-a2c5-a7d940949e55\",\"services\":[\"nest-vs-leyyo-input-leyyo\"]}",
+          "answerBytes": 445,
+          "ms": 70.7,
+          "maxPingMs": 67.9,
+          "cpuMs": 81.3,
+          "peakRssMb": 171.7,
+          "rssBeforeMb": 121.3,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.2,
+          "errors": []
+        }
+      ],
+      "ms": {
+        "median": 70.7,
+        "min": 66.8,
+        "max": 73.7
+      },
+      "maxPingMs": {
+        "median": 68.9,
+        "min": 64.1,
+        "max": 72.1
+      },
+      "cpuMs": {
+        "median": 81.7,
+        "min": 77.2,
+        "max": 84.5
+      },
+      "peakRssMb": {
+        "median": 171.1,
+        "min": 168.5,
+        "max": 171.7
+      },
+      "statuses": [
+        422
+      ],
+      "survives": true
+    },
+    {
+      "body": "keys",
+      "bodyBytes": 852035,
+      "framework": "leyyo",
+      "setup": "body limit 10 MiB, INPUT_MAX_ITEMS=50, INPUT_MAX_KEYS=50, INPUT_MAX_DEPTH=8",
+      "samples": [
+        {
+          "status": 422,
+          "body": "{\"name\":\"leyyo.core.ValidationError\",\"message\":\"Input is not valid\",\"params\":{\"type\":\"velo.shop.NewOrder\"},\"items\":[{\"name\":\"leyyo.core.TypeMismatchError\",\"message\":\"Expected velo.shop.NewOrder at $, got object\",\"params\":{\"path\":\"$\",\"expected\":\"velo.shop.NewOrder\",\"actual\":\"object\",\"reason\":\"more than 50 keys\"}}],\"status\":422,\"time\":1796310535546,\"correlation\":\"5d85fb6e-8138-4762-9118-e93f851c105e\",\"services\":[\"nest-vs-leyyo-input-leyyo\"]}",
+          "answerBytes": 443,
+          "ms": 66.9,
+          "maxPingMs": 63.9,
+          "cpuMs": 78,
+          "peakRssMb": 168,
+          "rssBeforeMb": 120.5,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.6,
+          "errors": []
+        },
+        {
+          "status": 422,
+          "body": "{\"name\":\"leyyo.core.ValidationError\",\"message\":\"Input is not valid\",\"params\":{\"type\":\"velo.shop.NewOrder\"},\"items\":[{\"name\":\"leyyo.core.TypeMismatchError\",\"message\":\"Expected velo.shop.NewOrder at $, got object\",\"params\":{\"path\":\"$\",\"expected\":\"velo.shop.NewOrder\",\"actual\":\"object\",\"reason\":\"more than 50 keys\"}}],\"status\":422,\"time\":1796310535839,\"correlation\":\"e0e560b0-140c-4c80-ac25-3eda323a0970\",\"services\":[\"nest-vs-leyyo-input-leyyo\"]}",
+          "answerBytes": 443,
+          "ms": 68.3,
+          "maxPingMs": 65.9,
+          "cpuMs": 79.3,
+          "peakRssMb": 170.1,
+          "rssBeforeMb": 121.6,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.7,
+          "errors": []
+        },
+        {
+          "status": 422,
+          "body": "{\"name\":\"leyyo.core.ValidationError\",\"message\":\"Input is not valid\",\"params\":{\"type\":\"velo.shop.NewOrder\"},\"items\":[{\"name\":\"leyyo.core.TypeMismatchError\",\"message\":\"Expected velo.shop.NewOrder at $, got object\",\"params\":{\"path\":\"$\",\"expected\":\"velo.shop.NewOrder\",\"actual\":\"object\",\"reason\":\"more than 50 keys\"}}],\"status\":422,\"time\":1796310536131,\"correlation\":\"1967b8ab-6584-4c5c-a2f2-4f171ead2b3c\",\"services\":[\"nest-vs-leyyo-input-leyyo\"]}",
+          "answerBytes": 443,
+          "ms": 68,
+          "maxPingMs": 65.6,
+          "cpuMs": 78.2,
+          "peakRssMb": 167.4,
+          "rssBeforeMb": 118,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.8,
+          "errors": []
+        },
+        {
+          "status": 422,
+          "body": "{\"name\":\"leyyo.core.ValidationError\",\"message\":\"Input is not valid\",\"params\":{\"type\":\"velo.shop.NewOrder\"},\"items\":[{\"name\":\"leyyo.core.TypeMismatchError\",\"message\":\"Expected velo.shop.NewOrder at $, got object\",\"params\":{\"path\":\"$\",\"expected\":\"velo.shop.NewOrder\",\"actual\":\"object\",\"reason\":\"more than 50 keys\"}}],\"status\":422,\"time\":1796310536430,\"correlation\":\"343ee418-2418-415d-b57b-dca6ab594929\",\"services\":[\"nest-vs-leyyo-input-leyyo\"]}",
+          "answerBytes": 443,
+          "ms": 70.9,
+          "maxPingMs": 68.3,
+          "cpuMs": 81.8,
+          "peakRssMb": 171.2,
+          "rssBeforeMb": 120.7,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.5,
+          "errors": []
+        },
+        {
+          "status": 422,
+          "body": "{\"name\":\"leyyo.core.ValidationError\",\"message\":\"Input is not valid\",\"params\":{\"type\":\"velo.shop.NewOrder\"},\"items\":[{\"name\":\"leyyo.core.TypeMismatchError\",\"message\":\"Expected velo.shop.NewOrder at $, got object\",\"params\":{\"path\":\"$\",\"expected\":\"velo.shop.NewOrder\",\"actual\":\"object\",\"reason\":\"more than 50 keys\"}}],\"status\":422,\"time\":1796310536721,\"correlation\":\"cbcd51a6-7743-4446-82d3-0db4985f51ab\",\"services\":[\"nest-vs-leyyo-input-leyyo\"]}",
+          "answerBytes": 443,
+          "ms": 66.2,
+          "maxPingMs": 63.8,
+          "cpuMs": 76.5,
+          "peakRssMb": 169.1,
+          "rssBeforeMb": 118,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.3,
+          "errors": []
+        }
+      ],
+      "ms": {
+        "median": 68,
+        "min": 66.2,
+        "max": 70.9
+      },
+      "maxPingMs": {
+        "median": 65.6,
+        "min": 63.8,
+        "max": 68.3
+      },
+      "cpuMs": {
+        "median": 78.2,
+        "min": 76.5,
+        "max": 81.8
+      },
+      "peakRssMb": {
+        "median": 169.1,
+        "min": 167.4,
+        "max": 171.2
+      },
+      "statuses": [
+        422
+      ],
+      "survives": true
+    },
+    {
+      "body": "keys",
+      "bodyBytes": 852035,
+      "framework": "nest",
+      "setup": "defaults",
+      "samples": [
+        {
+          "status": 413,
+          "body": "{\"statusCode\":413,\"message\":\"request entity too large\"}",
+          "answerBytes": 55,
+          "ms": 2.2,
+          "maxPingMs": 1,
+          "cpuMs": 4.2,
+          "peakRssMb": 133.6,
+          "rssBeforeMb": 132.6,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.6,
+          "errors": []
+        },
+        {
+          "status": 413,
+          "body": "{\"statusCode\":413,\"message\":\"request entity too large\"}",
+          "answerBytes": 55,
+          "ms": 2.1,
+          "maxPingMs": 0.7,
+          "cpuMs": 4.4,
+          "peakRssMb": 134.5,
+          "rssBeforeMb": 133.6,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.4,
+          "errors": []
+        },
+        {
+          "status": 413,
+          "body": "{\"statusCode\":413,\"message\":\"request entity too large\"}",
+          "answerBytes": 55,
+          "ms": 1.9,
+          "maxPingMs": 0.6,
+          "cpuMs": 4,
+          "peakRssMb": 136.6,
+          "rssBeforeMb": 135.8,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.1,
+          "errors": []
+        },
+        {
+          "status": 413,
+          "body": "{\"statusCode\":413,\"message\":\"request entity too large\"}",
+          "answerBytes": 55,
+          "ms": 1.7,
+          "maxPingMs": 0.5,
+          "cpuMs": 4.4,
+          "peakRssMb": 135.4,
+          "rssBeforeMb": 134.5,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.5,
+          "errors": []
+        },
+        {
+          "status": 413,
+          "body": "{\"statusCode\":413,\"message\":\"request entity too large\"}",
+          "answerBytes": 55,
+          "ms": 2,
+          "maxPingMs": 0.7,
+          "cpuMs": 4.3,
+          "peakRssMb": 135.5,
+          "rssBeforeMb": 134.7,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.3,
+          "errors": []
+        }
+      ],
+      "ms": {
+        "median": 2,
+        "min": 1.7,
+        "max": 2.2
+      },
+      "maxPingMs": {
+        "median": 0.7,
+        "min": 0.5,
+        "max": 1
+      },
+      "cpuMs": {
+        "median": 4.3,
+        "min": 4,
+        "max": 4.4
+      },
+      "peakRssMb": {
+        "median": 135.4,
+        "min": 133.6,
+        "max": 136.6
+      },
+      "statuses": [
+        413
+      ],
+      "survives": true
+    },
+    {
+      "body": "keys",
+      "bodyBytes": 852035,
+      "framework": "nest",
+      "setup": "body limit 10mb",
+      "samples": [
+        {
+          "status": 201,
+          "body": "{\"bikeId\":\"gravel-one\",\"tagCount\":0,\"optionCount\":0,\"partDepth\":0}",
+          "answerBytes": 66,
+          "ms": 4269.8,
+          "maxPingMs": 4267.5,
+          "cpuMs": 4338.9,
+          "peakRssMb": 232.2,
+          "rssBeforeMb": 134.3,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.8,
+          "errors": []
+        },
+        {
+          "status": 201,
+          "body": "{\"bikeId\":\"gravel-one\",\"tagCount\":0,\"optionCount\":0,\"partDepth\":0}",
+          "answerBytes": 66,
+          "ms": 4293.9,
+          "maxPingMs": 4290.9,
+          "cpuMs": 4362.5,
+          "peakRssMb": 200.4,
+          "rssBeforeMb": 135.3,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.4,
+          "errors": []
+        },
+        {
+          "status": 201,
+          "body": "{\"bikeId\":\"gravel-one\",\"tagCount\":0,\"optionCount\":0,\"partDepth\":0}",
+          "answerBytes": 66,
+          "ms": 4298.5,
+          "maxPingMs": 4296.2,
+          "cpuMs": 4363.1,
+          "peakRssMb": 233.1,
+          "rssBeforeMb": 133.7,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.2,
+          "errors": []
+        },
+        {
+          "status": 201,
+          "body": "{\"bikeId\":\"gravel-one\",\"tagCount\":0,\"optionCount\":0,\"partDepth\":0}",
+          "answerBytes": 66,
+          "ms": 4299.7,
+          "maxPingMs": 4298.3,
+          "cpuMs": 4357.1,
+          "peakRssMb": 200.2,
+          "rssBeforeMb": 133.4,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 3.3,
+          "errors": []
+        },
+        {
+          "status": 201,
+          "body": "{\"bikeId\":\"gravel-one\",\"tagCount\":0,\"optionCount\":0,\"partDepth\":0}",
+          "answerBytes": 66,
+          "ms": 4355.6,
+          "maxPingMs": 4353.3,
+          "cpuMs": 4411.5,
+          "peakRssMb": 198.3,
+          "rssBeforeMb": 134.2,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1,
+          "errors": []
+        }
+      ],
+      "ms": {
+        "median": 4298.5,
+        "min": 4269.8,
+        "max": 4355.6
+      },
+      "maxPingMs": {
+        "median": 4296.2,
+        "min": 4267.5,
+        "max": 4353.3
+      },
+      "cpuMs": {
+        "median": 4362.5,
+        "min": 4338.9,
+        "max": 4411.5
+      },
+      "peakRssMb": {
+        "median": 200.4,
+        "min": 198.3,
+        "max": 233.1
+      },
+      "statuses": [
+        201
+      ],
+      "survives": true
+    },
+    {
+      "body": "keys",
+      "bodyBytes": 852035,
+      "framework": "nest",
+      "setup": "body limit 10mb, whitelist: true",
+      "samples": [
+        {
+          "status": 201,
+          "body": "{\"bikeId\":\"gravel-one\",\"tagCount\":0,\"optionCount\":0,\"partDepth\":0}",
+          "answerBytes": 66,
+          "ms": 4389.1,
+          "maxPingMs": 4387.1,
+          "cpuMs": 4455.5,
+          "peakRssMb": 211.2,
+          "rssBeforeMb": 134.7,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.5,
+          "errors": []
+        },
+        {
+          "status": 201,
+          "body": "{\"bikeId\":\"gravel-one\",\"tagCount\":0,\"optionCount\":0,\"partDepth\":0}",
+          "answerBytes": 66,
+          "ms": 4336.2,
+          "maxPingMs": 4333.4,
+          "cpuMs": 4403,
+          "peakRssMb": 211.8,
+          "rssBeforeMb": 133.4,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.3,
+          "errors": []
+        },
+        {
+          "status": 201,
+          "body": "{\"bikeId\":\"gravel-one\",\"tagCount\":0,\"optionCount\":0,\"partDepth\":0}",
+          "answerBytes": 66,
+          "ms": 4361,
+          "maxPingMs": 4358.8,
+          "cpuMs": 4445.3,
+          "peakRssMb": 208.1,
+          "rssBeforeMb": 133.6,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 2.4,
+          "errors": []
+        },
+        {
+          "status": 201,
+          "body": "{\"bikeId\":\"gravel-one\",\"tagCount\":0,\"optionCount\":0,\"partDepth\":0}",
+          "answerBytes": 66,
+          "ms": 4311.4,
+          "maxPingMs": 4308.8,
+          "cpuMs": 4388.5,
+          "peakRssMb": 209.7,
+          "rssBeforeMb": 134.2,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.2,
+          "errors": []
+        },
+        {
+          "status": 201,
+          "body": "{\"bikeId\":\"gravel-one\",\"tagCount\":0,\"optionCount\":0,\"partDepth\":0}",
+          "answerBytes": 66,
+          "ms": 4330,
+          "maxPingMs": 4327.4,
+          "cpuMs": 4403.2,
+          "peakRssMb": 210.7,
+          "rssBeforeMb": 133.3,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.2,
+          "errors": []
+        }
+      ],
+      "ms": {
+        "median": 4336.2,
+        "min": 4311.4,
+        "max": 4389.1
+      },
+      "maxPingMs": {
+        "median": 4333.4,
+        "min": 4308.8,
+        "max": 4387.1
+      },
+      "cpuMs": {
+        "median": 4403.2,
+        "min": 4388.5,
+        "max": 4455.5
+      },
+      "peakRssMb": {
+        "median": 210.7,
+        "min": 208.1,
+        "max": 211.8
+      },
+      "statuses": [
+        201
+      ],
+      "survives": true
+    },
+    {
+      "body": "keys",
+      "bodyBytes": 852035,
+      "framework": "nest",
+      "setup": "body limit 10mb, forbidNonWhitelisted: true",
+      "samples": [
+        {
+          "status": 400,
+          "body": "{\"message\":[\"property 0 should not exist\",\"property 1 should not exist\",\"property 2 should not exist\",\"property 3 should not exist\",\"property 4 should not exist\",\"property 5 should not exist\",\"property 6 should not exist\",\"property 7 should not exist\",\"property 8 should not exist\",\"property 9 should not exist\",\"property 10 should not exist\",\"property 11 should not exist\",\"property 12 should not exist\",\"property 13 should not exist\",\"property 14 should not exist\",\"property 15 should not exist\",\"property 16 should not exist\",\"property 17 should not exist\",\"property 18 should not exist\",\"property",
+          "answerBytes": 969601,
+          "ms": 4348.8,
+          "maxPingMs": 4346,
+          "cpuMs": 4493.9,
+          "peakRssMb": 243,
+          "rssBeforeMb": 133.6,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.6,
+          "errors": []
+        },
+        {
+          "status": 400,
+          "body": "{\"message\":[\"property 0 should not exist\",\"property 1 should not exist\",\"property 2 should not exist\",\"property 3 should not exist\",\"property 4 should not exist\",\"property 5 should not exist\",\"property 6 should not exist\",\"property 7 should not exist\",\"property 8 should not exist\",\"property 9 should not exist\",\"property 10 should not exist\",\"property 11 should not exist\",\"property 12 should not exist\",\"property 13 should not exist\",\"property 14 should not exist\",\"property 15 should not exist\",\"property 16 should not exist\",\"property 17 should not exist\",\"property 18 should not exist\",\"property",
+          "answerBytes": 969601,
+          "ms": 4395.7,
+          "maxPingMs": 4392.3,
+          "cpuMs": 4532.1,
+          "peakRssMb": 249.4,
+          "rssBeforeMb": 135,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.4,
+          "errors": []
+        },
+        {
+          "status": 400,
+          "body": "{\"message\":[\"property 0 should not exist\",\"property 1 should not exist\",\"property 2 should not exist\",\"property 3 should not exist\",\"property 4 should not exist\",\"property 5 should not exist\",\"property 6 should not exist\",\"property 7 should not exist\",\"property 8 should not exist\",\"property 9 should not exist\",\"property 10 should not exist\",\"property 11 should not exist\",\"property 12 should not exist\",\"property 13 should not exist\",\"property 14 should not exist\",\"property 15 should not exist\",\"property 16 should not exist\",\"property 17 should not exist\",\"property 18 should not exist\",\"property",
+          "answerBytes": 969601,
+          "ms": 4394.5,
+          "maxPingMs": 4390.8,
+          "cpuMs": 4525.2,
+          "peakRssMb": 253.2,
+          "rssBeforeMb": 134.4,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 2.6,
+          "errors": []
+        },
+        {
+          "status": 400,
+          "body": "{\"message\":[\"property 0 should not exist\",\"property 1 should not exist\",\"property 2 should not exist\",\"property 3 should not exist\",\"property 4 should not exist\",\"property 5 should not exist\",\"property 6 should not exist\",\"property 7 should not exist\",\"property 8 should not exist\",\"property 9 should not exist\",\"property 10 should not exist\",\"property 11 should not exist\",\"property 12 should not exist\",\"property 13 should not exist\",\"property 14 should not exist\",\"property 15 should not exist\",\"property 16 should not exist\",\"property 17 should not exist\",\"property 18 should not exist\",\"property",
+          "answerBytes": 969601,
+          "ms": 4424.4,
+          "maxPingMs": 4421.9,
+          "cpuMs": 4496.5,
+          "peakRssMb": 267.4,
+          "rssBeforeMb": 135.4,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.4,
+          "errors": []
+        },
+        {
+          "status": 400,
+          "body": "{\"message\":[\"property 0 should not exist\",\"property 1 should not exist\",\"property 2 should not exist\",\"property 3 should not exist\",\"property 4 should not exist\",\"property 5 should not exist\",\"property 6 should not exist\",\"property 7 should not exist\",\"property 8 should not exist\",\"property 9 should not exist\",\"property 10 should not exist\",\"property 11 should not exist\",\"property 12 should not exist\",\"property 13 should not exist\",\"property 14 should not exist\",\"property 15 should not exist\",\"property 16 should not exist\",\"property 17 should not exist\",\"property 18 should not exist\",\"property",
+          "answerBytes": 969601,
+          "ms": 4406.4,
+          "maxPingMs": 4405.3,
+          "cpuMs": 4528.5,
+          "peakRssMb": 249.1,
+          "rssBeforeMb": 134.3,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.8,
+          "errors": []
+        }
+      ],
+      "ms": {
+        "median": 4395.7,
+        "min": 4348.8,
+        "max": 4424.4
+      },
+      "maxPingMs": {
+        "median": 4392.3,
+        "min": 4346,
+        "max": 4421.9
+      },
+      "cpuMs": {
+        "median": 4525.2,
+        "min": 4493.9,
+        "max": 4532.1
+      },
+      "peakRssMb": {
+        "median": 249.4,
+        "min": 243,
+        "max": 267.4
+      },
+      "statuses": [
+        400
+      ],
+      "survives": true
+    }
+  ]
+}
