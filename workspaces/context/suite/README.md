@@ -63,8 +63,9 @@ stock service first, signs a token for the customer with a key made for the run,
 waits until the trail of the orders service has the hops the call reaches. `beforeAll` of the
 test file runs the calls of every row once (an order, a WebSocket message, a GraphQL query, an
 order of a bike the stock does not know, then an order without an id, with a malformed and with a
-2000-character one) and a second Leyyo pair with the two settings that let the language through;
-the tests read what came back.
+2000-character one), a second Leyyo pair with the two settings that let the language through and
+a third with `LOG_LEVEL=debug`, which gets the malformed and the 2000-character id; the tests read
+what came back.
 
 What the suite makes on the shared servers starts with `nvl-context` or `nvl_context`: the Kafka
 topics `nvl-context-{run}-{row}.stock-reserved` (Leyyo adds its `.dlq`), the consumer groups of

@@ -46,6 +46,15 @@ const FULL_NEST_ROWS: readonly Row[] = ['hand', 'cls'];
 const run = runName();
 const shown = new Map<string, Shown>();
 let trusted: Step | undefined;
+/** The Leyyo pair started with `LOG_LEVEL=debug`: the two calls whose id is not taken. */
+let debugged:
+  | {
+      readonly malformed: Step;
+      readonly long: Step;
+      readonly output: string;
+      readonly stock: string;
+    }
+  | undefined;
 let admin: Admin;
 let pool: pg.Pool;
 
@@ -135,6 +144,28 @@ const trailLines = (
         },
     );
 
+/** The message of the server's debug line about an id of the caller it did not take. */
+const REPLACED = 'a malformed correlation id was replaced';
+
+/** The lines of a Leyyo service that say an id was replaced: the level, the logger, the fields. */
+const replacedLines = (output: string): { level: string; logger: string; fields: unknown }[] =>
+  output
+    .split('\n')
+    .filter((line) => line.includes(`"message":"${REPLACED}"`))
+    .map((line) => {
+      const { level, logger, fields } = JSON.parse(line) as {
+        level: string;
+        logger: string;
+        fields: unknown;
+      };
+      return { level, logger, fields };
+    });
+
+const debugRun = (): NonNullable<typeof debugged> => {
+  assert.ok(debugged, 'the Leyyo pair with `LOG_LEVEL=debug` did not run');
+  return debugged;
+};
+
 describe.skipIf(BROKERS === undefined || HOST === undefined)('context', () => {
   beforeAll(async () => {
     admin = new Kafka({
@@ -171,6 +202,15 @@ describe.skipIf(BROKERS === undefined || HOST === undefined)('context', () => {
             PROPAGATION_TRUSTED_KINDS: 'event;grpc',
           }),
           (pair) => order(pair, 'nvl-corr-trusted'),
+        );
+        debugged = await withPair(
+          startPair('leyyo', run, 'leyyo-debug', { LOG_LEVEL: 'debug' }),
+          async (pair) => {
+            const malformed = await order(pair, MALFORMED);
+            const long = await order(pair, LONG);
+            const output = await pair.orders.outputMatching(/x{32}/);
+            return { malformed, long, output, stock: pair.stock.output };
+          },
         );
       })(),
     ]);
@@ -452,14 +492,40 @@ describe.skipIf(BROKERS === undefined || HOST === undefined)('context', () => {
       }
     });
 
-    test('[nvl-t748] Leyyo: an id with quotes, spaces and angle brackets is not taken; the call gets a new one, with 201', () => {
+    test('[nvl-t748] Leyyo: an id with quotes, spaces and angle brackets is not taken; the call gets a new one, with 201, and a line says so at debug only', () => {
       const step = of('leyyo').malformed;
       const made = step.reply.headers['correlation-id'] ?? '';
       assert.equal(step.reply.status, 201);
       assert.match(made, UUID);
       assert.deepEqual(idsOf(step, ['orders.scheduled']), [made]);
+      // As started (the level is `info`) no line names the id that was sent or says it was replaced.
       const { ordersOutput, stockOutput } = of('leyyo');
       assert.equal(ordersOutput.includes('<b>') || stockOutput.includes('<b>'), false);
+      assert.deepEqual(replacedLines(ordersOutput + stockOutput), []);
+      // With `LOG_LEVEL=debug` the service that got the id writes one line (since `@leyyo/server`
+      // 2.0.74): the header, the length, the id as it was sent and the id given instead. The
+      // stock service got the new id and writes none.
+      const debug = debugRun();
+      const given = debug.malformed.reply.headers['correlation-id'] ?? '';
+      assert.equal(debug.malformed.reply.status, 201);
+      assert.match(given, UUID);
+      assert.deepEqual(idsOf(debug.malformed, ['orders.scheduled']), [given]);
+      assert.deepEqual(
+        replacedLines(debug.output).filter((l) => JSON.stringify(l.fields).includes(given)),
+        [
+          {
+            level: 'debug',
+            logger: 'leyyo.http.HttpServer',
+            fields: {
+              header: 'Correlation-Id',
+              length: 13,
+              start: MALFORMED,
+              correlationId: given,
+            },
+          },
+        ],
+      );
+      assert.deepEqual(replacedLines(debug.stock), []);
     });
 
     test('[nvl-t749] NestJS: the same id is kept as sent on the three rows: in the answer, at every hop and in the log lines', () => {
@@ -475,13 +541,38 @@ describe.skipIf(BROKERS === undefined || HOST === undefined)('context', () => {
       }
     });
 
-    test('[nvl-t750] Leyyo: an id of 2000 characters is not taken; the call gets a new one, with 201', () => {
+    test('[nvl-t750] Leyyo: an id of 2000 characters is not taken; the call gets a new one, with 201, and a line at debug only has its length and its first 32 characters', () => {
       const step = of('leyyo').long;
       const made = step.reply.headers['correlation-id'] ?? '';
       assert.equal(step.reply.status, 201);
       assert.match(made, UUID);
       assert.deepEqual(idsOf(step, ['orders.scheduled']), [made]);
-      assert.equal(of('leyyo').ordersOutput.includes(LONG), false);
+      assert.equal(of('leyyo').ordersOutput.includes('x'.repeat(32)), false);
+      // With `LOG_LEVEL=debug` (since `@leyyo/server` 2.0.74): one line of the service that got
+      // the id, with the same message as for the malformed one; the id itself is never written
+      // whole, in either service.
+      const debug = debugRun();
+      const given = debug.long.reply.headers['correlation-id'] ?? '';
+      assert.equal(debug.long.reply.status, 201);
+      assert.match(given, UUID);
+      assert.deepEqual(idsOf(debug.long, ['orders.scheduled']), [given]);
+      assert.deepEqual(
+        replacedLines(debug.output).filter((l) => JSON.stringify(l.fields).includes(given)),
+        [
+          {
+            level: 'debug',
+            logger: 'leyyo.http.HttpServer',
+            fields: {
+              header: 'Correlation-Id',
+              length: 2000,
+              start: 'x'.repeat(32),
+              correlationId: given,
+            },
+          },
+        ],
+      );
+      assert.equal(replacedLines(debug.output).length, 2);
+      assert.equal((debug.output + debug.stock).includes('x'.repeat(33)), false);
     });
 
     test('[nvl-t751] NestJS: an id of 2000 characters is kept on the three rows, through HTTP, gRPC, Kafka, the queue and the log', () => {

@@ -19,17 +19,17 @@ LOGS_KEEP=true npm test -w @leyyo/nest-vs-leyyo-logs   # leaves the indices and 
 It needs `ly-elasticsearch` (`SEARCH_ELASTIC_NODES`), `ly-kibana` (`KIBANA_URL`) and
 `ly-kafka-test` (`BROKER_KAFKA_BROKERS`); without the three variables the scenarios are skipped.
 
-Tested (2026-12-03, macOS): Node.js 26.12.1, TypeScript 6.0.3, Elasticsearch 9.1.5, Kibana 9.1.5,
+Tested (2026-12-04, macOS): Node.js 26.12.1, TypeScript 6.0.3, Elasticsearch 9.1.5, Kibana 9.1.5,
 Apache Kafka in `ly-kafka-test`; `@nestjs/core` and `@nestjs/common` 12.6.3 on Express,
 `@nestjs/axios` 12.0.2 (axios 1.22.0), `@nestjs/jwt` 12.0.5, `@nestjs/microservices` 12.6.3
 (kafkajs 2.2.4), `@nestjs/schedule` 12.0.4, nestjs-pino 5.3.2 (pino 10.4.0, pino-http 11.0.0),
 `@elastic/ecs-pino-format` 1.5.0, `@opentelemetry/auto-instrumentations-node` 0.83.1
-(`@opentelemetry/instrumentation` 0.301.2, `instrumentation-pino` 0.71.0); `@leyyo/core` 2.0.162,
-`@leyyo/log-ecs` 2.0.11, `@leyyo/app-otel` 2.0.17, `@leyyo/server` 2.0.69 on `@leyyo/server-node`
-2.0.22, `@leyyo/http` 2.0.50 on `@leyyo/http-fetch` 2.0.27, `@leyyo/broker` 2.0.59 on
-`@leyyo/broker-kafka` 2.0.29, `@leyyo/scheduler` 2.0.42 on `@leyyo/scheduler-croner` 2.0.17,
+(`@opentelemetry/instrumentation` 0.301.2, `instrumentation-pino` 0.71.0); `@leyyo/core` 2.0.164,
+`@leyyo/log-ecs` 2.0.11, `@leyyo/app-otel` 2.0.18, `@leyyo/server` 2.0.74 on `@leyyo/server-node`
+2.0.22, `@leyyo/http` 2.0.50 on `@leyyo/http-fetch` 2.0.27, `@leyyo/broker` 2.0.66 on
+`@leyyo/broker-kafka` 2.0.35, `@leyyo/scheduler` 2.0.42 on `@leyyo/scheduler-croner` 2.0.17,
 `@leyyo/security` 2.0.31 with `@leyyo/security-jwt` 2.0.19, `@leyyo/caller` 2.0.16,
-`@leyyo/common-http` 2.0.65.
+`@leyyo/common-http` 2.0.67.
 
 ## The rows
 
@@ -72,7 +72,7 @@ templates, the indices, the data views, its Kafka topics and consumer groups at 
 | Correlation id                               | not in the index                                     | `req.id` (HTTP lines) and the hand-written `correlationId` | `ctx.correlationId`                                      | nvl-t784, nvl-t785 |
 | Filters for one request across both services | none                                                 | two fields joined by `or`, or `trace_id` alone             | one                                                      | nvl-t785, nvl-t786 |
 | Trace and span ids                           | none                                                 | `trace_id`, `span_id` (not the ECS names)                  | `trace.id`, `span.id`                                    | nvl-t784, nvl-t786 |
-| One trace id over HTTP and Kafka             | no id                                                | **yes**, all five lines                                    | Kafka yes; the HTTP hop starts a new trace               | nvl-t786, nvl-t800 |
+| One trace id over HTTP and Kafka             | no id                                                | yes, all five lines                                        | yes, all four lines; since `@leyyo/app-otel` 2.0.18      | nvl-t786, nvl-t800 |
 | Route as its template                        | no                                                   | no; `req.url`, the path as it was called                   | `http.route`, with `url.path` and `http.request.method`  | nvl-t787           |
 | Status                                       | no                                                   | **`http.response.status_code` on a line of every request** | no field; inside the text `ctx.fields` of a failure      | nvl-t788           |
 | Error class                                  | `error.name`                                         | `error.type`                                               | `error.type`, the FQN                                    | nvl-t789           |
@@ -156,10 +156,11 @@ stock', correlationId, order })` writes the object as the value of `message`:
   included; three `redact` paths cover the token and the two objects the application logs, and a
   fourth object logged under another name would be clear (nvl-t795).
 - **The trace.** On NestJS one `trace_id` covers the request in both services and the Kafka
-  handler. On Leyyo the Kafka listener continues the trace of the request, and the stock
-  service's HTTP handler is in a trace of its own (nvl-t786): the orders service sends
-  `traceparent: 00-<trace>-<span a>-01, 00-<trace>-<span b>-01`, two values joined by a comma,
-  where W3C Trace Context has one; the stock service cannot read it (nvl-t800).
+  handler. On Leyyo one `trace.id` covers them too: the stock service's HTTP handler and its
+  Kafka listener continue the trace of the request (nvl-t786), and the orders service sends one
+  `traceparent` value, as W3C Trace Context has it (nvl-t800). Until `@leyyo/app-otel` 2.0.17
+  the header carried two values joined by a comma, which the stock service could not read, and
+  its HTTP handler was in a trace of its own.
 - **Kafka and cron lines.** Leyyo's line of the listener has `messaging.destination.name`,
   `messaging.consumer.group.name`, the partition, the offset, `code.function.name` and
   `ctx.kind: event`; a cron run has `ctx.kind: cron`, an id and a trace of its own, and the
@@ -297,24 +298,24 @@ a file each.
 
 - **The status is a filterable number on a line of every request** on the pino row; Leyyo has no
   status field and no line for a 201 or a 422 (nvl-t788, nvl-t791).
-- **One trace id finds the request in both services, over HTTP and Kafka**, with the
-  auto-instrumentations of OpenTelemetry; Leyyo's HTTP hop breaks the trace (nvl-t786, nvl-t800).
 - **The user is a clear value** on the pino row, so a filter by one customer works; Leyyo's is
   `[Redacted]` (nvl-t793).
 - **The cause chain as structured fields**: the JSON logger of NestJS nests the causes with
   their own properties (`error.cause.code`), each a keyword in the index; Leyyo has them in one
   text (nvl-t784, nvl-t790).
-- **Equal**: the error class is a keyword on every row (nvl-t789); the logger name is a keyword on
-  every row (nvl-t792); the service name is on every line of the pino row and of Leyyo
-  (nvl-t794); the caller gets the same statuses and the same 422 body of the stock service, and
-  the 500 tells the caller nothing on both (nvl-t782); no row sends the customer's token to the
-  stock service (nvl-t800).
+- **Equal**: one trace id finds the request in both services, over HTTP and Kafka, on the pino row
+  and, since `@leyyo/app-otel` 2.0.18, on Leyyo (nvl-t786, nvl-t800); the error class is a keyword
+  on every row (nvl-t789); the logger name is a keyword on every row (nvl-t792); the service name
+  is on every line of the pino row and of Leyyo (nvl-t794); the caller gets the same statuses and
+  the same 422 body of the stock service, and the 500 tells the caller nothing on both (nvl-t782);
+  no row sends the customer's token to the stock service (nvl-t800).
 
 ## Findings on Leyyo
 
-- `@Remote` over `@leyyo/http-fetch` with `@leyyo/app-otel` sends `traceparent` with two values
-  joined by a comma (the same trace id, two span ids), so the called service starts a new trace
-  (nvl-t800, nvl-t786).
+- Fixed since `@leyyo/app-otel` 2.0.18: `@Remote` over `@leyyo/http-fetch` with `@leyyo/app-otel`
+  sent `traceparent` with two values joined by a comma (the same trace id, two span ids), so the
+  called service started a new trace. It sends one value now and the called service continues
+  the trace (nvl-t800, nvl-t786).
 - No status field in the log: the status of a failure is in the JSON text `ctx.fields`
   (nvl-t788), and a 422 leaves no line (nvl-t791).
 - `user.id` mapped from `caller.tokens.userId` arrives as `[Redacted]` (nvl-t793).

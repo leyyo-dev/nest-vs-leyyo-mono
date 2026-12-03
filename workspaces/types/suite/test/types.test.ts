@@ -448,38 +448,57 @@ describe('the build of the community row', () => {
 
 describe('an interface as the DTO of a route', () => {
   test(
-    '[nvl-t197] a good listing whose name has spaces at its ends: Leyyo refuses the name with a 422 (it answers the fields of the answer type once the name is trimmed), nestia answers the fields of the answer type, the NestJS class answers the body back',
+    '[nvl-t197] a good listing whose name has spaces at its ends: Leyyo answers the fields of the answer type with the name trimmed (a name of only spaces and a number for the name are a 422), nestia answers the fields of the answer type, the NestJS class answers the body back',
     async () => {
       const body = { ...LISTING, isAdmin: true };
       const replies = await all(post('/listings', body));
       assert.equal(replies.nest.status, 201);
       assert.equal(replies.typia.status, 201);
-      // Leyyo: `PlainText` in a JSON body no longer trims; a text with a space at an end is
-      // refused, and the problem says only that a string is no PlainText. Up to `@leyyo/core`
-      // 2.0.160 with `@leyyo/server` 2.0.69 this was a 201 with the name trimmed.
-      assert.equal(replies.leyyo.status, 422);
-      assert.equal(jsonOf(replies.leyyo)['name'], 'leyyo.core.ValidationError');
-      assert.deepEqual(jsonOf(replies.leyyo)['params'], { type: 'velo.shop.CreateBike' });
-      assert.deepEqual(jsonOf(replies.leyyo)['items'], [
-        {
-          name: 'leyyo.core.TypeMismatchError',
-          message: 'Expected leyyo.core.PlainText at $.name, got string',
-          params: { path: '$.name', expected: 'leyyo.core.PlainText', actual: 'string' },
-        },
-      ]);
-      // The same listing with the name trimmed by the client: the interface is the rule, the
-      // answer is BikeListing's fields.
-      const trimmed = await leyyo.send(post('/listings', { ...TRIMMED_LISTING, isAdmin: true }));
-      assert.equal(trimmed.status, 201);
-      assert.deepEqual(Object.keys(jsonOf(trimmed)).sort(), [
+      // Leyyo: the interface is the rule, the answer is BikeListing's fields, and `PlainText`
+      // trims the name, also in a JSON body read strictly, since `@leyyo/core` 2.0.164.
+      // `@leyyo/core` 2.0.161 to 2.0.163 with `@leyyo/server` 2.0.70 or later refused this name
+      // with a 422 (`Expected leyyo.core.PlainText at $.name, got string`).
+      assert.equal(replies.leyyo.status, 201);
+      assert.deepEqual(Object.keys(jsonOf(replies.leyyo)).sort(), [
         'gears',
         'id',
         'isElectric',
         'name',
         'priceCents',
       ]);
-      assert.equal(jsonOf(trimmed)['name'], 'Old Rondine');
-      assert.equal(jsonOf(trimmed)['isElectric'], false);
+      assert.equal(jsonOf(replies.leyyo)['name'], 'Old Rondine');
+      assert.equal(jsonOf(replies.leyyo)['isElectric'], false);
+      // The same listing with the name trimmed by the client is answered the same.
+      const trimmed = await leyyo.send(post('/listings', { ...TRIMMED_LISTING, isAdmin: true }));
+      assert.equal(trimmed.status, 201);
+      assert.deepEqual(
+        { ...jsonOf(trimmed), id: undefined },
+        { ...jsonOf(replies.leyyo), id: undefined },
+      );
+      // What is still refused: a name that is empty once trimmed, and a number for the name.
+      const blank = await leyyo.send(post('/listings', { ...LISTING, name: '   ' }));
+      assert.equal(blank.status, 422);
+      assert.deepEqual(jsonOf(blank)['items'], [
+        {
+          name: 'leyyo.core.TypeMismatchError',
+          message: 'Expected leyyo.core.PlainText at $.name, got string',
+          params: {
+            path: '$.name',
+            expected: 'leyyo.core.PlainText',
+            actual: 'string',
+            reason: 'empty',
+          },
+        },
+      ]);
+      const numeric = await leyyo.send(post('/listings', { ...LISTING, name: 5 }));
+      assert.equal(numeric.status, 422);
+      assert.deepEqual(jsonOf(numeric)['items'], [
+        {
+          name: 'leyyo.core.TypeMismatchError',
+          message: 'Expected leyyo.core.PlainText at $.name, got number',
+          params: { path: '$.name', expected: 'leyyo.core.PlainText', actual: 'number' },
+        },
+      ]);
       // nestia: the answer is stringified by BikeListing; the name is as it was sent.
       assert.deepEqual(Object.keys(jsonOf(replies.typia)).sort(), [
         'gears',
@@ -600,8 +619,9 @@ describe('an interface as the DTO of a route', () => {
       const replies = await all(post('/listings', { ...TRIMMED_LISTING, isElectric: null }));
       // Leyyo reads null as no value. Since `@leyyo/core` 2.0.160 the field is then absent from
       // the input, so the default of the handler's spread stays, as when the field is left out
-      // (nvl-t197), also in a JSON body read strictly (2.0.163). Up to 2.0.159 the input had `isElectric: undefined` as an own key, the spread
-      // overwrote the default, and the answer failed the output check with a 500.
+      // (nvl-t197), also in a JSON body read strictly (2.0.164). Up to 2.0.159 the input had
+      // `isElectric: undefined` as an own key, the spread overwrote the default, and the answer
+      // failed the output check with a 500.
       assert.equal(replies.leyyo.status, 201);
       assert.equal(jsonOf(replies.leyyo)['isElectric'], false);
       assert.doesNotMatch(leyyo.output, /leyyo\.core\.handler\.invalid-output/);

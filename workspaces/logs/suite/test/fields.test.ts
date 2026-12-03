@@ -319,7 +319,7 @@ describe.skipIf(ELASTIC === undefined || BROKERS === undefined || KIBANA === und
       assert.deepEqual(await phraseOf(nameOf('nest-json'), json), []);
     });
 
-    test('[nvl-t786] the trace id: one filter finds both services over HTTP and Kafka on the pino row; on Leyyo the HTTP hop starts a new trace', async () => {
+    test('[nvl-t786] the trace id: one filter finds both services over HTTP and Kafka on the pino row and on Leyyo', async () => {
       const first = (row: Row, message: string, id: string): Line => {
         const line = written(row).find((l) => l['message'] === message && text(l).includes(id));
         assert.ok(line, `${row}: ${message}`);
@@ -338,19 +338,21 @@ describe.skipIf(ELASTIC === undefined || BROKERS === undefined || KIBANA === und
         'stock-service: request completed',
         'stock-service: taking bikes off the shelf',
       ]);
-      // Leyyo: `trace.id` and `span.id`, the ECS names. The Kafka listener continues the trace of
-      // the request; the stock service's HTTP handler is in a trace of its own (nvl-t800 shows
-      // the header it was sent).
+      // Leyyo: `trace.id` and `span.id`, the ECS names. The stock service's HTTP handler and its
+      // Kafka listener continue the trace of the request (nvl-t800 shows the header that was
+      // sent; before `@leyyo/app-otel` 2.0.18 the HTTP hop started a new trace).
       const orders = first('leyyo', 'reserving stock', runs.leyyo.ids.ok);
       const stock = first('leyyo', 'holding bikes back', runs.leyyo.ids.ok);
       assert.match(String(at(orders, 'trace.id')), /^[0-9a-f]{32}$/);
       assert.match(String(at(orders, 'span.id')), /^[0-9a-f]{16}$/);
       assert.match(String(at(stock, 'trace.id')), /^[0-9a-f]{32}$/);
-      assert.notEqual(at(stock, 'trace.id'), at(orders, 'trace.id'));
+      assert.equal(at(stock, 'trace.id'), at(orders, 'trace.id'));
+      assert.notEqual(at(stock, 'span.id'), at(orders, 'span.id'));
       const leyyoTrace = await termOf(nameOf('leyyo'), 'trace.id', at(orders, 'trace.id'));
       assert.deepEqual(told(leyyoTrace, 'service.name'), [
         'orders-service: connection opened on its first use',
         'orders-service: reserving stock',
+        'stock-service: holding bikes back',
         'stock-service: taking bikes off the shelf',
       ]);
       // The JSON logger of NestJS runs with the same instrumentations and writes no id.

@@ -15,10 +15,10 @@ It needs no container. The suite writes only into a `.run-*` folder of this topi
 git) and removes it when a test file ends. The files are 10 kB to 48 MiB; uploads of 500 MB and
 1 GB, timings and memory figures are another item (nvl-34) and not in this topic.
 
-Tested (2026-12-03): Node.js 26.12.1, TypeScript 6.0.3; `@nestjs/core`, `@nestjs/common` and
+Tested (2026-12-04): Node.js 26.12.1, TypeScript 6.0.3; `@nestjs/core`, `@nestjs/common` and
 `@nestjs/platform-express` 12.6.3 (Express 5.3.0) with multer 2.5.0 on busboy 1.6.0, file-type
 22.3.0, `@types/multer` 2.3.0, class-validator 0.15.1, class-transformer 0.5.1; `@leyyo/core`
-2.0.162, `@leyyo/server` 2.0.69 on `@leyyo/server-node` 2.0.22, `@leyyo/common-http` 2.0.65,
+2.0.164, `@leyyo/server` 2.0.74 on `@leyyo/server-node` 2.0.22, `@leyyo/common-http` 2.0.67,
 `@leyyo/security` 2.0.31.
 
 ## What each side writes
@@ -83,13 +83,13 @@ NestJS by `@Type(() => Number)` and `whitelist: true`).
 
 ## The client leaves, and the name of the file
 
-| Scenario                                                                 | Leyyo                                                                                                                                                                                                                                                                                                                                      | NestJS                                                                                                                                                                            |
-| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| the client closes the connection at 20 of 28 MiB                         | the temp file is removed, the photo folder untouched, nothing in the log at `info` or above, the next upload works (nvl-t809)                                                                                                                                                                                                              | multer removes the half-written file from the photo folder, the next upload works; the log gets `ERROR [ExceptionsHandler] Error: Request aborted` with its stack (nvl-t819)      |
-| `../../escape.png`, `..\..\escape2.png`, `/etc/abs.png`, `a/../../b.png` | the handler gets the last segment (`escape.png`, ...): a route that keeps the file under the client's name writes inside the photo folder, nothing outside it (nvl-t811)                                                                                                                                                                   | the same: `file.originalname` is the last segment, a `filename` callback that gives it back writes inside the folder (nvl-t821)                                                   |
-| `%2e%2e%2fenc.png`                                                       | kept under that very name, not decoded (nvl-t811)                                                                                                                                                                                                                                                                                          | the same (nvl-t821)                                                                                                                                                               |
-| the name on disk when the developer names nothing                        | the temp file has the server's random name; the stored name is what the handler passes to `moveTo` (a UUID here) (nvl-t803, nvl-t811)                                                                                                                                                                                                      | multer's random name of 32 hex digits (nvl-t813, nvl-t821)                                                                                                                        |
-| a name of only dots, `..` or `.`                                         | a file with the empty name `''` reaches the handler. The route that keeps it under the client's name fails to move it onto the folder (500, `EISDIR` in the log); the route that answers the name as `PlainText` fails on its own answer after it moved the file (500, `leyyo.core.handler.invalid-output`), so that file stays (nvl-t811) | no file reaches the handler: `undefined`, as for a form without a file, so both routes fail with 500 (`@UploadedFile()` without a `ParseFilePipe`) and nothing is kept (nvl-t821) |
+| Scenario                                                                 | Leyyo                                                                                                                                                                                                                                                                                                                                                             | NestJS                                                                                                                                                                            |
+| ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| the client closes the connection at 20 of 28 MiB                         | the temp file is removed, the photo folder untouched, nothing in the log at `info` or above, the next upload works (nvl-t809)                                                                                                                                                                                                                                     | multer removes the half-written file from the photo folder, the next upload works; the log gets `ERROR [ExceptionsHandler] Error: Request aborted` with its stack (nvl-t819)      |
+| `../../escape.png`, `..\..\escape2.png`, `/etc/abs.png`, `a/../../b.png` | the handler gets the last segment (`escape.png`, ...): a route that keeps the file under the client's name writes inside the photo folder, nothing outside it (nvl-t811)                                                                                                                                                                                          | the same: `file.originalname` is the last segment, a `filename` callback that gives it back writes inside the folder (nvl-t821)                                                   |
+| `%2e%2e%2fenc.png`                                                       | kept under that very name, not decoded (nvl-t811)                                                                                                                                                                                                                                                                                                                 | the same (nvl-t821)                                                                                                                                                               |
+| the name on disk when the developer names nothing                        | the temp file has the server's random name; the stored name is what the handler passes to `moveTo` (a UUID here) (nvl-t803, nvl-t811)                                                                                                                                                                                                                             | multer's random name of 32 hex digits (nvl-t813, nvl-t821)                                                                                                                        |
+| a name of only dots (`..`, `.`, `../..`) or ending in a separator (`a/`) | since `@leyyo/server` 2.0.74 the file reaches the handler under the name of its field, `photo`: the route that keeps it under the client's name writes `photo` inside the folder (201), the route that answers the name answers `photo` (201); nothing at `warn` or `error` in the log. Up to 2.0.73 the name was `''` and both routes failed with 500 (nvl-t811) | no file reaches the handler: `undefined`, as for a form without a file, so both routes fail with 500 (`@UploadedFile()` without a `ParseFilePipe`) and nothing is kept (nvl-t821) |
 
 ## Where NestJS is ahead or equal
 
@@ -112,8 +112,11 @@ NestJS by `@Type(() => Number)` and `whitelist: true`).
 - **Ahead, far past the limit**: NestJS reads the rest of a form that is too large to its end
   and answers on a connection that is in order; Leyyo stops reading 8 MiB past the limit and
   leaves the connection open with the body half sent (nvl-t805, nvl-t815).
-- **Ahead, a name of only dots**: multer treats it as no file; Leyyo hands the handler a file
-  with an empty name (nvl-t811, nvl-t821).
+- **No longer ahead, a name of only dots**: multer treats it as no file, so a route without a
+  `ParseFilePipe` fails with 500 (nvl-t821). Leyyo hands the handler the file under the name of
+  its field since `@leyyo/server` 2.0.74, and both routes answer 201 (nvl-t811); up to 2.0.73
+  it handed over a file with an empty name, which failed both routes with 500, and NestJS was
+  ahead there.
 
 Where Leyyo is ahead: one DTO for the file and the text fields with one 422 that names each
 field's path; a missing file is refused without anything more to write (nvl-t808, against the
@@ -138,11 +141,14 @@ for a client that left (nvl-t809); 413 for both size limits where `MaxFileSizeVa
    No check of the content exists in the installed version.
 4. **An undeclared file is received and dropped silently** (nvl-t808): no log line, the
    bytes are written to the route's storage up to `uploadLimitBytes`, the request is a 201.
-5. **A file name of only dots** (nvl-t811): `filename=".."` gives the handler a file whose `name`
-   is `''`, while `filename=""` is no file (422). `file.moveTo(join(dir, file.name))` then fails
-   with `The uploaded file could not be moved` (`EISDIR`), and a handler that answers `file.name`
-   through a `PlainText` field fails on its answer (`leyyo.core.handler.invalid-output`, expected
-   `leyyo.core.PlainText` at `$.clientName`) after the file was moved.
+5. Fixed in `@leyyo/server` 2.0.74: **a file name of only dots** (nvl-t811). Up to 2.0.73
+   `filename=".."` gave the handler a file whose `name` was `''`: `file.moveTo(join(dir,
+file.name))` failed with `The uploaded file could not be moved` (`EISDIR`), and a handler that
+   answered `file.name` through a `PlainText` field failed on its answer
+   (`leyyo.core.handler.invalid-output`) after the file was moved. Now a name that is only dots
+   (`..`, `.`, `...`, `../..`) or ends in a separator (`a/`) is the name of the field, `photo`,
+   with no extension; `filename=""` is still no file (422). A route that keeps files under the
+   client's name writes every such upload over the one file `photo`.
 
 ## Not measured
 

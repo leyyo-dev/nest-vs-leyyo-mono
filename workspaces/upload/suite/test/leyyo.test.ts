@@ -451,7 +451,7 @@ describe('Leyyo: a file upload', () => {
   );
 
   test(
-    '[nvl-t811] Leyyo: a hostile file name does not leave the folder: the handler gets its last segment; a name of only dots is a 500',
+    '[nvl-t811] Leyyo: a hostile file name does not leave the folder: the handler gets its last segment; a name of only dots, or empty after its path, reaches the handler as the name of its field',
     async () => {
       const content = pngOf(10_000);
       const above = await filesOf(join(dir.root, '..'));
@@ -486,27 +486,39 @@ describe('Leyyo: a file upload', () => {
         (await filesOf(join(dir.root, '..'))).map((f) => f.name),
         above.map((f) => f.name),
       );
-      // A name that is only dots reaches the handler as a file with an empty name: the naive
-      // route cannot move it onto the folder, and a route that answers the name as PlainText
-      // fails on its own answer. Both are a 500; nothing is kept.
+      // A name that is only dots, or that ends in a separator, has no last segment. Since
+      // `@leyyo/server` 2.0.74 the handler gets the name of the field for it, `photo`: the naive
+      // route keeps the file under that name inside the folder, and the route that answers the
+      // name as PlainText answers it. Up to 2.0.73 the name was '' and both routes were a 500
+      // (EISDIR on the move; `leyyo.core.handler.invalid-output` on the answer).
       const before = names.length;
-      for (const filename of ['..', '.']) {
-        const logged = app.output.length;
+      const logged = app.output.length;
+      const nameless = ['..', '.', '...', '../..', 'a/'];
+      for (const filename of nameless) {
         const naive = await post(app, '/photos/client-name', photoForm(content, { filename }));
-        assert.equal(naive.status, 500, filename);
-        assert.equal((naive.body as Refusal).name, 'leyyo.core.InternalError', filename);
-        const moved = /"message":"The uploaded file could not be moved".*EISDIR/;
-        assert.match(await app.outputMatching(moved), moved);
+        assert.equal(naive.status, 201, filename);
+        assert.equal((naive.body as Receipt).storedName, 'photo', filename);
+        assert.equal((naive.body as Receipt).clientName, 'photo', filename);
         const safe = await post(app, '/photos/disk', photoForm(content, { filename }));
-        assert.equal(safe.status, 500, filename);
-        const answered =
-          /"code":"leyyo\.core\.handler\.invalid-output".*\$\.clientName: expected leyyo\.core\.PlainText, got string/;
-        assert.match(await app.outputMatching(answered), answered);
-        assert.equal(logLines(app.output.slice(logged), 'error').length, 2);
+        assert.equal(safe.status, 201, filename);
+        assert.match((safe.body as Receipt).storedName, UUID, filename);
+        assert.equal((safe.body as Receipt).clientName, 'photo', filename);
       }
+      assert.deepEqual(logLines(app.output.slice(logged), 'error'), []);
+      assert.deepEqual(logLines(app.output.slice(logged), 'warn'), []);
       assert.deepEqual(await tempLeft(), []);
-      // The second route had moved its file before its answer failed: two files stay.
-      assert.equal((await photoNames()).length, before + 2);
+      // One file `photo` from the naive route, written over by each of its calls, and one file
+      // per call of the other route.
+      const after = await photoNames();
+      assert.ok(after.includes('photo'));
+      assert.equal(after.length, before + 1 + nameless.length);
+      // A part with no file name at all is still no file: 422.
+      const unnamed = await post(app, '/photos/disk', photoForm(content, { filename: '' }));
+      assert.equal(unnamed.status, 422);
+      assert.deepEqual(
+        (unnamed.body as Refusal).items?.map((i) => i.message),
+        ['Expected leyyo.http.HttpFile at $.photo, got undefined'],
+      );
     },
     TEST_TIMEOUT_MS,
   );

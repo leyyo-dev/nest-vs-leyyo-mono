@@ -17,7 +17,12 @@ interface LogLine {
   readonly level: string;
   readonly message: string;
   readonly fields?: object;
-  readonly error?: { readonly name: string; readonly message: string; readonly causes?: object[] };
+  readonly error?: {
+    readonly name: string;
+    readonly message: string;
+    readonly stack?: string;
+    readonly causes?: object[];
+  };
   readonly attributes?: Readonly<Record<string, unknown>>;
 }
 
@@ -162,7 +167,7 @@ describe('Leyyo: the client leaves mid-request', () => {
     }
   });
 
-  test('[nvl-t549] Leyyo: a client that left writes no line, for stopped step work and for a canceled outgoing call alike; with LOG_LEVEL=debug each is the same debug line, handler refused the call with ClientGoneError and status 400, and the canceled call is named in none; the process goes on', async () => {
+  test('[nvl-t549] Leyyo: a client that left writes no line, for stopped step work and for a canceled outgoing call alike; with LOG_LEVEL=debug each is one debug line, handler refused the call with status 400 and ClientGoneError as error.type; the line of the canceled call keeps that call (its message, its cause, its stack) and says recordedAs ClientGoneError; the process goes on', async () => {
     const before = app.output.length;
     // The same two requests to the application as it is and to one with the debug lines on.
     const [counted, called, steps, call] = [runName(), runName(), runName(), runName()];
@@ -199,7 +204,7 @@ describe('Leyyo: the client leaves mid-request', () => {
           level,
           message,
           fields,
-          error: { name: error?.name, message: error?.message, causes: error?.causes },
+          error: { name: error?.name, causes: error?.causes },
           type: attributes?.['error.type'],
         })),
         [
@@ -207,29 +212,49 @@ describe('Leyyo: the client leaves mid-request', () => {
             level: 'debug',
             message: 'handler refused the call',
             fields: { context: 'http', target: 'QuotesController.steps', status: 400 },
-            error: {
-              name: 'leyyo.http.ClientGoneError',
-              message: 'The client closed the connection before the answer',
-              causes: undefined,
-            },
+            error: { name: 'leyyo.http.ClientGoneError', causes: undefined },
             type: 'leyyo.http.ClientGoneError',
           },
-          // Up to 2.0.162 this line was the canceled call, HttpClientCanceledError with status 500.
+          // Since 2.0.164 the line keeps the canceled call as its error and says what it was
+          // recorded as; the status and `error.type` are those of the client that left. In 2.0.163
+          // the error of this line was the ClientGoneError itself and the call was in no line; up
+          // to 2.0.162 it was the canceled call with status 500.
           {
             level: 'debug',
             message: 'handler refused the call',
-            fields: { context: 'http', target: 'QuotesController.warehouse', status: 400 },
+            fields: {
+              context: 'http',
+              target: 'QuotesController.warehouse',
+              status: 400,
+              recordedAs: 'ClientGoneError',
+            },
             error: {
-              name: 'leyyo.http.ClientGoneError',
-              message: 'The client closed the connection before the answer',
-              causes: undefined,
+              name: 'leyyo.http.HttpClientCanceledError',
+              causes: [
+                {
+                  name: 'leyyo.http.ClientGoneError',
+                  message: 'The client closed the connection before the answer',
+                },
+              ],
             },
             type: 'leyyo.http.ClientGoneError',
           },
         ],
       );
-      // The canceled outgoing call itself is in no line, at any level.
-      assert.doesNotMatch(loud.output, /HttpClientCanceledError|was canceled/);
+      const [gone, canceled] = lines.map((line) => line.error);
+      assert.equal(gone?.message, 'The client closed the connection before the answer');
+      // The canceled call is named: its method and address, and where the handler awaited it.
+      assert.match(
+        canceled?.message ?? '',
+        new RegExp(`^GET http://127\\.0\\.0\\.1:\\d+/stock/${call} was canceled$`),
+      );
+      assert.match(
+        canceled?.stack ?? '',
+        /^HttpClientCanceledError: GET .+ was canceled\n(?: {4}at .+\n)+Caused by: ClientGoneError: The client closed the connection before the answer$/,
+      );
+      assert.match(canceled?.stack ?? '', / {4}at async QuotesController\.warehouse \(/);
+      // The call is named in that one line only, and never at the default level (above).
+      assert.equal(loud.output.match(/was canceled/g)?.length, 2);
       assert.equal(loud.isRunning, true);
     }
   });

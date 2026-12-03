@@ -18,23 +18,17 @@ describe.skipIf(process.env['BROKER_KAFKA_BROKERS'] === undefined)(
       }
     }, RUNS_TIMEOUT_MS);
 
-    test('[nvl-t800] the correlation id goes on with every row; Leyyo sends two trace contexts in one traceparent header, NestJS one', () => {
+    test('[nvl-t800] the correlation id goes on with every row, and every row sends one trace context in the traceparent header', () => {
       for (const row of ROWS) {
         assert.equal(headers[row]['correlation-id'], ID, row);
       }
-      // NestJS: the HTTP instrumentation of OpenTelemetry writes the header, once.
-      for (const row of ['nest-json', 'nest-pino'] as const) {
+      // NestJS: the HTTP instrumentation of OpenTelemetry writes the header, once. Leyyo: `@Remote`
+      // writes it and, since `@leyyo/app-otel` 2.0.18, the instrumentation leaves a request that
+      // already has one alone (2.0.17 sent two values joined by a comma). One value, as W3C Trace
+      // Context 3.2 has it, so the stock service continues the trace (nvl-t786).
+      for (const row of ROWS) {
         assert.match(String(headers[row]['traceparent']), /^00-[0-9a-f]{32}-[0-9a-f]{16}-01$/, row);
       }
-      // Leyyo: two values joined by a comma, the same trace and two spans. RFC: the header is one
-      // value (W3C Trace Context 3.2), so the stock service cannot read it and starts a new trace
-      // (nvl-t786).
-      const sent = String(headers.leyyo['traceparent']);
-      const match =
-        /^00-([0-9a-f]{32})-([0-9a-f]{16})-01, 00-([0-9a-f]{32})-([0-9a-f]{16})-01$/.exec(sent);
-      assert.ok(match, sent);
-      assert.equal(match[1], match[3]);
-      assert.notEqual(match[2], match[4]);
       // What only Leyyo adds: the time the caller still waits and who the call came through.
       assert.equal(headers.leyyo.via, '1.1 orders-service');
       assert.equal(headers.leyyo['request-timeout'], '3');

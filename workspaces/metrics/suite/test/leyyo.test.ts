@@ -134,7 +134,7 @@ describe.skipIf(IS_SERVER_MISSING)('leyyo', () => {
       ]),
     );
     assert.deepEqual(names, {
-      broker_consumer_lag_messages: '',
+      broker_consumer_lag_messages: 'connection,group',
       broker_message_duration_seconds: 'connection,topic',
       broker_messages_consumed_total: 'connection,result,topic',
       broker_messages_published_total: 'connection,topic',
@@ -145,7 +145,7 @@ describe.skipIf(IS_SERVER_MISSING)('leyyo', () => {
       queue_job_duration_seconds: 'connection,queue',
       queue_jobs_added_total: 'connection,queue',
       queue_jobs_processed_total: 'connection,queue,result',
-      queue_jobs_waiting: '',
+      queue_jobs_waiting: 'connection,queue',
       scheduler_run_duration_seconds: 'job',
       scheduler_run_errors_total: '',
       scheduler_runs_total: 'job,status',
@@ -168,9 +168,9 @@ describe.skipIf(IS_SERVER_MISSING)('leyyo', () => {
     ]);
   });
 
-  test('[nvl-t765] Leyyo, series: 185 series of its own after the mix, and the same mix again adds none', () => {
+  test('[nvl-t765] Leyyo, series: 187 series of its own after the mix, and the same mix again adds none', () => {
     assert.deepEqual(seriesCounts(first, isOwn), {
-      broker_consumer_lag_messages: 0,
+      broker_consumer_lag_messages: 1,
       broker_message_duration_seconds: 14,
       broker_messages_consumed_total: 1,
       broker_messages_published_total: 1,
@@ -181,14 +181,14 @@ describe.skipIf(IS_SERVER_MISSING)('leyyo', () => {
       queue_job_duration_seconds: 14,
       queue_jobs_added_total: 1,
       queue_jobs_processed_total: 1,
-      queue_jobs_waiting: 0,
+      queue_jobs_waiting: 1,
       scheduler_run_duration_seconds: 14,
       scheduler_run_errors_total: 0,
       scheduler_runs_total: 1,
       sql_queries_total: 1,
       sql_query_duration_seconds: 14,
     });
-    assert.equal(seriesOf(first, isOwn).length, 185);
+    assert.equal(seriesOf(first, isOwn).length, 187);
     assert.deepEqual(seriesOf(second, isOwn), seriesOf(first, isOwn));
     // The process metrics of the Prometheus client come on top; their garbage collection
     // histogram grows by the kinds of collection the process has seen.
@@ -197,7 +197,7 @@ describe.skipIf(IS_SERVER_MISSING)('leyyo', () => {
   });
 
   test(
-    '[nvl-t766] Leyyo, made-up requests: 20 more made-up paths add no series; a method no route uses adds one of its own',
+    '[nvl-t766] Leyyo, made-up requests: 20 more made-up paths add no series; three methods outside the HTTP methods are counted in one series, method _OTHER',
     async () => {
       const before = seriesOf(parseExposition((await scrape(app, METRICS, TOKEN)).text), isOwn);
       for (let index = 0; index < 20; index += 1) {
@@ -218,16 +218,24 @@ describe.skipIf(IS_SERVER_MISSING)('leyyo', () => {
       assert.deepEqual(labelValues(methods, 'http_server_requests_total', 'method'), [
         'GET',
         'POST',
-        'PROPFIND',
-        'PURGE',
-        'REPORT',
+        '_OTHER',
       ]);
+      assert.equal(
+        valueOf(methods, 'http_server_requests_total', {
+          method: '_OTHER',
+          route: '',
+          status: '404',
+        }),
+        3,
+      );
+      // One counter series and the 14 of its histogram, for the three methods together.
+      assert.equal(seriesOf(methods, isOwn).length, before.length + 15);
     },
     TEST_TIMEOUT_MS,
   );
 
   test(
-    '[nvl-t767] Leyyo, the gauges of the readiness report: the report reads lag 0 and waiting 0, the two gauges are declared and carry no sample',
+    '[nvl-t767] Leyyo, the gauges of the readiness report: the report reads lag 0 and waiting 0, and the two gauges carry that 0 for the consumer group and for the queue',
     async () => {
       const report = JSON.parse((await scrape(app, '/infra/ready', TOKEN)).text) as {
         components: Record<
@@ -241,8 +249,17 @@ describe.skipIf(IS_SERVER_MISSING)('leyyo', () => {
       assert.match(text, /# TYPE broker_consumer_lag_messages gauge/);
       assert.match(text, /# TYPE queue_jobs_waiting gauge/);
       const after = parseExposition(text);
-      assert.deepEqual(after.get('broker_consumer_lag_messages')?.samples, []);
-      assert.deepEqual(after.get('queue_jobs_waiting')?.samples, []);
+      const labels = { connection: 'main', env: 'production', service: SERVICE };
+      assert.deepEqual(after.get('broker_consumer_lag_messages')?.samples, [
+        { name: 'broker_consumer_lag_messages', labels: { ...labels, group: GROUP }, value: 0 },
+      ]);
+      assert.deepEqual(after.get('queue_jobs_waiting')?.samples, [
+        {
+          name: 'queue_jobs_waiting',
+          labels: { ...labels, queue: 'orders.send-receipt' },
+          value: 0,
+        },
+      ]);
     },
     TEST_TIMEOUT_MS,
   );

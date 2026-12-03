@@ -19,16 +19,16 @@ It needs `ly-kafka-test` (`BROKER_KAFKA_BROKERS`) and `ly-postgres` (`SQL_POSTGR
 `SQL_POSTGRES_PORT`, `SQL_POSTGRES_DATABASE`, `SQL_POSTGRES_USER`, `SQL_POSTGRES_PASSWORD=...`);
 without them the suite is skipped.
 
-Tested (2026-12-03, macOS): Node.js 26.12.1, TypeScript 6.0.3, Kafka 4.1.0 (`apache/kafka:4.1.0`),
+Tested (2026-12-04, macOS): Node.js 26.12.1, TypeScript 6.0.3, Kafka 4.1.0 (`apache/kafka:4.1.0`),
 PostgreSQL 16 (`postgres:16-alpine`); `@nestjs/core`, `@nestjs/common`, `@nestjs/microservices`
 and `@nestjs/websockets` 12.6.3 on Express and `ws` 8.23.0, `@nestjs/axios` 12.0.2 (axios
 1.22.0), `@grpc/grpc-js` 1.14.7, kafkajs 2.2.4, `@nestjs/outbox` 0.1.4 on `@nestjs/typeorm`
 12.0.3 (typeorm 1.1.4), `@nestjs/schedule` 12.0.4, `@nestjs/graphql` and `@nestjs/apollo` 14.2.2
-(`@apollo/server` 5.5.4), `@nestjs/jwt` 12.0.5, and nestjs-cls 7.1.0; `@leyyo/core` 2.0.162,
-`@leyyo/server` 2.0.69 on `@leyyo/server-node` 2.0.22, `@leyyo/http` 2.0.50 with
-`@leyyo/http-fetch` 2.0.27, `@leyyo/common-http` 2.0.65, `@leyyo/grpc` 2.0.44 with
-`@leyyo/grpc-grpcjs` 2.0.19, `@leyyo/broker` 2.0.59 with `@leyyo/broker-kafka` 2.0.29,
-`@leyyo/queue` 2.0.64 with `@leyyo/queue-pgboss` 2.0.41 (pg-boss 12.40.1), `@leyyo/scheduler`
+(`@apollo/server` 5.5.4), `@nestjs/jwt` 12.0.5, and nestjs-cls 7.1.0; `@leyyo/core` 2.0.164,
+`@leyyo/server` 2.0.74 on `@leyyo/server-node` 2.0.22, `@leyyo/http` 2.0.50 with
+`@leyyo/http-fetch` 2.0.27, `@leyyo/common-http` 2.0.67, `@leyyo/grpc` 2.0.44 with
+`@leyyo/grpc-grpcjs` 2.0.19, `@leyyo/broker` 2.0.66 with `@leyyo/broker-kafka` 2.0.35,
+`@leyyo/queue` 2.0.66 with `@leyyo/queue-pgboss` 2.0.41 (pg-boss 12.40.1), `@leyyo/scheduler`
 2.0.42 with `@leyyo/scheduler-croner` 2.0.17, `@leyyo/websocket` 2.0.39 with
 `@leyyo/websocket-ws` 2.0.25, `@leyyo/graphql` 2.0.43 with `@leyyo/graphql-http` 2.0.26,
 `@leyyo/caller` 2.0.16, `@leyyo/caller-language` 2.0.12, `@leyyo/security` 2.0.31 with
@@ -206,18 +206,34 @@ caller because the service catches the Axios error and throws an `HttpException`
 
 ## The id the caller sent
 
-| Incoming `Correlation-Id` | Leyyo                                                       | NestJS, the three rows                                                          | Test               |
-| ------------------------- | ----------------------------------------------------------- | ------------------------------------------------------------------------------- | ------------------ |
-| none                      | a UUID is made, echoed in the header, the same at every hop | the same: the middleware makes a UUID                                           | nvl-t746, nvl-t747 |
-| `nvl "722" <b>`           | not taken: 201, a new UUID in the header and at every hop   | kept as sent: in the header, at every hop of both services and in the log lines | nvl-t748, nvl-t749 |
-| 2000 times `x`            | not taken: 201, a new UUID in the header and at every hop   | kept as sent, through HTTP, gRPC, Kafka, the queue and the log                  | nvl-t750, nvl-t751 |
+| Incoming `Correlation-Id` | Leyyo                                                                                                  | NestJS, the three rows                                                          | Test               |
+| ------------------------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------- | ------------------ |
+| none                      | a UUID is made, echoed in the header, the same at every hop                                            | the same: the middleware makes a UUID                                           | nvl-t746, nvl-t747 |
+| `nvl "722" <b>`           | not taken: 201, a new UUID in the header and at every hop; a line at debug names both ids              | kept as sent: in the header, at every hop of both services and in the log lines | nvl-t748, nvl-t749 |
+| 2000 times `x`            | not taken: 201, a new UUID in the header and at every hop; a line at debug has its first 32 characters | kept as sent, through HTTP, gRPC, Kafka, the queue and the log                  | nvl-t750, nvl-t751 |
 
 "Every hop" on Leyyo leaves out the run of `scheduler.trigger`, which has its run id in all three
-cases. Leyyo answers 201 and writes no line that says the caller's id was dropped; the caller
-sees it only as another id in the header. The NestJS rows keep whatever arrives because nothing
-in them checks it: `CorrelationMiddleware` (13 lines) and the `idGenerator` of nestjs-cls take any
-non-empty string. A check is more code of the application. The line
-the stock service of the documented row wrote:
+cases. Leyyo answers 201; as started (the level is `info`) it writes no line that says the
+caller's id was dropped, and the caller sees it only as another id in the header. Since
+`@leyyo/server` 2.0.74 a service started with `LOG_LEVEL=debug` writes one line for it, in the
+service that got the id (the next service gets the new id and writes none): the header, the
+length, the first 32 characters of what was sent and the id given instead. The message is the
+same for both cases, the 2000-character id included:
+
+```text
+{"time":"…","level":"debug","logger":"leyyo.http.HttpServer","message":"a malformed correlation id was replaced",
+ "fields":{"header":"Correlation-Id","length":13,"start":"nvl \"722\" <b>","correlationId":"429b6154-c3bd-4f35-8413-43db52b86fec"},
+ "context":{"kind":"http","contextId":3,"correlationId":"429b6154-c3bd-4f35-8413-43db52b86fec"},
+ "attributes":{"code.function.name":"OrdersController.place"}}
+{"time":"…","level":"debug","logger":"leyyo.http.HttpServer","message":"a malformed correlation id was replaced",
+ "fields":{"header":"Correlation-Id","length":2000,"start":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx","correlationId":"019d3ee8-0504-4993-9a49-3012e27f1d00"},
+ "context":{"kind":"http","contextId":37,"correlationId":"019d3ee8-0504-4993-9a49-3012e27f1d00"},
+ "attributes":{"code.function.name":"OrdersController.place"}}
+```
+
+The NestJS rows keep whatever arrives because nothing in them checks it: `CorrelationMiddleware`
+(13 lines) and the `idGenerator` of nestjs-cls take any non-empty string. A check is more code of
+the application. The line the stock service of the documented row wrote:
 
 ```text
 [Nest] 35577  - 12/03/2026, 11:19:59 PM     LOG [TrailLog] trail stock.http correlation=nvl "722" <b>
@@ -325,15 +341,19 @@ reader.
 3. As started, the language of the caller is not taken by the next service or by the listener and
    the worker of the same service: every later hop runs in `en` (nvl-t754). It takes
    `SERVER_IS_BAGGAGE_TRUSTED=true` and `PROPAGATION_TRUSTED_KINDS=event;grpc` (nvl-t755).
-4. A malformed or 2000-character `Correlation-Id` is replaced without a word: 201, a new UUID in
-   the header, and no log line that names the dropped id (nvl-t748, nvl-t750). A caller who
-   searches the log for the id it sent finds nothing.
+4. A malformed or 2000-character `Correlation-Id` is replaced: 201 and a new UUID in the header.
+   Since `@leyyo/server` 2.0.74 the service that got it writes a debug line with the header, the
+   length, the first 32 characters of the id and the id given instead (nvl-t748, nvl-t750);
+   before, there was no line. As started, at `info`, there is still none: a caller who searches
+   the log for the id it sent finds it only where the level is `debug`, and an id longer than 32
+   characters only by its start. The message of the line calls the 2000-character id malformed
+   too.
 5. With the environment of the suite, the orders service warns at its start:
    `leyyo.core.config.unmatched`, "QUEUE_BULLMQ_URL (env) matches no config field". The key
    belongs to another queue provider that the application does not load.
 
 Not a defect, but it shaped the suite: the group of a Leyyo listener is `{service}.{purpose}`
-(`nest-vs-leyyo-context-leyyo.orders`), so the two Leyyo pairs of the suite share it and run one
+(`nest-vs-leyyo-context-leyyo.orders`), so the three Leyyo pairs of the suite share it and run one
 after the other.
 
 ## Not measured

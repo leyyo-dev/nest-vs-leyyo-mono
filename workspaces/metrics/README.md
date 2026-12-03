@@ -23,16 +23,16 @@ the cache keys and of the BullMQ keys. At its end it drops the schema, deletes t
 consumer groups and removes the Redis keys of its prefix. No credential is in the repository; the
 only token is the test value `Foobar123!!`.
 
-Tested (2026-12-03, macOS): Node.js 26.12.1, TypeScript 6.0.3, PostgreSQL 16, Apache Kafka 4.1.0,
+Tested (2026-12-04, macOS): Node.js 26.12.1, TypeScript 6.0.3, PostgreSQL 16, Apache Kafka 4.1.0,
 Redis; `@nestjs/core`, `@nestjs/common` and `@nestjs/microservices` 12.6.3 on Express with kafkajs
 2.2.4, `@nestjs/bullmq` 12.0.2 with bullmq 6.7.12, `@nestjs/cache-manager` 12.0.5 with
 cache-manager 7.2.9, keyv 5.6.0 and `@keyv/redis` 5.1.6, `@nestjs/schedule` 12.0.4,
 `@nestjs/typeorm` 12.0.3 with TypeORM 1.1.4 and pg 8.23.1, `@willsoto/nestjs-prometheus` 7.0.0
-with `@prometheus-io/client` 0.16.1, `@nestjs/observe` 0.3.30; `@leyyo/core` 2.0.162,
-`@leyyo/server` 2.0.69 on `@leyyo/server-node` 2.0.22, `@leyyo/app-infra` 2.0.29 (prom-client
-15.1.3), `@leyyo/broker` 2.0.59 with `@leyyo/broker-kafka` 2.0.29, `@leyyo/queue` 2.0.64 with
+with `@prometheus-io/client` 0.16.1, `@nestjs/observe` 0.3.30; `@leyyo/core` 2.0.164,
+`@leyyo/server` 2.0.74 on `@leyyo/server-node` 2.0.22, `@leyyo/app-infra` 2.0.30 (prom-client
+15.1.3), `@leyyo/broker` 2.0.66 with `@leyyo/broker-kafka` 2.0.35, `@leyyo/queue` 2.0.66 with
 `@leyyo/queue-bullmq` 2.0.40 on `@leyyo/cache-ioredis` 2.0.21, `@leyyo/cache` 2.0.29 with
-`@leyyo/cache-redis` 2.0.20, `@leyyo/sql` 2.0.33 with `@leyyo/sql-postgres` 2.0.30,
+`@leyyo/cache-redis` 2.0.20, `@leyyo/sql` 2.0.37 with `@leyyo/sql-postgres` 2.0.31,
 `@leyyo/scheduler` 2.0.42 with `@leyyo/scheduler-croner` 2.0.17.
 
 ## The rows
@@ -79,7 +79,7 @@ until the three events and the three jobs were handled and the cron job ran twic
 | NestJS, module registered | 4 lines                                                        | 200                           | none                                                            | 0                  | 109            | anyone                                                 | nvl-t771, nvl-t772 |
 | NestJS, written           | 114 lines, 4 new files                                         | 200 with the token            | 4: the HTTP handlers and the Kafka handlers                     | 77                 | 109            | the holder of the token the developer's guard checks   | nvl-t773 to t775   |
 | NestJS, `@nestjs/observe` | 11 lines, 1 new file                                           | 404                           | no series; batches to a collector that name all six parts       | none               | none           | nobody: the agent pushes to its collector              | nvl-t776           |
-| Leyyo                     | 1 line (`import '@leyyo/app-infra'`) and `INFRA_METRICS_TOKEN` | `/infra/metrics`, 200 with it | 17: the server, the broker, the queue, SQL, the cache, the jobs | 185                | 84 to 93       | the holder of `INFRA_METRICS_TOKEN`; closed without it | nvl-t762 to t769   |
+| Leyyo                     | 1 line (`import '@leyyo/app-infra'`) and `INFRA_METRICS_TOKEN` | `/infra/metrics`, 200 with it | 17: the server, the broker, the queue, SQL, the cache, the jobs | 187                | 84 to 93       | the holder of `INFRA_METRICS_TOKEN`; closed without it | nvl-t762 to t769   |
 | Leyyo, without the import | none                                                           | 404                           | none                                                            | 0                  | 0              | nobody: no route                                       | nvl-t769           |
 
 The lines are counted against the row's plain entry (`nest` `main`, 4 lines; `leyyo` `bare.main`,
@@ -93,15 +93,15 @@ exact number only for the shop's own series.
 What a scrape (or, for `@nestjs/observe`, a batch) holds for each part of the mix after it ran.
 "—" is nothing at all.
 
-| Part                | NestJS as documented, and with the module registered | NestJS, written                                                                                         | NestJS, `@nestjs/observe` (a batch, not a scrape)           | Leyyo, no metric code                                                                                                                                                                                                   |
-| ------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| HTTP routes         | —                                                    | `http_server_requests_total{method,route,status}`, `http_server_request_duration_seconds{method,route}` | a request `http /bikes/:bikeId` with its status and address | `http_server_requests_total{method,route,status}`, `http_server_request_duration_seconds{method,route}`                                                                                                                 |
-| Kafka consumer      | —                                                    | `kafka_messages_consumed_total{topic,result}`, `kafka_message_duration_seconds{topic}`                  | a request `KAFKA {topic}`                                   | `broker_messages_published_total{connection,topic}`, `broker_messages_consumed_total{connection,topic,result}`, `broker_message_duration_seconds{connection,topic}`; `broker_consumer_lag_messages` declared, no sample |
-| Queue job           | —                                                    | — (not written)                                                                                         | a job `orders.send-receipt send`                            | `queue_jobs_added_total{connection,queue}`, `queue_jobs_processed_total{connection,queue,result}`, `queue_job_duration_seconds{connection,queue}`; `queue_jobs_waiting` declared, no sample                             |
-| Database connection | —                                                    | — (not written)                                                                                         | a span `pg SELECT {schema}.bikes` under its request or job  | `sql_queries_total{connection,result}`, `sql_query_duration_seconds{connection}`                                                                                                                                        |
-| Cache               | —                                                    | — (not written)                                                                                         | a span `Object.get` (the cache manager) under its request   | `cache_requests_total{connection,op,result}`, `cache_operation_duration_seconds{connection,op}`                                                                                                                         |
-| Cron job            | —                                                    | — (not written)                                                                                         | a job `cron BikesService.count`                             | `scheduler_runs_total{job,status}`, `scheduler_run_duration_seconds{job}`; `scheduler_run_errors_total` declared, no sample (no run failed)                                                                             |
-| The process         | — / 29 families of `@prometheus-io/client` 0.16.1    | the same 29                                                                                             | runtime samples, by its README (not asserted)               | 27 families of prom-client 15.1.3                                                                                                                                                                                       |
+| Part                | NestJS as documented, and with the module registered | NestJS, written                                                                                         | NestJS, `@nestjs/observe` (a batch, not a scrape)           | Leyyo, no metric code                                                                                                                                                                                                                             |
+| ------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| HTTP routes         | —                                                    | `http_server_requests_total{method,route,status}`, `http_server_request_duration_seconds{method,route}` | a request `http /bikes/:bikeId` with its status and address | `http_server_requests_total{method,route,status}`, `http_server_request_duration_seconds{method,route}`                                                                                                                                           |
+| Kafka consumer      | —                                                    | `kafka_messages_consumed_total{topic,result}`, `kafka_message_duration_seconds{topic}`                  | a request `KAFKA {topic}`                                   | `broker_messages_published_total{connection,topic}`, `broker_messages_consumed_total{connection,topic,result}`, `broker_message_duration_seconds{connection,topic}`; `broker_consumer_lag_messages{connection,group}`, 0 after a readiness report |
+| Queue job           | —                                                    | — (not written)                                                                                         | a job `orders.send-receipt send`                            | `queue_jobs_added_total{connection,queue}`, `queue_jobs_processed_total{connection,queue,result}`, `queue_job_duration_seconds{connection,queue}`; `queue_jobs_waiting{connection,queue}`, 0 after a readiness report                             |
+| Database connection | —                                                    | — (not written)                                                                                         | a span `pg SELECT {schema}.bikes` under its request or job  | `sql_queries_total{connection,result}`, `sql_query_duration_seconds{connection}`                                                                                                                                                                  |
+| Cache               | —                                                    | — (not written)                                                                                         | a span `Object.get` (the cache manager) under its request   | `cache_requests_total{connection,op,result}`, `cache_operation_duration_seconds{connection,op}`                                                                                                                                                   |
+| Cron job            | —                                                    | — (not written)                                                                                         | a job `cron BikesService.count`                             | `scheduler_runs_total{job,status}`, `scheduler_run_duration_seconds{job}`; `scheduler_run_errors_total` declared, no sample (no run failed)                                                                                                       |
+| The process         | — / 29 families of `@prometheus-io/client` 0.16.1    | the same 29                                                                                             | runtime samples, by its README (not asserted)               | 27 families of prom-client 15.1.3                                                                                                                                                                                                                 |
 
 No part of the mix is without metrics on both sides: Leyyo fills every one, and on NestJS every one
 is empty until code is written or `@nestjs/observe` is wired.
@@ -124,14 +124,24 @@ is empty until code is written or `@nestjs/observe` is wired.
   `/orders`, `/seen`, `/infra/metrics`, `/infra/ready` and the empty string for a request no route
   took. No label value of the whole scrape holds a bike id, an order id or a made-up path. `job` is
   the class name of the scheduler, `queue` the queue's name, `topic` the topic's name, `connection`
-  the name of the connection (`main`).
-- **Series** (nvl-t765). 185 series of the shop: 92 for HTTP (6 routes with their statuses), 31
-  for the cache, 16 each for the broker and the queue, 15 each for SQL and the scheduler. A
+  the name of the connection (`main`), `group` the consumer group
+  (`nest-vs-leyyo-metrics-leyyo.stock`).
+- **Series** (nvl-t765). 187 series of the shop: 92 for HTTP (6 routes with their statuses), 31
+  for the cache, 17 each for the broker and the queue, 15 each for SQL and the scheduler. A
   histogram is 14 series per label set (12 buckets, the sum, the count). The same mix a second
-  time adds no series.
+  time adds no series. Up to `@leyyo/broker` 2.0.59 and `@leyyo/queue` 2.0.64 the count was 185:
+  the two gauges below had no sample.
 - **Made-up requests** (nvl-t766). Twenty more made-up paths add no series; they are counted in
-  the one series `route=""`, `status="404"`. A method no route uses is its own value of the
-  `method` label: `PURGE`, `PROPFIND` and `REPORT` to a made-up path made three more.
+  the one series `route=""`, `status="404"`. A method outside the HTTP methods is counted as
+  `_OTHER`: `PURGE`, `PROPFIND` and `REPORT` to a made-up path together made one series,
+  `http_server_requests_total{method="_OTHER",route="",status="404",…} 3` (and the 14 of its
+  histogram), since `@leyyo/server` 2.0.74; on 2.0.69 each was a `method` value of its own.
+- **The gauges of the readiness report** (nvl-t767). After a readiness report that read `"lag":0`
+  for the consumer and `"waiting":0` for the worker, the scrape holds
+  `broker_consumer_lag_messages{connection="main",group="nest-vs-leyyo-metrics-leyyo.stock",…} 0`
+  and `queue_jobs_waiting{connection="main",queue="orders.send-receipt",…} 0`, since
+  `@leyyo/broker` 2.0.66 and `@leyyo/queue` 2.0.66; before, the two families were declared and
+  had no sample line.
 - **The token** (nvl-t768, nvl-t769). Without the token, and with another one, `/infra/metrics`
   answers `401 leyyo.infra.MetricsUnauthorizedError` with `WWW-Authenticate: Bearer` and
   `{"name":"leyyo.infra.MetricsUnauthorizedError","message":"The metrics require valid credentials","params":{},"status":401,…}`;
@@ -204,7 +214,7 @@ a producer of their own, a DTO for the path parameter). No line of either shop n
 
 - **The process metrics are equal**, with two more families on the community module:
   `@willsoto/nestjs-prometheus` 7.0.0 runs on `@prometheus-io/client` 0.16.1 (29 families, with
-  the two event-loop-utilization ones), `@leyyo/app-infra` 2.0.29 on prom-client 15.1.3 (27
+  the two event-loop-utilization ones), `@leyyo/app-infra` 2.0.30 on prom-client 15.1.3 (27
   families). They are two packages: 15.1.3 is the latest release of prom-client, which npm marks
   deprecated ("prom-client has been replaced by @prometheus-io/client"); `@prometheus-io/client`
   is the package of the Prometheus project (`prometheus/client_js`), first published in August 2026. The three gauges that end in `_total` are on both sides.
@@ -213,8 +223,9 @@ a producer of their own, a DTO for the path parameter). No line of either shop n
   the result.
 - **Fewer series for made-up requests**: the written interceptor counts no request that no route
   took, so a scan adds nothing at all; Leyyo counts them, in one series per method and status
-  (`route=""`), and a method no route uses adds a `method` value (nvl-t766). The price on the
-  NestJS side is that those 404s are in no metric.
+  (`route=""`), with every method outside the HTTP methods in the one value `_OTHER` since
+  `@leyyo/server` 2.0.74 (nvl-t766). The price on the NestJS side is that those 404s are in no
+  metric.
 - **`@nestjs/observe` covers all six parts with 11 lines** and no metric code (nvl-t776), and holds
   more per request than a metric does: the provider methods a request went through, its query, its
   own address. It is another kind of tool: a push to a collector that needs an account of the
@@ -224,20 +235,19 @@ a producer of their own, a DTO for the path parameter). No line of either shop n
 
 ## Findings against Leyyo
 
-1. **`broker_consumer_lag_messages` and `queue_jobs_waiting` carry no sample** (nvl-t767). The
-   README of `@leyyo/broker` says "The lag read at a check is also the gauge
+1. **Fixed: `broker_consumer_lag_messages` and `queue_jobs_waiting` carry a sample at 0**
+   (nvl-t767), since `@leyyo/broker` 2.0.66 and `@leyyo/queue` 2.0.66. The README of
+   `@leyyo/broker` says "The lag read at a check is also the gauge
    `broker_consumer_lag_messages`", that of `@leyyo/queue` "the count read at a check is also the
-   gauge `queue_jobs_waiting`". After a readiness report that read `"lag":0` for the consumer and
-   `"waiting":0` for the worker, the scrape holds only
-   `# HELP broker_consumer_lag_messages Messages waiting for a consumer group, as read at the last health check`,
-   `# TYPE broker_consumer_lag_messages gauge` (and the same two lines of `queue_jobs_waiting`),
-   with no sample line. Whether a value above 0 is written was not measured.
-2. **A method no route uses is not `_OTHER`** (nvl-t766). The README of `@leyyo/server` says a
-   request no route took is counted with "an unknown method as `_OTHER`, so a flood of made-up
-   paths adds no series". `PURGE`, `PROPFIND` and `REPORT` to a made-up path gave
-   `http_server_requests_total{method="PURGE",route="",status="404",…} 1` and one series each for
-   the other two. The set is bounded by the methods Node.js parses, so it is no unbounded label;
-   it is more series than the sentence promises.
+   gauge `queue_jobs_waiting`". On `@leyyo/broker` 2.0.59 and `@leyyo/queue` 2.0.64, after a
+   readiness report that read `"lag":0` and `"waiting":0`, the scrape held only the `# HELP` and
+   `# TYPE` lines of the two gauges; now it holds one sample each, with the value 0. A value above
+   0 was not measured.
+2. **Fixed: a method outside the HTTP methods is `_OTHER`** (nvl-t766), since `@leyyo/server`
+   2.0.74. The README of `@leyyo/server` says a request no route took is counted with "an unknown
+   method as `_OTHER`, so a flood of made-up paths adds no series". On 2.0.69 `PURGE`, `PROPFIND`
+   and `REPORT` to a made-up path gave one series each (`method="PURGE"`, …); now the three are
+   `http_server_requests_total{method="_OTHER",route="",status="404",…} 3`.
 3. **Three gauges end in `_total`** (nvl-t763): `nodejs_active_handles_total`,
    `nodejs_active_requests_total`, `nodejs_active_resources_total`, the default metrics of
    prom-client that `@leyyo/app-infra` turns on (`INFRA_COLLECT_DEFAULT_METRICS`). The same on
