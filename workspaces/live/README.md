@@ -1,0 +1,193 @@
+# Changes while running
+
+Three things an operator changes in a running Velo web shop without starting it again: the level
+of two named loggers, the text of an error and of a validation message, and a limit of the config.
+Each is written on Leyyo and on NestJS 12, built with its own compiler settings and started from
+`dist/` as **two processes per side** ("two pods"); the suite plays the sender and asserts what
+both processes then do (nvl-27, nvl-28, nvl-29).
+
+```sh
+npm test -w @leyyo/nest-vs-leyyo-live
+```
+
+It needs no container, no broker and no real config or text server: the suite is the sender. For
+Leyyo it is a fake central application that speaks the HTTP form of the hub
+(`test/hook-server.ts`) and a fake text server (`test/text-server.ts`); for NestJS it is whatever
+the row has: a route of the team, a file on the disk, the env file.
+
+Tested (2026-12-03): Node.js 26.12.1, TypeScript 6.0.3; `@nestjs/core` and `@nestjs/common` 12.6.3
+on Express, `@nestjs/config` 12.1.1, nestjs-i18n 10.8.5, class-validator 0.15.1, nestjs-pino 5.3.2
+on pino 10.4.0 and pino-http 11.0.0; `@leyyo/core` 2.0.159, `@leyyo/app-hub` 2.0.21,
+`@leyyo/app-config` 2.0.21, `@leyyo/log-levels` 2.0.13, `@leyyo/http` 2.0.49 on
+`@leyyo/http-fetch` 2.0.27, `@leyyo/i18n-client` 2.0.18, `@leyyo/i18n-http` 2.0.14,
+`@leyyo/i18n-webhook` 2.0.15, `@leyyo/webhook-receiver` 0.1.8, `@leyyo/webhook-signature` 0.1.12,
+`@leyyo/caller-language` 2.0.12, `@leyyo/server` 2.0.68 on `@leyyo/server-node` 2.0.22.
+
+## How each side is reached
+
+| Part       | Leyyo: packages and delivery form                                                                                                                                                                                                                                                                                                                                                             | NestJS                                                                                                                                         |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Log levels | `@leyyo/log-levels` (`logLevels.install()`) and `@leyyo/app-hub` (`hubAreas.logger(logLevels)`), opted in with `HUB_LOGGER_CAN_SET_LEVELS=true`. The hub runs over HTTP: `hub.use(httpHookTransport(client, { pollMs, instance }))` of `@leyyo/http`, so each process polls `GET /leyyo/hooks/logger.set-levels?mode=broadcast` of the central application. Commands are signed with Ed25519. | `Logger.overrideLogger(levels)` behind a route the team writes; a hand-written `ConsoleLogger` subclass; nestjs-pino's `PinoLogger.root.level` |
+| Texts      | `@leyyo/i18n-client` with `@leyyo/i18n-http` (the process reads its catalogs from the text server at its start, `isLive: true`) and `@leyyo/i18n-webhook` (`textWebhookApi`): the text server posts a signed notice (Standard Webhooks) to `POST /leyyo/i18n/changes` of one process, which names the catalogs; the process reads them again. The hub has no area for texts.                  | nestjs-i18n with `loaderOptions.watch: true`: it reads the files of a folder again when one changes. There is no push path                     |
+| Config     | `@leyyo/app-config` and `@leyyo/app-hub` (`hubAreas.config(configChanges, settingsChanges)`), opted in with `HUB_CONFIG_CAN_CHANGE=true`, over the same HTTP hub: the command comes on `config.change`, each process answers on `config.results` and declares its keys on `config.declared`                                                                                                   | `@nestjs/config`: `ConfigModule.forRoot({ envFilePath })` reads the file when the module is made                                               |
+
+A process of the Leyyo application is one more poller of the hub, so a command reaches every
+process with no list of pods on the sender's side. A NestJS route reaches the process that
+answers the call; behind a load balancer that is one of them.
+
+## Part A: log levels (nvl-27)
+
+`GET /logs/:run` writes one `debug`, `info`, `warn` and `error` line through each of the loggers
+`velo.billing`, `velo.reports` and `velo.orders`; the suite reads what each process printed. The
+change asked for: `velo.billing` to `warn`, `velo.reports` to `silent`.
+
+| Row                                            | Only the two loggers change       | Both processes                  | Audited                                                                                             | Reverted                                   | Test             |
+| ---------------------------------------------- | --------------------------------- | ------------------------------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------ | ---------------- |
+| Leyyo, hub command                             | yes; `velo.orders` keeps all four | yes, one command                | yes, two `warn` lines per process, before it applies: `leyyo.audit.hub` and `leyyo.audit.LogLevels` | yes: the same command with `null` per name | nvl-t282 to t284 |
+| NestJS, `Logger.overrideLogger` behind a route | no: every context of the process  | no: the process that was called | no: nothing is written                                                                              | by a second call with the full list        | nvl-t287         |
+| NestJS, hand-written logger per context        | yes                               | no: the process that was called | only what the team writes; nothing here                                                             | yes: a second call per context             | nvl-t288         |
+| NestJS with nestjs-pino                        | no: one level for every context   | no: the process that was called | no                                                                                                  | by a second call                           | nvl-t289         |
+
+What else the Leyyo rows showed:
+
+- The audit lines carry the whole change. Each process writes
+  `{"level":"warn","logger":"leyyo.audit.hub","message":"log levels change from the hub","fields":{"kind":"a change","version":1,"levels":{...},"reason":"too much noise"}}`
+  and one `leyyo.audit.LogLevels` line (`"message":"log levels changed"`, `"source":"ota","actor":"hub"`), both before the first line at the new level (nvl-t283).
+  They go to the process's own log; the central application gets no report for a level change, as
+  it does for a config change.
+- A command that sets `*` to `silent` hides neither the audit loggers nor the next change
+  (nvl-t283); `*` is the general level, so a logger with a level of its own (`velo.billing` at
+  `warn`) keeps it.
+- A command without the signature is dropped on both processes with
+  `"message":"a hub message without a valid signature is dropped"` and the reason `unsigned`; no
+  level changes (nvl-t285).
+- A process that starts later asks `logger.levels` at its start and has the levels with no new
+  command (nvl-t286). It asks after `http server listening` is written, so the suite waits for the
+  audit line `"kind":"the state at start"` before its first request; what a request answered
+  between the two lines would log was not measured.
+
+NestJS: `Logger.overrideLogger` and `app.useLogger` set the levels of the whole process. NestJS
+12 has no documented path to change the level of one context while running; the hand-written row
+is the smallest honest form of it: a `ConsoleLogger` subclass that keeps a table per context and
+asks it before every `debug`, `log`, `warn` and `error` line, and a controller that fills the table. Reaching
+every pod, signing the call and writing an audit line are not part of it and were not built: a
+team would add a broker subscription or a call per pod address, a guard, and a log line.
+nestjs-pino's README gives `PinoLogger.root.level = 'x'` as its runtime path; it is the root level,
+not one per context.
+
+## Part B: texts (nvl-28)
+
+`PATCH /orders/o-7` answers 409 with the text of the locked order; a body with `quantity: 0`
+answers the validation text. Both are asked with `Accept-Language: tr` and `en`.
+
+| Row                                      | New text in the next answer, per language     | Both processes                                                                | Validated before it is used                                                                             | Test                 |
+| ---------------------------------------- | --------------------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- | -------------------- |
+| Leyyo, webhook notice of the text server | yes, error and validation text, `tr` and `en` | no: the process that got the notice; the other keeps the old texts until told | the signature (401) and the shape of the notice (422) are; the texts are checked only for being strings | nvl-t290, t292, t293 |
+| NestJS with nestjs-i18n, file watch      | yes, error and validation text, `tr` and `en` | no: the process whose files changed                                           | only that the file is JSON                                                                              | nvl-t294, t295       |
+
+The todo expected a text that lost its placeholder to be refused. Neither side does it:
+
+| What is pushed                                                   | Leyyo (nvl-t292)                                                                                                                                                                                                                            | nestjs-i18n (nvl-t295)                                                                                                                             |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tr` text without its `{{orderId}}`                              | served as it is: `Bu sipariş kilitli`; no log line                                                                                                                                                                                          | served as it is: `Bu sipariş kilitli`; no log line                                                                                                 |
+| `en` text with a placeholder nobody fills (`orderNo`)            | served raw: `This order is locked {{orderNo}}`; no log line                                                                                                                                                                                 | served empty: `This order is locked `; no log line                                                                                                 |
+| a value that cannot be used (a number / a file that is not JSON) | the whole load is refused, the old texts stay: `remote texts could not be loaded again`, `text server velo.shop.texts: velo.shop.error.OrderLockedError is not a text` (`leyyo.i18n.invalid-file`); the sender of the notice still gets 204 | ignored, the old texts stay: `ERROR [I18nAbstractLoader] Error while parsing i18n translations. Ignoring this change.`; the next good file applies |
+
+Findings on the Leyyo side:
+
+- With `@leyyo/security` loaded (one `@Public()` route is enough), the application that mounts
+  `textWebhookApi` as the README of `@leyyo/i18n-webhook` shows does not start (nvl-t291):
+  `"message":"application start failed"`, `"code":"leyyo.security.auth.no-authentication"`,
+  `"message":"TextChangeController checks the caller but does not authenticate the caller"`,
+  `"rule":"leyyo.webhook.receiver.VerifyWebhook"`. The application of this topic therefore loads
+  no `@leyyo/security` and its processes run with `SERVER_SHOULD_CLOSE_UNSECURED_ROUTES=false`.
+- A notice reaches the process that received it. The READMEs give broker topics (`textHub`) as
+  the way to reach every process; that needs a broker and is under "Not measured".
+- The answer to the notice is 204 before the texts are read again, so a text server cannot learn
+  from it that the load was refused (nvl-t292).
+
+## Part C: config (nvl-29)
+
+`GET /limits` answers the values of `velo.shop.limits` in the process and every call its
+listeners got. The key `maxItems` has a rule (1 to 100), the listener of `maxWeightKg` throws, the
+listener of `maxParcels` does not end, `region` is `@Sealed()`.
+
+| What is pushed on Leyyo                | Value after it, both processes | Listener                              | Each process reports on `config.results`                                              | Test     |
+| -------------------------------------- | ------------------------------ | ------------------------------------- | ------------------------------------------------------------------------------------- | -------- |
+| `maxItems: 20`                         | 20                             | ran: `maxItems 10 -> 20`              | `applied`; audited before it applies                                                  | nvl-t296 |
+| `maxItems: 500`                        | stays 10                       | did not run                           | `refused`: `Change of velo.shop.limits was refused: invalid value`                    | nvl-t297 |
+| `maxWeightKg: 40`, the listener throws | back to 30                     | ran and threw                         | `rolled-back`: `Change of velo.shop.limits was rolled back: a listener failed`        | nvl-t298 |
+| `maxParcels: 5`, the listener hangs    | back to 3                      | ran; stopped waiting for after 400 ms | `rolled-back`, the same message; the next change of the section applies               | nvl-t299 |
+| `region: 'us'`, a sealed key           | stays `eu`                     | none                                  | `unchanged`; the key is declared `isSealed: true, isOpen: false` on `config.declared` | nvl-t300 |
+
+| Row                          | Value after the change                                                              | Test     |
+| ---------------------------- | ----------------------------------------------------------------------------------- | -------- |
+| NestJS with `@nestjs/config` | the env file is rewritten, `ConfigService` keeps 10; a process started again has 20 | nvl-t301 |
+
+Notes on the Leyyo rows:
+
+- The report of the timed-out listener says `a listener failed`, as for the one that threw; only
+  the log of the process names it: `"message":"change listener timed out"` with `timeoutMs: 400`
+  (`CONFIG_CHANGES_HANDLER_TIMEOUT_MS`) (nvl-t299).
+- A sealed key is not answered `refused`: the command is dropped and the outcome is `unchanged`
+  (nvl-t300), as the README of `@leyyo/app-config` says. The sender can know it beforehand from
+  `config.declared`.
+- The `pod` field of a report is the host name of the machine, the same for two processes on one
+  machine; the suite tells the processes apart by giving each its own base path on the fake
+  central application.
+
+NestJS: `ConfigModule.forRoot` reads the env file and `process.env` when the module is made;
+`ConfigService.get` answers from that copy. A reload is the team's to write: a holder service
+with the values, a route or a subscription that fills it, the validation called again by hand,
+a list of listeners with their own rollback, and a way to reach every pod. That is a framework of
+its own and was not built here.
+
+## Code written
+
+Lines without blanks and comments. Both applications share the same probe routes (`/logs/:run`,
+`/limits`, `PATCH /orders/:orderId`); the table counts what the changes while running need.
+
+| Row                                   | Leyyo                                                                                                                       | NestJS                                                                                                                       |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| The hub transport (parts A and C)     | 1 file, 19 lines (`hub/hub-setup.service.ts`), 2 fields of `PrjConfig`                                                      | –                                                                                                                            |
+| A: levels                             | 2 lines of `main.ts` (`logLevels.install()`, `hubAreas.logger(logLevels)`), 2 env values                                    | global: 1 file, 9 lines. Per context, hand-written: 4 files, 58 lines. nestjs-pino: 3 files, 25 lines. All reach one process |
+| B: texts                              | 3 files, 38 lines (`texts/`), 2 env values; the texts live on the text server                                               | 9 lines of `shop.module.ts`, 2 lines of `start.ts`, 1 option on the DTO's rule; 4 JSON files                                 |
+| C: config                             | 1 line of `main.ts`, 1 env value; the section 18 lines, the service with its three listeners 33 lines (`limits.service.ts`) | nothing to write for what it does (the read at start); a reload was not written                                              |
+| The whole application                 | 20 files, 289 lines, 2 JSON files                                                                                           | 16 files, 182 lines over three entry points, 4 JSON files                                                                    |
+| The sender (suite, not an app's code) | `hook-server.ts` 118 lines, `text-server.ts` 78 lines                                                                       | none: the tests call the routes and write the files                                                                          |
+
+## Where NestJS is ahead or equal
+
+- **Texts need less.** nestjs-i18n with `watch: true` changes texts while running with one option
+  and no server; on Leyyo the same takes a text server, a client, a webhook route and a secret.
+  Where the texts are files shipped to every pod (a mounted ConfigMap), the watch reaches every
+  pod with nothing more.
+- **Placeholders: equal.** Neither side checks a changed text against its placeholders (nvl-t292,
+  nvl-t295). An unfilled placeholder is rendered empty by nestjs-i18n and raw (`{{orderNo}}`) by
+  Leyyo; the caller sees less noise on NestJS.
+- **A broken change: equal.** Both keep the old texts and write one error line.
+- **Texts on every process: equal in what was measured.** Both rows changed the process that was
+  reached (nvl-t290, nvl-t294).
+- **The security finding is Leyyo's alone** (nvl-t291): the NestJS application has nothing like
+  it.
+- **Fewer lines for the application as a whole**, since it has no hub to attach.
+- NestJS has no row where a level per logger, a fan-out to every process, an audit line, a signed
+  command or a config change with rollback comes with the framework or the packages measured.
+
+## Lint and the README idiom
+
+A handler whose return type is a DTO class and that returns an object literal, as the Leyyo
+READMEs write it, fails the repository's lint:
+`@typescript-eslint/no-unsafe-class-instance-assignment` ("This object literal is used where an
+instance of class `OrderDto` is expected"). The handlers of this application return interfaces.
+
+## Not measured
+
+- A real config server, text server or central application; `@leyyo/app-config-client`.
+- The hub or the text notices over a broker (`textHub`, the broker topics), which is how the
+  READMEs reach every process with a text change.
+- The rotation of the Ed25519 key, the gate that asks for a key in production, settings changes
+  (`settingsChanges`), and what a request logs between the listen line and the state at start.
+- On NestJS: any hand-written fan-out, audit, signature or config reload; `@nestjs/config` with a
+  custom loader.
+- Timings.

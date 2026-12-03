@@ -1,0 +1,8 @@
+{
+  "velo.shop.error": {
+    "OrderLockedError": "Sipariş {{orderId}} kilitli"
+  },
+  "leyyo.core.error": {
+    "Integer#at-least": "En az {{min}} olan bir tam sayı olmalı"
+  }
+}

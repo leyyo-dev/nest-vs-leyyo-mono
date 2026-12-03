@@ -186,6 +186,42 @@
     },
     "workspaces/contract/suite": {
       "entry": ["test/**/*.test.ts"]
+    },
+    "workspaces/live/leyyo": {
+      "entry": ["src/**/*.ts"]
+    },
+    "workspaces/live/nest": {
+      "entry": ["src/*main.ts"]
+    },
+    "workspaces/live/suite": {
+      "entry": ["test/**/*.test.ts"]
+    },
+    "workspaces/tenancy/leyyo": {
+      "entry": ["src/**/*.ts"]
+    },
+    "workspaces/tenancy/nest": {
+      "entry": ["src/*main.ts"]
+    },
+    "workspaces/tenancy/suite": {
+      "entry": ["test/**/*.test.ts"]
+    },
+    "workspaces/secrets/leyyo": {
+      "entry": ["src/**/*.ts"]
+    },
+    "workspaces/secrets/nest": {
+      "entry": ["src/*main.ts"]
+    },
+    "workspaces/secrets/suite": {
+      "entry": ["test/**/*.test.ts"]
+    },
+    "workspaces/api-docs/leyyo": {
+      "entry": ["src/**/*.ts"]
+    },
+    "workspaces/api-docs/nest": {
+      "entry": ["src/*main.ts"]
+    },
+    "workspaces/api-docs/suite": {
+      "entry": ["test/**/*.test.ts"]
     }
   }
 }

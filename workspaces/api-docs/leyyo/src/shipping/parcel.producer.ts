@@ -1,0 +1,14 @@
+import { Input } from '@leyyo/core';
+import { Producer, Publish, published, type ProduceOptions } from '@leyyo/broker';
+import { ParcelSent } from './parcel-sent.ts';
+
+/** Publishes the events of the parcels. */
+@Producer()
+export class ParcelProducer {
+  /** Publishes a sent parcel. */
+  @Publish('shop.parcel-sent')
+  @Input(ParcelSent)
+  sent(data: ParcelSent, options?: ProduceOptions): Promise<void> {
+    return published(data, options);
+  }
+}

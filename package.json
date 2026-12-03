@@ -82,7 +82,19 @@
     "workspaces/rules/suite",
     "workspaces/contract/leyyo",
     "workspaces/contract/nest",
-    "workspaces/contract/suite"
+    "workspaces/contract/suite",
+    "workspaces/live/leyyo",
+    "workspaces/live/nest",
+    "workspaces/live/suite",
+    "workspaces/tenancy/leyyo",
+    "workspaces/tenancy/nest",
+    "workspaces/tenancy/suite",
+    "workspaces/secrets/leyyo",
+    "workspaces/secrets/nest",
+    "workspaces/secrets/suite",
+    "workspaces/api-docs/leyyo",
+    "workspaces/api-docs/nest",
+    "workspaces/api-docs/suite"
   ],
   "engines": {
     "node": ">=24"

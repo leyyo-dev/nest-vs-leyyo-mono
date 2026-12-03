@@ -1,0 +1,5 @@
+{
+  "velo.shop.error": {
+    "OrderLockedError": "Order {{orderId}} is locked"
+  }
+}
