@@ -89,7 +89,7 @@ legacy decorators and their metadata), and `suite/` holds the scenarios.
 | `workspaces/shared`        | what the topics share: the shop data, the NestJS bootstrap, the helpers of the suites                               | –                                      | –                  |
 
 The Leyyo applications each attach their own HTTP server and security: in Leyyo only the
-application attaches providers, never a package it imports.
+application attaches providers, never a package it imports (common-t938).
 
 ## Run it
 
@@ -274,8 +274,8 @@ Leyyo, and the sum of the twenty first calls of the eager areas −69% (42.4 aga
 ahead); details in "Busy against quiet machine" of `workspaces/lazy-curve/README.md`.
 
 - Lazy loading pays for code a process never or seldom calls, the same on both sides; once
-  every area is called the lazy rows hold what the eager ones hold.
-- Loaded code is never unloaded on the main thread, on either side. A worker per heavy call
+  every area is called the lazy rows hold what the eager ones hold (nvl-t69, nvl-t81, nvl-t71).
+- Loaded code is never unloaded on the main thread, on either side (nvl-t69, nvl-t81, nvl-t71). A worker per heavy call
   (`@Isolated()`, `worker_threads`, Piscina) keeps ExcelJS and PDFKit off the main thread on both:
   its modules and heap after the call are those before it (764 against 1,488 modules after the
   week on Leyyo). On Linux an isolated admin call adds to the process's RSS 26–42 MB after the first call and

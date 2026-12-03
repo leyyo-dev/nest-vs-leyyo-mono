@@ -85,7 +85,7 @@ start, each importing its task file; `minThreads: 0` is what lets a rare call gi
 
 The two `@Lazy()` job processes import the same `leyyo.lazy.gen.ts`, so each times five jobs (the
 four and the other weekly export) and runs four; the fifth is mounted from its record and never
-imported. They also mount the 22 lazy controller routes of the records, without importing them.
+imported (nvl-t85). They also mount the 22 lazy controller routes of the records, without importing them.
 
 ## Run it
 
@@ -323,7 +323,7 @@ at 1 day).
 - **On the main thread, never** (`@Lazy()`, units, `lazyEntry`, `scheduler.lazy`, `@Lazy()` jobs,
   `LazyModuleLoader`): after a week the lazy rows hold what the eager ones hold of the areas they
   called; ExcelJS stays from hour 123 to the end (1,488 modules and 42.3 MB on Leyyo, 2,173 and
-  43.5 MB on NestJS). The core (`unit.ts`, a ready unit answers every later load at once) and
+  43.5 MB on NestJS; nvl-t69, nvl-t81, nvl-t71; jobs nvl-t72 to nvl-t74, nvl-t85). The core (`unit.ts`, a ready unit answers every later load at once) and
   NestJS's `LazyModuleLoader` (a loaded module returns its `ModuleRef`) both keep what they
   loaded, and Node.js's module cache keeps every imported file.
 - **In a worker per call, the main thread gives it back, on both sides.** `@Isolated()` on Leyyo,
@@ -332,7 +332,7 @@ at 1 day).
   NestJS; the heap after the call within 0.4 MB of the heap before it.
   Over the week, the isolated rows end at 764 modules and 30.4 MB (Leyyo) and 1,490 / 1,504
   modules and 31.7 / 32.1 MB (NestJS), against 1,488 and 2,173 on their main-thread lazy rows:
-  ExcelJS and PDFKit are never on the main thread.
+  ExcelJS and PDFKit are never on the main thread (nvl-t83, nvl-t84).
 - **The RSS comes back late, on both sides** (corrected 2026-12-02, see "RSS on Linux"). An
   isolated admin call adds to the process's RSS, against its level before the first call, 26–42 MB
   after the first call and 27–49 MB after five (Linux: medians of 10 processes, `@Isolated()`,
@@ -782,10 +782,10 @@ config and errors across.
   all, which these numbers do not show.
 - **The run records of the memory store.** `memorySchedulerStore`, the default store of
   `@leyyo/scheduler`, keeps every run record in a `Map` with no count limit (leyyo/scheduler-mono
-  `workspaces/base/src/store.ts`, lines 112–137); the only removal is `purge(before)` (lines
-  207–221), which the scheduler calls after a run at most once a day for the runs older than 30
-  days (`src/scheduler.ts`: `KEEP_DAYS = 30` at line 234, `_purge` at lines 2645–2660, called at
-  line 2448), and never while a hook keeps the history (`keepsHistory`). It compares real time, so
+  `workspaces/base/src/store.ts`, `memorySchedulerStore`); the only removal is `purge(before)`,
+  which the scheduler calls after a run at most once a day for the runs older than 30 days
+  (`src/scheduler.ts`: `KEEP_DAYS` and `_purge`), and never while a hook keeps the history
+  (`keepsHistory`; scheduler-t310, scheduler-t76). It compares real time, so
   in the compressed week nothing is purged; in a real week neither. A pod on the memory store holds
   up to 30 days of run records (4,320 for a job every ten minutes) before it levels off. How much of
   the heap growth above they are was not measured.

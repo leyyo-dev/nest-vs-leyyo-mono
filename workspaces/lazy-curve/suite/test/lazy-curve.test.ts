@@ -284,6 +284,25 @@ describe('lazy curve: the packages a process holds over its life', () => {
     async () => {
       const lazy = await jobsLife(apps.folderOf('leyyo'), 'jobs-records-main');
       assert.deepEqual(lazy, [[], ['exceljs'], ['nodemailer', 'exceljs']]);
+      // The fifth job, the isolated weekly export, is mounted from its record and never imported.
+      const { child } = await startApp(apps.folderOf('leyyo'), 'jobs-records-main');
+      try {
+        await runJob(child, 'weekly-export');
+        await runJob(child, 'reminders');
+        const sample = await call<Sample>(
+          child,
+          'measure',
+          (m) => typeof m === 'object' && m !== null && 'urls' in m,
+        );
+        const imported = sample.urls.filter((u) => u.includes('/jobs-records/'));
+        assert.ok(
+          imported.some((u) => u.includes('/weekly-export.scheduler.')),
+          String(imported),
+        );
+        assert.ok(!imported.some((u) => u.includes('/isolated-weekly-export.')), String(imported));
+      } finally {
+        child.kill('SIGKILL');
+      }
     },
     TEST_TIMEOUT_MS,
   );
