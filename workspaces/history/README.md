@@ -19,9 +19,9 @@ the master key of a run are random.
 Tested (2026-12-03, macOS): Node.js 26.12.1, TypeScript 6.0.3, PostgreSQL 16.15, pg 8.23.1;
 `@nestjs/core` and `@nestjs/common` 12.6.3 on Express, `@nestjs/typeorm` 12.0.3 with TypeORM 1.1.4,
 `@nestjs/jwt` 12.0.5, `nestjs-cls` 7.1.0, `@nest-toolbox/typeorm-audit-log` 1.8.3; `@leyyo/core`
-2.0.160, `@leyyo/server` 2.0.69 on `@leyyo/server-node` 2.0.22, `@leyyo/entity` 2.0.63 with
-`@leyyo/entity-postgres` 2.0.24, `@leyyo/protect` 2.0.18 with `@leyyo/protect-entity` 2.0.8,
-`@leyyo/security-jwt` 2.0.19, `@leyyo/sql` 2.0.33 with `@leyyo/sql-postgres` 2.0.30.
+2.0.163, `@leyyo/server` 2.0.73 on `@leyyo/server-node` 2.0.22, `@leyyo/entity` 2.0.72 with
+`@leyyo/entity-postgres` 2.0.28, `@leyyo/protect` 2.0.18 with `@leyyo/protect-entity` 2.0.8,
+`@leyyo/security-jwt` 2.0.19, `@leyyo/sql` 2.0.37 with `@leyyo/sql-postgres` 2.0.31.
 
 ## The rows
 
@@ -62,7 +62,7 @@ when, which fields, their values.
 | The owner's email in the history         | –                                            | in clear, in the change and in the snapshot                         | masked in `oldValues`/`newValues` (`ada@***mple`), in clear in `diff`                                                           | a protected payload (`isProtected: true`), no clear value in the entry, the table or the outbox                                                         | nvl-t653           |
 | The bike as it was at a past time        | –                                            | no read for it; each entry holds the whole row of its time          | no read for it; `newValues` holds the whole row                                                                                 | no read for it; the entries hold the `@InHistory` fields only (`model`, `price`, `ownerEmail`)                                                          | nvl-t654           |
 | When the entry is there                  | –                                            | in the transaction of the change; the next read has it              | on a connection of its own, after the write                                                                                     | the event in the transaction of the change; the entry when the relay passes (within its interval)                                                       | nvl-t655, nvl-t647 |
-| A change that changes nothing            | –                                            | no write, no entry, `version` stays                                 | no entry                                                                                                                        | a new revision, `updatedBy` set, and an entry with `fields: []`                                                                                         | nvl-t659           |
+| A change that changes nothing            | –                                            | no write, no entry, `version` stays                                 | no entry                                                                                                                        | no write, no event, no entry; `_revision` and `updatedBy` stay (since `@leyyo/entity` 2.0.72)                                                           | nvl-t659           |
 
 ## What silently breaks
 
@@ -146,14 +146,14 @@ without the package.
 - **The whole row in every entry.** Both NestJS rows keep every column, so the bike of a past time
   can be read from one entry (nvl-t654). Leyyo keeps the values of `@InHistory` fields only; a
   field without it is named and its values are gone (nvl-t645).
-- **A change that changes nothing** writes nothing on NestJS; Leyyo writes a revision and an entry
-  with no field (nvl-t659).
 - **A package with the store and the reader.** After the patch the community package brings the
   table, the query service and the masking decorator in 55 lines of the team's own; Leyyo has no
   package for the store or the reader on PostgreSQL alone.
 - **No extra table to make by hand.** `synchronize` makes the NestJS tables; the Leyyo schema task
   cannot make the key table it needs to start (nvl-t657).
-- **Equal:** no row sees a statement of the service's own (nvl-t652); no row has a read of a
+- **Equal:** a change that changes nothing writes nothing and leaves no entry on any row, since
+  `@leyyo/entity` 2.0.72 (nvl-t659; before, Leyyo wrote a revision and an entry with no field);
+  no row sees a statement of the service's own (nvl-t652); no row has a read of a
   record at a past time (nvl-t654); a job's entries carry no user on every row (nvl-t646); the
   history outlives the bike on every row that kept the delete (nvl-t658); a refused write leaves
   no entry on any row (nvl-t648).
@@ -172,8 +172,10 @@ relation "nvl_history.protection_keys" does not exist`. The table has to be made
    `entity.schema` planned only `outbox` and `protection_keys` until `BikeRepo` became
    `@Injectable({ eager: true })`; the first write then failed with `relation
 "nvl_history.bikes" does not exist`. `workspaces/soft-delete` uses the same `eager`.
-4. **A change that changes nothing is a change** (nvl-t659): `PATCH` with the price the bike has
-   raises `_revision` to 2, sets `updatedBy` and writes a `record-updated` event with `fields: []`.
+4. **Fixed in `@leyyo/entity` 2.0.72: a change that changes nothing is no change** (nvl-t659).
+   `PATCH` with the price the bike has answers 200 and leaves the record as it was (`_revision`
+   1, `updatedBy` and `updatedAt` of its creation) with no event and no entry. With 2.0.63 it
+   raised `_revision` to 2, set `updatedBy` and wrote a `record-updated` event with `fields: []`.
 5. **No transaction over two writes, no write for many records** on `Repo` (nvl-t647, nvl-t649).
 6. **A field without `@InHistory` is named and not kept** (nvl-t645): `fields: ['frameNo']`, no
    values, and the created entry holds no frame number, so the history alone cannot say what it

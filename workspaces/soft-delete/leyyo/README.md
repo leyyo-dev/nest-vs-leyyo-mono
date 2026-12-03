@@ -72,7 +72,6 @@ npm start -w @leyyo/nest-vs-leyyo-soft-delete-leyyo   # dist/main.js; PRJ_PORT, 
 | Entry point (`src/*.main.ts`) | What it has                                                                                        |
 | ----------------------------- | -------------------------------------------------------------------------------------------------- |
 | `main`                        | `/bikes` and `/rentals` from `EntityController`; `/later/*`, the routes added later                |
-| `bare`                        | the bikes without a security provider; stops at its start on purpose                               |
 | `lazy`                        | the bikes with a repository that is `@Injectable()` without `eager`; stops at its start on purpose |
 
 The connection is read from `SQL_POSTGRES_HOST`, `_PORT`, `_DATABASE`, `_USER` and `_PASSWORD`.
@@ -85,7 +84,7 @@ The tables live in the schema `nvl_soft_delete_leyyo`, which the suite creates; 
 | `bikes`   | the entity, its repository, its API (`filter`, `list`, `create`, `one`, `patch`, `remove`, `recover`) |
 | `rentals` | an entity with a relation to a bike                                                                   |
 | `later`   | a permanent delete, two reads through the repository, and SQL by hand on the store's tables           |
-| `shop`    | the store, the server, the `User-Id` header as the caller's user, the security provider               |
+| `shop`    | the store, the server, the `User-Id` header as the caller's user                                      |
 
 The suite of the topic, `../suite`, runs it next to the other framework's applications; the
 results are in `../README.md`.

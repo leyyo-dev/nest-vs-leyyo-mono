@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-roles",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Roles and the current user, NestJS next to Leyyo: a route by role, a new route with no decorator, a role on a public route, and the user read deep in a service, after a timer, in an event handler and in a job",
   "keywords": [

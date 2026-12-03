@@ -14,11 +14,11 @@ npm test -w @leyyo/nest-vs-leyyo-abort
 
 It needs no container.
 
-Tested (2026-12-03): Node.js 26.12.1, TypeScript 6.0.3; `@nestjs/core`, `@nestjs/common`,
+Tested (2026-12-04): Node.js 26.12.1, TypeScript 6.0.3; `@nestjs/core`, `@nestjs/common`,
 `@nestjs/platform-express` (Express 5.3.0) and `@nestjs/platform-fastify` (Fastify 5.12.8) 12.6.3,
-`@nestjs/axios` 12.0.2 on axios 1.22.0, rxjs 7.8.2; `@leyyo/core` 2.0.162, `@leyyo/server` 2.0.69
+`@nestjs/axios` 12.0.2 on axios 1.22.0, rxjs 7.8.2; `@leyyo/core` 2.0.163, `@leyyo/server` 2.0.73
 on `@leyyo/server-node` 2.0.22, `@leyyo/http` 2.0.50 on `@leyyo/http-fetch` 2.0.27,
-`@leyyo/common-http` 2.0.65, `@leyyo/security` 2.0.31.
+`@leyyo/common-http` 2.0.67, `@leyyo/security` 2.0.31.
 
 ## What each side writes
 
@@ -84,13 +84,13 @@ writes the time left into each outgoing request.
 
 ## What is logged
 
-| Case                                            | Leyyo                                                                                                                                                                                                                                                                                                                                     | Nest                                                                                                                                       |
-| ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| the client left, the step work stopped          | nothing; with `LOG_LEVEL=debug` one `debug` line, `handler refused the call`, `leyyo.http.ClientGoneError`, status 400 (nvl-t549)                                                                                                                                                                                                         | `ERROR [ExceptionsHandler] DOMException [AbortError]: This operation was aborted` with its stack (nvl-t560)                                |
-| the client left, the outgoing call was canceled | nothing, since `@leyyo/core` 2.0.162 (up to 2.0.160 one `error` line, `handler failed`); with `LOG_LEVEL=debug` one `debug` line, `handler refused the call`, `leyyo.http.HttpClientCanceledError`: `GET http://127.0.0.1:{port}/stock/{run} was canceled`, caused by `leyyo.http.ClientGoneError`, status 500, with its stack (nvl-t549) | `ERROR [ExceptionsHandler] <ref *1> CanceledError: canceled` followed by the whole axios error: about 550 lines for one request (nvl-t560) |
-| the client left, the returned observable ended  | no such form                                                                                                                                                                                                                                                                                                                              | nothing (nvl-t552)                                                                                                                         |
-| the time limit passed                           | `error`, `handler failed`, `leyyo.core.HandlerTimeoutError`: `The call took longer than 300 ms` (nvl-t547)                                                                                                                                                                                                                                | nothing: a 408 is an `HttpException` (nvl-t557)                                                                                            |
-| the caller's deadline passed                    | `error`, `handler failed`: `... did not answer within 300 ms` for the call (the time it still had when it was made: 299 in some runs), `The deadline of the call passed 300 ms after it was set` for the step work (nvl-t548)                                                                                                             | no such feature                                                                                                                            |
+| Case                                            | Leyyo                                                                                                                                                                                                                                                                                                                                                           | Nest                                                                                                                                       |
+| ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| the client left, the step work stopped          | nothing; with `LOG_LEVEL=debug` one `debug` line, `handler refused the call`, `leyyo.http.ClientGoneError`, status 400 (nvl-t549)                                                                                                                                                                                                                               | `ERROR [ExceptionsHandler] DOMException [AbortError]: This operation was aborted` with its stack (nvl-t560)                                |
+| the client left, the outgoing call was canceled | nothing, since `@leyyo/core` 2.0.162 (up to 2.0.160 one `error` line, `handler failed`); with `LOG_LEVEL=debug` the same `debug` line as above, `handler refused the call`, `leyyo.http.ClientGoneError`, status 400, since `@leyyo/core` 2.0.163 (2.0.162: `leyyo.http.HttpClientCanceledError`, status 500); the canceled call is named in no line (nvl-t549) | `ERROR [ExceptionsHandler] <ref *1> CanceledError: canceled` followed by the whole axios error: about 550 lines for one request (nvl-t560) |
+| the client left, the returned observable ended  | no such form                                                                                                                                                                                                                                                                                                                                                    | nothing (nvl-t552)                                                                                                                         |
+| the time limit passed                           | `error`, `handler failed`, `leyyo.core.HandlerTimeoutError`: `The call took longer than 300 ms` (nvl-t547)                                                                                                                                                                                                                                                      | nothing: a 408 is an `HttpException` (nvl-t557)                                                                                            |
+| the caller's deadline passed                    | `error`, `handler failed`: `... did not answer within 300 ms` for the call (the time it still had when it was made: 299 in some runs), `The deadline of the call passed 300 ms after it was set` for the step work (nvl-t548)                                                                                                                                   | no such feature                                                                                                                            |
 
 A client that closed its tab while a call was out is no failure of the service. Since
 `@leyyo/core` 2.0.162 Leyyo writes no line for it at the default level, whether step work stopped
@@ -169,10 +169,12 @@ per request (30 seconds by default) that aborts the same signal.
    `error`** when its outgoing call was canceled through `ctx.signal` (2.0.160: `"level":"error"`,
    `"message":"handler failed"`, `leyyo.http.HttpClientCanceledError`). Now it writes nothing at
    the default level and one `debug` line, `handler refused the call`, with `LOG_LEVEL=debug`
-   (nvl-t549). In that debug line the two cases of the same event differ: stopped step work is
-   `leyyo.http.ClientGoneError` with `"status":400`, a canceled call is
-   `leyyo.http.HttpClientCanceledError` with `"status":500` and `error.type` of that name in its
-   attributes, although nobody was answered in either.
+   (nvl-t549). In 2.0.162 the two cases of the same event differed in that debug line (stopped
+   step work `leyyo.http.ClientGoneError` with `"status":400`, a canceled call
+   `leyyo.http.HttpClientCanceledError` with `"status":500`); since `@leyyo/core` 2.0.163 both
+   are `leyyo.http.ClientGoneError` with `"status":400` and that name as `error.type`. The
+   other side of it: the line of a canceled call no longer says which call was canceled (no
+   `GET .../stock/{run} was canceled`, no cause, a stack of its first line only), at any level.
 2. **`@Timeout` does not cancel an outgoing call that got no signal** (nvl-t547), while a
    caller's `Request-Timeout` does (nvl-t548): the client reads the deadline of the call from the
    context but not the call's signal, so the time limit the developer wrote on the handler and a

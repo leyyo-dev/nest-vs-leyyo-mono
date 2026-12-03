@@ -19,11 +19,11 @@ It needs the container `ly-postgres` of the leyyo catalog and the `SQL_POSTGRES_
 suite drops them at its end and touches nothing else of the database. No credential is in the
 repository.
 
-Tested (2026-12-03, macOS): Node.js 26.12.1, TypeScript 6.0.3, PostgreSQL 16 (`postgres:16-alpine`),
+Tested (2026-12-04, macOS): Node.js 26.12.1, TypeScript 6.0.3, PostgreSQL 16 (`postgres:16-alpine`),
 pg 8.23.1; `@nestjs/core` and `@nestjs/common` 12.6.3 on Express, `@nestjs/typeorm` 12.0.3 with
-TypeORM 1.1.4 and its CLI; `@leyyo/core` 2.0.160, `@leyyo/server` 2.0.69 on `@leyyo/server-node`
-2.0.22, `@leyyo/sql` 2.0.33 with `@leyyo/sql-postgres` 2.0.23, `@leyyo/sql-migrate` 2.0.17 on
-`@leyyo/migrate` 2.0.22, the `leyyo` CLI of `@leyyo/cli-runner` 2.0.66.
+TypeORM 1.1.4 and its CLI; `@leyyo/core` 2.0.163, `@leyyo/server` 2.0.73 on `@leyyo/server-node`
+2.0.22, `@leyyo/sql` 2.0.37 with `@leyyo/sql-postgres` 2.0.31, `@leyyo/sql-migrate` 2.0.18 on
+`@leyyo/migrate` 2.0.23, the `leyyo` CLI of `@leyyo/cli-runner` 2.0.66.
 
 ## The two ways
 
@@ -64,14 +64,14 @@ one application it needs no flag.
 
 ## Two at once, a failure halfway, going back
 
-| Scenario                                                                  | NestJS                                                                                                                                                                                                                                                     | Leyyo                                                                                                                                                                                                                                                                                                                                                                              | Tests    |
-| ------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| Two deploy jobs at once (both have read the history before either writes) | no lock: both start the migration; one ends with exit code 0, the other with `Migration "PriceCentsCurrency1764800000000" failed, error: column "price" does not exist` and exit code 1. The table is right, the history has the migration one time        | `pg_advisory_xact_lock`: one task applies the step, the other waits and finds it applied; both end with exit code 0, one `Step applied` line in all                                                                                                                                                                                                                                | nvl-t667 |
-| Two pods that migrate at start                                            | the pod that lost logs the same failure and `ERROR [TypeOrmModule] Unable to connect to the database. Retrying (1)...`, connects again three seconds later, finds nothing pending and starts; both pods answer 200. The pod that won logs nothing about it | both pods start and answer 200; one logs `Step applied`, the other nothing; no warning, no error                                                                                                                                                                                                                                                                                   | nvl-t668 |
-| A migration whose second statement fails                                  | `Migration "StockAndBroken1764900000000" failed, error: relation "bikes_missing" does not exist`, `ROLLBACK`, exit code 1; the column of the first statement is not there, the history has no row                                                          | `task failed`, exit code 1; the column of the first statement is not there, the history has no row. The error is `SQL database main could not run the statement (transaction)` with the cause `relation "bikes_missing" does not exist`: neither the step nor its file is named. At start: `application start failed`, `bootstrap hook SqlMigrateHost.migrate failed`, exit code 1 | nvl-t669 |
-| Two pending, the second fails                                             | one transaction around all of them (TypeORM's default, `--transaction all`): the first is taken back too, after the CLI printed that it `has been executed successfully`                                                                                   | a savepoint per step: the first stays applied and recorded, the second leaves nothing                                                                                                                                                                                                                                                                                              | nvl-t670 |
-| Going back                                                                | `migration:revert` runs the `down` of the last migration: `price` is back with its values, `color` is back as a column of `null`s (a dropped column's data cannot come back)                                                                               | no such task (`Unknown task: sql.rollback`, known: `core.schema`, `sql.migrate`, `sql.seed`): a mistake is fixed with a new step                                                                                                                                                                                                                                                   | nvl-t671 |
-| A migration edited after it ran                                           | `No migrations are pending`, exit code 0: the change never reaches the database and nothing says so                                                                                                                                                        | stops before any step: `leyyo.migrate.changed-checksum`, `The migration 2 (price_cents_currency) of postgres/main changed after it was applied`, with the fix `Put the file back as it was and write the change as a new step with the next version.`                                                                                                                              | nvl-t672 |
+| Scenario                                                                  | NestJS                                                                                                                                                                                                                                                     | Leyyo                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Tests    |
+| ------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| Two deploy jobs at once (both have read the history before either writes) | no lock: both start the migration; one ends with exit code 0, the other with `Migration "PriceCentsCurrency1764800000000" failed, error: column "price" does not exist` and exit code 1. The table is right, the history has the migration one time        | `pg_advisory_xact_lock`: one task applies the step, the other waits and finds it applied; both end with exit code 0, one `Step applied` line in all                                                                                                                                                                                                                                                                                                                                               | nvl-t667 |
+| Two pods that migrate at start                                            | the pod that lost logs the same failure and `ERROR [TypeOrmModule] Unable to connect to the database. Retrying (1)...`, connects again three seconds later, finds nothing pending and starts; both pods answer 200. The pod that won logs nothing about it | both pods start and answer 200; one logs `Step applied`, the other nothing; no warning, no error                                                                                                                                                                                                                                                                                                                                                                                                  | nvl-t668 |
+| A migration whose second statement fails                                  | `Migration "StockAndBroken1764900000000" failed, error: relation "bikes_missing" does not exist`, `ROLLBACK`, exit code 1; the column of the first statement is not there, the history has no row                                                          | `Step failed` with `"version":3,"name":"stock_and_broken"` and the file as `origin` (since `@leyyo/migrate` 2.0.23), then `task failed`, exit code 1; the column of the first statement is not there, the history has no row. The error is `SQL database main could not run the statement (transaction)` with the cause `relation "bikes_missing" does not exist`. At start: the same `Step failed` line, `application start failed`, `bootstrap hook SqlMigrateHost.migrate failed`, exit code 1 | nvl-t669 |
+| Two pending, the second fails                                             | one transaction around all of them (TypeORM's default, `--transaction all`): the first is taken back too, after the CLI printed that it `has been executed successfully`                                                                                   | a savepoint per step: the first stays applied and recorded, the second leaves nothing                                                                                                                                                                                                                                                                                                                                                                                                             | nvl-t670 |
+| Going back                                                                | `migration:revert` runs the `down` of the last migration: `price` is back with its values, `color` is back as a column of `null`s (a dropped column's data cannot come back)                                                                               | no such task (`Unknown task: sql.rollback`, known: `core.schema`, `sql.migrate`, `sql.seed`): a mistake is fixed with a new step                                                                                                                                                                                                                                                                                                                                                                  | nvl-t671 |
+| A migration edited after it ran                                           | `No migrations are pending`, exit code 0: the change never reaches the database and nothing says so                                                                                                                                                        | stops before any step: `leyyo.migrate.changed-checksum`, `The migration 2 (price_cents_currency) of postgres/main changed after it was applied`, with the fix `Put the file back as it was and write the change as a new step with the next version.`                                                                                                                                                                                                                                             | nvl-t672 |
 
 ## The application and a schema that is behind or ahead
 
@@ -103,7 +103,7 @@ and warns that it should not be used in production. Leyyo has nothing like it.
 | The CLI or the task applies a step  | every statement (`query: ALTER TABLE ...`), `Migration PriceCentsCurrency1764800000000 has been executed successfully.` | `{"level":"info","logger":"leyyo.migrate.MigrateEngine","message":"Step applied","fields":{..."version":2,"name":"price_cents_currency","durationMs":3}}` |
 | The application applies it at start | nothing (TypeORM's `logging` is off by default)                                                                         | the same `Step applied` line                                                                                                                              |
 | Nothing to do                       | `No migrations are pending`                                                                                             | `task started`, `task finished`                                                                                                                           |
-| A step fails                        | the statement, the PostgreSQL message, the name of the migration, the stack                                             | the PostgreSQL message as the cause of `SqlQueryError`; not the step                                                                                      |
+| A step fails                        | the statement, the PostgreSQL message, the name of the migration, the stack                                             | `Step failed` with the step's `version`, `name` and file (`origin`) and the PostgreSQL message as the cause of `SqlQueryError`; not the statement         |
 
 ## Code counted
 
@@ -138,9 +138,13 @@ Lines without blanks and comments, for what the migration of release 2 needs.
   command for either.
 - **Going back.** `migration:revert` runs the `down` a team wrote (nvl-t671). Leyyo is forward
   only by design, as Flyway's community edition is; going back is a new step.
-- **A failing migration is named.** TypeORM prints the statement, the migration and the
-  PostgreSQL message (nvl-t669); Leyyo's error has the PostgreSQL message as its cause and names
-  neither the step nor its file.
+- **The failing statement is printed.** TypeORM prints the statement next to the migration and
+  the PostgreSQL message (nvl-t669); Leyyo's `Step failed` line has the step, its file and the
+  PostgreSQL message, not the statement.
+- **Equal: a failing migration is named** (nvl-t669). TypeORM prints `Migration
+"StockAndBroken1764900000000" failed`; Leyyo logs `Step failed` with the version, the name and
+  the file of the step since `@leyyo/migrate` 2.0.23. Up to 2.0.22 NestJS was ahead: Leyyo's
+  output named neither the step nor its file.
 - **Equal: a step that fails halfway** leaves nothing of itself on either side (nvl-t669).
 - **Equal: a second run** does nothing and ends with exit code 0 on both (nvl-t665, nvl-t666).
 - **Equal: the application on a schema that is behind** starts on both sides and fails at the
@@ -153,11 +157,12 @@ Lines without blanks and comments, for what the migration of release 2 needs.
 
 ## Findings against Leyyo
 
-1. **A failing step is not named** (nvl-t669). The output of the task and of the start has
-   `SQL database main could not run the statement (transaction)`, params
-   `{"database":"main","op":"transaction"}`, and the cause `relation "bikes_missing" does not
-exist`; the version, the name and the file of the step (`V003__stock_and_broken.sql`) are
-   nowhere in it.
+1. **Fixed in `@leyyo/migrate` 2.0.23: a failing step is named** (nvl-t669). The task and the
+   start log `Step failed` (`leyyo.migrate.MigrateEngine`, level `error`) with `"version":3`,
+   `"name":"stock_and_broken"`, the file as `origin` and the full error; `task failed` follows
+   with the error's name and message and `alreadyLogged`. Up to 2.0.22 the output had only `SQL
+database main could not run the statement (transaction)` and the cause, and the step
+   (`V003__stock_and_broken.sql`) was nowhere in it.
 2. **No generator, no `down`, no list of pending steps, no dry run** (nvl-t666, nvl-t671): what
    the README says ("forward only") holds; a team coming from TypeORM loses `migration:generate`,
    `--check`, `migration:show` and `migration:revert`.
@@ -165,10 +170,11 @@ exist`; the version, the name and the file of the step (`V003__stock_and_broken.
    `leyyo.cli.start.which-app`: `Several applications; pick one with -w: leyyo, nest, suite,
 leyyo, nest, suite, ...`, and its fix reads `Name one with -w: leyyo run -w leyyo.`, a short
    name that many workspaces of this repository share; the full package name works.
-4. **The README of `@leyyo/sql-migrate` does not say that the application imports the package**
-   for its task and its start setting to exist; its examples import it only for steps in code. An
-   application with SQL files only needs `import '@leyyo/sql-migrate';` (read from the package's
-   source, where the hosts "join the application when the package is imported").
+4. **Fixed in the README of `@leyyo/sql-migrate` 2.0.18: it says that the application imports
+   the package** ("The tasks and the start switches exist once the application imports the
+   package", with `import '@leyyo/sql-migrate';` in `src/main.ts` for an application whose steps
+   are SQL files only; read). Up to 2.0.17 its examples imported the package only for steps in
+   code, and the line was found in the package's source.
 5. **A schema that is ahead is warned about only when the migrations run in that process**
    (nvl-t675): a pod of the older image started without `SQL_MIGRATE_ON_START` says nothing.
 

@@ -117,7 +117,7 @@ describe.skipIf(!IS_ENABLED)('zero to the first endpoint', () => {
     assert.equal(nest.before.status, 404);
   });
 
-  test('[nvl-t509] Leyyo: `leyyo generate resource Bike` writes 6 files, imports the controller in `src/main.ts` and warns that its routes are closed in production; `npm run check` passes under `npm run dev` and fails once without it, until `leyyo gen`', () => {
+  test('[nvl-t509] Leyyo: `leyyo generate resource Bike` writes 6 files, imports the controller in `src/main.ts` and warns that its routes are closed in production; `npm run check` passes right after it, under `npm run dev` and without it: the command writes the type records itself', () => {
     assert.equal(leyyo.generate.code, 0, leyyo.generate.output);
     assert.deepEqual(leyyo.generated, [
       'src/bike.api.ts',
@@ -142,14 +142,17 @@ describe.skipIf(!IS_ENABLED)('zero to the first endpoint', () => {
     // `npm run dev` (`leyyo gen --watch`) had written the generated files again.
     assert.equal(leyyo.generatedCheck.code, 0, leyyo.generatedCheck.output);
     assert.match(leyyo.generatedCheck.output, /Test Files {2}4 passed \(4\)/);
-    // A second resource with no watcher running: the type records are behind until `leyyo gen`.
+    // A second resource with no watcher running: the check passes at once. Up to `@leyyo/cli`
+    // 2.0.110 it failed with `leyyo.cli.gen.open` (`1 generated files are out of date`) until
+    // `leyyo gen` ran.
     assert.equal(leyyo.offlineGenerate.code, 0, leyyo.offlineGenerate.output);
     assert.match(leyyo.offlineGenerate.output, /changed {2}file=src\/main\.ts/);
-    assert.notEqual(leyyo.offlineCheck.code, 0);
-    assert.match(leyyo.offlineCheck.output, /leyyo\.cli\.gen\.open/);
-    assert.match(leyyo.offlineCheck.output, /1 generated files are out of date/);
-    assert.match(leyyo.offlineCheck.output, /fix: {3}Run leyyo gen/);
+    assert.equal(leyyo.offlineCheck.code, 0, leyyo.offlineCheck.output);
+    assert.doesNotMatch(leyyo.offlineCheck.output, /leyyo\.cli\.gen\.open|out of date/);
+    assert.match(leyyo.offlineCheck.output, /Test Files {2}7 passed \(7\)/);
+    // `leyyo gen` after it finds nothing to write.
     assert.equal(leyyo.offlineGen.code, 0, leyyo.offlineGen.output);
+    assert.doesNotMatch(leyyo.offlineGen.output, /written/);
     assert.equal(leyyo.offlineCheckAfter.code, 0, leyyo.offlineCheckAfter.output);
     assert.match(leyyo.offlineCheckAfter.output, /Test Files {2}7 passed \(7\)/);
   });
@@ -267,7 +270,7 @@ describe.skipIf(!IS_ENABLED)('zero to the first endpoint', () => {
       steps.every((ms) => Number.isInteger(ms) && ms > 0),
       true,
     );
-    assert.equal(LEYYO_CREATE_VERSION, '2.0.50');
+    assert.equal(LEYYO_CREATE_VERSION, '2.0.51');
     assert.equal(NEST_CLI_VERSION, '12.0.15');
   });
 });

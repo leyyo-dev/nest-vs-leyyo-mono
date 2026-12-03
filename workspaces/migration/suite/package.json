@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-migration",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "A migration after a schema change, NestJS next to Leyyo: a required column, a renamed column and a dropped one on a table with rows",
   "keywords": [

@@ -166,10 +166,11 @@ const failing = async (
   const app = await stage.start();
   const reply = await signUp(app, ADA);
   assert.equal(reply.status, 201, JSON.stringify(reply.body));
-  const read = async (): Promise<{ state: FakeSmtpState; failed: readonly FailedMail[] }> => ({
-    state: await stage.fake.state(),
-    failed: (await app.send({ method: 'GET', path: '/mails/failed' })).body as FailedMail[],
-  });
+  // The list first: a mail that is in it has made its tries, so the state read after it has them.
+  const read = async (): Promise<{ state: FakeSmtpState; failed: readonly FailedMail[] }> => {
+    const failed = (await app.send({ method: 'GET', path: '/mails/failed' })).body as FailedMail[];
+    return { state: await stage.fake.state(), failed };
+  };
   const seen = await until(read, (s) => isDone(s.state, s.failed), MAIL_TIMEOUT_MS);
   return { ...seen, output: app.output };
 };
@@ -181,14 +182,31 @@ const logLines = (output: string): Record<string, unknown>[] =>
     .filter((line) => line.startsWith('{'))
     .map((line) => JSON.parse(line) as Record<string, unknown>);
 
-/** The lines the queue wrote about failed tries, as `{ attempt, isFinal }` and the error's name. */
-const jobFailures = (output: string): { attempt: unknown; isFinal: unknown; name: unknown }[] =>
+/** What the queue's line of a try that is tried again says, and of the last one. */
+const JOB_FAILED = 'a job failed';
+const JOB_GIVEN_UP = 'a job failed and is not tried again';
+
+/** A line the queue wrote about a failed try. */
+interface JobFailure {
+  readonly message: unknown;
+  readonly attempt: unknown;
+  readonly isFinal: unknown;
+  readonly name: unknown;
+}
+
+/** The lines the queue wrote about failed tries: the message, `attempt`, `isFinal`, the error's name. */
+const jobFailures = (output: string): JobFailure[] =>
   logLines(output)
-    .filter((l) => l['message'] === 'a job failed')
+    .filter((l) => l['logger'] === 'leyyo.queue.QueueBase' && l['level'] === 'error')
     .map((l) => {
       const fields = l['fields'] as Record<string, unknown>;
       const error = l['error'] as Record<string, unknown>;
-      return { attempt: fields['attempt'], isFinal: fields['isFinal'], name: error['name'] };
+      return {
+        message: l['message'],
+        attempt: fields['attempt'],
+        isFinal: fields['isFinal'],
+        name: error['name'],
+      };
     });
 
 /** A port nothing listens on. */
@@ -385,8 +403,18 @@ describe.skipIf(HOST === undefined)('signup-email', () => {
         assert.deepEqual(
           jobFailures(seen[row].output),
           [
-            { attempt: 1, isFinal: false, name: 'leyyo.email.EmailUnavailableError' },
-            { attempt: 2, isFinal: false, name: 'leyyo.email.EmailUnavailableError' },
+            {
+              message: JOB_FAILED,
+              attempt: 1,
+              isFinal: false,
+              name: 'leyyo.email.EmailUnavailableError',
+            },
+            {
+              message: JOB_FAILED,
+              attempt: 2,
+              isFinal: false,
+              name: 'leyyo.email.EmailUnavailableError',
+            },
           ],
           row,
         );
@@ -403,7 +431,7 @@ describe.skipIf(HOST === undefined)('signup-email', () => {
   );
 
   test(
-    '[nvl-t609] the SMTP server answers 451 for good: four tries on every row, then the mail is in the list of failed mails; NestJS logs that it gave up, Leyyo logs the fourth try like the others',
+    '[nvl-t609] the SMTP server answers 451 for good: four tries on every row, then the mail is in the list of failed mails; both sides log that the mail is given up',
     async () => {
       const seen = await onRows(ROWS, (stage) =>
         failing(stage, 'temporary', -1, (_, failed) => failed.length > 0),
@@ -416,19 +444,17 @@ describe.skipIf(HOST === undefined)('signup-email', () => {
       }
       for (const row of LEYYO_ROWS) {
         assert.equal(seen[row].failed[0]?.reason, 'leyyo.email.EmailUnavailableError', row);
-        const failures = jobFailures(seen[row].output);
+        // The line of the last try has a message of its own and `isFinal: true`.
         assert.deepEqual(
-          failures.map((f) => f.attempt),
-          [1, 2, 3, 4],
+          jobFailures(seen[row].output),
+          [1, 2, 3, 4].map((attempt) => ({
+            message: attempt === 4 ? JOB_GIVEN_UP : JOB_FAILED,
+            attempt,
+            isFinal: attempt === 4,
+            name: 'leyyo.email.EmailUnavailableError',
+          })),
           row,
         );
-        // The line of the last try says nothing else than the others.
-        assert.deepEqual(
-          failures.map((f) => f.isFinal),
-          [false, false, false, false],
-          row,
-        );
-        assert.doesNotMatch(seen[row].output, /gave up|given up|dead|exhausted/i, row);
       }
       assert.equal(seen.nest.failed[0]?.reason, 'exhausted');
       assert.equal(
@@ -457,6 +483,16 @@ describe.skipIf(HOST === undefined)('signup-email', () => {
           row,
         );
         assert.match(seen[row].output, /550 5\.1\.1 No such user here/, row);
+        assert.deepEqual(
+          jobFailures(seen[row].output).map((f) => [f.message, f.attempt, f.isFinal, f.name]),
+          [1, 2, 3, 4].map((n) => [
+            n === 4 ? JOB_GIVEN_UP : JOB_FAILED,
+            n,
+            n === 4,
+            'leyyo.email.EmailRejectedError',
+          ]),
+          row,
+        );
       }
       assert.equal(seen.nest.state.attempts, 1);
       assert.deepEqual(
@@ -616,7 +652,7 @@ describe.skipIf(HOST === undefined)('signup-email', () => {
   );
 
   test(
-    '[nvl-t616] Leyyo with i18n-locale and a worker that sets the stored language without asking the policy: the German customer gets no mail, a developer error is tried four times',
+    '[nvl-t616] Leyyo with i18n-locale and a worker that sets the stored language without asking the policy: the German customer gets no mail, a developer error is tried four times and then given up',
     async () => {
       const hans = { email: 'hans.meier@example.com', name: 'Hans', language: 'de' };
       const seen = await onRows(['leyyoSet'], async (stage) => {
@@ -638,8 +674,13 @@ describe.skipIf(HOST === undefined)('signup-email', () => {
         [[4, 'leyyo.core.DeveloperError']],
       );
       assert.deepEqual(
-        jobFailures(output).map((f) => [f.attempt, f.name]),
-        [1, 2, 3, 4].map((n) => [n, 'leyyo.core.DeveloperError']),
+        jobFailures(output).map((f) => [f.message, f.attempt, f.isFinal, f.name]),
+        [1, 2, 3, 4].map((n) => [
+          n === 4 ? JOB_GIVEN_UP : JOB_FAILED,
+          n,
+          n === 4,
+          'leyyo.core.DeveloperError',
+        ]),
       );
       assert.match(output, /"code":"leyyo\.core\.language\.invalid"/);
       assert.match(output, /Not a language the service accepts: de/);

@@ -670,31 +670,45 @@ describe.skipIf(HOST === undefined)('soft delete and restore on PostgreSQL', () 
     );
   });
 
-  describe('what the Leyyo row needed before it started', () => {
+  describe('the start of the Leyyo row', () => {
     test(
-      '[nvl-t640] an entity controller whose routes are all `@Public()` and that serves no ref route does not start without a security provider: leyyo.security.provider.none',
+      '[nvl-t640] an entity controller whose routes are all `@Public()` and that serves no ref route starts without a security provider: the row attaches none, the start names no security error, and its routes answer a call without credentials',
       async () => {
-        const exit = await apps.exit('leyyo', 'bare.main');
-        assert.notEqual(exit.code, 0);
-        assert.match(exit.output, /"code":"leyyo\.security\.provider\.none"/);
-        assert.match(
-          exit.output,
-          /BikeController uses security, but no security provider is attached/,
-        );
+        const output = await rows.leyyo.app.outputMatching(/"message":"application started"/);
+        // The providers the application attached: the server, and no security provider.
+        assert.match(output, /"message":"providers","fields":\{"http-server":"node"\}/);
+        assert.doesNotMatch(output, /leyyo\.security\./);
+        assert.doesNotMatch(output, /uses security, but no security provider is attached/);
+        for (const file of ['main.ts', 'shop/store.ts', 'bikes/bike.controller.ts']) {
+          assert.equal(linesMatching('leyyo', file, /SecurityProvider|Authenticate/), 0, file);
+        }
+
+        const id = await stored(rows.leyyo, fresh());
+        assert.equal((await rows.leyyo.one(id)).status, 200);
+        assert.deepEqual(await rows.leyyo.remove(id), { status: 204, body: '' });
+        assert.deepEqual(await rows.leyyo.restore(id), { status: 204, body: '' });
       },
       TEST_TIMEOUT_MS,
     );
 
     test(
-      '[nvl-t641] a repository that is `@Injectable()` without `eager` is not found at the start although its module is imported: leyyo.entity.no-repository, whose fix names that import',
+      '[nvl-t641] a repository that is `@Injectable()` without `eager` is not found at the start although its module is imported: leyyo.entity.no-repository, whose fix names `@Injectable({ eager: true })` and creating it at import',
       async () => {
         const exit = await apps.exit('leyyo', 'lazy.main');
         assert.notEqual(exit.code, 0);
         assert.match(exit.output, /"code":"leyyo\.entity\.no-repository"/);
         assert.match(exit.output, /velo\.shop\.Bike has no repository/);
-        assert.match(
+        assert.ok(
+          exit.output.includes(
+            'Import the module of its repository where the application starts (src/main.ts imports the file of BikeRepo); an @Injectable() repository is made only when something injects it, so mark it @Injectable({ eager: true }) or create it at import (export const bikeRepo = new BikeRepo()).',
+          ),
           exit.output,
-          /Import the module of its repository where the application starts \(src\/main\.ts imports the file of BikeRepo\)/,
+        );
+        assert.ok(
+          exit.output.includes(
+            'nor an @Injectable() one that nothing has asked the container for yet.',
+          ),
+          exit.output,
         );
       },
       TEST_TIMEOUT_MS,
@@ -706,8 +720,8 @@ describe.skipIf(HOST === undefined)('soft delete and restore on PostgreSQL', () 
       // Leyyo: the entities, their repositories and the standard routes.
       assert.deepEqual(sizeOf('leyyo', ['bikes']), { files: 4, lines: 41 });
       assert.deepEqual(sizeOf('leyyo', ['rentals']), { files: 4, lines: 36 });
-      // The start: the store, the server, the caller's user and the security provider.
-      assert.deepEqual(sizeOf('leyyo', ['main.ts', 'shop']), { files: 10, lines: 84 });
+      // The start: the store, the server and the caller's user; no security provider.
+      assert.deepEqual(sizeOf('leyyo', ['main.ts', 'shop']), { files: 9, lines: 67 });
       // The routes added later: the permanent delete, the reads, the SQL by hand.
       assert.deepEqual(sizeOf('leyyo', ['later']), { files: 3, lines: 79 });
       // The lines that are there for the soft delete: the two route names of `bike.api.ts`.

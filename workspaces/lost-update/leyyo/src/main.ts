@@ -11,26 +11,9 @@ import './entity/bike.repo.ts';
 import './entity/bike.controller.ts';
 import { lifecycle } from '@leyyo/core';
 import { PostgresEntityStore } from '@leyyo/entity-postgres';
-import { CredentialsInvalidError, PlainSecurityProvider } from '@leyyo/security';
 import { SQL_POSTGRES_CONFIG, SqlPostgres } from '@leyyo/sql-postgres';
 
 SqlPostgres.create().configure(SQL_POSTGRES_CONFIG).attach();
 PostgresEntityStore.create().database('main').schema('nvl_lost_update').attach();
-// An `EntityController` carries `@Authenticate()` on its ref routes, served or not, so the start
-// asks for a security provider with the default scheme `jwt`; the routes of the topic are
-// `@Public()` and no call reaches the scheme, which accepts no token.
-PlainSecurityProvider.create()
-  .security({
-    schemes: {
-      jwt: {
-        extract: () => undefined,
-        verify: () => {
-          throw new CredentialsInvalidError();
-        },
-        challenge: () => 'Bearer',
-      },
-    },
-  })
-  .attach();
 
 await lifecycle.start();

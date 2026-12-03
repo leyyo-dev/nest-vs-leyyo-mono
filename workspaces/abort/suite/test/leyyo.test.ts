@@ -18,6 +18,7 @@ interface LogLine {
   readonly message: string;
   readonly fields?: object;
   readonly error?: { readonly name: string; readonly message: string; readonly causes?: object[] };
+  readonly attributes?: Readonly<Record<string, unknown>>;
 }
 
 /** What the warehouse saw, without the header it may have got. */
@@ -161,7 +162,7 @@ describe('Leyyo: the client leaves mid-request', () => {
     }
   });
 
-  test('[nvl-t549] Leyyo: a client that left writes no line, for stopped step work and for a canceled outgoing call alike; with LOG_LEVEL=debug each is one debug line, handler refused the call; the process goes on', async () => {
+  test('[nvl-t549] Leyyo: a client that left writes no line, for stopped step work and for a canceled outgoing call alike; with LOG_LEVEL=debug each is the same debug line, handler refused the call with ClientGoneError and status 400, and the canceled call is named in none; the process goes on', async () => {
     const before = app.output.length;
     // The same two requests to the application as it is and to one with the debug lines on.
     const [counted, called, steps, call] = [runName(), runName(), runName(), runName()];
@@ -176,7 +177,7 @@ describe('Leyyo: the client leaves mid-request', () => {
     );
     assert.deepEqual(cut(await warehouse.settled(called)), { isCanceled: true, isFinished: false });
     assert.deepEqual(cut(await warehouse.settled(call)), { isCanceled: true, isFinished: false });
-    await loud.outputMatching(new RegExp(`/stock/${call} was canceled`));
+    await loud.outputMatching(new RegExp(`handler refused the call.*/quotes/${call}/warehouse`));
     // The time of a whole count: the line of 2.0.160 came with the cancel, long before its end.
     const [quiet] = await Promise.all([stoppedRun(app, counted), stoppedRun(loud, steps)]);
     assert.equal(quiet.isDone, false);
@@ -194,11 +195,12 @@ describe('Leyyo: the client leaves mid-request', () => {
         // The two requests ran side by side: the steps' line first, whichever was written first.
         .sort((a, b) => JSON.stringify(a.fields).localeCompare(JSON.stringify(b.fields)));
       assert.deepEqual(
-        lines.map(({ level, message, fields, error }) => ({
+        lines.map(({ level, message, fields, error, attributes }) => ({
           level,
           message,
           fields,
           error: { name: error?.name, message: error?.message, causes: error?.causes },
+          type: attributes?.['error.type'],
         })),
         [
           {
@@ -210,24 +212,24 @@ describe('Leyyo: the client leaves mid-request', () => {
               message: 'The client closed the connection before the answer',
               causes: undefined,
             },
+            type: 'leyyo.http.ClientGoneError',
           },
+          // Up to 2.0.162 this line was the canceled call, HttpClientCanceledError with status 500.
           {
             level: 'debug',
             message: 'handler refused the call',
-            fields: { context: 'http', target: 'QuotesController.warehouse', status: 500 },
+            fields: { context: 'http', target: 'QuotesController.warehouse', status: 400 },
             error: {
-              name: 'leyyo.http.HttpClientCanceledError',
-              message: `GET ${warehouse.url}/stock/${call} was canceled`,
-              causes: [
-                {
-                  name: 'leyyo.http.ClientGoneError',
-                  message: 'The client closed the connection before the answer',
-                },
-              ],
+              name: 'leyyo.http.ClientGoneError',
+              message: 'The client closed the connection before the answer',
+              causes: undefined,
             },
+            type: 'leyyo.http.ClientGoneError',
           },
         ],
       );
+      // The canceled outgoing call itself is in no line, at any level.
+      assert.doesNotMatch(loud.output, /HttpClientCanceledError|was canceled/);
       assert.equal(loud.isRunning, true);
     }
   });

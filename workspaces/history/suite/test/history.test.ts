@@ -709,9 +709,10 @@ describe.skipIf(HOST === undefined)('history', () => {
   );
 
   test(
-    '[nvl-t659] a change that changes nothing (the same price again): NestJS writes nothing and keeps no entry; Leyyo writes a new revision and keeps an entry that names no field',
+    '[nvl-t659] a change that changes nothing (the same price again): no row writes or keeps an entry; the NestJS `version` stays 1 and the Leyyo record is as it was, `_revision` 1, with no event in the outbox',
     async () => {
       const ids = await bikePerRow('same');
+      const before = await bikeOf('leyyo', ids.leyyo);
       for (const row of ROWS) {
         const reply = await send(row, 'PATCH', `/bikes/${ids[row]}`, 'jurgen', { price: 1200 });
         assert.equal(reply.status, 200, row);
@@ -720,13 +721,18 @@ describe.skipIf(HOST === undefined)('history', () => {
       assert.deepEqual(whatOf(histories.subscriber), ['created']);
       assert.deepEqual(whatOf(histories.audit), ['created']);
       assert.equal((await bikeOf('subscriber', ids.subscriber))['version'], 1);
-      assert.deepEqual(whatOf(histories.leyyo), ['created', 'updated']);
-      assert.deepEqual(histories.leyyo[1]?.raw['fields'], []);
-      assert.deepEqual(histories.leyyo[1].changed, {});
-      assert.equal(histories.leyyo[1].who, USERS.jurgen);
+      assert.deepEqual(whatOf(histories.leyyo), ['created']);
+      // The record did not move: the same revision, time and user of its last change.
       const leyyo = await bikeOf('leyyo', ids.leyyo);
-      assert.equal(leyyo['_revision'], 2);
-      assert.equal((leyyo['updatedBy'] as Json)['user'], USERS.jurgen);
+      assert.equal(leyyo['_revision'], 1);
+      assert.equal((leyyo['updatedBy'] as Json)['user'], USERS.zofia);
+      assert.deepEqual(leyyo, before);
+      // Nothing waits in the outbox either; with the history above, no event was written.
+      const { rows } = await pool.query<{ waiting: number }>(
+        `SELECT count(*)::int AS waiting FROM nvl_history.outbox WHERE value->'data'->>'id' = $1`,
+        [ids.leyyo],
+      );
+      assert.equal(rows[0]?.waiting, 0);
     },
     TEST_TIMEOUT_MS,
   );

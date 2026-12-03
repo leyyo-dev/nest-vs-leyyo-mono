@@ -22,15 +22,15 @@ No mail leaves the machine: the SMTP server is `suite/test/fake-smtp.ts`, a proc
 (after DATA), with `550` (on RCPT), to take the message and drop the connection, or to stop
 answering.
 
-Tested (2026-12-03, macOS): Node.js 26.12.1, TypeScript 6.0.3, PostgreSQL 16 (`postgres:16-alpine`),
+Tested (2026-12-04, macOS): Node.js 26.12.1, TypeScript 6.0.3, PostgreSQL 16 (`postgres:16-alpine`),
 pg 8.23.1; `@nestjs/core` and `@nestjs/common` 12.6.3 on Express, `@nestjs/outbox` 0.1.4,
 `@nestjs/mail` 0.0.2, `@nestjs/i18n` 0.0.3, `@nestjs/typeorm` 12.0.3 with TypeORM 1.1.4,
-class-validator 0.14.4 (see "Installing"); `@leyyo/core` 2.0.160, `@leyyo/server` 2.0.69 on
-`@leyyo/server-node` 2.0.22, `@leyyo/queue` 2.0.64 with `@leyyo/queue-pgboss` 2.0.41 (pg-boss
+class-validator 0.14.4 (see "Installing"); `@leyyo/core` 2.0.163, `@leyyo/server` 2.0.73 on
+`@leyyo/server-node` 2.0.22, `@leyyo/queue` 2.0.65 with `@leyyo/queue-pgboss` 2.0.41 (pg-boss
 12.40.1), `@leyyo/email` 0.1.24 with `@leyyo/email-smtp` 0.1.19 (nodemailer 10.6.1),
 `@leyyo/template` 2.0.17 with `@leyyo/template-mustache` 2.0.14 (mustache 4.2.0),
-`@leyyo/common-i18n` 2.0.55, `@leyyo/i18n-locale` 2.0.18, `@leyyo/sql` 2.0.33 with
-`@leyyo/sql-postgres` 2.0.30.
+`@leyyo/common-i18n` 2.0.55, `@leyyo/i18n-locale` 2.0.18, `@leyyo/sql` 2.0.37 with
+`@leyyo/sql-postgres` 2.0.31.
 
 ## The rows
 
@@ -81,19 +81,26 @@ template engine `&lt;b&gt;Zofia&lt;/b&gt;`.
 
 ## The SMTP server fails
 
-|                                                               | Leyyo (both rows)                                                                        | NestJS                                                                                                 |
-| ------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `451` twice (nvl-t608)                                        | one mail on the third try; each failed try logged with `"attempt":1`, `"attempt":2`      | one mail on the third try; each failed try logged `(attempt 1 of 4 failed)`, `(attempt 2 of 4 failed)` |
-| `451` for good (nvl-t609)                                     | four tries, then in `listFailed`: reason `leyyo.email.EmailUnavailableError`, attempts 4 | four tries, then in `OutboxDeadLetters.list`: reason `exhausted`, attempts 4, the last error's text    |
-| the log line of the last try (nvl-t609)                       | `a job failed` with `"attempt":4,"isFinal":false`; no line says the mail was given up    | `Dead-lettered customer.signed-up <id> after 4 attempt(s) (exhausted)`                                 |
-| `550` on the recipient (nvl-t610)                             | four tries (`leyyo.email.EmailRejectedError`), then failed                               | one try, then dead-lettered with reason `rejected`                                                     |
-| the server takes the mail and drops the connection (nvl-t613) | the customer gets two mails with two `Message-ID`s                                       | the customer gets two mails with one `Message-ID`                                                      |
-| a wrong SMTP port in the environment (nvl-t615)               | starts, 201, four tries, failed (`leyyo.email.EmailUnavailableError`)                    | starts, 201, four tries, dead-lettered (`exhausted`, `MailConnectionError: …`)                         |
+|                                                               | Leyyo (both rows)                                                                                     | NestJS                                                                                                 |
+| ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `451` twice (nvl-t608)                                        | one mail on the third try; each failed try logged with `"attempt":1`, `"attempt":2`                   | one mail on the third try; each failed try logged `(attempt 1 of 4 failed)`, `(attempt 2 of 4 failed)` |
+| `451` for good (nvl-t609)                                     | four tries, then in `listFailed`: reason `leyyo.email.EmailUnavailableError`, attempts 4              | four tries, then in `OutboxDeadLetters.list`: reason `exhausted`, attempts 4, the last error's text    |
+| the log line of the last try (nvl-t609)                       | `a job failed and is not tried again` with `"attempt":4,"isFinal":true` (since `@leyyo/queue` 2.0.65) | `Dead-lettered customer.signed-up <id> after 4 attempt(s) (exhausted)`                                 |
+| `550` on the recipient (nvl-t610)                             | four tries (`leyyo.email.EmailRejectedError`), then failed                                            | one try, then dead-lettered with reason `rejected`                                                     |
+| the server takes the mail and drops the connection (nvl-t613) | the customer gets two mails with two `Message-ID`s                                                    | the customer gets two mails with one `Message-ID`                                                      |
+| a wrong SMTP port in the environment (nvl-t615)               | starts, 201, four tries, failed (`leyyo.email.EmailUnavailableError`)                                 | starts, 201, four tries, dead-lettered (`exhausted`, `MailConnectionError: …`)                         |
 
 A failed try on Leyyo (nvl-t608), the parts of its JSON line the suite reads:
 
 ```text
 "message":"a job failed" … "attempt":1,"isFinal":false … "error":{"name":"leyyo.email.EmailUnavailableError" … Message failed: 451 4.3.0 Try again later
+```
+
+The fourth and last one (nvl-t609; up to `@leyyo/queue` 2.0.64 it read like the others, with
+`"isFinal":false`):
+
+```text
+"message":"a job failed and is not tried again" … "attempt":4,"retries":3,"isFinal":true … "error":{"name":"leyyo.email.EmailUnavailableError"
 ```
 
 and on NestJS:
@@ -140,17 +147,17 @@ back until workers.start(...)` at its start when `QUEUE_LISTENERS=off` (nvl-t611
 
 ## What is checked and what silently breaks
 
-| Step forgotten or wrong                                                                                       | Leyyo                                                                                                                                                                                                                | NestJS                                                                                                       |
-| ------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| the output type of the worker's method (the form of the queue README: `@OnJob` and `@Input`, `Promise<void>`) | the process does not start: `leyyo.core.handler.untyped-output`, "The output of WelcomeMailWorker.send is unknown; nothing would whitelist it" (seen while building; `@Output('undefined')` or `leyyo gen` fixes it) | no such check                                                                                                |
-| a translation of one language                                                                                 | silent: the key is mailed (nvl-t605); with i18n-locale the fallback is mailed, silent                                                                                                                                | the fallback is mailed, with a warning (nvl-t605)                                                            |
-| a language nobody translated                                                                                  | silent: the keys are mailed (nvl-t606); with i18n-locale the default language, silent                                                                                                                                | the default language, silent (nvl-t606)                                                                      |
-| the stored language given to the call as it is, with i18n-locale                                              | no mail: `leyyo.core.DeveloperError` (`leyyo.core.language.invalid`, "Not a language the service accepts: de"), tried four times, then in the failed list (nvl-t616)                                                 | `locale: 'de'` falls back to English (nvl-t606)                                                              |
-| the SMTP port                                                                                                 | found at the first mail, not at the start; the mail ends in the failed list (nvl-t615)                                                                                                                               | the same (nvl-t615)                                                                                          |
-| a permanent refusal told apart from a temporary one                                                           | not told apart; four tries (nvl-t610)                                                                                                                                                                                | told apart by the five lines of the documented handler; without them it would be retried too (read, not run) |
-| the customer and the mail saved together                                                                      | not together (nvl-t617)                                                                                                                                                                                              | together when `outbox.add` gets the transaction's manager (nvl-t617)                                         |
-| an invalid address                                                                                            | 422 before anything is saved (nvl-t614)                                                                                                                                                                              | 400 before anything is saved (nvl-t614), given the `ValidationPipe` and the DTO's decorators                 |
-| the template file's name                                                                                      | not run                                                                                                                                                                                                              | not run                                                                                                      |
+| Step forgotten or wrong                                                                                                    | Leyyo                                                                                                                                                                                                                                                                         | NestJS                                                                                                       |
+| -------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| the output type of the worker's method (`@OnJob` and `@Input`, `Promise<void>`, the form of the queue README up to 2.0.64) | the process does not start: `leyyo.core.handler.untyped-output`, "The output of WelcomeMailWorker.send is unknown; nothing would whitelist it" (seen while building; `@Output('undefined')` or `leyyo gen` fixes it, and the README has the line since `@leyyo/queue` 2.0.65) | no such check                                                                                                |
+| a translation of one language                                                                                              | silent: the key is mailed (nvl-t605); with i18n-locale the fallback is mailed, silent                                                                                                                                                                                         | the fallback is mailed, with a warning (nvl-t605)                                                            |
+| a language nobody translated                                                                                               | silent: the keys are mailed (nvl-t606); with i18n-locale the default language, silent                                                                                                                                                                                         | the default language, silent (nvl-t606)                                                                      |
+| the stored language given to the call as it is, with i18n-locale                                                           | no mail: `leyyo.core.DeveloperError` (`leyyo.core.language.invalid`, "Not a language the service accepts: de"), tried four times, logged as given up, then in the failed list (nvl-t616)                                                                                      | `locale: 'de'` falls back to English (nvl-t606)                                                              |
+| the SMTP port                                                                                                              | found at the first mail, not at the start; the mail ends in the failed list (nvl-t615)                                                                                                                                                                                        | the same (nvl-t615)                                                                                          |
+| a permanent refusal told apart from a temporary one                                                                        | not told apart; four tries (nvl-t610)                                                                                                                                                                                                                                         | told apart by the five lines of the documented handler; without them it would be retried too (read, not run) |
+| the customer and the mail saved together                                                                                   | not together (nvl-t617)                                                                                                                                                                                                                                                       | together when `outbox.add` gets the transaction's manager (nvl-t617)                                         |
+| an invalid address                                                                                                         | 422 before anything is saved (nvl-t614)                                                                                                                                                                                                                                       | 400 before anything is saved (nvl-t614), given the `ValidationPipe` and the DTO's decorators                 |
+| the template file's name                                                                                                   | not run                                                                                                                                                                                                                                                                       | not run                                                                                                      |
 
 ## Code counted
 
@@ -184,8 +191,6 @@ topic therefore depends on class-validator `^0.14.4`, a copy of its own.
   `footer` to a German customer (nvl-t606).
 - Ahead: a permanent SMTP refusal ends after one try and is listed as `rejected`; Leyyo tries a
   `550` four times (nvl-t610).
-- Ahead: the log says when a mail is given up (`Dead-lettered … after 4 attempt(s) (exhausted)`);
-  Leyyo's last line reads `"attempt":4,"isFinal":false` like the ones before it (nvl-t609).
 - Ahead: the list of failed mails keeps the last error's text; Leyyo's keeps the error's name
   (nvl-t609).
 - Ahead: a worker killed while sending is replaced on the defaults (a lease of 30 seconds); Leyyo
@@ -196,8 +201,10 @@ topic therefore depends on class-validator `^0.14.4`, a copy of its own.
 - Ahead: the mail has a text part next to the HTML without a line of code (nvl-t603).
 - Equal: the request does not wait for the mail (nvl-t602); the English and the Turkish mail
   (nvl-t603, nvl-t604); the name escaped in the body (nvl-t607); two failures retried, the mail sent
-  on the third try (nvl-t608); four tries and a list of the failed mails over a few lines of code
-  (nvl-t609); the mail of a killed web process sent later (nvl-t611); two copies after a dropped
+  on the third try (nvl-t608); four tries and a list of the failed mails over a few lines of code,
+  and a log line that says the mail is given up (nvl-t609; NestJS was ahead on the line up to
+  `@leyyo/queue` 2.0.64, whose last line read `"attempt":4,"isFinal":false` like the ones before
+  it); the mail of a killed web process sent later (nvl-t611); two copies after a dropped
   connection (nvl-t613); an invalid address refused (nvl-t614); a wrong SMTP port found only at the
   first mail (nvl-t615).
 - Leyyo ahead: fewer lines (186 against 215); the retry limit of four is its default, where NestJS
@@ -208,8 +215,9 @@ topic therefore depends on class-validator `^0.14.4`, a copy of its own.
 1. A missing translation is mailed as its key, silently: `<p>footer</p>` (nvl-t605); for a language
    without texts the whole mail is keys: `<h1>greeting</h1><p>body</p><p>footer</p>` (nvl-t606). No
    log line on either Leyyo row, also not with `@leyyo/i18n-locale`, which falls back silently.
-2. The last failed try is logged as `"attempt":4,"isFinal":false`, and no line says the job was
-   given up (nvl-t609).
+2. Fixed in `@leyyo/queue` 2.0.65: the last failed try is logged as `a job failed and is not tried
+again` with `"attempt":4,"isFinal":true` (nvl-t609, nvl-t610, nvl-t616). Up to 2.0.64 it read
+   `a job failed` with `"isFinal":false`, and no line said the job was given up.
 3. `leyyo.email.EmailRejectedError` (`550 5.1.1 No such user here`) is retried like a temporary
    failure, four tries (nvl-t610); the queue README names no way to end the retries from a handler.
 4. A retried mail gets a new `Message-ID` on each try, so two delivered copies cannot be matched
@@ -219,11 +227,12 @@ topic therefore depends on class-validator `^0.14.4`, a copy of its own.
    (nvl-t612).
 6. With `@leyyo/i18n-locale`, `callLanguage.set('de')` in a worker throws
    `leyyo.core.DeveloperError` (`leyyo.core.language.invalid`, "Not a language the service accepts:
-   de"); the job is tried four times and the customer gets no mail (nvl-t616). A worker has to call
+   de"); the job is tried four times, given up, and the customer gets no mail (nvl-t616). A worker has to call
    `languagePolicy.negotiate` first; the READMEs of the queue and the template do not say so.
-7. The worker of the queue README (`@OnJob`, `@Input`, a method returning `Promise<void>`) does not
-   start: `leyyo.core.handler.untyped-output`, "The output of WelcomeMailWorker.send is unknown;
-   nothing would whitelist it". The application adds `@Output('undefined')`.
+7. Fixed in the README of `@leyyo/queue` 2.0.65, whose worker sample has `@Output('undefined')`
+   (read, not run). The sample up to 2.0.64 (`@OnJob`, `@Input`, a method returning
+   `Promise<void>`) did not start: `leyyo.core.handler.untyped-output`, "The output of
+   WelcomeMailWorker.send is unknown; nothing would whitelist it".
 8. The customer and the job are not saved together: with the queue's database unreachable the
    request answers 503 `leyyo.core.InternalError` and the customer exists without a mail
    (nvl-t617). The logged error names the wrong area: `leyyo.sql.SqlUnavailableError`, "SQL

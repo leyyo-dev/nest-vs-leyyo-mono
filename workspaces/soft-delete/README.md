@@ -20,10 +20,10 @@ schemas at its end; it touches nothing else of the database. No credential is in
 Tested (2026-12-03, macOS, UTC+3): Node.js 26.12.1, TypeScript 6.0.3, PostgreSQL 16.15, pg 8.23.1;
 `@nestjs/core` and `@nestjs/common` 12.6.3 on Express, `@nestjs/typeorm` 12.0.3 with TypeORM 1.1.4,
 `@nestjs/mapped-types` 12.0.1, class-validator 0.15.1, `@dataui/crud` and `@dataui/crud-typeorm`
-5.3.4; `@leyyo/core` 2.0.160, `@leyyo/server` 2.0.69 on `@leyyo/server-node` 2.0.22,
-`@leyyo/common-http` 2.0.65, `@leyyo/entity` 2.0.63, `@leyyo/entity-http` 2.0.41,
-`@leyyo/entity-postgres` 2.0.24 on `@leyyo/entity-sql` 2.0.22, `@leyyo/sql` 2.0.33 with
-`@leyyo/sql-postgres` 2.0.30, `@leyyo/security` 2.0.31.
+5.3.4; `@leyyo/core` 2.0.163, `@leyyo/server` 2.0.73 on `@leyyo/server-node` 2.0.22,
+`@leyyo/common-http` 2.0.67, `@leyyo/entity` 2.0.72, `@leyyo/entity-http` 2.0.44,
+`@leyyo/entity-postgres` 2.0.28 on `@leyyo/entity-sql` 2.0.26, `@leyyo/sql` 2.0.37 with
+`@leyyo/sql-postgres` 2.0.31, `@leyyo/security` 2.0.31.
 
 ## The rows
 
@@ -154,38 +154,44 @@ builder's `UPDATE`, the unique constraint, and a foreign key to a deleted row.
 `@dataui/crud` answers 404 for the `PATCH` and leaves the row as it was (nvl-t637): it reads the
 row before it writes.
 
-## What the Leyyo row needed before it started
+## The start of the Leyyo row
 
-Two starts failed while the row was written; each is kept as an entry point and a test.
+Two starts failed while the row was first written (`@leyyo/entity` 2.0.63, `@leyyo/entity-http`
+2.0.41); `@leyyo/entity` 2.0.72 with `@leyyo/entity-http` 2.0.44 answers both.
 
-- **A security provider, for routes that are all public.** `EntityController` puts
+- **No security provider for routes that are all public** (nvl-t640). `EntityController` puts
   `@Authenticate()` on its ref routes. The sample serves none of them (`routes: [...]` of
-  `EntityApi`) and its controller is `@Public()`, and the start still fails (nvl-t640):
-  `leyyo.security.provider.none: BikeController uses security, but no security provider is
-attached`. The README of `@leyyo/entity-http` says a service that serves an entity installs a
-  scheme; `src/shop/user-security.ts` is 16 lines.
-- **`@Injectable()` on the repository is not enough.** With the repository's module imported in the
-  entry point, the start fails (nvl-t641) with `leyyo.entity.no-repository: velo.shop.Bike has no
-repository`, whose fix says `Import the module of its repository where the application starts
-(src/main.ts imports the file of BikeRepo)`. The repository registers when it is created, and
-  the container creates an `@Injectable()` class at its first use; `@Injectable({ eager: true })`
-  starts. The message does not say so.
+  `EntityApi`) and its controller is `@Public()`. With `@leyyo/entity-http` 2.0.41 the start
+  failed with `leyyo.security.provider.none: BikeController uses security, but no security
+provider is attached`, and the row carried a provider of 16 lines that no call reached. Since
+  2.0.44 the ref routes are secured only when they are served: the row attaches no security
+  provider (the providers its start logs are `{"http-server":"node"}`), starts, and answers the
+  create, the read, the delete and the recover of a call without credentials. The provider was
+  removed from the sample.
+- **`@Injectable()` on the repository is not enough, and the message now says so** (nvl-t641).
+  With the repository's module imported in the entry point, the start fails with
+  `leyyo.entity.no-repository: velo.shop.Bike has no repository`. The repository registers when
+  it is created, and the container creates an `@Injectable()` class at its first use. With
+  `@leyyo/entity` 2.0.63 the fix named only the import that was already there; since 2.0.72 it
+  goes on: `an @Injectable() repository is made only when something injects it, so mark it
+@Injectable({ eager: true }) or create it at import (export const bikeRepo = new BikeRepo())`.
+  `@Injectable({ eager: true })` is what the row has.
 
-Both are start failures with a message, not silent ones. A third came first and its message was
-enough: `leyyo.entity.missing-mode: velo.shop.Rental.bike: a relation or enum needs a mode`.
+A third start failure came first and its message was enough: `leyyo.entity.missing-mode:
+velo.shop.Rental.bike: a relation or enum needs a mode`.
 
 ## What each row writes
 
-Lines are code lines: no blank lines, no comments, as Prettier lays them out (nvl-t639). The two
-Leyyo entry points that fail on purpose (`bare.main.ts`, `lazy.main.ts`, `lazy/`) are not counted.
+Lines are code lines: no blank lines, no comments, as Prettier lays them out (nvl-t639). The
+Leyyo entry point that fails on purpose (`lazy.main.ts`, `lazy/`) is not counted.
 
 | Part                                    | Leyyo                                                            | NestJS                                                                              | NestJS, `@dataui/crud`                                                                         |
 | --------------------------------------- | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
 | The bikes: entity, DTOs, routes         | 4 files, 41 lines (entity 17, repository 9, API 7, controller 8) | 6 files, 150 lines (entity 14, DTOs 11 and 3, service 52, controller 59, module 11) | 7 files, 69 lines (the same entity and DTOs 28, controller 15, service 11, module 12, entry 3) |
 | The rentals                             | 4 files, 36 lines                                                | 5 files, 67 lines                                                                   | not built                                                                                      |
-| The start: database, server, the caller | 10 files, 84 lines                                               | 3 files, 25 lines                                                                   | `database.ts`, 12 lines                                                                        |
+| The start: database, server, the caller | 9 files, 67 lines                                                | 3 files, 25 lines                                                                   | `database.ts`, 12 lines                                                                        |
 | The routes added later                  | 3 files, 79 lines                                                | 3 files, 102 lines                                                                  | –                                                                                              |
-| **All**                                 | **21 files, 240 lines**                                          | **17 files, 344 lines**                                                             | **8 files, 81 lines**, bikes only                                                              |
+| **All**                                 | **20 files, 223 lines**                                          | **17 files, 344 lines**                                                             | **8 files, 81 lines**, bikes only                                                              |
 
 The lines that are there for the soft delete, read from the sources:
 
@@ -199,9 +205,10 @@ The lines that are there for the soft delete, read from the sources:
 | Delete for good              | 7: the route                                                                                                          | 7: `purge` of the service 3, the route 4                      | not there                                        |
 | A SKU free again on delete   | 0                                                                                                                     | the migration: 2 statements, or 1 line of `@Index` (nvl-t638) | the same                                         |
 
-The start of the Leyyo row is the larger one, 84 lines against 25: the config class and the
-server setup every Leyyo sample has (22), the security provider it needs to start (16), and the
-stand-in for the caller's user (17 with its context field).
+The start of the Leyyo row is the larger one, 67 lines against 25: the config class and the
+server setup every Leyyo sample has (22) and the stand-in for the caller's user (17 with its
+context field) are the larger parts. It was 84 lines before `@leyyo/entity-http` 2.0.44: 17 were a
+security provider and its import, which the row no longer needs to start (nvl-t640).
 
 ## Where NestJS is ahead or equal
 
@@ -215,8 +222,9 @@ stand-in for the caller's user (17 with its context field).
 - **Ahead: typed columns.** The NestJS rows keep a bike in a table with a column per field and a
   real foreign key; the Leyyo entity store keeps a JSON document per record, so SQL by hand on it
   reads `value->>'sku'`.
-- **Ahead: less to write for the start.** 25 lines against 84, and no security provider is needed
-  for routes without security (nvl-t640).
+- **Ahead: less to write for the start.** 25 lines against 67 (nvl-t639).
+- **Equal: no security provider for routes without security.** Since `@leyyo/entity-http` 2.0.44
+  the Leyyo row starts without one, like the NestJS rows (nvl-t640); before, it needed one.
 - **Ahead, the community row: the least code.** `@dataui/crud` serves the soft delete, the
   recover route, 404 for a second delete and for a missing id, and the list with the deleted ones
   from one option (nvl-t622, nvl-t627 to nvl-t629, nvl-t632, nvl-t637), in 81 lines for the bikes.

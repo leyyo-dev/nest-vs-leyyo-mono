@@ -18,9 +18,9 @@ It needs no container.
 
 Tested (2026-12-03): Node.js 26.12.1, TypeScript 6.0.3; `@nestjs/core` and `@nestjs/common` 12.6.3
 on Express, `@nestjs/jwt` 12.0.5 (jsonwebtoken 9.0.3), `@nestjs/event-emitter` 12.0.3,
-`@nestjs/schedule` 12.0.4, `nestjs-cls` 7.1.0; `@leyyo/core` 2.0.159, `@leyyo/security` 2.0.31,
+`@nestjs/schedule` 12.0.4, `nestjs-cls` 7.1.0; `@leyyo/core` 2.0.163, `@leyyo/security` 2.0.31,
 `@leyyo/security-jwt` 2.0.19 (jose 6.2.19), `@leyyo/caller` 2.0.16, `@leyyo/app-events` 2.0.9,
-`@leyyo/scheduler` 2.0.42 with `@leyyo/scheduler-croner` 2.0.17, `@leyyo/server` 2.0.68 on
+`@leyyo/scheduler` 2.0.42 with `@leyyo/scheduler-croner` 2.0.17, `@leyyo/server` 2.0.73 on
 `@leyyo/server-node` 2.0.22.
 
 ## The rows
@@ -193,9 +193,10 @@ error TS2551: Property 'Admn' does not exist on type 'typeof Role'. Did you mean
 1. `@HasRole('admn')`: a role name nobody holds starts without a warning, and the route answers
    every caller 403 with nothing logged (nvl-t411). The decorator takes any text, and the README of
    `@leyyo/security` shows no typed form.
-2. The 500 of a closed route (`leyyo.http.unsecured-route`) carries the correlation id of the
-   application's start, the same in every answer and log line, not an id of the call
-   (nvl-t408).
+2. Fixed since `@leyyo/server` 2.0.73: the 500 of a closed route (`leyyo.http.unsecured-route`)
+   and its log line carry a correlation id of the call (`"kind":"http"`), the one the request
+   sent in `Correlation-Id` when it sent one (nvl-t408). Up to 2.0.72 they carried the id of the
+   application's start, the same in every answer and log line.
 3. A route with no rule is answered `leyyo.core.InternalError`, 500, when closed (nvl-t408): the
    caller cannot tell a closed route from a crash; the reason is only in the log.
 4. Vitest sets `NODE_ENV=test`, and Leyyo reads it as the environment: the per-controller

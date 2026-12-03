@@ -19,10 +19,10 @@ is in the repository.
 
 Tested (2026-12-03, macOS): Node.js 26.12.1, TypeScript 6.0.3, PostgreSQL 16.15, pg 8.23.1;
 `@nestjs/core` and `@nestjs/common` 12.6.3 on Express, `@nestjs/typeorm` 12.0.3 with TypeORM 1.1.4,
-`@nestjs/mapped-types` 12.0.1, class-validator 0.15.1; `@leyyo/core` 2.0.160, `@leyyo/server`
-2.0.69 on `@leyyo/server-node` 2.0.22, `@leyyo/sql` 2.0.33 with `@leyyo/sql-postgres` 2.0.30,
-`@leyyo/entity` 2.0.63 with `@leyyo/entity-http` 2.0.41, `@leyyo/entity-postgres` 2.0.24 and
-`@leyyo/entity-sql` 2.0.22, `@leyyo/security` 2.0.31.
+`@nestjs/mapped-types` 12.0.1, class-validator 0.15.1; `@leyyo/core` 2.0.163, `@leyyo/server`
+2.0.73 on `@leyyo/server-node` 2.0.22, `@leyyo/sql` 2.0.37 with `@leyyo/sql-postgres` 2.0.31,
+`@leyyo/entity` 2.0.72 with `@leyyo/entity-http` 2.0.44, `@leyyo/entity-postgres` 2.0.28 and
+`@leyyo/entity-sql` 2.0.26, `@leyyo/security` 2.0.31.
 
 The unique conflict on the same database is `workspaces/conflict` (nvl-t302 to nvl-t318): what a
 taken email answers, the race of 8 inserts (nvl-t316) and an update to a taken value (nvl-t317).
@@ -125,19 +125,19 @@ builds that statement by hand (10 lines); TypeORM writes it.
 
 ## A delete
 
-| Scenario                                       | Leyyo, entity                   | Check by hand, both sides         | Leyyo, statements      | NestJS, `save`                       | Test     |
-| ---------------------------------------------- | ------------------------------- | --------------------------------- | ---------------------- | ------------------------------------ | -------- |
-| `DELETE` with the stale revision               | `If-Match`: 412, the bike stays | `?version=1`: 409, the bike stays | no check: 204, deleted | no check: 204, deleted               | nvl-t710 |
-| `DELETE` with the current revision             | 204                             | 204                               |                        |                                      | nvl-t710 |
-| `DELETE ...?revision=1` (stale), no `If-Match` | **204, deleted**                |                                   |                        |                                      | nvl-t711 |
-| `PUT` of a bike another client deleted         | 404 `RecordNotFoundError`       | 409, `current: null`              | 204, nothing written   | **200, stored again under a new id** | nvl-t712 |
+| Scenario                                       | Leyyo, entity                           | Check by hand, both sides         | Leyyo, statements      | NestJS, `save`                       | Test     |
+| ---------------------------------------------- | --------------------------------------- | --------------------------------- | ---------------------- | ------------------------------------ | -------- |
+| `DELETE` with the stale revision               | `If-Match`: 412, the bike stays         | `?version=1`: 409, the bike stays | no check: 204, deleted | no check: 204, deleted               | nvl-t710 |
+| `DELETE` with the current revision             | 204                                     | 204                               |                        |                                      | nvl-t710 |
+| `DELETE ...?revision=1` (stale), no `If-Match` | 409, the bike stays; `?revision=2`: 204 |                                   |                        |                                      | nvl-t711 |
+| `PUT` of a bike another client deleted         | 404 `RecordNotFoundError`               | 409, `current: null`              | 204, nothing written   | **200, stored again under a new id** | nvl-t712 |
 
-- **`?revision` guards `PUT` and `PATCH` of the entity routes, not `DELETE`** (nvl-t711). The
-  route table of the README of `@leyyo/entity-http` lists `PUT /:id?revision`,
-  `PATCH /:id?revision` and `DELETE /:id`, so this is as documented; but a client that guards its
-  writes with `?revision` and deletes the same way deletes a bike it has not seen, with 204. The
-  only trace is a `warn` line (`undeclared input fields were dropped`, `type:
-leyyo.entity.http.IfMatchDto`, `keys: ["revision"]`). `If-Match` guards the delete (nvl-t710).
+- **`?revision` guards the `DELETE` of the entity routes like their `PUT` and `PATCH`**
+  (nvl-t711), since `@leyyo/entity-http` 2.0.44: a stale `?revision` without `If-Match` is 409
+  `leyyo.entity.RevisionConflictError` and the bike stays; with the current revision the answer
+  is 204. With 2.0.41 the parameter was dropped as undeclared and the bike was deleted with 204.
+  The route table of the README lists `DELETE /:id?revision` now. `If-Match` guards the delete
+  with 412 (nvl-t710).
 - **`repository.save` brings a deleted bike back** (nvl-t712): `save` inserts when no row has the
   id, the sequence gives the row a new id, and the answer is 200 with that id. The Leyyo
   repository's `UPDATE` matches no row and the handler answers 204 with no body: nothing is
@@ -228,8 +228,8 @@ The suite holds `SELECT ... FOR UPDATE` on the row in a transaction of its own.
   `trash` and `remove` take `{ revision }` and throw `RevisionConflictError` (409) at another one,
   checked in the write's transaction. Run here: nvl-t716.
 - **`@leyyo/entity-http`**: `ETag: "rev-N"` on every single record, 304 for `If-None-Match`,
-  `If-Match` on `PUT`, `PATCH` and `DELETE` (412), `?revision` on `PUT` and `PATCH` (409). Run
-  here: nvl-t707, nvl-t710, nvl-t717.
+  `If-Match` on `PUT`, `PATCH` and `DELETE` (412), `?revision` on `PUT`, `PATCH` and `DELETE`
+  (409). Run here: nvl-t707, nvl-t710, nvl-t711, nvl-t717.
 - **`@leyyo/sql`**: no revision and no optimistic lock; it runs statements. It has
   `transaction(...)`, `@Transactional()` and the isolation levels with `retries` for a
   serialization failure, so the check in the `WHERE` or the row lock is the application's
@@ -242,32 +242,32 @@ The suite holds `SELECT ... FOR UPDATE` on the row in a transaction of its own.
   run.
 - **What loses an update without a word if forgotten**: sending `If-Match` or `?revision` on an
   entity route (nvl-t706); passing `{ revision }` to `repo.update` in a handler that read first
-  (nvl-t716); `If-Match` on an entity `DELETE`, since `?revision` is not read there (nvl-t711);
-  and, on statements, the version in the `WHERE` (nvl-t702) or the lock (nvl-t713). No setting
+  (nvl-t716); and, on statements, the version in the `WHERE` (nvl-t702) or the lock (nvl-t713). No setting
   makes the revision required: an entity route without it is unconditional.
 
 ## Code counted
 
 Lines without blank lines and comments. Both applications share their setup among the rows: Leyyo
-`shop/` (28 lines) and `main.ts` (27), the DTOs (44) and the repository of statements (59); NestJS
+`shop/` (28 lines) and `main.ts` (13), the DTOs (44) and the repository of statements (59); NestJS
 the module (40), the DTOs (18), `database.ts` (9) and `main.ts` (3), and the shared `bootstrap` of
-`workspaces/shared` (17 lines, not counted). Totals: Leyyo 19 files, 370 lines; NestJS 16 files,
+`workspaces/shared` (17 lines, not counted). Totals: Leyyo 19 files, 356 lines; NestJS 16 files,
 362 lines.
 
-| Row                      | Its own files                                                                                                                                                                                 | Of that, against a lost update                                                                                     |
-| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| Leyyo, statements        | the controller (49) on the shared repository and DTOs                                                                                                                                         | nothing; the atomic sale is one statement (7 lines with its method)                                                |
-| Leyyo, check by hand     | 3 files, 55 lines: the controller (33), its DTOs (18), `StaleBikeError` (4)                                                                                                                   | all of it, and `replaceAt` and the version clause of `remove` in the repository (9)                                |
-| Leyyo, row lock          | 2 files, 32 lines: the service (14), the controller (18)                                                                                                                                      | `@Transactional()` (1 line) and `FOR UPDATE` in the repository's read (1)                                          |
-| Leyyo, entity            | 4 files, 41 lines for the five routes: the entity (14), the repository (8), the API (7), the controller without its sales (about 12); in `main.ts` the store (1) and a security provider (13) | nothing: `ETag`, `If-Match` and `?revision` come with the routes; `{ revision: bike._revision }` in an own handler |
-| NestJS, `save`           | 3 files, 97 lines: the entity (12), the controller (47), the service (38)                                                                                                                     | nothing; `decrement` is one line                                                                                   |
-| NestJS, `@VersionColumn` | 3 files, 96 lines: the entity (14), the controller (38), the service (44) with all three ways                                                                                                 | 2 lines for the column, which protect nothing; about 10 for the optimistic read, which answers 500                 |
-| NestJS, check by hand    | 2 files, 67 lines: the controller (32), the service (35), on the entity with the version column                                                                                               | all of it                                                                                                          |
-| NestJS, row lock         | 2 files, 32 lines: the service (20), the controller (12)                                                                                                                                      | the transaction and the lock option (9 lines)                                                                      |
+| Row                      | Its own files                                                                                                                                                    | Of that, against a lost update                                                                                     |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Leyyo, statements        | the controller (49) on the shared repository and DTOs                                                                                                            | nothing; the atomic sale is one statement (7 lines with its method)                                                |
+| Leyyo, check by hand     | 3 files, 55 lines: the controller (33), its DTOs (18), `StaleBikeError` (4)                                                                                      | all of it, and `replaceAt` and the version clause of `remove` in the repository (9)                                |
+| Leyyo, row lock          | 2 files, 32 lines: the service (14), the controller (18)                                                                                                         | `@Transactional()` (1 line) and `FOR UPDATE` in the repository's read (1)                                          |
+| Leyyo, entity            | 4 files, 41 lines for the five routes: the entity (14), the repository (8), the API (7), the controller without its sales (about 12); in `main.ts` the store (1) | nothing: `ETag`, `If-Match` and `?revision` come with the routes; `{ revision: bike._revision }` in an own handler |
+| NestJS, `save`           | 3 files, 97 lines: the entity (12), the controller (47), the service (38)                                                                                        | nothing; `decrement` is one line                                                                                   |
+| NestJS, `@VersionColumn` | 3 files, 96 lines: the entity (14), the controller (38), the service (44) with all three ways                                                                    | 2 lines for the column, which protect nothing; about 10 for the optimistic read, which answers 500                 |
+| NestJS, check by hand    | 2 files, 67 lines: the controller (32), the service (35), on the entity with the version column                                                                  | all of it                                                                                                          |
+| NestJS, row lock         | 2 files, 32 lines: the service (20), the controller (12)                                                                                                         | the transaction and the lock option (9 lines)                                                                      |
 
-The entity row of Leyyo needs a security provider with a scheme named `jwt` to start, although its
-five routes are `@Public()`: `EntityController` carries `@Authenticate()` on its ref routes,
-served or not (13 lines in `main.ts`; see the findings).
+The entity row of Leyyo starts without a security provider since `@leyyo/entity-http` 2.0.44:
+its five routes are `@Public()` and the ref routes, which carry `@Authenticate()`, are secured
+only when they are served. With 2.0.41 the start asked for a provider with a scheme named `jwt`
+(14 lines of `main.ts`, removed).
 
 ## Where NestJS is ahead or equal
 
@@ -285,8 +285,9 @@ served or not (13 lines in `main.ts`; see the findings).
 - **Ahead: writers that name no revision are all written** (nvl-t719). The entity routes of Leyyo
   answer 409 to most of 20 unconditional `PATCH`es at once; `update` of TypeORM, like Leyyo's own
   statements, accepts all twenty.
-- **Ahead: an entity needs no security provider to start.** The NestJS application starts with
-  its module; the Leyyo entity row needs 13 lines for a scheme no call reaches.
+- **Equal: an entity needs no security provider to start.** The NestJS application starts with
+  its module; since `@leyyo/entity-http` 2.0.44 the Leyyo entity row starts without one too
+  (before, it needed 13 lines for a scheme no call reached).
 - **Ahead: an `ETag` on every JSON answer by default** (nvl-t702): Express adds a weak hash of the
   body. It is a tag for caches, not a revision; nothing compares it on a write.
 - **Behind: `@VersionColumn`** gives a counter and no check, in `save` and in `update()`
@@ -296,11 +297,11 @@ served or not (13 lines in `main.ts`; see the findings).
 
 ## Findings against Leyyo
 
-1. **An entity `DELETE` with a stale `?revision` deletes** (nvl-t711): 204, the bike is gone. `PUT`
-   and `PATCH` compare the same parameter (409, nvl-t707). The route table of the README lists no
-   `?revision` for `DELETE`, but the sentence "Without `If-Match` a write behaves as before:
-   unconditional, or `?revision` with 409" does not say `DELETE` is left out. The only trace is the
-   warning `undeclared input fields were dropped`, `"type":"leyyo.entity.http.IfMatchDto","keys":["revision"]`.
+1. **Fixed in `@leyyo/entity-http` 2.0.44: an entity `DELETE` with a stale `?revision` is
+   refused** (nvl-t711): 409 `leyyo.entity.RevisionConflictError`, the bike stays, as `PUT` and
+   `PATCH` answer (nvl-t707). With 2.0.41 it answered 204 and the bike was gone; the only trace was
+   the warning `undeclared input fields were dropped` for `leyyo.entity.http.IfMatchDto`, which
+   the run no longer writes.
 2. **A `_revision` in the body of an entity `PUT` is dropped, not compared** (nvl-t706): 200 at
    revision 3 for a body with `_revision: 1`. A client that sends the record back as it got it is
    not protected; the warning is `"type":"velo.shop.BikeReplace","keys":["_revision"]`.
@@ -316,18 +317,20 @@ served or not (13 lines in `main.ts`; see the findings).
    update** (nvl-t716): both sales 201, stock 99. Nothing warns that the handler read a revision
    and wrote without it, and no setting makes the revision required on an entity or its routes
    (nvl-t706).
-6. **An `EntityController` with five `@Public()` routes does not start without a security
-   provider and a scheme `jwt`**: first `leyyo.security.provider.none` ("BikeController uses
-   security, but no security provider is attached"), then, with a provider without schemes,
-   `leyyo.security.auth.unknown-scheme` ("No scheme is named jwt"), for ref routes the API does not
-   serve (`routes: ['create', 'one', 'replace', 'patch', 'remove']`). The README says every
-   service that serves an entity installs a scheme; it does not say so for an API without the ref
-   routes. Seen at the start of the application; no test asserts it.
-7. **`leyyo.entity.no-repository` for an `@Injectable()` repository that `main.ts` imports**: the
-   fix of the message, "Import the module of its repository where the application starts", is not
-   enough when the repository is a DI class nothing has made yet; the application makes it at
-   import (`export const entityBikes = new EntityBikeRepo()`), as the samples of the entity pages
-   do. Seen at the start; no test asserts it.
+6. **Fixed in `@leyyo/entity-http` 2.0.44: an `EntityController` with five `@Public()` routes
+   starts without a security provider.** With 2.0.41 the start failed, first with
+   `leyyo.security.provider.none` ("BikeController uses security, but no security provider is
+   attached"), then, with a provider without schemes, with `leyyo.security.auth.unknown-scheme`
+   ("No scheme is named jwt"), for ref routes the API does not serve
+   (`routes: ['create', 'one', 'replace', 'patch', 'remove']`). The application of the topic now
+   attaches none and every test of the entity row passes; `workspaces/soft-delete` asserts the
+   start (nvl-t640).
+7. **Fixed in `@leyyo/entity` 2.0.72: the fix of `leyyo.entity.no-repository` names the missing
+   step.** For an `@Injectable()` repository that `main.ts` imports, the message said only "Import
+   the module of its repository where the application starts"; it now goes on with "mark it
+   @Injectable({ eager: true }) or create it at import (export const bikeRepo = new BikeRepo())".
+   The application creates it at import (`export const entityBikes = new EntityBikeRepo()`).
+   `workspaces/soft-delete` asserts the message (nvl-t641); no test of this topic does.
 8. **A statement timeout is answered with the right status and a masked name** (nvl-t721): 504
    with `"name":"leyyo.core.InternalError","message":"Internal error"`. A caller cannot tell a
    database timeout from any other masked error except by the status; the log names

@@ -23,8 +23,8 @@ validators today, and nothing here confirms or contradicts it.
 Tested (2026-12-03): Node.js 26.12.1, TypeScript 6.0.3; `@nestjs/core` and `@nestjs/common` 12.6.3
 on Express, `@nestjs/swagger` 12.1.3, class-validator 0.15.1, class-transformer 0.5.1; typia
 15.5.0, `@nestia/core` and `@nestia/sdk` 14.4.0, built by ttsc 0.39.1 on TypeScript 7.0.2;
-`@leyyo/core` 2.0.160, `@leyyo/server` 2.0.69 on `@leyyo/server-node` 2.0.22, `@leyyo/common-http`
-2.0.65, `@leyyo/doc-openapi` 2.0.30, `@leyyo/rule-types` 2.0.23, `@leyyo/cli` 2.0.92 (`leyyo gen`).
+`@leyyo/core` 2.0.163, `@leyyo/server` 2.0.73 on `@leyyo/server-node` 2.0.22, `@leyyo/common-http`
+2.0.67, `@leyyo/doc-openapi` 2.0.30, `@leyyo/rule-types` 2.0.23, `@leyyo/cli` 2.0.111 (`leyyo gen`).
 
 ## The rows
 
@@ -161,15 +161,15 @@ items typed, `gears` an `integer` from 1 to 30, the JSDoc of the interfaces as d
 
 ## Results: an interface as the DTO
 
-| Question                                          | Leyyo                                                                           | NestJS, class                                                                     | NestJS, interface                                  | typia / nestia                                      | Test                         |
-| ------------------------------------------------- | ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | -------------------------------------------------- | --------------------------------------------------- | ---------------------------- |
-| Is the interface the rule?                        | yes, through the record `leyyo gen` writes (`types.json`, 126 lines, generated) | no interface: a class                                                             | **nothing is validated, nothing is stripped**: 201 | yes, compiled by `ttsc`                             | nvl-t198, nvl-t199, nvl-t202 |
-| Five bad values                                   | 422, five problems with their paths                                             | 400, five messages                                                                | 201, the five values and `isAdmin: true` answered  | 400, five errors with their paths                   | nvl-t198, nvl-t199           |
-| A good listing with `isAdmin: true`               | 201; `isAdmin` dropped; the answer is the five fields of `BikeListing`          | 201; `isAdmin` dropped; the seller's `email` is answered, `isElectric` is missing | 201; everything answered                           | 201; the answer is the five fields of `BikeListing` | nvl-t197                     |
-| `name: "  Old Rondine "`                          | `"Old Rondine"` (`PlainText` trims)                                             | as sent                                                                           | as sent                                            | as sent                                             | nvl-t197                     |
-| `isElectric: "yes"`, `gears: "22"` in a JSON body | **201**: cast to `true` and `22`                                                | 400                                                                               | 201                                                | 400                                                 | nvl-t200                     |
-| `isElectric: null`                                | 201 with `"isElectric": false`, as when the field is left out                   | 201 with `"isElectric": null`                                                     | 201                                                | 400                                                 | nvl-t201                     |
-| The body in the OpenAPI document                  | from the interface: formats and limits                                          | from `@ApiProperty`, written next to the validators                               | **no `requestBody` at all**                        | from the interface: formats and limits              | nvl-t203                     |
+| Question                                                 | Leyyo                                                                                                                                             | NestJS, class                                                                     | NestJS, interface                                  | typia / nestia                                      | Test                         |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | -------------------------------------------------- | --------------------------------------------------- | ---------------------------- |
+| Is the interface the rule?                               | yes, through the record `leyyo gen` writes (`types.json`, 126 lines, generated)                                                                   | no interface: a class                                                             | **nothing is validated, nothing is stripped**: 201 | yes, compiled by `ttsc`                             | nvl-t198, nvl-t199, nvl-t202 |
+| Five bad values                                          | 422, five problems with their paths                                                                                                               | 400, five messages                                                                | 201, the five values and `isAdmin: true` answered  | 400, five errors with their paths                   | nvl-t198, nvl-t199           |
+| A good listing with `isAdmin: true`                      | 201; `isAdmin` dropped; the answer is the five fields of `BikeListing` (with the name trimmed by the client, see the next row)                    | 201; `isAdmin` dropped; the seller's `email` is answered, `isElectric` is missing | 201; everything answered                           | 201; the answer is the five fields of `BikeListing` | nvl-t197                     |
+| `name: "  Old Rondine "`                                 | **422**: `Expected leyyo.core.PlainText at $.name, got string`; `"Old Rondine"` (trimmed) up to `@leyyo/core` 2.0.160 with `@leyyo/server` 2.0.69 | as sent                                                                           | as sent                                            | as sent                                             | nvl-t197                     |
+| `isElectric: "yes"` or `1`, `gears: "22"` in a JSON body | 422, a problem per field, since `@leyyo/core` 2.0.161 with `@leyyo/server` 2.0.70 (201 before: cast to `true` and `22`)                           | 400                                                                               | 201                                                | 400                                                 | nvl-t200                     |
+| `isElectric: null`                                       | 201 with `"isElectric": false`, as when the field is left out                                                                                     | 201 with `"isElectric": null`                                                     | 201                                                | 400                                                 | nvl-t201                     |
+| The body in the OpenAPI document                         | from the interface: formats and limits                                                                                                            | from `@ApiProperty`, written next to the validators                               | **no `requestBody` at all**                        | from the interface: formats and limits              | nvl-t203                     |
 
 ### Five bad values (nvl-t198)
 
@@ -277,13 +277,13 @@ newer is required.`
 
 ## What silently passes
 
-| Row                   | Passes with no error and no log line                                                                                                                                                                  |
-| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Leyyo                 | a text or a number where a boolean or an integer is declared, in a JSON body: `"yes"`, `"true"`, `1` are `true`, `"22"` is `22` (nvl-t200)                                                            |
-| NestJS, mixin factory | whatever the handler returns beyond the declared fields (`costCents`, `passwordHash`; nvl-t189); `null` for an `@IsOptional()` field, answered as `null` (nvl-t201); a wrong schema name (one `WARN`) |
-| NestJS, generic class | every item of the page, good or bad, emptied (nvl-t187)                                                                                                                                               |
-| NestJS, interface     | everything (nvl-t199)                                                                                                                                                                                 |
-| typia / nestia        | undeclared keys of the input, which reach the handler (nvl-t188); a build by `tsc` compiles (it then fails at the start, nvl-t196); a missing sdk plugin line gives an empty document (by hand)       |
+| Row                   | Passes with no error and no log line                                                                                                                                                                                                          |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Leyyo                 | nothing found: a text or a number where a boolean or an integer is declared in a JSON body is a 422 since `@leyyo/core` 2.0.161 with `@leyyo/server` 2.0.70 (nvl-t200); `null` for an optional field is read as the field left out (nvl-t201) |
+| NestJS, mixin factory | whatever the handler returns beyond the declared fields (`costCents`, `passwordHash`; nvl-t189); `null` for an `@IsOptional()` field, answered as `null` (nvl-t201); a wrong schema name (one `WARN`)                                         |
+| NestJS, generic class | every item of the page, good or bad, emptied (nvl-t187)                                                                                                                                                                                       |
+| NestJS, interface     | everything (nvl-t199)                                                                                                                                                                                                                         |
+| typia / nestia        | undeclared keys of the input, which reach the handler (nvl-t188); a build by `tsc` compiles (it then fails at the start, nvl-t196); a missing sdk plugin line gives an empty document (by hand)                                               |
 
 ## Where NestJS is ahead or equal
 
@@ -292,8 +292,13 @@ newer is required.`
   keys of an item are dropped (nvl-t186, nvl-t188).
 - **The OpenAPI schema of the page is equal** with a named class per item type: two distinct
   schemas with typed items and no `allOf` recipe (nvl-t192).
-- **Coercion: NestJS is stricter, and so is typia.** The class and typia refuse `"yes"` for a
-  boolean and `"22"` for an integer in a JSON body; Leyyo accepts both (nvl-t200).
+- **Coercion is equal.** The class, typia and Leyyo refuse `"yes"` for a boolean and `"22"` for an
+  integer in a JSON body (nvl-t200). NestJS and typia were stricter up to `@leyyo/core` 2.0.160
+  with `@leyyo/server` 2.0.69, where Leyyo cast both; since `@leyyo/core` 2.0.161 with
+  `@leyyo/server` 2.0.70 it reads a JSON body strictly and answers 422.
+- **A name with a space at an end: NestJS and typia take it, Leyyo refuses it.** The class and
+  typia answer `"  Old Rondine "` as it was sent; Leyyo answers 422 for it since the same two
+  releases, where it trimmed it before (nvl-t197).
 - **`null` for the optional boolean: all three differ, none fails.** The same handler answers 201
   on NestJS (with `"isElectric": null`, which its own return type does not allow) and 201 on Leyyo
   (with the handler's default, `"isElectric": false`); typia's 400 is the clearest of the three
@@ -314,8 +319,19 @@ newer is required.`
   `isElectric: undefined` as a key of its own, the spread lost the default, and the answer no
   longer fitted `BikeListing` (`leyyo.core.handler.invalid-output` in the log). Since 2.0.160 the
   field is absent from the input.
-- **Texts are cast to booleans and integers in a JSON body** (nvl-t200); the README of
-  `@leyyo/core` does not say so (the words are `TRUE_WORDS` of its source).
+- **`PlainText` no longer trims in a JSON body, it refuses** (nvl-t197), since `@leyyo/core`
+  2.0.161 with `@leyyo/server` 2.0.70 (the strict reading of a JSON body; no line of either
+  changelog names `PlainText`). `"name": "  Old Rondine "`, a 201 with `"Old Rondine"` before, is
+  now a 422 whose only problem is `Expected leyyo.core.PlainText at $.name, got string`, with
+  `params: { "path": "$.name", "expected": "leyyo.core.PlainText", "actual": "string" }`: a string
+  was sent, and nothing in the answer says that the spaces are the reason (an empty name carries
+  `reason: empty`, nvl-t198). The README of `@leyyo/core` describes the strict reading by
+  `"yes"` for a boolean and `"22"` for a number and still lists `PlainText` among the formats that
+  apply `@Trim()` already. A number for the name (`"name": 5`) is refused the same way (run by
+  hand).
+- **Texts are no longer cast to booleans and integers in a JSON body** (nvl-t200): fixed since
+  `@leyyo/core` 2.0.161 with `@leyyo/server` 2.0.70, and the README of `@leyyo/core` now says how
+  a JSON body and a text source (path, query, header) are read.
 - **The body of the import is not a `$ref`** to the page's schema in the document, though the same
   page is one in the answers (nvl-t191); the shape is right.
 - **The interface row stops at the first build** until the controller has an `@Fqn`; the message

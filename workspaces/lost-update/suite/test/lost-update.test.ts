@@ -463,12 +463,19 @@ describe.skipIf(HOST === undefined)('a lost update on PostgreSQL', () => {
     );
 
     test(
-      '[nvl-t711] Leyyo entity DELETE with a stale ?revision and no If-Match: the parameter PUT and PATCH compare is dropped on DELETE, the answer is 204 and the bike is gone',
+      '[nvl-t711] Leyyo entity DELETE with a stale ?revision and no If-Match: 409 RevisionConflictError as on PUT and PATCH, the bike stays and the parameter is not dropped; with the current revision 204 and the bike is gone',
       async () => {
         const { id } = await seedEntity();
         await call(leyyo, 'PATCH', `/entity/bikes/${id}`, { price: 950 });
-        const reply = await call(leyyo, 'DELETE', `/entity/bikes/${id}?revision=1`);
-        assert.equal(reply.status, 204);
+        const from = leyyo.output.length;
+        const stale = await call(leyyo, 'DELETE', `/entity/bikes/${id}?revision=1`);
+        assert.equal(stale.status, 409);
+        assert.deepEqual(stable(stale), revisionConflict(id));
+        assert.deepEqual(fieldsOf(await entityOf(id)), { stock: 5, price: 950, revision: 2 });
+        assert.doesNotMatch(leyyo.output.slice(from), /undeclared input fields were dropped/);
+
+        const current = await call(leyyo, 'DELETE', `/entity/bikes/${id}?revision=2`);
+        assert.equal(current.status, 204);
         assert.equal((await entityOf(id)).status, 404);
       },
       TEST_TIMEOUT_MS,

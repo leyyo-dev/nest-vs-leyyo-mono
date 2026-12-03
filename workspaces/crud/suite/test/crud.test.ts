@@ -37,7 +37,7 @@ describe('a CRUD endpoint from zero', () => {
   // `leyyo g resource` and `nest g resource`, each in an empty project of its own with no
   // node_modules; the numbers are code lines of what the command left there.
   test(
-    '[nvl-t342] one generate command per side: Leyyo writes ten files and imports its controller in the entry point, or says where to import it when the project has none; NestJS writes eight and adds its module to the application',
+    '[nvl-t342] one generate command per side: Leyyo writes ten files and the type records and imports its controller in the entry point, or names the file to import by its path in the project when it has none; NestJS writes eight and adds its module to the application',
     async () => {
       const leyyoSeed = {
         'package.json': '{"name":"bike-shop","version":"1.0.0","private":true,"type":"module"}',
@@ -73,6 +73,8 @@ describe('a CRUD endpoint from zero', () => {
         ),
       ]);
       assert.deepEqual(leyyo.files, [
+        // The type records, written by the command itself since `@leyyo/cli` 2.0.111.
+        'src/assets/leyyo/types.json 30',
         'src/bike.api.ts 58',
         'src/bike.controller.ts 35',
         'src/bike.dto.ts 12',
@@ -85,7 +87,7 @@ describe('a CRUD endpoint from zero', () => {
         'test/bike.dto.test.ts 9',
         'test/bike.remote.test.ts 9',
       ]);
-      assert.equal(leyyo.lines, 169);
+      assert.equal(leyyo.lines, 199);
       // The entry point has one line more, the import of the new controller (2 lines before);
       // up to `@leyyo/cli` 2.0.109 it stayed as it was and nothing said so.
       assert.match(leyyo.output, /changed {2}file=src\/main\.ts/);
@@ -95,16 +97,17 @@ describe('a CRUD endpoint from zero', () => {
         leyyo.output,
         /WARN {3}leyyo\.cli\.Cli {2}the routes of BikeController are closed in production until something says who may call them: .* or @Public\(\) for routes open to everyone \(--public\)/,
       );
-      // A project with no entry point: the same ten files, and a warning that names the import.
+      // A project with no entry point: the same files, and a warning that names the import by the
+      // path in the project (up to `@leyyo/cli` 2.0.110 by the absolute path on the machine).
       assert.deepEqual(
         noEntry.files,
         leyyo.files.filter((file) => !file.startsWith('src/main.ts')),
       );
-      assert.equal(noEntry.lines, 166);
+      assert.equal(noEntry.lines, 196);
       assert.doesNotMatch(noEntry.output, /changed {2}file=/);
       assert.match(
         noEntry.output,
-        /WARN {3}leyyo\.cli\.Cli {2}import \S+\/src\/bike\.controller\.ts where the application starts; a controller whose module is not imported is never served/,
+        /WARN {3}leyyo\.cli\.Cli {2}import src\/bike\.controller\.ts where the application starts; a controller whose module is not imported is never served/,
       );
 
       assert.deepEqual(nest.files, [

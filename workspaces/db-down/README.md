@@ -22,11 +22,11 @@ ones; with a delay, every packet to the database waits. Each test file creates a
 applications as `SAMPLE_SCHEMA`, and drops it at its end. No credential is in the
 repository.
 
-Tested (2026-12-03, macOS): Node.js 26.12.1, TypeScript 6.0.3, PostgreSQL 16.15, pg 8.23.1;
+Tested (2026-12-04, macOS): Node.js 26.12.1, TypeScript 6.0.3, PostgreSQL 16.15, pg 8.23.1;
 `@nestjs/core` and `@nestjs/common` 12.6.3 on Express, `@nestjs/typeorm` 12.0.3 with TypeORM 1.1.4,
 `@nestjs/terminus` 12.2.0, Prisma 7.10.1 (`prisma`, `@prisma/client`, `@prisma/adapter-pg`);
-`@leyyo/core` 2.0.160, `@leyyo/server` 2.0.69 on `@leyyo/server-node` 2.0.22, `@leyyo/sql` 2.0.33
-with `@leyyo/sql-postgres` 2.0.30, `@leyyo/app-infra` 2.0.29.
+`@leyyo/core` 2.0.163, `@leyyo/server` 2.0.73 on `@leyyo/server-node` 2.0.22, `@leyyo/sql` 2.0.37
+with `@leyyo/sql-postgres` 2.0.31, `@leyyo/app-infra` 2.0.29.
 
 ## The rows
 
@@ -104,24 +104,27 @@ unavailable (connect)`, `Caused by: Error: connect ECONNREFUSED 127.0.0.1:{port}
 
 ## The database comes up
 
-| Row                            | Without a restart                                                                                                                 | Test     |
-| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| NestJS, TypeORM                | only while the module still retries (run with `retryDelay: 500`): the same process starts to listen, `/health` 200                | nvl-t684 |
-| NestJS, TypeORM, after exit 1  | no process is left: the restart policy starts a new one                                                                           | nvl-t682 |
-| NestJS, `manualInitialization` | no: `/health` stays 503 and `/bikes` 500 for the 8 s the test watches; nobody calls `DataSource.initialize()`                     | nvl-t686 |
-| NestJS, Prisma (extra)         | yes: the next `/health` is 200 and `/bikes` answers                                                                               | nvl-t700 |
-| Leyyo, defaults                | the routes yes, on the next statement (200, `connection back`); readiness no: it stays `DEGRADED` until a statement runs          | nvl-t688 |
-| Leyyo, critical                | readiness stays 503 `DOWN` for the 8 s the test watches, with the database up and no connection tried; a statement brings it back | nvl-t689 |
-| Leyyo, optional and eager      | yes: the connection is opened again in the background (`connection back`), readiness turns `UP` with no statement                 | nvl-t691 |
+| Row                            | Without a restart                                                                                                                                                                                 | Test     |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| NestJS, TypeORM                | only while the module still retries (run with `retryDelay: 500`): the same process starts to listen, `/health` 200                                                                                | nvl-t684 |
+| NestJS, TypeORM, after exit 1  | no process is left: the restart policy starts a new one                                                                                                                                           | nvl-t682 |
+| NestJS, `manualInitialization` | no: `/health` stays 503 and `/bikes` 500 for the 8 s the test watches; nobody calls `DataSource.initialize()`                                                                                     | nvl-t686 |
+| NestJS, Prisma (extra)         | yes: the next `/health` is 200 and `/bikes` answers                                                                                                                                               | nvl-t700 |
+| Leyyo, defaults                | yes: `DEGRADED` while the database is down; once it is up the connection is opened in the background (`connection back`) and readiness turns `UP` with no statement (since `@leyyo/core` 2.0.163) | nvl-t688 |
+| Leyyo, critical                | yes: 503 `DOWN` while the database is down; once it is up readiness turns 200 `UP` with no statement (since `@leyyo/core` 2.0.163)                                                                | nvl-t689 |
+| Leyyo, optional and eager      | yes: the connection is opened again in the background (`connection back`), readiness turns `UP` with no statement                                                                                 | nvl-t691 |
 
-**The Leyyo row to read twice** is "critical" (nvl-t689), and the same holds with `DEGRADED` for
-the defaults (nvl-t688): when the first open of a required connection failed, its health check
-answers `DOWN` without trying the database (the proxy counts no connection during the watch,
-`proxy.connections === 0`), until some statement opens it. With `INFRA_CRITICAL_REQUIRED=true`
-that `DOWN` is a 503, a Kubernetes Service stops sending requests to the pod, and without a
-request no statement runs: by hand, outside the suite, the readiness was still 503 two minutes
-after the database was back, and turned 200 on the first `GET /bikes`. A connection that has
-opened once does not show this: its check pings and recovers on its own (nvl-t693, nvl-t694).
+**The Leyyo rows that changed** are "defaults" and "critical" (nvl-t688, nvl-t689). Up to
+`@leyyo/core` 2.0.162, when the first open of a required connection had failed, its health check
+answered `DOWN` without trying the database until some statement opened it; with
+`INFRA_CRITICAL_REQUIRED=true` that was a 503 which a pod without requests did not leave (watched
+by hand for two minutes then). Since 2.0.163 a required connection that the health check marked
+down while it never opened is tried again in the background, as an optional one is (the README of
+`@leyyo/core`: 1 s, doubling up to 30 s, with jitter): the tests keep the database down for 8 s
+(readiness stays `DEGRADED`, or 503 `DOWN`), open it and send no statement; the log gets
+`connection opened on its first use` and `connection back`, the proxy counts one connection, and
+readiness is 200 `UP`. The background tries start with the failed health check, so a process
+nobody probes still opens the connection on its next statement only.
 
 ## The database goes away under a running application
 
@@ -188,8 +191,6 @@ A 404 on a probe is loud on both sides: Kubernetes takes the pod for not ready. 
 - **Leyyo:** with the defaults a pod is ready (200) before its first statement whatever the
   database does (nvl-t687), and stays ready (200, `DEGRADED`) after it failed. A wrong password
   shows on the first request, not at the start.
-- **Leyyo:** `INFRA_CRITICAL_REQUIRED=true` without `SQL_POSTGRES_EAGER=true`, the database down
-  at start and one failed request: readiness 503 that does not recover on its own (nvl-t689).
 
 ## Code counted
 
@@ -218,8 +219,6 @@ Leyyo its driver package registers the check.
   `pingCheck` asks the database on every probe: 503 when it is down, 200 when it is back, with no
   state in between (nvl-t692, nvl-t684, nvl-t700). Leyyo's default readiness is `UP` with the
   database down until a statement has failed (nvl-t687) and 200 `DEGRADED` after it.
-- **Ahead: readiness recovers on its own in every row that starts.** Leyyo's does not after a
-  failed first open of a required connection (nvl-t688, nvl-t689).
 - **Ahead: waiting for a database that is late.** `TypeOrmModule` retries for 27 s by default and
   starts if the database comes up meanwhile (nvl-t682, nvl-t684). Leyyo's eager connection fails
   the start on the first refused connection (nvl-t690); waiting is `.optional()` or the restart
@@ -227,6 +226,11 @@ Leyyo its driver package registers the check.
 - **Ahead: a wrong setup shows at start.** The TypeORM row does not listen before it has
   connected (nvl-t682); Leyyo's default row finds a database it cannot reach on its first request
   (nvl-t687).
+- **Equal: readiness recovers on its own in every row that starts** (nvl-t684, nvl-t700,
+  nvl-t688, nvl-t689, nvl-t691). NestJS was ahead up to `@leyyo/core` 2.0.162, where Leyyo's did
+  not recover after a failed first open of a required connection until a statement ran; since
+  2.0.163 the connection is tried again in the background. The NestJS row with
+  `manualInitialization` does not recover (nvl-t686).
 - **Equal: the database going away under a running application.** Both keep serving the routes
   that need no database, fail the others at once, recover the pool and the readiness without a
   restart (nvl-t692, nvl-t693).
@@ -244,21 +248,18 @@ answer names no host (nvl-t693); and health is one import against 37 lines.
 
 ## Findings against Leyyo
 
-1. **A required connection whose first open failed is reported `DOWN` without being tried, until
-   a statement opens it** (nvl-t688, nvl-t689). With `INFRA_CRITICAL_REQUIRED=true` that is a
-   readiness of 503 `{"status":"DOWN"}` with the database up, which a pod without requests does
-   not leave; observed by hand for two minutes. The log repeats `a health check failed` with
-   `SQL database main is unavailable (execute)` on every report. The README of `@leyyo/core` says
-   of `ensureOpen()`: "one whose open fails is marked down, tried again in the background, and the
-   error comes out"; no background try was seen for the required connection (the proxy counted no
-   connection). The README of `@leyyo/sql` says a required connection "tries again on its next
-   statement", which is what happens.
+1. **Fixed in `@leyyo/core` 2.0.163: a required connection whose first open failed is tried again
+   in the background** once its health check has marked it down, and readiness recovers with no
+   statement (nvl-t688, nvl-t689). Up to 2.0.162 it was reported `DOWN` without being tried until
+   a statement opened it; with `INFRA_CRITICAL_REQUIRED=true` that was a readiness of 503
+   `{"status":"DOWN"}` with the database up, which a pod without requests did not leave (watched
+   by hand for two minutes then).
 2. **Readiness is `UP` with the database down before the first statement**, critical or not
    (nvl-t687, nvl-t689). It is documented ("a connection that has not opened yet is `UP` (idle)
    without a ping"); the report for the holder of the metrics credentials shows
    `"details":{"connection":"idle"}`, the probe's answer does not.
 3. **The default readiness stays 200 while the database is down** (`DEGRADED`, nvl-t693); it is
-   documented and `INFRA_CRITICAL_REQUIRED=true` changes it, with finding 1 as its cost.
+   documented and `INFRA_CRITICAL_REQUIRED=true` changes it.
 4. **An eager connection has no retry at start** (nvl-t690): one refused connection is exit
    code 1.
 5. **The 503 of a database that is down is named `leyyo.core.InternalError`, `Internal error`**
@@ -272,8 +273,10 @@ answer names no host (nvl-t693); and health is one import against 37 lines.
 - **A proxy that accepts and then says nothing at start** (a connect that hangs): only the refused
   connection and the delay were run; `connectTimeoutMs` of `@leyyo/sql-postgres` (10 s) and
   `connectTimeoutMS` of TypeORM were not.
-- **Kubernetes itself**: what a Service does with a 503 is described, not run; the two minutes of
-  finding 1 were watched by hand with `curl`, the test watches 8 s.
+- **Kubernetes itself**: what a Service does with a 503 is described, not run.
+- **How long the background tries of Leyyo take after a long outage**: the README says the wait
+  doubles up to 30 s; the tests keep the database down for 8 s and saw readiness back within a
+  few seconds of its return.
 - **A statement in flight in a transaction**, and what each pool does with a half-open connection
   (a database that stops answering without closing): the proxy cuts the connections.
 - **The other health indicators of `@nestjs/terminus`** (`MikroOrmHealthIndicator`,

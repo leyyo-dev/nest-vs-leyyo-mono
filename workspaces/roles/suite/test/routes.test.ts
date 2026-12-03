@@ -12,6 +12,7 @@ import { call, errorOf, KEY_ENV, statuses, tokens } from './tokens.ts';
 
 const SETUP_TIMEOUT_MS = 90_000;
 const TEST_TIMEOUT_MS = 60_000;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 let leyyo: ShopApp;
 let nest: ShopApp;
@@ -171,7 +172,7 @@ describe('roles: a route by role', () => {
   );
 
   test(
-    '[nvl-t408] a new route with no decorator, rules per controller: open to everyone on NestJS, with nothing in the log; on Leyyo the start warns (leyyo.server.route.unsecured), the route answers 500 with DEPLOY_ENV=production and 200 with DEPLOY_ENV=development',
+    "[nvl-t408] a new route with no decorator, rules per controller: open to everyone on NestJS, with nothing in the log; on Leyyo the start warns (leyyo.server.route.unsecured), the route answers 500 with DEPLOY_ENV=production, each 500 and its log line with a correlation id of the call (the request's own when it sent one), and 200 with DEPLOY_ENV=development",
     async () => {
       const callers = [undefined, tokens.customer];
       // The controller that binds its guards still works in each application.
@@ -201,18 +202,38 @@ describe('roles: a route by role', () => {
         status: 500,
         services: ['nest-vs-leyyo-roles-leyyo'],
       });
-      // Finding: the 500 of a closed route carries the correlation id of the application's start,
-      // the same for every call, not one of its own.
+      // Since `@leyyo/server` 2.0.73 the 500 of a closed route is answered in a call context of
+      // its own: an id per call, not the id of the application's start (as up to 2.0.72), and the
+      // id the request brought when it brought one.
       const again = await call(leyyoLocal, '/later/stock', tokens.customer);
       const correlation = String((closed.body as Record<string, unknown>)['correlation']);
-      assert.equal((again.body as Record<string, unknown>)['correlation'], correlation);
-      assert.match(
+      const correlationAgain = String((again.body as Record<string, unknown>)['correlation']);
+      assert.match(correlation, UUID);
+      assert.match(correlationAgain, UUID);
+      assert.notEqual(correlationAgain, correlation);
+      const started = /"message":"config loaded".*"correlationId":"([^"]+)"/.exec(
         leyyoLocal.output,
-        new RegExp(`"message":"config loaded".*"correlationId":"${correlation}"`),
       );
-      const log = await leyyoLocal.outputMatching(/a closed route was called/);
+      assert.ok(started);
+      assert.notEqual(started[1], correlation);
+      assert.notEqual(started[1], correlationAgain);
+      const sent = 'c0ffee00-4408-4a11-9d0c-0123456789ab';
+      const brought = await fetch(`${leyyoLocal.url}/later/stock`, {
+        headers: { 'Correlation-Id': sent },
+      });
+      assert.equal(brought.status, 500);
+      assert.equal(((await brought.json()) as Record<string, unknown>)['correlation'], sent);
+      const log = await leyyoLocal.outputMatching(new RegExp(`"correlationId":"${sent}"`));
       assert.match(log, /"level":"error".*"message":"a closed route was called"/);
       assert.match(log, /"code":"leyyo\.http\.unsecured-route"/);
+      for (const id of [correlation, correlationAgain, sent]) {
+        assert.match(
+          log,
+          new RegExp(
+            `"message":"a closed route was called".*"context":\\{"kind":"http","contextId":\\d+,"correlationId":"${id}"\\}`,
+          ),
+        );
+      }
     },
     TEST_TIMEOUT_MS,
   );

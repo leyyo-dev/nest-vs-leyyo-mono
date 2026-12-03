@@ -36,6 +36,8 @@ export interface LogLine {
     readonly message: string;
     readonly params?: Readonly<Record<string, unknown>>;
     readonly causes?: readonly { readonly name: string; readonly message: string }[];
+    /** Set on a line whose error an earlier line already wrote in full. */
+    readonly alreadyLogged?: unknown;
   };
 }
 

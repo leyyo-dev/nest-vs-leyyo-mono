@@ -202,10 +202,12 @@ a producer of their own, a DTO for the path parameter). No line of either shop n
 
 ## Where NestJS is ahead or equal
 
-- **The process metrics are equal**, and newer on the community module: `@willsoto/nestjs-prometheus`
-  7.0.0 runs on `@prometheus-io/client` 0.16.1 (29 families, with the two event-loop-utilization
-  ones), `@leyyo/app-infra` 2.0.29 on prom-client 15.1.3, the earlier name of the same client (27
-  families). The three gauges that end in `_total` are on both sides.
+- **The process metrics are equal**, with two more families on the community module:
+  `@willsoto/nestjs-prometheus` 7.0.0 runs on `@prometheus-io/client` 0.16.1 (29 families, with
+  the two event-loop-utilization ones), `@leyyo/app-infra` 2.0.29 on prom-client 15.1.3 (27
+  families). They are two packages: 15.1.3 is the latest release of prom-client, which npm marks
+  deprecated ("prom-client has been replaced by @prometheus-io/client"); `@prometheus-io/client`
+  is the package of the Prometheus project (`prometheus/client_js`), first published in August 2026. The three gauges that end in `_total` are on both sides.
 - **Written by hand, the HTTP metrics come out the same**: the same names, the route template, no
   id in a label, a stable series count (nvl-t774, nvl-t775). The difference is the 114 lines, not
   the result.
@@ -240,9 +242,11 @@ a producer of their own, a DTO for the path parameter). No line of either shop n
    `nodejs_active_requests_total`, `nodejs_active_resources_total`, the default metrics of
    prom-client that `@leyyo/app-infra` turns on (`INFRA_COLLECT_DEFAULT_METRICS`). The same on
    NestJS with the community module (nvl-t772).
-4. **`@leyyo/app-infra` runs on the client's earlier package**: prom-client 15.1.3, while the
-   client is now published as `@prometheus-io/client` (0.16.1 under `@willsoto/nestjs-prometheus`
-   7.0.0). Read from the installed packages, no test.
+4. **`@leyyo/app-infra` runs on a package npm marks deprecated**: prom-client 15.1.3, the latest
+   release of prom-client, carries the notice "prom-client has been replaced by
+   @prometheus-io/client" (`npm view prom-client deprecated`, 2026-12-04). `@prometheus-io/client`
+   is another package, of the Prometheus project (0.16.1 under `@willsoto/nestjs-prometheus`
+   7.0.0). Read from the installed packages and the registry, no test.
 5. **The quick setup of the scheduler warns at start**: with `CronerProvider.create().attach()` and
    the defaults, the application logs `a drain takes longer than the force exit allows`
    (`owner: scheduler`, `needMs: 60000`, `forceExitAfterMs: 10000`). Seen in the log while writing

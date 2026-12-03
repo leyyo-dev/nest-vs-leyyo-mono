@@ -2,7 +2,6 @@
 // standard routes from `@leyyo/entity-http`, and the routes added later.
 import './shop/guard.ts';
 import './shop/app-setup.service.ts';
-import './shop/user-security.ts';
 import './shop/store.ts';
 import './bikes/bike.repo.ts';
 import './bikes/bike.controller.ts';

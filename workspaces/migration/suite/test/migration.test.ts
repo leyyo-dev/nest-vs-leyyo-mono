@@ -377,7 +377,7 @@ describe.skipIf(HOST === undefined)('migration', () => {
   );
 
   test(
-    '[nvl-t669] a migration that fails at its second statement leaves nothing of its first on either side; NestJS names the migration, Leyyo only the statement error',
+    '[nvl-t669] a migration that fails at its second statement leaves nothing of its first on either side; both name the migration that failed, TypeORM also prints the statement',
     async () => {
       const nest = await releaseTwo('nest');
       const nestEnded = await journey.typeorm(nestBroken, nest, 'migration:run');
@@ -386,6 +386,11 @@ describe.skipIf(HOST === undefined)('migration', () => {
         nestEnded.output,
         /Migration "StockAndBroken1764900000000" failed, error: relation "bikes_missing" does not exist/,
       );
+      // TypeORM also prints the statement that failed; Leyyo's lines do not have it.
+      assert.match(
+        nestEnded.output,
+        /query failed: ALTER TABLE "bikes_missing" ADD "stock" integer/,
+      );
       assert.match(nestEnded.output, /query: ROLLBACK/);
       assert.deepEqual(await journey.columns(nest), ['id', 'name', 'priceCents', 'currency']);
       assert.equal((await applied(nest)).length, 2);
@@ -393,17 +398,46 @@ describe.skipIf(HOST === undefined)('migration', () => {
       const leyyo = await releaseTwo('leyyo');
       const leyyoEnded = await journey.task(leyyoBroken, leyyo);
       assert.notEqual(leyyoEnded.code, 0);
+      // The step is named on a line of its own, with its version, name and file and the full error.
+      const step = logLines(leyyoEnded.output).filter((l) => l.message === 'Step failed');
+      assert.equal(step.length, 1, leyyoEnded.output);
+      assert.equal(step[0]?.level, 'error');
+      assert.equal(step[0].logger, 'leyyo.migrate.MigrateEngine');
+      const { origin, ...named } = step[0].fields ?? {};
+      assert.deepEqual(named, {
+        area: 'sql',
+        tech: 'postgres',
+        connection: 'main',
+        kind: 'migration',
+        version: 3,
+        name: 'stock_and_broken',
+      });
+      assert.match(
+        String(origin),
+        /\/dist\/assets\/migrations\/postgres\/main\/V003__stock_and_broken\.sql$/,
+      );
+      assert.equal(step[0].error?.name, 'leyyo.sql.SqlQueryError');
+      assert.equal(
+        step[0].error.message,
+        'SQL database main could not run the statement (transaction)',
+      );
+      assert.deepEqual(step[0].error.params, { database: 'main', op: 'transaction' });
+      assert.equal(step[0].error.causes?.[0]?.message, 'relation "bikes_missing" does not exist');
+      assert.doesNotMatch(leyyoEnded.output, /ALTER TABLE/);
+      // The task's own line follows and points back to it instead of repeating the error.
       const failed = logLines(leyyoEnded.output).find((l) => l.message === 'task failed');
       assert.equal(failed?.level, 'error');
+      assert.deepEqual(failed.fields, { task: 'sql.migrate' });
       assert.equal(failed.error?.name, 'leyyo.sql.SqlQueryError');
       assert.equal(
         failed.error.message,
         'SQL database main could not run the statement (transaction)',
       );
-      assert.deepEqual(failed.error.params, { database: 'main', op: 'transaction' });
-      assert.equal(failed.error.causes?.[0]?.message, 'relation "bikes_missing" does not exist');
-      // Nothing in the output says which step or file failed.
-      assert.doesNotMatch(leyyoEnded.output, /stock_and_broken|V003|"version":3/);
+      assert.equal(failed.error.params, undefined);
+      assert.deepEqual(failed.error.alreadyLogged, {
+        logger: 'leyyo.migrate.MigrateEngine',
+        count: 2,
+      });
       assert.deepEqual(await journey.columns(leyyo), ['id', 'name', 'price_cents', 'currency']);
       assert.deepEqual(await history(leyyo), [1, 2]);
 
@@ -414,7 +448,11 @@ describe.skipIf(HOST === undefined)('migration', () => {
       const start = logLines(pod.app.output).find((l) => l.message === 'application start failed');
       assert.equal(start?.error?.message, 'bootstrap hook SqlMigrateHost.migrate failed');
       assert.match(pod.app.output, /relation \\"bikes_missing\\" does not exist/);
-      assert.doesNotMatch(pod.app.output, /stock_and_broken|V003/);
+      const startStep = logLines(pod.app.output).filter((l) => l.message === 'Step failed');
+      assert.equal(startStep.length, 1, pod.app.output);
+      assert.equal(startStep[0]?.fields?.['version'], 3);
+      assert.equal(startStep[0].fields['name'], 'stock_and_broken');
+      assert.match(String(startStep[0].fields['origin']), /\/V003__stock_and_broken\.sql$/);
     },
     TEST_TIMEOUT_MS,
   );

@@ -42,6 +42,13 @@ const watch = async (app: ShopApp, path: string): Promise<string[]> => {
   return [...seen];
 };
 
+/** How long the background tries of a connection may take to find the database (1 s doubling). */
+const BACK_MS = 40_000;
+const CONNECTION_DOWN =
+  /"message":"connection down","fields":\{"area":"sql","connection":"main","required":true\}/g;
+const CONNECTION_BACK =
+  /"message":"connection back","fields":\{"area":"sql","connection":"main"\}/g;
+
 /** What Leyyo answers on a route whose statement found the database down. */
 const assertUnavailable = (p: Probe): void => {
   assert.equal(p.status, 503);
@@ -232,7 +239,7 @@ describe.skipIf(HOST === undefined)('db-down: at start', () => {
   );
 
   test(
-    '[nvl-t688] Leyyo, the defaults, the database comes up after a failed first statement: readiness stays DEGRADED while no statement runs, the next statement answers 200 and readiness is UP after it',
+    '[nvl-t688] Leyyo, the defaults, the database comes up after a failed first statement: readiness is DEGRADED while it is down and turns UP with no statement, the connection is opened in the background',
     async () => {
       const proxy = await newProxy();
       const app = await spawnApp('leyyo', 'main', through(SCHEMA, proxy));
@@ -240,13 +247,20 @@ describe.skipIf(HOST === undefined)('db-down: at start', () => {
         assert.equal(await listensWithin(app, START_MS), true);
         assertUnavailable(await probe(app, '/bikes'));
         assert.equal((await readyOf(app, 'DEGRADED')).status, 200);
-        await proxy.open();
-        // The check of a connection whose first open failed does not try the database.
+        // While the database stays down the background tries change nothing.
         assert.deepEqual(await watch(app, '/infra/ready'), ['200 DEGRADED']);
-        assert.equal(proxy.connections, 0);
-        assert.deepEqual(await probe(app, '/bikes'), { status: 200, body: BIKES });
-        assert.match(app.output, /"message":"connection back"/);
+        assert.equal(countOf(app.output, CONNECTION_DOWN), 1);
+        assert.equal(countOf(app.output, CONNECTION_BACK), 0);
+        await proxy.open();
+        // No statement is sent: the connection the failed check marked down is opened in the
+        // background, and readiness follows.
+        await app.outputMatching(new RegExp(CONNECTION_BACK.source), BACK_MS);
+        assert.match(app.output, /"message":"connection opened on its first use"/);
+        assert.equal(proxy.connections, 1);
+        assert.equal(countOf(app.output, /"message":"handler failed"/g), 1);
         assert.deepEqual(await readyOf(app, 'UP'), { status: 200, body: { status: 'UP' } });
+        assert.deepEqual(await probe(app, '/bikes'), { status: 200, body: BIKES });
+        assert.equal(countOf(app.output, CONNECTION_BACK), 1);
       } finally {
         await app.stop();
         await proxy.close();
@@ -256,7 +270,7 @@ describe.skipIf(HOST === undefined)('db-down: at start', () => {
   );
 
   test(
-    '[nvl-t689] Leyyo with INFRA_CRITICAL_REQUIRED=true, the database comes up after a failed first statement: readiness stays 503 DOWN while no statement runs, though the database is up',
+    '[nvl-t689] Leyyo with INFRA_CRITICAL_REQUIRED=true, the database comes up after a failed first statement: readiness is 503 DOWN while it is down and turns 200 UP with no statement',
     async () => {
       const proxy = await newProxy();
       const app = await spawnApp(
@@ -270,12 +284,16 @@ describe.skipIf(HOST === undefined)('db-down: at start', () => {
         assert.deepEqual(await probe(app, '/infra/ready'), { status: 200, body: { status: 'UP' } });
         assertUnavailable(await probe(app, '/bikes'));
         assert.deepEqual(await readyOf(app, 'DOWN'), { status: 503, body: { status: 'DOWN' } });
-        await proxy.open();
         assert.deepEqual(await watch(app, '/infra/ready'), ['503 DOWN']);
-        assert.equal(proxy.connections, 0);
-        // A statement is what brings it back; a pod taken out of the service gets none.
-        assert.deepEqual(await probe(app, '/bikes'), { status: 200, body: BIKES });
+        assert.equal(countOf(app.output, CONNECTION_DOWN), 1);
+        await proxy.open();
+        // A pod taken out of the service gets no request, so no statement: the background try
+        // of the connection is what brings the readiness back.
+        await app.outputMatching(new RegExp(CONNECTION_BACK.source), BACK_MS);
+        assert.equal(proxy.connections, 1);
+        assert.equal(countOf(app.output, /"message":"handler failed"/g), 1);
         assert.deepEqual(await readyOf(app, 'UP'), { status: 200, body: { status: 'UP' } });
+        assert.deepEqual(await probe(app, '/bikes'), { status: 200, body: BIKES });
       } finally {
         await app.stop();
         await proxy.close();
