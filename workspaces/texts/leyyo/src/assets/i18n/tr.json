@@ -1,0 +1,17 @@
+{
+  "velo.shop.error": {
+    "CouponExpiredError": "{{code}} kuponunun süresi {{expiredOn}} tarihinde doldu",
+    "OutOfStockError": "{{sku}} ürününden yalnızca {{available}} adet kaldı"
+  },
+  "velo.shop.StockNote": {
+    "left#one": "{{count}} bisiklet kaldı",
+    "left#other": "{{count}} bisiklet kaldı",
+    "price": "Fiyat: {{price}}",
+    "restock": "Yenileri {{day}} tarihinde geliyor"
+  },
+  "leyyo.core.error": {
+    "Email": "Bir e-posta adresi olmalı",
+    "Integer#at-least": "En az {{min}} olan bir tam sayı olmalı",
+    "ValidationError": "Girdi geçerli değil"
+  }
+}

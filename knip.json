@@ -3,6 +3,7 @@
   "workspaces": {
     ".": {
       "entry": [
+        "commands/*.cjs",
         "workspaces/footprint/commands/*.cjs",
         "workspaces/lazy/commands/*.cjs",
         "workspaces/lazy-curve/commands/*.cjs",
@@ -275,6 +276,56 @@
       "ignoreDependencies": ["@nestjs/schematics"]
     },
     "workspaces/crud/suite": {
+      "entry": ["test/**/*.test.ts"]
+    },
+    "workspaces/roles/leyyo": {
+      "entry": ["src/**/*.ts"]
+    },
+    "workspaces/roles/nest": {
+      "entry": ["src/*main.ts"],
+      "ignore": ["src/assets/**"]
+    },
+    "workspaces/roles/suite": {
+      "entry": ["test/**/*.test.ts"]
+    },
+    "workspaces/texts/leyyo": {
+      "entry": ["src/**/*.ts"]
+    },
+    "workspaces/texts/nest": {
+      "entry": ["src/*main.ts"]
+    },
+    "workspaces/texts/suite": {
+      "entry": ["test/**/*.test.ts"]
+    },
+    "workspaces/list/leyyo": {
+      "entry": ["src/**/*.ts"]
+    },
+    "workspaces/list/nest": {
+      "entry": ["src/*main.ts"]
+    },
+    "workspaces/list/suite": {
+      "entry": ["test/**/*.test.ts"]
+    },
+    "workspaces/testing/leyyo": {
+      "entry": ["src/**/*.ts", "test/**/*.test.ts", "vitest.variants.config.ts"],
+      "ignore": ["src/assets/**"]
+    },
+    "workspaces/testing/nest": {
+      "entry": ["src/*main.ts", "test/**/*.test.ts", "vitest.variants.config.ts"],
+      "ignore": ["src/assets/**"],
+      "ignoreDependencies": ["@suites/di.nestjs"]
+    },
+    "workspaces/testing/suite": {
+      "entry": ["test/**/*.test.ts"]
+    },
+    "workspaces/config/leyyo": {
+      "entry": ["src/**/*.ts"]
+    },
+    "workspaces/config/nest": {
+      "entry": ["src/*main.ts"],
+      "ignore": ["src/assets/**"]
+    },
+    "workspaces/config/suite": {
       "entry": ["test/**/*.test.ts"]
     }
   }

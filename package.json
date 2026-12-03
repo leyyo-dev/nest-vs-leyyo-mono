@@ -110,7 +110,22 @@
     "workspaces/sdk/suite",
     "workspaces/crud/leyyo",
     "workspaces/crud/nest",
-    "workspaces/crud/suite"
+    "workspaces/crud/suite",
+    "workspaces/roles/leyyo",
+    "workspaces/roles/nest",
+    "workspaces/roles/suite",
+    "workspaces/texts/leyyo",
+    "workspaces/texts/nest",
+    "workspaces/texts/suite",
+    "workspaces/list/leyyo",
+    "workspaces/list/nest",
+    "workspaces/list/suite",
+    "workspaces/testing/leyyo",
+    "workspaces/testing/nest",
+    "workspaces/testing/suite",
+    "workspaces/config/leyyo",
+    "workspaces/config/nest",
+    "workspaces/config/suite"
   ],
   "engines": {
     "node": ">=24"
@@ -118,8 +133,8 @@
   "scripts": {
     "build": "npm run build --workspaces --if-present",
     "test": "vitest run",
-    "lint": "node --max-old-space-size=8192 node_modules/eslint/bin/eslint.js .",
-    "lint:fix": "node --max-old-space-size=8192 node_modules/eslint/bin/eslint.js . --fix",
+    "lint": "node commands/lint.cjs",
+    "lint:fix": "node commands/lint.cjs --fix",
     "format": "prettier --check .",
     "format:fix": "prettier --write .",
     "test:watch": "vitest",

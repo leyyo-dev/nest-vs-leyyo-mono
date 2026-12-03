@@ -1,0 +1,415 @@
+// The OpenAPI document of the list (nvl-41): what it says of the paging parameters, the filter
+// and the answer, next to what the route really takes; and the code each row wrote.
+import { afterAll, beforeAll, describe, test } from 'vitest';
+import { strict as assert } from 'node:assert';
+import {
+  at,
+  cutOf,
+  documentOf,
+  errorOf,
+  filter,
+  list,
+  objectOf,
+  sizeOf,
+  startShop,
+  stopShop,
+  TEST_TIMEOUT_MS,
+  type Json,
+  type Shop,
+} from './rows.ts';
+
+const FIELDS = ['givenName', 'address.city', 'address.country', 'points', 'isMember', 'joinedAt'];
+
+/** The parameters of an operation by name. */
+const parametersOf = (document: unknown, path: string, method: string): Record<string, Json> => {
+  const parameters = at(document, 'paths', path, method, 'parameters');
+  return Object.fromEntries(
+    (Array.isArray(parameters) ? parameters : []).map((p) => [
+      String(objectOf(p)['name']),
+      objectOf(p),
+    ]),
+  );
+};
+
+describe('the OpenAPI document of a list', () => {
+  let shop: Shop;
+  let leyyo: unknown;
+  let nest: unknown;
+  let paginate: unknown;
+
+  beforeAll(async () => {
+    shop = await startShop();
+    [leyyo, nest, paginate] = await Promise.all([
+      documentOf(shop.leyyo, 'leyyo'),
+      documentOf(shop.nest, 'nest'),
+      documentOf(shop.paginate, 'paginate'),
+    ]);
+  }, TEST_TIMEOUT_MS);
+
+  afterAll(async () => {
+    await stopShop(shop);
+  });
+
+  test(
+    '[nvl-t398] the paging parameters in the documents: Leyyo has limit and offset with their ranges and marks both required, with no default; the NestJS DTO has them optional with ranges and defaults; nestjs-paginate has page and limit as numbers, the rest in prose',
+    () => {
+      for (const [path, method] of [
+        ['/customers', 'get'],
+        ['/customers/filter', 'post'],
+      ] as const) {
+        const ofLeyyo = parametersOf(leyyo, path, method);
+        assert.deepEqual(Object.keys(ofLeyyo), ['limit', 'offset']);
+        assert.equal(objectOf(ofLeyyo['limit'])['in'], 'query');
+        assert.equal(objectOf(ofLeyyo['limit'])['required'], true);
+        assert.equal(objectOf(ofLeyyo['offset'])['required'], true);
+        assert.deepEqual(objectOf(ofLeyyo['limit'])['schema'], {
+          type: 'integer',
+          minimum: 1,
+          maximum: 100,
+          'x-leyyo-pipes': [{ pipe: 'leyyo.http.LimitRange', mode: 'beforeValidate' }],
+        });
+        assert.deepEqual(objectOf(ofLeyyo['offset'])['schema'], {
+          type: 'integer',
+          minimum: 0,
+          maximum: 2147483647,
+          'x-leyyo-pipes': [{ pipe: 'leyyo.http.OffsetRange', mode: 'beforeValidate' }],
+        });
+        const ofNest = parametersOf(nest, path, method);
+        assert.deepEqual(ofNest, {
+          limit: {
+            name: 'limit',
+            required: false,
+            in: 'query',
+            schema: { minimum: 1, maximum: 100, default: 20, type: 'integer' },
+          },
+          offset: {
+            name: 'offset',
+            required: false,
+            in: 'query',
+            schema: { minimum: 0, default: 0, type: 'integer' },
+          },
+        });
+      }
+      const ofPaginate = parametersOf(paginate, '/customers', 'get');
+      assert.deepEqual(Object.keys(ofPaginate), [
+        'page',
+        'limit',
+        ...FIELDS.map((name) => `filter.${name}`),
+        'sortBy',
+        'search',
+        'searchBy',
+      ]);
+      assert.deepEqual(objectOf(ofPaginate['limit'])['schema'], { type: 'number' });
+      assert.equal(objectOf(ofPaginate['limit'])['required'], false);
+      assert.match(
+        String(objectOf(ofPaginate['limit'])['description']),
+        /\*\*Default Value:\*\* 20[\s\S]*\*\*Max Value:\*\* 100[\s\S]*If provided value is greater than max value, max value will be applied/,
+      );
+      assert.match(
+        String(objectOf(ofPaginate['page'])['description']),
+        /If you provide invalid value the default page number will applied/,
+      );
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  test(
+    '[nvl-t399] the documents next to the routes: Leyyo answers a list without the parameters its document requires and takes a limit above its documented maximum; the NestJS route refuses what its document excludes; the body the NestJS document requires is not required',
+    async () => {
+      // Leyyo: "required" and "maximum: 100" in the document, a default and a correction in the route.
+      assert.equal(cutOf(await list(shop.leyyo)), '200, 20 records, limit 20, offset 0, total 25');
+      assert.equal(
+        cutOf(await list(shop.leyyo, 'limit=101')),
+        '200, 25 records, limit 100, offset 0, total 25',
+      );
+      assert.equal(
+        at(leyyo, 'paths', '/customers/filter', 'post', 'requestBody', 'required'),
+        false,
+      );
+      assert.equal(
+        cutOf(await shop.leyyo.send({ method: 'POST', path: '/customers/filter' })),
+        '200, 20 records, limit 20, offset 0, total 25',
+      );
+      // NestJS: the default and the bounds of the document are those of the route.
+      assert.equal(cutOf(await list(shop.nest)), '200, 20 records, limit 20, offset 0, total 25');
+      assert.equal(
+        cutOf(await list(shop.nest, 'limit=100')),
+        '200, 25 records, limit 100, offset 0, total 25',
+      );
+      assert.equal(
+        errorOf(await list(shop.nest, 'limit=101')),
+        '400 ["limit must not be greater than 100"]',
+      );
+      assert.equal(at(nest, 'paths', '/customers/filter', 'post', 'requestBody', 'required'), true);
+      assert.equal(
+        cutOf(await shop.nest.send({ method: 'POST', path: '/customers/filter' })),
+        '200, 20 records, limit 20, offset 0, total 25',
+      );
+      // nestjs-paginate: what its prose says of a large limit and a bad page is what it does.
+      assert.equal(
+        cutOf(await list(shop.paginate, 'limit=101')),
+        '200, 25 records, itemsPerPage 100, totalItems 25, currentPage 1, totalPages 1',
+      );
+      assert.equal(
+        cutOf(await list(shop.paginate, 'page=abc')),
+        '200, 20 records, itemsPerPage 20, totalItems 25, currentPage 1, totalPages 2',
+      );
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  test(
+    '[nvl-t400] the filter and the answer in the documents: Leyyo types the envelope and both error answers but leaves the field, the operator and the direction as any text; the NestJS document lists them as enums, as written by hand; nestjs-paginate has one parameter per allowed column',
+    async () => {
+      const schemas = objectOf(at(leyyo, 'components', 'schemas'));
+      assert.deepEqual(
+        at(
+          leyyo,
+          'paths',
+          '/customers/filter',
+          'post',
+          'requestBody',
+          'content',
+          'application/json',
+          'schema',
+        ),
+        {
+          type: 'object',
+          properties: {
+            query: { type: 'string', minLength: 1 },
+            where: {
+              type: 'array',
+              items: { $ref: '#/components/schemas/leyyo.http.HttpFilterCondition' },
+            },
+            orderBy: {
+              type: 'array',
+              items: { $ref: '#/components/schemas/leyyo.http.HttpFilterOrder' },
+            },
+          },
+        },
+      );
+      assert.deepEqual(schemas['leyyo.http.HttpFilterCondition'], {
+        type: 'object',
+        properties: {
+          name: { type: 'string', minLength: 1 },
+          op: { type: 'string', minLength: 1 },
+          values: { type: 'array', items: {} },
+        },
+        required: ['name', 'op'],
+      });
+      assert.deepEqual(at(schemas['leyyo.http.HttpFilterOrder'], 'properties', 'direction'), {
+        type: 'string',
+        minLength: 1,
+      });
+      // Nothing of the operation names a field of the list: the JSDoc of the contract is not in it.
+      assert.doesNotMatch(
+        JSON.stringify(at(leyyo, 'paths', '/customers/filter')),
+        /givenName"?[,\]]|address\.city/,
+      );
+      const answers = objectOf(at(leyyo, 'paths', '/customers/filter', 'post', 'responses'));
+      assert.deepEqual(Object.keys(answers), ['200', '400', '422']);
+      assert.deepEqual(at(answers, '200', 'content', 'application/json', 'schema'), {
+        $ref: '#/components/schemas/leyyo.http.HttpList_velo.shop.CustomerDto',
+      });
+      assert.deepEqual(schemas['leyyo.http.HttpList_velo.shop.CustomerDto'], {
+        type: 'object',
+        properties: {
+          items: { type: 'array', items: { $ref: '#/components/schemas/velo.shop.CustomerDto' } },
+          pagination: { $ref: '#/components/schemas/leyyo.http.HttpPagination' },
+        },
+        required: ['items', 'pagination'],
+      });
+      assert.deepEqual(
+        Object.keys(objectOf(at(schemas, 'leyyo.http.HttpPagination', 'properties'))),
+        ['limit', 'offset', 'total', 'more'],
+      );
+      assert.deepEqual(at(answers, '400', 'content', 'application/json', 'schema'), {
+        $ref: '#/components/schemas/leyyo.core.BadRequestError',
+      });
+      assert.deepEqual(Object.keys(objectOf(at(schemas, 'velo.shop.CustomerDto', 'properties'))), [
+        'id',
+        'givenName',
+        'email',
+        'address',
+        'points',
+        'isMember',
+        'joinedAt',
+      ]);
+      // The document's own example of the filter is not a filter the route takes.
+      const example = at(
+        leyyo,
+        'paths',
+        '/customers/filter',
+        'post',
+        'requestBody',
+        'content',
+        'application/json',
+        'example',
+      );
+      assert.equal((await filter(shop.leyyo, example)).status, 400);
+
+      const ofNest = objectOf(at(nest, 'components', 'schemas'));
+      assert.deepEqual(at(ofNest, 'FilterConditionDto', 'properties', 'name'), {
+        type: 'string',
+        enum: FIELDS,
+      });
+      assert.equal(
+        (at(ofNest, 'FilterConditionDto', 'properties', 'op', 'enum') as unknown[]).length,
+        20,
+      );
+      assert.deepEqual(at(ofNest, 'FilterOrderDto', 'properties', 'direction'), {
+        type: 'string',
+        enum: ['asc', 'desc'],
+      });
+      const ofFilter = objectOf(at(nest, 'paths', '/customers/filter', 'post', 'responses'));
+      assert.deepEqual(ofFilter, {
+        '200': {
+          description: '',
+          content: {
+            'application/json': {
+              schema: {
+                allOf: [
+                  { $ref: '#/components/schemas/PageDto' },
+                  {
+                    properties: {
+                      items: { type: 'array', items: { $ref: '#/components/schemas/CustomerDto' } },
+                    },
+                    required: ['items'],
+                  },
+                ],
+              },
+            },
+          },
+        },
+        '400': { description: '' },
+      });
+      assert.deepEqual(ofNest['PaginationDto'], {
+        type: 'object',
+        properties: {
+          limit: { type: 'integer' },
+          offset: { type: 'integer' },
+          total: { type: 'integer' },
+        },
+        required: ['limit', 'offset', 'total'],
+      });
+      // Which operator goes with which field is in neither document.
+      assert.doesNotMatch(JSON.stringify(nest), /takes no/);
+
+      const ofPaginate = parametersOf(paginate, '/customers', 'get');
+      assert.match(
+        String(objectOf(ofPaginate['filter.points'])['description']),
+        /\*\*Available Operations\*\*\n- \$eq\n\n- \$gt\n\n- \$gte\n\n- \$lt\n\n- \$lte\n\n- \$btw\n\n- \$in\n\n- \$not/,
+      );
+      assert.match(
+        String(objectOf(ofPaginate['sortBy'])['description']),
+        /\*\*Available Fields\*\*\n- id\n\n- givenName\n\n- address\.city/,
+      );
+      assert.deepEqual(
+        Object.keys(
+          objectOf(at(paginate, 'components', 'schemas', 'PaginatedDocumented', 'properties')),
+        ),
+        ['data', 'meta', 'links'],
+      );
+      assert.deepEqual(
+        at(
+          paginate,
+          'paths',
+          '/customers',
+          'get',
+          'responses',
+          '200',
+          'content',
+          'application/json',
+          'schema',
+          'allOf',
+          1,
+          'properties',
+          'data',
+        ),
+        { type: 'array', items: { $ref: '#/components/schemas/CustomerEntity' } },
+      );
+      assert.deepEqual(
+        Object.keys(
+          objectOf(at(paginate, 'components', 'schemas', 'CustomerEntity', 'properties')),
+        ),
+        ['id', 'givenName', 'email', 'address', 'points', 'isMember', 'joinedAt'],
+      );
+      // No 400 in its document, though throwOnInvalidFilter answers one.
+      assert.deepEqual(
+        Object.keys(objectOf(at(paginate, 'paths', '/customers', 'get', 'responses'))),
+        ['200'],
+      );
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  test('[nvl-t401] the code of each row, counted: files and code lines of the list, without the store and the start of the application', () => {
+    assert.deepEqual(
+      {
+        dtos: sizeOf('leyyo', ['customers/address.dto.ts', 'customers/customer.dto.ts']),
+        contract: sizeOf('leyyo', ['customers/customer.api.ts']),
+        controller: sizeOf('leyyo', ['customers/customer.controller.ts']),
+        all: sizeOf('leyyo', ['customers']),
+        document: sizeOf('leyyo', ['shop/api-doc-setup.service.ts']),
+      },
+      {
+        dtos: '2 files, 31 lines',
+        contract: '1 files, 32 lines',
+        controller: '1 files, 35 lines',
+        all: '4 files, 98 lines',
+        document: '1 files, 9 lines',
+      },
+    );
+    assert.deepEqual(
+      {
+        answer: sizeOf('nest', [
+          'customers/address.dto.ts',
+          'customers/customer.dto.ts',
+          'customers/pagination.dto.ts',
+          'customers/page.dto.ts',
+        ]),
+        input: sizeOf('nest', [
+          'customers/page-query.dto.ts',
+          'customers/filter-condition.dto.ts',
+          'customers/filter-order.dto.ts',
+          'customers/filter.dto.ts',
+        ]),
+        fields: sizeOf('nest', ['customers/filter-fields.ts']),
+        engine: sizeOf('nest', ['customers/list-filter.service.ts']),
+        check: sizeOf('nest', ['customers/filter-check.service.ts']),
+        controller: sizeOf('nest', [
+          'customers/customers.controller.ts',
+          'customers/customers.service.ts',
+          'app.module.ts',
+        ]),
+        envelope: sizeOf('nest', ['customers/api-page-response.decorator.ts']),
+        all: sizeOf('nest', ['customers', 'app.module.ts']),
+        document: sizeOf('nest', ['shop/docs.ts']),
+      },
+      {
+        answer: '4 files, 41 lines',
+        input: '4 files, 67 lines',
+        fields: '1 files, 19 lines',
+        engine: '1 files, 85 lines',
+        check: '1 files, 33 lines',
+        controller: '3 files, 74 lines',
+        envelope: '1 files, 18 lines',
+        all: '15 files, 337 lines',
+        document: '1 files, 6 lines',
+      },
+    );
+    assert.deepEqual(
+      {
+        naive: sizeOf('nest', ['naive']),
+        paginate: sizeOf('nest', [
+          'paginate/address.embed.ts',
+          'paginate/customer.entity.ts',
+          'paginate/customer-pagination.ts',
+          'paginate/customers.controller.ts',
+          'paginate/app.module.ts',
+        ]),
+      },
+      { naive: '5 files, 99 lines', paginate: '5 files, 117 lines' },
+    );
+  });
+});

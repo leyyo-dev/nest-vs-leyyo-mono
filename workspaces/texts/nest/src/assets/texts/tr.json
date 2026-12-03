@@ -1,0 +1,10 @@
+{
+  "errors.coupon-expired": "{code} kuponunun süresi {expiredOn} tarihinde doldu",
+  "errors.out-of-stock": "{sku} ürününden yalnızca {available} adet kaldı",
+  "stock.left.one": "{count} bisiklet kaldı",
+  "stock.left.other": "{count} bisiklet kaldı",
+  "stock.price": "Fiyat: {price}",
+  "stock.restock": "Yenileri {day} tarihinde geliyor",
+  "validation.email": "{property} bir e-posta adresi olmalı",
+  "validation.min": "{property} en az {constraint} olmalı"
+}

@@ -1,0 +1,182 @@
+// A start with a key missing or wrong: does it stop, what does the message name, and does it show a value.
+import { describe, test } from 'vitest';
+import { strict as assert } from 'node:assert';
+import {
+  bodyOf,
+  CHECKED,
+  folderOf,
+  get,
+  leyyoKeysOf,
+  linesOf,
+  REQUIRED,
+  rowOf,
+  rowsOf,
+  SECRET,
+  SUPPLIER_URL,
+  TEST_TIMEOUT_MS,
+} from './runs.ts';
+
+const CONFIG = [get('/probe/config')];
+
+describe('config checked at the start', () => {
+  test(
+    '[nvl-t446] the three required keys missing: without a schema the application starts and reads `undefined`; Joi, class-validator, zod and Leyyo stop with exit code 1 and name all three in one start',
+    async () => {
+      const runs = await rowsOf({ requests: CONFIG });
+      assert.equal(runs.plain.isListening, true);
+      assert.equal(bodyOf(runs.plain, 0)['supplierUrl'], 'undefined:undefined');
+      assert.doesNotMatch(runs.plain.output, /SHOP_/);
+      for (const row of CHECKED) {
+        assert.equal(runs[row].isListening, false, row);
+        assert.equal(runs[row].code, 1, row);
+      }
+      assert.match(
+        runs.joi.output,
+        /Error: Config validation error: SHOP_SUPPLIER_URL: "SHOP_SUPPLIER_URL" is required\nSHOP_DB_PASSWORD: "SHOP_DB_PASSWORD" is required\nSHOP_SUPPLIER_KEY: "SHOP_SUPPLIER_KEY" is required\n/,
+      );
+      const validate = linesOf(runs.validate);
+      assert.match(
+        validate,
+        /property SHOP_SUPPLIER_URL has failed the following constraints: isUrl/,
+      );
+      assert.match(
+        validate,
+        /property SHOP_DB_PASSWORD has failed the following constraints: isString/,
+      );
+      assert.match(
+        validate,
+        /property SHOP_SUPPLIER_KEY has failed the following constraints: matches/,
+      );
+      const zod = runs.zod.output;
+      assert.equal(
+        zod.split('"message": "Invalid input: expected string, received undefined"').length,
+        4,
+      );
+      for (const key of ['SHOP_SUPPLIER_URL', 'SHOP_DB_PASSWORD', 'SHOP_SUPPLIER_KEY']) {
+        assert.match(zod, new RegExp(`"path": \\[\\s+"${key}"\\s+\\]`));
+      }
+      assert.deepEqual(leyyoKeysOf(runs.leyyo), [
+        'SHOP_SUPPLIER_URL: Expected leyyo.core.PlainText at $.supplierUrl, got undefined',
+        'SHOP_DB_PASSWORD: Expected leyyo.core.PlainText at $.dbPassword, got undefined',
+        'SHOP_SUPPLIER_KEY: Expected leyyo.core.PlainText at $.supplierKey, got undefined',
+      ]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  test(
+    '[nvl-t447] `SHOP_PORT=abc`: without a schema NestJS logs "successfully started" and listens on a Unix socket named abc in its folder; the four rows that check stop and name the key',
+    async () => {
+      const folder = folderOf({});
+      try {
+        const options = { env: REQUIRED, port: 'abc', cwd: folder.path };
+        const plain = await rowOf('plain', { ...options, started: /successfully started/ });
+        assert.equal(plain.code, null);
+        assert.equal(plain.isListening, false);
+        assert.match(plain.output, /Nest application successfully started/);
+        assert.doesNotMatch(plain.output, /SHOP_PORT|abc/);
+        assert.equal(folder.has('abc'), true);
+        const runs = await rowsOf(options, CHECKED);
+        for (const row of CHECKED) {
+          assert.equal(runs[row].code, 1, row);
+        }
+        assert.match(
+          runs.joi.output,
+          /Config validation error: SHOP_PORT: "SHOP_PORT" must be a number/,
+        );
+        assert.match(
+          linesOf(runs.validate),
+          /property SHOP_PORT has failed the following constraints: max, min, isInt/,
+        );
+        assert.match(
+          runs.zod.output,
+          /"SHOP_PORT"\s+\],\s+"message": "Invalid input: expected number, received NaN"/,
+        );
+        assert.deepEqual(leyyoKeysOf(runs.leyyo), [
+          'SHOP_PORT: Expected leyyo.core.Integer at $.port, got string',
+        ]);
+      } finally {
+        folder.dispose();
+      }
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  test(
+    '[nvl-t448] `SHOP_CURRENCY=USD`, not one of the two allowed: without a schema the application runs with USD; the four rows that check stop, and Joi, zod and Leyyo list the allowed values',
+    async () => {
+      const runs = await rowsOf({ env: { ...REQUIRED, SHOP_CURRENCY: 'USD' }, requests: CONFIG });
+      assert.equal(bodyOf(runs.plain, 0)['currency'], 'string:"USD"');
+      for (const row of CHECKED) {
+        assert.equal(runs[row].code, 1, row);
+        assert.doesNotMatch(runs[row].output, /USD/, row);
+      }
+      assert.match(runs.joi.output, /SHOP_CURRENCY: "SHOP_CURRENCY" must be one of \[EUR, TRY\]/);
+      assert.match(
+        linesOf(runs.validate),
+        /property SHOP_CURRENCY has failed the following constraints: isIn/,
+      );
+      assert.match(
+        runs.zod.output,
+        /"message": "Invalid option: expected one of \\"EUR\\"\|\\"TRY\\""/,
+      );
+      assert.deepEqual(leyyoKeysOf(runs.leyyo), [
+        "SHOP_CURRENCY: Expected 'EUR' | 'TRY' at $.currency, got string",
+      ]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  test(
+    '[nvl-t449] `SHOP_SUPPLIER_URL=supplier`, no URL: without a schema the application runs with it; the four rows that check stop and name the key, none prints the value',
+    async () => {
+      const runs = await rowsOf({
+        env: { ...REQUIRED, SHOP_SUPPLIER_URL: 'supplier' },
+        requests: CONFIG,
+      });
+      assert.equal(bodyOf(runs.plain, 0)['supplierUrl'], 'string:"supplier"');
+      for (const row of CHECKED) {
+        assert.equal(runs[row].code, 1, row);
+        assert.doesNotMatch(runs[row].output, /supplier\b(?!Url)/, row);
+      }
+      assert.match(runs.joi.output, /SHOP_SUPPLIER_URL: "SHOP_SUPPLIER_URL" must be a valid uri/);
+      assert.match(
+        linesOf(runs.validate),
+        /property SHOP_SUPPLIER_URL has failed the following constraints: isUrl/,
+      );
+      assert.match(runs.zod.output, /"SHOP_SUPPLIER_URL"\s+\],\s+"message": "Invalid URL"/);
+      assert.deepEqual(leyyoKeysOf(runs.leyyo), ['SHOP_SUPPLIER_URL: Must be a URL']);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  test(
+    '[nvl-t456] the password pasted into `SHOP_SUPPLIER_KEY`, which must end with -key: the four rows that check stop and name the key and the pattern, none prints the value',
+    async () => {
+      const runs = await rowsOf({
+        env: {
+          SHOP_SUPPLIER_URL: SUPPLIER_URL,
+          SHOP_DB_PASSWORD: SECRET,
+          SHOP_SUPPLIER_KEY: SECRET,
+        },
+        requests: CONFIG,
+      });
+      assert.equal(runs.plain.isListening, true);
+      for (const row of CHECKED) {
+        assert.equal(runs[row].code, 1, row);
+        assert.equal(runs[row].output.includes(SECRET), false, row);
+      }
+      assert.match(
+        runs.joi.output,
+        /SHOP_SUPPLIER_KEY: "SHOP_SUPPLIER_KEY" fails to match the required pattern: \/-key\$\//,
+      );
+      assert.match(
+        linesOf(runs.validate),
+        /property SHOP_SUPPLIER_KEY has failed the following constraints: matches/,
+      );
+      assert.match(runs.zod.output, /"message": "Invalid string: must match pattern \/-key\$\/"/);
+      assert.deepEqual(leyyoKeysOf(runs.leyyo), ['SHOP_SUPPLIER_KEY: Must match /-key$/']);
+    },
+    TEST_TIMEOUT_MS,
+  );
+});

@@ -1,0 +1,4 @@
+{
+  "EMAIL": "{property} must be an email address",
+  "MIN": "{property} must be at least {constraints.0}"
+}

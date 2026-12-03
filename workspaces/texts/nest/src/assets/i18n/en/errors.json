@@ -1,0 +1,5 @@
+{
+  "COUPON_EXPIRED": "Coupon {code} expired on {expiredOn}",
+  "OUT_OF_STOCK": "Only {available} left of {sku}",
+  "RETURN_WINDOW_CLOSED": "Returns close {days} days after the delivery"
+}

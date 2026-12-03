@@ -1,0 +1,210 @@
+# Texts in the caller's language
+
+An error of the Velo web shop and the validation messages of an order, answered in the language
+the caller asks for: Turkish and English have texts, German has none. The same routes are written
+on Leyyo and on NestJS 12, built with their own compiler settings and started from `dist/` as
+processes; the suite sends each row the same requests and asserts what it answers (nvl-44).
+
+```sh
+npm test -w @leyyo/nest-vs-leyyo-texts
+```
+
+It needs no container and no text server: every row reads its texts from files. Changing texts
+while the process runs is measured in [`../live`](../live/README.md) (nvl-28) and the language
+between two services in [`../sdk`](../sdk/README.md) (nvl-t367, nvl-t371); neither is repeated
+here.
+
+Tested (2026-12-03): Node.js 26.12.1, TypeScript 6.0.3; `@nestjs/core`, `@nestjs/common` and
+`@nestjs/platform-express` 12.6.3, class-validator 0.15.1, class-transformer 0.5.1, nestjs-i18n
+10.8.5; `@leyyo/core` 2.0.159, `@leyyo/common-i18n` 2.0.55, `@leyyo/caller-language` 2.0.12,
+`@leyyo/i18n-locale` 2.0.18, `@leyyo/common-http` 2.0.65, `@leyyo/security` 2.0.31,
+`@leyyo/server` 2.0.68 on `@leyyo/server-node` 2.0.22.
+
+## The rows
+
+| Row                             | Entry point                | How it is set up                                                                                                                                                                                                                                                                                                                                                                                           |
+| ------------------------------- | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Leyyo                           | `leyyo/src/main.ts`        | `import '@leyyo/common-i18n'` (it becomes the error text source) and `pipeline.use(registry.get(CallerLanguage))` of `@leyyo/caller-language`. Texts: `src/assets/i18n/en.json` and `tr.json`, one root per kind: `velo.shop.error` (a text per error class), `velo.shop.StockNote` (the shop's own texts), `leyyo.core.error` (the Turkish of two validation texts of the framework)                      |
+| Leyyo with `@leyyo/i18n-locale` | `leyyo/src/locale.main.ts` | the same, plus `locales.configure({ allowed: ['en', 'tr'] })` and `locales.attach()` before the start: the languages the shop speaks are stated                                                                                                                                                                                                                                                            |
+| NestJS, by hand                 | `nest/src/main.ts`         | NestJS has no i18n of its own. What a team writes with what the documentation gives: a `TextsService` over two flat JSON files, a `ShopException` that carries a key and its values, the keys of validation texts in the `message` option of class-validator (`'validation.min\|$property\|$constraint1'`), one exception filter that writes both, the language from `request.acceptsLanguages` of Express |
+| NestJS with nestjs-i18n         | `nest/src/i18n.main.ts`    | the community package: `I18nModule.forRoot({ fallbackLanguage: 'en', resolvers: [AcceptLanguageResolver] })`, `I18nValidationPipe`, `I18nValidationExceptionFilter`, `i18nValidationMessage('validation.MIN')`, `i18n.t('errors.OUT_OF_STOCK', { args })` where the exception is thrown                                                                                                                    |
+
+## The own error per `Accept-Language`
+
+`POST /orders` asks for three of a bike the shop has one of: `OutOfStockError` with
+`{ sku: 'city-e', available: 1 }`, status 409 on every row.
+
+| `Accept-Language`    | Leyyo                                    | Leyyo with i18n-locale | NestJS, by hand | NestJS with nestjs-i18n | Test     |
+| -------------------- | ---------------------------------------- | ---------------------- | --------------- | ----------------------- | -------- |
+| `tr`                 | `city-e ürününden yalnızca 1 adet kaldı` | the same               | the same        | the same                | nvl-t422 |
+| `en`                 | `Only 1 left of city-e`                  | the same               | the same        | the same                | nvl-t423 |
+| `de` (nobody has it) | the English text                         | the English text       | the English one | the English one         | nvl-t423 |
+| none                 | the English text                         | the English text       | the English one | the English one         | nvl-t423 |
+| `tr-TR`              | Turkish                                  | Turkish                | Turkish         | Turkish                 | nvl-t424 |
+| `tr;q=0.5, en;q=0.9` | English                                  | English                | English         | English                 | nvl-t425 |
+| `en;q=0.1, tr`       | Turkish                                  | Turkish                | Turkish         | Turkish                 | nvl-t425 |
+
+The four rows answer the same text for every header of the table. The params are filled into the
+text on every row. What differs is around the text:
+
+| What                                              | Leyyo                                                                           | Leyyo with i18n-locale | NestJS, by hand                                                              | NestJS with nestjs-i18n                                | Test     |
+| ------------------------------------------------- | ------------------------------------------------------------------------------- | ---------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------ | -------- |
+| `Content-Language` and `Vary` of the error        | `Content-Language: tr`, `Vary: Accept-Language`                                 | the same               | `Content-Language: tr` (the team's filter writes it); no `Vary`              | neither                                                | nvl-t426 |
+| the same on a success (201)                       | both                                                                            | both                   | neither: the filter runs on errors                                           | neither                                                | nvl-t426 |
+| `Content-Language` of the `de` answer             | `en`                                                                            | `en`                   | `en`                                                                         | none                                                   | nvl-t423 |
+| a stable name beside the message                  | `"name":"velo.shop.OutOfStockError"`, `"params":{"sku":"city-e","available":1}` | the same               | `"error":"errors.out-of-stock"`, the key the team's filter writes; no params | `"error":"Conflict"`: only the message tells the error | nvl-t432 |
+| the log line the service writes of the same error | `"message":"Only 5 left of trail-x"`: English, whatever the caller speaks       | the same               | `WARN [Stock] errors.out-of-stock`: the key                                  | `WARN [Stock] trail-x ürününden yalnızca 5 adet kaldı` | nvl-t438 |
+
+- The Leyyo answer in both languages:
+  `{"name":"velo.shop.OutOfStockError","message":"…","params":{"sku":"city-e","available":1},"status":409,…}`.
+  A front end tells the error by `name` and can write its own text from `params`.
+- The nestjs-i18n answer is `{"message":"city-e ürününden yalnızca 1 adet kaldı","error":"Conflict","statusCode":409}`:
+  the text is translated where the exception is made, so the exception carries the Turkish text
+  from then on, into the log line too. A stable key is the team's to add
+  (`new ConflictException({ message, code })`).
+- On Leyyo the error is made with its params and written in the caller's language when it is
+  answered; `error.message` inside the service is the English text of `@ErrorDef`. None of the
+  rows logs the 409 on its own; the line of the table is one the service writes with
+  `log.warn(error.message)`.
+
+## Validation in Turkish
+
+`POST /orders` with `Accept-Language: tr`.
+
+| Body                                            | Leyyo (422)                                                                                                                                   | NestJS, by hand (400)                                                                   | NestJS with nestjs-i18n (400)                                                                                                                                 | Test     |
+| ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| `quantity: 0`, `email: 'nobody'`                | `Girdi geçerli değil`; items `En az 1 olan bir tam sayı olmalı` (`$.quantity`), `Bir e-posta adresi olmalı` (`$.email`)                       | `quantity en az 1 olmalı`, `email bir e-posta adresi olmalı`                            | `{"property":"quantity","constraints":{"min":"quantity en az 1 olmalı"}}`, `{"property":"email","constraints":{"isEmail":"email bir e-posta adresi olmalı"}}` | nvl-t427 |
+| no `sku`, `quantity: 'two'` (built-in messages) | `Girdi geçerli değil`; items `Expected leyyo.core.PlainText at $.sku, got undefined`, `Expected leyyo.core.Integer at $.quantity, got string` | `sku must be a string`, `quantity en az 1 olmalı`, `quantity must be an integer number` | `sku`: `sku must be a string`; `quantity`: `quantity en az 1 olmalı` and `quantity must be an integer number`                                                 | nvl-t428 |
+
+- No side ships Turkish. `@leyyo/core` 2.0.159 has `assets/i18n/en.json` only, class-validator has
+  English messages only, and nestjs-i18n adds none. A text is Turkish where the team wrote it,
+  and the rest of the same answer is English on every row (nvl-t428), with `Content-Language: tr`
+  on the Leyyo rows and on the hand-written one.
+- Where the team writes it differs. On Leyyo the two Turkish texts are two lines of the
+  application's `tr.json` under the root `leyyo.core.error` (`Integer#at-least`, `Email`,
+  `ValidationError`); they hold for every field of every DTO with that rule, and the DTO has no
+  word about texts. `TypeMismatchError` was left out of the file on purpose and is the English of
+  the second row.
+- On both NestJS rows the text is named on each decorator of each DTO
+  (`@Min(1, { message: … })`). A decorator without it (`@IsInt()`, `@IsString()` here) answers
+  class-validator's English, and nothing warns about it.
+- The Leyyo items carry `params` (`{"min":1,"path":"$.quantity","rule":"leyyo.core.Integer"}`)
+  beside the text; the field is in `path`, not in the text. The NestJS texts carry the property
+  name as it is in the code (`quantity en az 1 olmalı`).
+
+## Texts that are missing or wrong
+
+| What                                                                | Leyyo                                                           | Leyyo with i18n-locale                   | NestJS, by hand                            | NestJS with nestjs-i18n               | Test     |
+| ------------------------------------------------------------------- | --------------------------------------------------------------- | ---------------------------------------- | ------------------------------------------ | ------------------------------------- | -------- |
+| an error with no Turkish text, asked in Turkish                     | the English text, `Content-Language: en`                        | the English text, `Content-Language: tr` | the English text, `Content-Language: tr`   | the English text, no header           | nvl-t429 |
+| an error with a text in no file                                     | `Gift card VELO10 is empty`, the message of `@ErrorDef`, filled | the same                                 | `errors.gift-card-empty`, the raw key      | `errors.GIFT_CARD_EMPTY`, the raw key | nvl-t430 |
+| a text with a placeholder nobody fills                              | `VELO10 kuponunun süresi {{expiredOn}} tarihinde doldu`         | the same                                 | `VELO10 kuponunun süresi  tarihinde doldu` | the same hole                         | nvl-t431 |
+| a text that is no error and has no Turkish (`delivery` of the note) | none: `texts.find` answers `undefined`, the field is left out   | `Delivered in three working days`        | `Delivered in three working days`          | `Delivered in three working days`     | nvl-t436 |
+| the note asked with `Accept-Language: de-DE`                        | `{"locale":"de"}` with `Content-Language: de`: no text at all   | the English note, no `Content-Language`  | the English note                           | the English note                      | nvl-t437 |
+
+No row writes a log line for a missing key or an unfilled placeholder (nvl-t430, nvl-t431); the
+same was seen for texts changed at run time in `../live` (nvl-t292, nvl-t295).
+
+## Inside a service, plurals and formats
+
+`GET /stock/:sku/note` answers texts that a service two levels below the controller writes
+(`StockController` → `StockService` → the notes service); nobody hands it the language.
+
+| What                                           | Leyyo (both rows)                                                                                        | NestJS, by hand                                                                                                                             | NestJS with nestjs-i18n                                                       | Test     |
+| ---------------------------------------------- | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | -------- |
+| the language two levels deep                   | `callLanguage.locale` and `texts.find` read the call; the services are singletons                        | the notes service is `Scope.REQUEST` and injects `REQUEST`; it and the service above it are made again for every request: 3 requests, 3 + 3 | `I18nContext.current()`; the services are made 1 time                         | nvl-t433 |
+| a plural: `1 bike left`, `5 bikes left`        | right; the team picks the form: `Intl.PluralRules` and a variation of the key (`left#one`, `left#other`) | right; the team picks the form: `Intl.PluralRules` and two keys                                                                             | right; the package picks it: `{ "one": …, "other": … }` and `args: { count }` | nvl-t434 |
+| a price and a date: `€1.249,50`, `5 Mart 2027` | right; `Intl.NumberFormat` and `Intl.DateTimeFormat` in the team's code                                  | the same                                                                                                                                    | the same                                                                      | nvl-t435 |
+
+- No row formats numbers or dates in a text: the team formats the value with `Intl` and hands the
+  string to the text. Each side gives the locale for it without a parameter, except the
+  hand-written row, which pays for it with the request scope.
+- The request scope of the hand-written row is the documented default way to reach the request
+  from a provider. The documentation also has an `AsyncLocalStorage` recipe, which keeps the
+  services singletons; it is what nestjs-i18n does inside.
+
+## Code counted
+
+Files and lines without blanks and comments; the whole application of each row (routes, DTOs,
+services, setup) and its text files.
+
+| Row                             | Code                | Text files        | Written only for the texts                                                                                                                            |
+| ------------------------------- | ------------------- | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Leyyo                           | 16 files, 220 lines | 2 files, 31 lines | 3 lines: the import of `@leyyo/common-i18n`, the import of `CallerLanguage` and `pipeline.use(...)`; 1 line for the plural form                       |
+| Leyyo with `@leyyo/i18n-locale` | 16 files, 223 lines | 2 files, 31 lines | 3 lines more: the import, `locales.configure`, `locales.attach`                                                                                       |
+| NestJS, by hand                 | 12 files, 230 lines | 2 files, 22 lines | 4 files, 86 lines: `texts.service.ts`, `language.ts`, `shop.exception.ts`, `texts.filter.ts`; a `message` option per decorator; 1 line for the plural |
+| NestJS with nestjs-i18n         | 8 files, 145 lines  | 6 files, 34 lines | the module options (7 lines), the pipe and the filter (2 lines), `i18nValidationMessage` per decorator, `i18n.t(...)` where each exception is thrown  |
+
+The Leyyo application is longer than the nestjs-i18n one because of what it has for every topic
+of this repository: the config class, the guard file, a DTO for each input and output. Its error
+classes are four lines each and hold no text key; the key is the class.
+
+## What is checked and what breaks silently
+
+| Forgotten                                    | Leyyo                                                                                                                   | NestJS, by hand                                         | NestJS with nestjs-i18n                                        |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- | -------------------------------------------------------------- |
+| the Turkish text of an error                 | English, said in `Content-Language: en` (plain row); silent (nvl-t429)                                                  | English; silent (nvl-t429)                              | English; silent (nvl-t429)                                     |
+| the text of an error in every file           | the message of the class; silent (nvl-t430)                                                                             | the raw key reaches the caller; silent (nvl-t430)       | the raw key reaches the caller; silent (nvl-t430)              |
+| a param of a text                            | `{{expiredOn}}` reaches the caller; silent (nvl-t431)                                                                   | a hole in the sentence; silent (nvl-t431)               | a hole in the sentence; silent (nvl-t431)                      |
+| the Turkish of a built-in validation message | English inside a Turkish answer; silent (nvl-t428)                                                                      | the same; one `message` option per decorator (nvl-t428) | the same; one `i18nValidationMessage` per decorator (nvl-t428) |
+| a fallback for a text that is no error       | no text at all, and for a language without files an answer with no text and `Content-Language: de` (nvl-t436, nvl-t437) | the team wrote `?? en ?? key`                           | `fallbackLanguage` is a required option of the module          |
+
+## Where NestJS is ahead or equal
+
+- **Equal: the text for every `Accept-Language` of the table** (nvl-t422 to nvl-t425). `tr`,
+  `en`, `de`, no header, `tr-TR` and both weighted headers answer the same on the four rows; the
+  hand-written row gets it from one call of Express, `request.acceptsLanguages('en', 'tr')`.
+- **Ahead: the fallback of a text that is no error** (nvl-t436, nvl-t437). nestjs-i18n asks for
+  `fallbackLanguage` and serves English for a missing Turkish text and for a German caller. Plain
+  Leyyo, set up as the READMEs of `@leyyo/common-i18n` and `@leyyo/caller-language` show, answers
+  no text; it takes `@leyyo/i18n-locale` and two more lines to get the same.
+- **Ahead: plurals** (nvl-t434). nestjs-i18n has them (`one`, `other`, and `zero`, `two`, `few`,
+  `many` by `Intl.PluralRules`); Leyyo has none, the team picks a variation of the key itself.
+- **Ahead: less code with nestjs-i18n**: 8 files and 145 lines against 16 and 220.
+- **Equal: built-in validation messages** (nvl-t428). Nobody ships Turkish; every row mixes
+  English into a Turkish answer until the team writes the text.
+- **Equal: missing texts and unfilled placeholders pass without a log line** on every row
+  (nvl-t429 to nvl-t431).
+- **Equal: number and date formats** (nvl-t435): `Intl` in the team's code on every row.
+- **Equal or ahead, depending on who reads the log: the language of the log line** (nvl-t438).
+  nestjs-i18n logs the text the caller saw; Leyyo logs English for every caller, which one
+  operator can read and search.
+
+## Findings on the Leyyo side
+
+1. **A caller that asks for a language without files gets an answer with no texts** (nvl-t437).
+   With the setup of the two READMEs, `Accept-Language: de-DE` is accepted (the default language
+   policy takes every ISO 639-1 language), the call runs in `de`, `texts.find` answers
+   `undefined` for every key and the answer is `{"locale":"de"}` with `Content-Language: de`.
+   The README of `@leyyo/caller-language` says "A caller asking for nothing the policy accepts
+   gets the default language", which reads as if it covered this; the languages the application
+   has texts for are not part of the policy until `@leyyo/i18n-locale` is attached with `allowed`.
+2. **`texts.find` has no fallback to the default language** (nvl-t436): a key that is in `en.json`
+   and not in `tr.json` is `undefined` for a Turkish caller, while an error in the same state is
+   answered in English (nvl-t429). The README of `@leyyo/common-i18n` says so ("falls back to its
+   base language, nothing further"); the two behaviours side by side are easy to miss.
+3. **With `@leyyo/i18n-locale` the `Content-Language` of a fallback is no longer right**
+   (nvl-t429): the error without a Turkish text is answered in English with
+   `Content-Language: tr`; the plain row says `en`.
+4. **A placeholder nobody fills reaches the caller as `{{expiredOn}}`**, with no log line
+   (nvl-t431); the NestJS rows leave a hole, also silently.
+5. **No plural forms and no formats in texts** (nvl-t434, nvl-t435): `{{count}}` is written as it
+   is; the form and the format are the team's code.
+
+## Not measured
+
+- Whether one more line of `tr.json` (`"TypeMismatchError": "…"`) turns the built-in messages of
+  nvl-t428 Turkish for every field: the same file does it for `Integer#at-least` and `Email`
+  (nvl-t427), and `../live` did it through a text server (nvl-t290); this key was not tried.
+- The editor check of `@leyyo/common-i18n/editor` (`leyyo.i18n.error-text`: an error class with no
+  text in `en.json`), which its README describes for the TypeScript plugin of the leyyo CLI. It
+  would name `GiftCardEmptyError` of nvl-t430 in the editor; ESLint of this repository does not
+  report it, and the plugin was not run.
+- A text file that is not valid JSON at start, on either side.
+- The caller's time zone (`Timezone` header, `caller.timeZone` of `@leyyo/caller`) for the date.
+- Regions with texts of their own (`pt-BR.json`), custom locales and aliases of
+  `@leyyo/i18n-locale`; the `fallbacks` option, the other resolvers and the typed keys of
+  nestjs-i18n.
+- The `AsyncLocalStorage` recipe of the NestJS documentation for the hand-written row; it has the
+  request scope, the default the "Injection scopes" page gives.
+- Texts changed while running and the language between services: see `../live` and `../sdk`.

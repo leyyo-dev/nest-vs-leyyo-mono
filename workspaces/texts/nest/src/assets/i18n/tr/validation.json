@@ -1,0 +1,4 @@
+{
+  "EMAIL": "{property} bir e-posta adresi olmalı",
+  "MIN": "{property} en az {constraints.0} olmalı"
+}

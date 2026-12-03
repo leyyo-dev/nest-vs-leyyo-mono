@@ -1,0 +1,414 @@
+# A list endpoint: paging, filters, sort
+
+The customers of the Velo bike shop as a list (nvl-41): a page of them, a filter, a sort. Are only
+the allowed fields and operators accepted, what happens to a window outside the range, and does
+the OpenAPI document say what the route really takes? Every row is a process built and started
+from `dist/`; the suite sends it requests and reads its document and its log.
+
+```sh
+npm test -w @leyyo/nest-vs-leyyo-list
+```
+
+It needs no container: the 25 customers are kept in memory (`src/shop/customer-store.ts`, the same
+file on both sides); the `nestjs-paginate` row keeps them in SQLite in memory (sql.js).
+
+Tested (2026-12-03): Node.js 26.12.1, TypeScript 6.0.3; `@nestjs/core` and `@nestjs/common` 12.6.3
+on Express, `@nestjs/swagger` 12.1.3, class-validator 0.15.1, class-transformer 0.5.1,
+nestjs-paginate 16.0.2 on `@nestjs/typeorm` 12.0.3, TypeORM 1.1.4 and sql.js 1.17.0; `@leyyo/core`
+2.0.159, `@leyyo/server` 2.0.68 on `@leyyo/server-node` 2.0.22, `@leyyo/common-http` 2.0.65,
+`@leyyo/doc-openapi` 2.0.30, `@leyyo/security` 2.0.31.
+
+## The rows
+
+A stored customer has `id`, `givenName`, `email`, `address` (`city`, `country`), `points`,
+`isMember`, `joinedAt`, and two fields that never leave the shop: `passwordHash` and
+`internalNote`. The list may be filtered and sorted by `givenName`, `address.city`,
+`address.country`, `points`, `isMember` and `joinedAt`; `email` is answered but not filtered.
+
+| Row                     | Entry point            | What it is                                                                                                                                                                                                                 |
+| ----------------------- | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Leyyo                   | `leyyo` `main`         | `GET /customers` with `PageQuery`, `POST /customers/filter` with `HttpFilterRequest`, served by `httpListFilter` of `@leyyo/common-http` and a map of the allowed fields; `HttpList` as the answer                         |
+| NestJS                  | `nest` `main`          | the same two routes by hand: a query DTO and a filter DTO with class-validator (`@IsIn` of the allowed names), a service that checks operator and values against the field's type, a service that filters, sorts and pages |
+| NestJS, as first        | `nest` `naive.main`    | the same routes as a first version: `DefaultValuePipe` and `ParseIntPipe` of the "Pipes" chapter for the window, field names that are any text, no check of an operator against a field                                    |
+| `nestjs-paginate`       | `nest` `paginate.main` | the community package on TypeORM: one `GET /customers?page&limit&sortBy&search&filter.<column>`, one config object with its defaults                                                                                       |
+| `nestjs-paginate`, 400s | the same entry         | the same with `throwOnInvalidFilter: true` (`PAGINATE_THROW=true`)                                                                                                                                                         |
+
+NestJS has no list helper of its own: its documentation shows a query DTO and the two pipes, and
+leaves the filter to the team or to a package. So the NestJS row is a hand-written counterpart of
+what `httpListFilter` does, with the same operators, and its size is part of the result. "As
+first" is that row without the three things a team has to think of (the range of the window, the
+allow-list, the check per type); it shows what each of them is for. The CRUD packages
+(`@nestjsx/crud`, `@dataui/crud`) are measured in `../rules` (nvl-t132, nvl-t133) and not built
+again: `@nestjsx/crud` fails on NestJS 12, and the query features of `@dataui/crud` need its
+TypeORM service, which that topic did not run.
+
+`HttpFilterRequest` and `httpListFilter` are exports of `@leyyo/common-http` with JSDoc, used by
+the playbook application and named by the README of `@leyyo/entity`; the README of
+`@leyyo/common-http` itself describes `PageQuery` and `HttpList` only.
+
+## Results
+
+### The window
+
+| What                                    | Leyyo                                                                                   | NestJS                                         | NestJS, as first                                                                                | `nestjs-paginate`                                                                                   | Test     |
+| --------------------------------------- | --------------------------------------------------------------------------------------- | ---------------------------------------------- | ----------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | -------- |
+| A page                                  | `{ items, pagination: { limit, offset, total } }`; `Link` header with `next` and `prev` | the same body, written by hand; no links       | the same                                                                                        | `{ data, meta, links }`: `itemsPerPage`, `totalItems`, `currentPage`, `totalPages`; five page links | nvl-t382 |
+| Hidden fields in the answer             | none; a warning per request names the two dropped fields                                | none (mapped by hand)                          | none                                                                                            | none (`select: false` on the columns)                                                               | nvl-t382 |
+| `limit` 0, 1000, −3; `offset` −5        | **corrected** to 1, 100, 1 and 0; the answer says what was used                         | **400**, `limit must not be greater than 100`  | **runs**: `limit=-3` answers 22 customers, `limit=1000` all, `limit=101&offset=-1` the last one | 1000 becomes 100; `limit=0` answers no record; **`limit=-3` answers all 25 and `totalPages: -8`**   | nvl-t383 |
+| `limit=abc`                             | 422, `Expected leyyo.core.Integer at $.limit, got string`                               | 400, `limit must be an integer number`         | **200 with the default**, nothing said                                                          | **200 with the default**, nothing said                                                              | nvl-t384 |
+| `limit=1.5`                             | 422                                                                                     | 400                                            | 400, `Validation failed (numeric string is expected)`                                           | 200, one record per page                                                                            | nvl-t384 |
+| A page beyond the end                   | empty, `total: 25`; an offset above 2³¹ − 1 is answered as 2147483647                   | empty, `total: 25`; no upper bound on `offset` | the same                                                                                        | empty, `currentPage: 3` of 3 for `page=4`                                                           | nvl-t385 |
+| `?city=Berlin` on the plain list        | dropped, the whole list; a warning names `city`                                         | dropped, the whole list; nothing logged        | the same                                                                                        | dropped, the whole list                                                                             | nvl-t386 |
+| `limit` and `offset` in the filter body | ignored, nothing logged                                                                 | ignored, nothing logged                        | the same                                                                                        | –                                                                                                   | nvl-t386 |
+
+### The filter and the sort
+
+| What                                                 | Leyyo                                                                  | NestJS                                                            | NestJS, as first                                        | `nestjs-paginate`                                                                        | Test     |
+| ---------------------------------------------------- | ---------------------------------------------------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------- | ---------------------------------------------------------------------------------------- | -------- |
+| Eight filters with sort and window                   | the same customers and totals                                          | the same                                                          | the same                                                | the same for the six with a counterpart                                                  | nvl-t387 |
+| An unknown field (`nickname`)                        | 400, `params: { field: "where.0.name", value: "nickname" }`            | 400, the message lists the six allowed names                      | **200, empty list**                                     | **200, all customers** (the filter is ignored); 400 with `throwOnInvalidFilter`          | nvl-t388 |
+| A stored field that is not allowed (`passwordHash`)  | 400, the same body as for an unknown field                             | 400, the same message as for an unknown field                     | **200: the customer whose hash starts with the letter** | 200, all customers; 400 `Column 'passwordHash' is not filterable` with the option        | nvl-t389 |
+| An operator the type does not take (`points starts`) | 400, `params: { field: "where.0.op", value: "starts" }`                | 400, `where.0: points takes no starts` (the hand-written check)   | **200: 11 customers** (the number read as text)         | 200, all customers; 400 `Filter operator '$sw' is not allowed for column 'points'`       | nvl-t390 |
+| A value of the wrong type (`points gt "5"`)          | 400, `params: { field: "where.0.values", op: "gt" }`                   | 400, `where.0: gt of points takes 1 values of type number`        | **200: 5 customers** (compared as texts)                | `filter.points=ten`: 200, empty list, with and without the option                        | nvl-t391 |
+| `between` with one value                             | 400                                                                    | 400                                                               | **200: 24 customers**                                   | `$btw:10`: 200, empty list                                                               | nvl-t391 |
+| `__proto__`, `constructor`, `toString` as a field    | 400, no field                                                          | 400, no field                                                     | 200, empty list                                         | **500** for `filter.__proto__=x` (`TypeError: (filter[column] \|\| []) is not iterable`) | nvl-t392 |
+| A quote or an object as a value                      | 200 empty; 400 for the object                                          | 200 empty; 400 for the object                                     | 200 empty                                               | bound as a parameter: 200 empty                                                          | nvl-t392 |
+| Sort by `passwordHash`                               | 400, `orderBy.0.name`                                                  | 400, the allowed names                                            | **200, sorted by the hash**                             | 200, the default sort, **also with `throwOnInvalidFilter`**                              | nvl-t393 |
+| Sort direction `down`                                | 400, `orderBy.0.direction`                                             | 400, `must be one of the following values: asc, desc`             | 200, sorted ascending                                   | 200, the default sort                                                                    | nvl-t393 |
+| A nested field (`address.city`)                      | filtered and sorted; `address`, `address.zip` are 400                  | the same                                                          | filtered; any path is read                              | filtered and sorted; `address.zip` is ignored or 400                                     | nvl-t394 |
+| The total                                            | the customers the filter found, also beyond the last page              | the same                                                          | the same                                                | the same; a `COUNT` statement next to every `SELECT`                                     | nvl-t395 |
+| Free-text search                                     | in the allowed text fields: a city is found, a hash or an email is not | the same (the list of searched fields is written)                 | the same                                                | in `searchableColumns`; `searchBy=passwordHash` is dropped and the search with it        | nvl-t396 |
+| A filter of 1500 conditions                          | runs                                                                   | runs                                                              | –                                                       | –                                                                                        | nvl-t397 |
+| A filter of 20 000 conditions                        | 422, `more than 10000 items` (the input limits of `@leyyo/core`)       | 413 `request entity too large` (the 100 kB body limit of Express) | –                                                       | –                                                                                        | nvl-t397 |
+
+### The OpenAPI document next to the route
+
+Leyyo: `OpenApiProvider.create().openapi({}).attach()`, nothing written per route but
+`@Throws(BadRequestError)`. NestJS: `@ApiProperty` / `@ApiPropertyOptional` on every DTO field
+(27 lines), a decorator for the generic envelope as the "Operations" page writes it (18 lines),
+`@ApiBadRequestResponse()`; this repository builds with `tsc`, so the CLI plugin did not run.
+`nestjs-paginate`: its `@PaginatedSwaggerDocs(CustomerEntity, config)` and `@ApiProperty` on the
+entity.
+
+| In the document                          | Leyyo (`/infra/openapi.json`, 3.1)                                                                  | NestJS (`/docs-json`, 3.0)                              | `nestjs-paginate`                                                               | Test     |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------- | -------- |
+| `limit`, `offset`                        | integers with `minimum` and `maximum`; **`required: true`**, no `default`                           | integers with `minimum`, `maximum`, `default`; optional | `page` and `limit` as `number`; default and maximum in the description          | nvl-t398 |
+| The route without them                   | answers with 20 and 0: **the document is wrong about `required`**                                   | answers with 20 and 0, as documented                    | answers the first page, as described                                            | nvl-t399 |
+| `limit=101`                              | answers with 100: above the documented `maximum`, corrected (an `x-leyyo-pipes` extension says so)  | 400, as documented                                      | answers with 100, as described                                                  | nvl-t399 |
+| The filter body                          | `query`, `where`, `orderBy` typed; **`name`, `op` and `direction` are any text**                    | the same shape; `name`, `op` and `direction` are enums  | one query parameter per allowed column, its operators listed in the description | nvl-t400 |
+| The body is optional                     | yes, and the document says so                                                                       | yes; **the document says `required: true`**             | –                                                                               | nvl-t399 |
+| Which operator a field takes             | not there                                                                                           | not there                                               | per column, in prose                                                            | nvl-t400 |
+| The document's own example of the filter | random texts as `name` and `op`: **the route answers it with a 400**                                | none                                                    | `filter.points=$btw:John Doe`                                                   | nvl-t400 |
+| The answer                               | `items` of `velo.shop.CustomerDto` and `pagination` (`limit`, `offset`, `total`, `more`), by `$ref` | the same by `allOf`, from the hand-written decorator    | `data`, `meta`, `links`, by `allOf`                                             | nvl-t400 |
+| The errors                               | 400 `leyyo.core.BadRequestError` and 422 `leyyo.core.ValidationError`, with their schema            | 400 without a schema                                    | none, also with `throwOnInvalidFilter`                                          | nvl-t400 |
+
+### Code
+
+Lines are code lines: no blank lines, no comments, as Prettier lays them out (nvl-t401). The
+store, the Leyyo setup (`shop/`) and the NestJS `main.ts` are in no row.
+
+| Part                                   | Leyyo                                           | NestJS                                               | `nestjs-paginate`               |
+| -------------------------------------- | ----------------------------------------------- | ---------------------------------------------------- | ------------------------------- |
+| The answer                             | 2 files, 31 lines (`CustomerDto`, `AddressDto`) | 4 files, 41 lines (with the envelope and its paging) | the entity and its embed        |
+| The input                              | – (`PageQuery`, `HttpFilterRequest`)            | 4 files, 67 lines (the query DTO, three filter DTOs) | – (`@Paginate()`)               |
+| The allowed fields and their operators | 8 of the controller's lines                     | 1 file, 19 lines                                     | the config, 33 lines of the 117 |
+| Filter, sort and page                  | – (`httpListFilter`)                            | 1 file, 85 lines                                     | – (`paginate()`)                |
+| Operator and values against the type   | – (`httpListFilter`)                            | 1 file, 33 lines                                     | – (the config)                  |
+| Contract, controller, service, module  | 2 files, 67 lines (contract 32, controller 35)  | 3 files, 74 lines                                    | controller and module           |
+| The envelope in the document           | –                                               | 1 file, 18 lines                                     | –                               |
+| **The list**                           | **4 files, 98 lines**                           | **15 files, 337 lines**                              | **5 files, 117 lines**          |
+| Document setup                         | 1 file, 9 lines                                 | 1 file, 6 lines                                      | the same file                   |
+
+Of the 337 NestJS lines, 27 are `@Api...` decorators and 18 the envelope decorator; without the
+document the row is 292 lines. "As first" is 5 files and 99 lines of its own on top of the
+answer, the envelope, the filter service and the customer service of the NestJS row: it leaves
+out the 33 lines of the check and the `@IsIn`, `@Min` and `@Max` lines. The `nestjs-paginate`
+count leaves out the 15-line service that fills the in-memory database.
+
+## What each side answers
+
+### A window outside the range (nvl-t383)
+
+`GET /customers?limit=1000&offset=-5`.
+
+Leyyo, 200, all 25 customers:
+
+```json
+{ "items": ["..."], "pagination": { "limit": 100, "offset": 0, "total": 25 } }
+```
+
+NestJS, 400:
+
+```json
+{
+  "message": ["limit must not be greater than 100", "offset must not be less than 0"],
+  "error": "Bad Request",
+  "statusCode": 400
+}
+```
+
+NestJS as first written, 200, with the last five customers and
+`"pagination": { "limit": 1000, "offset": -5, "total": 25 }`: `slice(offset, offset + limit)` with
+the numbers as they came. `ParseIntPipe` checks that the text is a number, nothing else. A word
+does not reach it: the global `ValidationPipe({ transform: true })` turns `limit=abc` into `NaN`
+first, `DefaultValuePipe` takes `NaN` for a missing value, and the answer is the default page
+with a 200 (nvl-t384).
+
+Correcting and refusing are two designs, and each row says what it did: Leyyo in `pagination`,
+NestJS in the 400. The rows that say nothing are the first-written one and `nestjs-paginate` for
+`limit=abc`, and `nestjs-paginate` for a negative limit:
+
+```text
+GET /customers?limit=-3   200, 25 records, "itemsPerPage": -3, "totalPages": -8
+```
+
+### A field that is not allowed (nvl-t388, nvl-t389)
+
+`POST /customers/filter` with `{ "where": [{ "name": "passwordHash", "op": "starts", "values": ["c"] }] }`.
+
+Leyyo, 400:
+
+```json
+{
+  "name": "leyyo.core.BadRequestError",
+  "message": "Bad Request",
+  "params": { "field": "where.0.name", "value": "passwordHash" },
+  "status": 400
+}
+```
+
+NestJS, 400:
+
+```json
+{
+  "message": [
+    "where.0.name must be one of the following values: givenName, address.city, address.country, points, isMember, joinedAt"
+  ],
+  "error": "Bad Request",
+  "statusCode": 400
+}
+```
+
+Both answer the same for `nickname`, which no customer has, so neither tells a caller that
+`passwordHash` exists. NestJS as first written, 200:
+
+```json
+{
+  "items": [{ "id": "customer-03", "...": "..." }],
+  "pagination": { "limit": 20, "offset": 0, "total": 1 }
+}
+```
+
+The hash is in no answer, and a caller still reads it letter by letter from which customers a
+`starts` filter finds; `internalNote eq "pays late"` lists the five customers with that note, and
+a sort by `passwordHash` orders the list by it (nvl-t393). Nothing in the build, the start log or
+the document of that row differs from the checked one in a way a reviewer would see: the two
+`@IsString()` where `@IsIn(...)` should be.
+
+`nestjs-paginate` with its defaults answers every customer for `filter.passwordHash=$sw:c`: the
+filter is dropped without a word, and so is a mistyped `filter.nickname`, so a caller takes the
+whole list for the filtered one. With `throwOnInvalidFilter: true`:
+
+```json
+{ "message": "Column 'passwordHash' is not filterable", "error": "Bad Request", "statusCode": 400 }
+```
+
+A sort by a column that is not in `sortableColumns` falls back to the default sort with a 200 on
+both `nestjs-paginate` rows (nvl-t393).
+
+### An operator or a value of the wrong type (nvl-t390, nvl-t391)
+
+| Filter                   | Leyyo                                                | NestJS                                                              | NestJS, as first                                |
+| ------------------------ | ---------------------------------------------------- | ------------------------------------------------------------------- | ----------------------------------------------- |
+| `points starts "1"`      | 400 `{ "field": "where.0.op", "value": "starts" }`   | 400 `where.0: points takes no starts`                               | 200, the 11 customers whose points start with 1 |
+| `isMember gt true`       | 400 `{ "field": "where.0.op", "value": "gt" }`       | 400 `where.0: isMember takes no gt`                                 | 200, empty                                      |
+| `givenName matches "A*"` | 400 `{ "field": "where.0.op", "value": "matches" }`  | 400, the message lists the 20 operators                             | 200, empty                                      |
+| `points eq "ten"`        | 400 `{ "field": "where.0.values", "op": "eq" }`      | 400 `where.0: eq of points takes 1 values of type number`           | 200, empty                                      |
+| `points gt "5"`          | 400                                                  | 400                                                                 | 200, the 5 customers with 50 to 90 points       |
+| `points between [10]`    | 400 `{ "field": "where.0.values", "op": "between" }` | 400 `where.0: between of points takes 2 values of type number`      | 200, 24 customers                               |
+| `points in []`           | 400                                                  | 400 `where.0: in of points takes one or more values of type number` | 200, empty                                      |
+| `{ "where": "points" }`  | 422 `leyyo.core.ValidationError`, `$.where`          | 400 `where must be an array`                                        | the same 400                                    |
+
+On Leyyo these checks are `httpListFilter.apply`, with nothing written. On NestJS the lists
+of names, operators and directions are class-validator (`@IsIn`); which
+operator a type takes and how many values of which type is `FilterCheckService`, 33 lines by
+hand, and its messages are the row's own. A Leyyo filter error has two forms on one route: 422
+with `$.where[0].op` from the input check, 400 with `where.0.op` from the filter.
+
+### Injection-shaped input (nvl-t392)
+
+No row runs caller text as code or as SQL. The memory rows differ in how a name is looked up:
+Leyyo's helper asks `Object.hasOwn` of the field map and the NestJS DTO compares with a list, so
+`__proto__`, `constructor` and `toString` are no fields (400); the first-written row reads them
+from the record and finds nobody. `nestjs-paginate` binds values as parameters
+(`filter.givenName=$in:Ada,Bora') OR ('1'='1` finds Ada), ignores a sort column that is not
+listed, and fails on one name:
+
+```text
+GET /customers?filter.__proto__=x   500 {"statusCode":500,"message":"Internal server error"}
+ERROR [ExceptionsHandler] TypeError: (filter[column] || []) is not iterable
+    at parseFilter (.../node_modules/nestjs-paginate/lib/filter.js:440:54)
+```
+
+### The total (nvl-t395)
+
+On the memory rows the total is the length of the filtered list, counted before the page is cut;
+it stays the same beyond the last page. Neither helper measures what it costs on a database.
+`nestjs-paginate` shows the usual price: two statements per list,
+
+```text
+query: SELECT ... FROM "customers" "__root" WHERE ... ORDER BY "__root"."id" ASC LIMIT 2
+query: SELECT COUNT(1) AS "cnt" FROM "customers" "__root" WHERE ...
+```
+
+`HttpList.of(items, { more })` is Leyyo's form for a list that does not count its records, and
+`nestjs-paginate` has a cursor mode; neither was run.
+
+### The documents (nvl-t398 to nvl-t400)
+
+The Leyyo document, the `limit` of both routes:
+
+```json
+{
+  "name": "limit",
+  "in": "query",
+  "required": true,
+  "schema": {
+    "type": "integer",
+    "minimum": 1,
+    "maximum": 100,
+    "x-leyyo-pipes": [{ "pipe": "leyyo.http.LimitRange", "mode": "beforeValidate" }]
+  }
+}
+```
+
+The route answers without `limit` (20) and with `limit=101` (100): a client generated from this
+document must send both parameters, and a validator in front of the service would refuse calls
+the service takes. The NestJS document says `"required": false` and
+`{ "minimum": 1, "maximum": 100, "default": 20, "type": "integer" }`, and the route does exactly
+that; each of the four facts is written twice there, once as a validator and once in
+`@ApiPropertyOptional({ ... })`, and nothing compares the two.
+
+The filter body in the Leyyo document is the shape of `HttpFilterRequest`:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "name": { "type": "string", "minLength": 1 },
+    "op": { "type": "string", "minLength": 1 },
+    "values": { "type": "array", "items": {} }
+  },
+  "required": ["name", "op"]
+}
+```
+
+The allowed fields are in the controller's map and in the JSDoc of the contract method; neither
+reaches the document, and the example it generates for the body has random texts for `name`, `op`
+and `direction`, which the route answers with a 400. The NestJS document has
+`"enum": ["givenName", "address.city", ...]` for `name`, the 20 operators for `op` and
+`["asc", "desc"]` for `direction`, because the row passes the same constants to `@IsIn` and to
+`@ApiProperty({ enum })`. It says `requestBody.required: true` for a body the route does not
+need, and its 400 has no schema. What the Leyyo document has and the NestJS one has not: the
+schema of both error answers, and the answer envelope without a decorator written for it.
+
+## What is checked, and what happens when it is forgotten
+
+| Step                                      | Leyyo                                                                                                 | NestJS                                                                                                               |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| The range of the window                   | in `PageQuery`; nothing to write                                                                      | `@IsInt`, `@Min`, `@Max`, `@Type` per parameter; without `@Min` and `@Max` the slice runs with any number (nvl-t383) |
+| The window the answer reports             | `httpListFilter.page` writes what it used                                                             | written by hand                                                                                                      |
+| The allowed fields                        | the third argument of `httpListFilter.apply`: a call without it does not compile (read from its type) | `@IsIn(names)` on two DTOs; with `@IsString()` any stored field is filtered and sorted by (nvl-t389, nvl-t393)       |
+| Operator and values against the type      | in `httpListFilter`                                                                                   | a service by hand; without it a number is compared as text (nvl-t390, nvl-t391)                                      |
+| Hidden fields in the answer               | `@Output` drops them and logs a warning                                                               | a mapping by hand; a spread of the record would send them (not run here; `../rules`, nvl-t127)                       |
+| The document of the window and the filter | from the classes; wrong about `required` (nvl-t399)                                                   | a second decorator per field; a forgotten one is missing from the document (`../crud`, nvl-t352)                     |
+| A field listed by mistake                 | filterable; nothing warns                                                                             | filterable; nothing warns                                                                                            |
+
+`nestjs-paginate` checks the allow-lists of its config and, by default, ignores what is not in
+them; one option turns the filters into 400s, none the sort.
+
+## Where NestJS is ahead or equal
+
+- **Equal: the result.** The hand-written NestJS row finds the same customers for the same
+  filters and refuses the same fields, operators, values and sorts as Leyyo (nvl-t387 to
+  nvl-t394).
+- **Ahead: the message of a refused field.** `where.0.name must be one of the following values:
+givenName, address.city, ...` names what is allowed; Leyyo answers `"message": "Bad Request"`
+  with `params: { field, value }` and no list (nvl-t388). The operator and value messages of the
+  NestJS row (`points takes no starts`) are the row's own text.
+- **Ahead: the document of the paging parameters.** Optional with their defaults, as the route
+  behaves; the Leyyo document marks `limit` and `offset` required and has no default (nvl-t398,
+  nvl-t399).
+- **Ahead: the document of the filter.** Fields, operators and directions are enums in the
+  NestJS document; any text in Leyyo's, whose generated example the route refuses (nvl-t400).
+- **Ahead: one error form.** Every refusal of the NestJS row is a 400 with `message`; Leyyo
+  answers 422 with `$.where[0].op` for the shape and 400 with `where.0.op` for the filter
+  (nvl-t391).
+- **Equal: what is no parameter.** `?city=Berlin` on the plain list and `limit` in the filter
+  body are dropped on both sides and the whole list is answered (nvl-t386); Leyyo logs the first.
+- **A different design, each said aloud:** NestJS refuses a window outside the range, Leyyo
+  corrects it and reports it (nvl-t383).
+- **Community row.** `nestjs-paginate` 16.0.2 runs on NestJS 12 and gives paging, sort, search,
+  filters with an allow-list per column and operator, page links and the document of all of it
+  from one config, in 117 lines against Leyyo's 98, and it runs the filter in the database, which
+  `httpListFilter` (a filter over an array) does not. With `throwOnInvalidFilter` it refuses
+  unknown and not allowed filters by name (nvl-t388 to nvl-t390).
+
+## Where Leyyo is weaker than expected
+
+1. The document marks `limit` and `offset` `required: true` and gives no default; the route
+   answers without them (nvl-t398, nvl-t399).
+2. The document's `maximum: 100` is not what the route refuses: `limit=101` is answered with 100.
+   Only the `x-leyyo-pipes` extension hints at it (nvl-t399).
+3. The filter's `name`, `op` and `direction` are plain texts in the document, and the allowed
+   fields of a list are in it nowhere; the generated example of the body is refused by the route
+   (nvl-t400).
+4. A refused filter says `"message": "Bad Request"`; what is allowed is not in the answer
+   (nvl-t388, nvl-t390).
+5. Two statuses and two path notations for a bad filter on one route: 422 `$.where[0].op`, 400
+   `where.0.op` (nvl-t391). The README of `@leyyo/entity` answers its filter errors with 422.
+6. `limit` and `offset` sent in the body of the filter are ignored without the warning that an
+   unknown field gets (nvl-t386).
+7. A handler that returns its stored records, as the playbook application does, logs
+   `undeclared output fields were dropped` on every request (nvl-t382).
+8. The README of `@leyyo/common-http` does not describe `HttpFilterRequest` and `httpListFilter`.
+
+## Where Leyyo is ahead
+
+- The list is 4 files and 98 lines against 15 files and 337; the 118 lines that filter, sort,
+  page and check are not written (nvl-t401).
+- The three things the first-written NestJS row leaves out cannot be left out: the range is in
+  `PageQuery`, the field map is an argument of the helper, the check per type is inside it
+  (nvl-t383, nvl-t389 to nvl-t391).
+- Nothing is silent: a corrected window is reported, a refused filter is a 400, a dropped
+  parameter is a log line. `nestjs-paginate` with its defaults ignores a filter it does not allow
+  and answers the whole list (nvl-t388, nvl-t389), and answers a negative limit with all records
+  (nvl-t383).
+- `Link` headers of the neighbour pages on the plain list (nvl-t382); the schema of the error
+  answers and of the envelope in the document without a decorator (nvl-t400); a cap on the size
+  of the filter from the input limits (nvl-t397).
+
+## Not measured
+
+- **A database.** `httpListFilter` filters an array; a Leyyo list over a database is
+  `repo.list(request, window)` of `@leyyo/entity` with `@Filterable` / `@Sortable` fields and
+  `EntityApi` / `EntityController` of `@leyyo/entity-http`, which generate these routes. Its
+  memory store is in `@leyyo/entity/testing`, so the row was not built; it is the fair
+  counterpart of `nestjs-paginate` and of `@dataui/crud`.
+- `@dataui/crud` and `@nestjsx/crud` with their query features (see `../rules`).
+- `nestjs-paginate` on PostgreSQL or MySQL, its cursor mode, its `filter=` expressions beyond one
+  refusal seen by hand (`filter=passwordHash=$sw:a` is a 400 also without the option), relations.
+- `nestjs-paginate` with `select` in its config: with it the embedded `address` was missing from
+  every answer on TypeORM 1.1.4 and sql.js (seen while writing the row, no scenario); the row
+  hides the two columns with `select: false` instead.
+- `filter.isMember=true` on `nestjs-paginate` finds nobody on SQLite, where a boolean is stored
+  as 1 (seen by hand); the scenarios send `1` and `0`.
+- The CLI plugin of `@nestjs/swagger` (see `../crud`, nvl-t352): it would write the plain
+  `@ApiProperty()` lines, not the enums, the ranges or the envelope.
+- The Leyyo document with `@Example`, `@Summary` or a subclass of `HttpFilterRequest` that types
+  `name` as a literal; whether `@Throws` left out removes the 400 from the document.
+- That a call of `httpListFilter.apply` without its field map does not compile: read from its
+  type, not run.
+- `more` instead of `total`, and what a total costs on a real table.
+- The Express and Fastify providers of Leyyo, NestJS's Fastify adapter.
+- Timings of any kind.

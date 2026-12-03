@@ -1,0 +1,7 @@
+// A key misspelled where it is read does not compile on Leyyo, so the file is kept out of the
+// application's sources (src/assets is checked by no tool); the suite compiles it with this file.
+{
+  "extends": "../../../../tsconfig.json",
+  "include": ["."],
+  "exclude": []
+}

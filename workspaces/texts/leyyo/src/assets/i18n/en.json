@@ -1,0 +1,14 @@
+{
+  "velo.shop.error": {
+    "CouponExpiredError": "Coupon {{code}} expired on {{expiredOn}}",
+    "OutOfStockError": "Only {{available}} left of {{sku}}",
+    "ReturnWindowClosedError": "Returns close {{days}} days after the delivery"
+  },
+  "velo.shop.StockNote": {
+    "delivery": "Delivered in three working days",
+    "left#one": "{{count}} bike left",
+    "left#other": "{{count}} bikes left",
+    "price": "Price: {{price}}",
+    "restock": "More arrive on {{day}}"
+  }
+}

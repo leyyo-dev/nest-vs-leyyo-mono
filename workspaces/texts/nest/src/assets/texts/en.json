@@ -1,0 +1,12 @@
+{
+  "errors.coupon-expired": "Coupon {code} expired on {expiredOn}",
+  "errors.out-of-stock": "Only {available} left of {sku}",
+  "errors.return-window-closed": "Returns close {days} days after the delivery",
+  "stock.delivery": "Delivered in three working days",
+  "stock.left.one": "{count} bike left",
+  "stock.left.other": "{count} bikes left",
+  "stock.price": "Price: {price}",
+  "stock.restock": "More arrive on {day}",
+  "validation.email": "{property} must be an email address",
+  "validation.min": "{property} must be at least {constraint}"
+}

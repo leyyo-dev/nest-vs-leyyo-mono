@@ -1,0 +1,10 @@
+// A typo in a role of the `Role` enum does not compile, so the file is kept out of the
+// application's sources (src/assets is checked by no tool); the suite compiles it with this file.
+{
+  "extends": "../../../../tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true
+  },
+  "include": ["."],
+  "exclude": []
+}
