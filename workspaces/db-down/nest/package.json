@@ -1,0 +1,59 @@
+{
+  "name": "@leyyo/nest-vs-leyyo-db-down-nest",
+  "version": "1.0.0",
+  "private": true,
+  "description": "The database down: the NestJS application of the topic",
+  "keywords": [
+    "leyyo",
+    "velo",
+    "nestjs",
+    "db-down",
+    "postgresql",
+    "typescript",
+    "x-nest-app",
+    "x-mr-child"
+  ],
+  "homepage": "https://github.com/leyyo-dev/nest-vs-leyyo-mono#readme",
+  "bugs": {
+    "url": "https://github.com/leyyo-dev/nest-vs-leyyo-mono/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/leyyo-dev/nest-vs-leyyo-mono.git",
+    "directory": "workspaces/db-down/nest"
+  },
+  "license": "ISC",
+  "author": {
+    "name": "Mustafa Yelmer"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "rimraf dist && npm run x:prisma && tsc -p tsconfig.build.json",
+    "clean": "rimraf dist",
+    "start": "node --env-file-if-exists=.env dist/main.js",
+    "x:prisma": "prisma generate",
+    "x:type": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@leyyo/nest-vs-leyyo-shared": "*",
+    "@nestjs/common": "^12.6.3",
+    "@nestjs/core": "^12.6.3",
+    "@nestjs/platform-express": "^12.6.3",
+    "@nestjs/terminus": "^12.2.0",
+    "@nestjs/typeorm": "^12.0.3",
+    "@prisma/adapter-pg": "^7.10.1",
+    "@prisma/client": "^7.10.1",
+    "class-transformer": "^0.5.1",
+    "class-validator": "^0.15.1",
+    "pg": "^8.23.1",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2",
+    "typeorm": "^1.1.4"
+  },
+  "devDependencies": {
+    "prisma": "^7.10.1"
+  }
+}

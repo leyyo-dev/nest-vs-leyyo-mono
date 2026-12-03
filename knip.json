@@ -364,7 +364,70 @@
     "workspaces/idempotency/suite": {
       "entry": ["test/**/*.test.ts"]
     },
+    "workspaces/signup-email/leyyo": {
+      "entry": ["src/**/*.ts"]
+    },
+    "workspaces/signup-email/nest": {
+      "entry": ["src/*main.ts"]
+    },
+    "workspaces/signup-email/suite": {
+      "entry": ["test/**/*.test.ts"]
+    },
     "workspaces/first-endpoint/suite": {
+      "entry": ["test/**/*.test.ts"]
+    },
+    "workspaces/migration/leyyo": {
+      "entry": ["src/**/*.ts"]
+    },
+    "workspaces/migration/nest": {
+      "entry": ["src/*main.ts", "src/data-source.ts", "src/migrations/*.ts", "src/broken/*.ts"]
+    },
+    "workspaces/migration/suite": {
+      "entry": ["test/**/*.test.ts"]
+    },
+    "workspaces/db-down/leyyo": {
+      "entry": ["src/**/*.ts"]
+    },
+    "workspaces/db-down/nest": {
+      "entry": ["src/*main.ts"]
+    },
+    "workspaces/db-down/suite": {
+      "entry": ["test/**/*.test.ts"]
+    },
+    "workspaces/soft-delete/leyyo": {
+      "entry": ["src/**/*.ts"]
+    },
+    "workspaces/soft-delete/nest": {
+      "entry": ["src/*main.ts"]
+    },
+    "workspaces/soft-delete/suite": {
+      "entry": ["test/**/*.test.ts"]
+    },
+    "workspaces/lost-update/leyyo": {
+      "entry": ["src/**/*.ts"]
+    },
+    "workspaces/lost-update/nest": {
+      "entry": ["src/*main.ts"]
+    },
+    "workspaces/lost-update/suite": {
+      "entry": ["test/**/*.test.ts"]
+    },
+    "workspaces/history/leyyo": {
+      "entry": ["src/**/*.ts"]
+    },
+    "workspaces/history/nest": {
+      "entry": ["src/*main.ts"]
+    },
+    "workspaces/history/suite": {
+      "entry": ["test/**/*.test.ts"]
+    },
+    "workspaces/nightly-job/leyyo": {
+      "entry": ["src/**/*.ts"]
+    },
+    "workspaces/nightly-job/nest": {
+      "entry": ["src/*main.ts"]
+    },
+    "workspaces/nightly-job/suite": {
       "entry": ["test/**/*.test.ts"]
     }
   }

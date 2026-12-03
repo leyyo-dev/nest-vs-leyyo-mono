@@ -325,11 +325,14 @@ describe('secrets of the environment', () => {
           };
           assert.equal(report.javascriptStack.message, 'StoreDownError: The store is down');
           assert.equal(report.javascriptStack.errorProperties['params'], '[object Object]');
+          // Only the keys of the scenario count: the shell that runs the suite may hold the test
+          // value under keys of its own (a test database), and the report lists them too.
+          const own = Object.fromEntries(
+            Object.entries(report.environmentVariables).filter(([k]) => k.startsWith('STORE_')),
+          );
           return {
-            text,
-            keys: Object.keys(report.environmentVariables)
-              .filter((k) => k.startsWith('STORE_'))
-              .sort(),
+            text: JSON.stringify({ ...report, environmentVariables: own }),
+            keys: Object.keys(own).sort(),
           };
         } finally {
           rmSync(folder, { recursive: true, force: true });

@@ -1,0 +1,18 @@
+// The bikes of the Prisma row; the suite creates the table, so nothing migrates from here.
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/prisma/dist"
+  moduleFormat        = "esm"
+  importFileExtension = "ts"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Bike {
+  id   Int    @id
+  name String
+
+  @@map("bikes")
+}

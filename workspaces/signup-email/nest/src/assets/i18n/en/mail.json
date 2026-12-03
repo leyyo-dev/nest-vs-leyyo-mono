@@ -1,0 +1,6 @@
+{
+  "subject": "Welcome to Velo, {name}",
+  "greeting": "Hello {name}!",
+  "body": "Your account is ready. Your first rental is 10% off.",
+  "footer": "Ride safe."
+}

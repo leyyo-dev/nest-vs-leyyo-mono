@@ -1,0 +1,53 @@
+{
+  "name": "@leyyo/nest-vs-leyyo-nightly-job-leyyo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A nightly job across pods: the Leyyo application of the topic",
+  "keywords": [
+    "leyyo",
+    "velo",
+    "cron",
+    "nightly-job",
+    "postgresql",
+    "typescript",
+    "x-bare-app",
+    "x-mr-child"
+  ],
+  "homepage": "https://github.com/leyyo-dev/nest-vs-leyyo-mono#readme",
+  "bugs": {
+    "url": "https://github.com/leyyo-dev/nest-vs-leyyo-mono/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/leyyo-dev/nest-vs-leyyo-mono.git",
+    "directory": "workspaces/nightly-job/leyyo"
+  },
+  "license": "ISC",
+  "author": {
+    "name": "Mustafa Yelmer"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "rimraf dist && tsc -p tsconfig.build.json && node -e \"const fs=require('node:fs');fs.existsSync('src/assets')&&fs.cpSync('src/assets','dist/assets',{recursive:true})\" && leyyo-build manifest",
+    "clean": "rimraf dist",
+    "start": "node --env-file-if-exists=.env dist/main.js",
+    "x:type": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@leyyo/common-http": "^2.0.57",
+    "@leyyo/core": "^2.0.103",
+    "@leyyo/entity": "^2.0.63",
+    "@leyyo/entity-postgres": "^2.0.24",
+    "@leyyo/entity-records": "^2.0.1",
+    "@leyyo/scheduler": "^2.0.28",
+    "@leyyo/scheduler-croner": "^2.0.6",
+    "@leyyo/scheduler-records": "^2.0.0",
+    "@leyyo/server": "^2.0.37",
+    "@leyyo/server-node": "^2.0.8",
+    "@leyyo/sql": "^2.0.24",
+    "@leyyo/sql-postgres": "^2.0.14"
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "name": "@leyyo/nest-vs-leyyo-nightly-job",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A nightly job across pods, NestJS next to Leyyo: once a night on two pods, a dead pod, a missed night, a long run, the time zone",
+  "keywords": [
+    "leyyo",
+    "velo",
+    "nestjs",
+    "comparison",
+    "cron",
+    "nightly-job",
+    "postgresql",
+    "typescript",
+    "x-bare-app",
+    "x-mr-child"
+  ],
+  "homepage": "https://github.com/leyyo-dev/nest-vs-leyyo-mono#readme",
+  "bugs": {
+    "url": "https://github.com/leyyo-dev/nest-vs-leyyo-mono/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/leyyo-dev/nest-vs-leyyo-mono.git",
+    "directory": "workspaces/nightly-job/suite"
+  },
+  "license": "ISC",
+  "author": {
+    "name": "Mustafa Yelmer"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "x:type": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@leyyo/nest-vs-leyyo-shared": "*",
+    "@types/pg": "^8.23.1",
+    "pg": "^8.23.1"
+  }
+}

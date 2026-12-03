@@ -1,0 +1,7 @@
+{
+  "velo.shop.WelcomeMail": {
+    "subject": "Velo'ya hoş geldin, {{name}}",
+    "greeting": "Merhaba {{name}}!",
+    "body": "Hesabın hazır. İlk kiralaman %10 indirimli."
+  }
+}

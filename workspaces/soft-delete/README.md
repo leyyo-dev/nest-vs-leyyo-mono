@@ -1,0 +1,271 @@
+# Soft delete and restore
+
+A bike of the Velo web shop is deleted, read, listed, filtered, joined, restored, deleted twice
+and deleted for good, on NestJS 12 and on Leyyo, in a real PostgreSQL (nvl-54). For each step:
+what the framework or its ORM does by itself, what a team writes, and what shows or changes a
+deleted row when a step is forgotten. Every row of the tables is an application built with its own
+compiler settings and started from `dist/` as a process of its own; the suite asserts what the
+process answered and what PostgreSQL holds afterwards.
+
+```sh
+SQL_POSTGRES_HOST=127.0.0.1 SQL_POSTGRES_PORT=35432 SQL_POSTGRES_DATABASE=... \
+  SQL_POSTGRES_USER=... SQL_POSTGRES_PASSWORD=... npm test -w @leyyo/nest-vs-leyyo-soft-delete
+```
+
+It needs the container `ly-postgres` of the leyyo catalog; without `SQL_POSTGRES_HOST` every test
+is skipped. The suite creates the schemas `nvl_soft_delete_leyyo` and `nvl_soft_delete_nest`,
+each application makes its own tables in its schema at its start, and the suite drops both
+schemas at its end; it touches nothing else of the database. No credential is in the repository.
+
+Tested (2026-12-03, macOS, UTC+3): Node.js 26.12.1, TypeScript 6.0.3, PostgreSQL 16.15, pg 8.23.1;
+`@nestjs/core` and `@nestjs/common` 12.6.3 on Express, `@nestjs/typeorm` 12.0.3 with TypeORM 1.1.4,
+`@nestjs/mapped-types` 12.0.1, class-validator 0.15.1, `@dataui/crud` and `@dataui/crud-typeorm`
+5.3.4; `@leyyo/core` 2.0.160, `@leyyo/server` 2.0.69 on `@leyyo/server-node` 2.0.22,
+`@leyyo/common-http` 2.0.65, `@leyyo/entity` 2.0.63, `@leyyo/entity-http` 2.0.41,
+`@leyyo/entity-postgres` 2.0.24 on `@leyyo/entity-sql` 2.0.22, `@leyyo/sql` 2.0.33 with
+`@leyyo/sql-postgres` 2.0.30, `@leyyo/security` 2.0.31.
+
+## The rows
+
+| Row                    | What it is                                                                                                                                                                                                                        |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Leyyo                  | `@Entity` classes in the entity store on PostgreSQL (`@leyyo/entity-postgres`: one table per collection, `key`, `value jsonb`, `cas`), served by the standard routes of `@leyyo/entity-http`. An entity has a trash by default.   |
+| NestJS                 | `@nestjs/typeorm` as the "Database" page sets it up, a `@DeleteDateColumn` on the entity as TypeORM documents it, and a service and a controller written by hand around `softDelete`, `restore` and `find({ withDeleted })`.      |
+| NestJS, `@dataui/crud` | the community row: the routes of `@dataui/crud` over `TypeOrmCrudService` of `@dataui/crud-typeorm` with `query: { softDelete: true }`, on the same entity and table. The last release of the package is 5.3.4 of April 2024.     |
+| NestJS, partial index  | the NestJS row after the migration a team would write for the unique SKU: the unique constraint replaced by a unique index `WHERE deleted_at IS NULL` (in the entity: `@Index(['sku'], { unique: true, where: ... })`). One test. |
+
+Leyyo's SQL path without the entity layer has no soft delete: `@leyyo/sql` runs the statements a
+team writes, and the READMEs of orm-mono (`@leyyo/orm-typeorm`, `-prisma`, ...) name none of their
+own. With `@leyyo/sql` alone a team writes the `deleted_at` column and its `IS NULL` into every
+statement, as with any SQL client; on `@leyyo/orm-typeorm` it is TypeORM's soft delete, the NestJS
+row below. The Leyyo row is therefore the entity layer, which stores records as JSON documents in
+PostgreSQL, not as typed columns.
+
+Both sides name the caller with a `User-Id` header, a stand-in for the subject of a token.
+
+## Delete, read, list, restore
+
+| Step                                           | Leyyo                                                                                      | NestJS                                                               | NestJS, `@dataui/crud`                                       | Test     |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------- | ------------------------------------------------------------ | -------- |
+| `DELETE /bikes/:id`                            | 204; the record stays with a `_trashId`                                                    | 200; the row stays with `deleted_at`                                 | 200; the same                                                | nvl-t622 |
+| `GET /bikes/:id` afterwards                    | 404 `leyyo.entity.RecordNotFoundError`                                                     | 404 `Bike 7 not found` (the service's own `NotFoundException`)       | 404 `Bike not found`                                         | nvl-t622 |
+| The list and the count                         | hidden; `pagination.total` one less                                                        | hidden; `count()` one less                                           | hidden                                                       | nvl-t623 |
+| A filter by price                              | hidden (`POST /bikes/filter`)                                                              | hidden (`find({ where: { price: LessThan(...) } })`)                 | hidden (`?filter=price\|\|$lt\|\|500`)                       | nvl-t624 |
+| The rentals of the bike (a relation)           | the bike is named `{ id, name: '?{id}' }`, as a gone one; no field of it leaves            | `bike: null`, with `relations: { bike: true }` and with a QB join    | not built                                                    | nvl-t625 |
+| A new rental of the deleted bike               | 422 `leyyo.entity.RelationNotFoundError`                                                   | **201**: the foreign key is satisfied by the deleted row             | not built                                                    | nvl-t626 |
+| Restore                                        | `POST /bikes/:id/recover` 204; read and list have it again                                 | `POST /bikes/:id/restore` 201 (the route is the team's)              | `PATCH /bikes/:id/recover` 200 with the bike                 | nvl-t627 |
+| Deleting twice                                 | 404                                                                                        | **200**; `deleted_at` keeps the time of the first delete             | 404                                                          | nvl-t628 |
+| Restoring a bike that is not deleted           | 404                                                                                        | **201**                                                              | **200** with the bike                                        | nvl-t629 |
+| Restoring or deleting an id that never existed | 404, 404                                                                                   | **201**, **200**                                                     | 404, 404                                                     | nvl-t629 |
+| Deleting for good                              | `repo.remove(id)` in a route of the team, 204; the row is gone                             | `repository.delete(id)` in a route of the team, 200; the row is gone | no route: with `softDelete`, `DELETE` is the soft one (read) | nvl-t634 |
+| Deleting for good a bike that has a rental     | 204; the rental names the bike `?{id}` from then on (`onDelete` of the relation is `keep`) | 500, PostgreSQL's foreign key refuses it; the row stays              | not built                                                    | nvl-t634 |
+
+The answers of the NestJS row to a second delete, to a restore of a live bike and to a missing id
+come from the service as the "Database" page writes its `remove`:
+`await this.bikes.softDelete(id)` and nothing about the result. `softDelete` and `restore` return
+an `UpdateResult` whose `affected` a team can read to answer 404; that is three lines per method,
+not written here. `@dataui/crud` reads the row first and answers 404 for both; its `recover` of a
+bike that is not deleted answers 200 (nvl-t629).
+
+Leyyo's 404, the same body for a deleted bike, a missing one and a restore of a live one, apart
+from the id (nvl-t622, nvl-t628, nvl-t629):
+
+```json
+{
+  "name": "leyyo.entity.RecordNotFoundError",
+  "message": "velo.shop.Bike 01a23d2a-824c-7113-a0de-497fbaefb101 was not found",
+  "params": { "entity": "velo.shop.Bike", "id": "01a23d2a-824c-7113-a0de-497fbaefb101" },
+  "status": 404,
+  "services": ["nest-vs-leyyo-soft-delete-leyyo"]
+}
+```
+
+## A unique value of a deleted bike
+
+`sku` is unique: `@Unique()` on Leyyo, `@Column({ unique: true })` on NestJS.
+
+| Step                                        | Leyyo                                                                                    | NestJS and `@dataui/crud`                                                                              | NestJS, partial index                                              | Test               |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------ | ------------------ |
+| A new bike with the SKU of a deleted one    | 201: the unique index covers live records only                                           | **500** `Internal server error`; the log has `duplicate key value violates unique constraint "UQ_..."` | 201                                                                | nvl-t630, nvl-t638 |
+| A second live bike with that SKU            | not run                                                                                  | 500                                                                                                    | 500                                                                | nvl-t638           |
+| Restoring the first bike, its SKU taken now | 409 `leyyo.entity.UniqueConflictError` with `params.field: 'sku'`; it stays in the trash | cannot arise: the second bike was refused                                                              | **500**; the log names `uq_bikes_sku_live`; the bike stays deleted | nvl-t631, nvl-t638 |
+| The same restore once the SKU is free again | 204                                                                                      | –                                                                                                      | not run                                                            | nvl-t631           |
+
+The index the Leyyo application made at its start (nvl-t630):
+
+```sql
+CREATE UNIQUE INDEX ux_bikes_sku ON nvl_soft_delete_leyyo.bikes
+  USING btree (((value #> '{sku}'::text[]))) WHERE ((value #> '{_trashId}'::text[]) IS NULL)
+```
+
+A 500 of NestJS for a taken value becomes a 409 with an exception filter of about 30 lines, as
+`../conflict` measures (nvl-t306); it is the same filter here and is not built again.
+
+## The trash: which bikes, who, when
+
+| Step                      | Leyyo                                                                                                                                                                                                    | NestJS                                                                                                             | NestJS, `@dataui/crud`                                                 | Test     |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------- | -------- |
+| Listing the deleted bikes | **no feature**: the repository has no list of the trash, `@leyyo/entity-http` no route, and a filter on `_trashId` is 422 `velo.shop.Bike cannot filter by _trashId`. By hand: SQL on the store's tables | `find({ withDeleted: true, where: { deletedAt: Not(IsNull()) } })`, 7 lines in the service and a route             | `GET /bikes?include_deleted=1`: the deleted and the live ones together | nvl-t632 |
+| When it was deleted       | in the trash record (`createdAt`), read by hand                                                                                                                                                          | `deletedAt` of the row; read back **shifted by the machine's offset from UTC** (three hours early on this machine) | the same column                                                        | nvl-t633 |
+| Who deleted it            | in the trash record: `{ kind: 'http', user: 'bob', source: 'DELETE /bikes/:id' }`, read by hand                                                                                                          | **no feature**: `@DeleteDateColumn` is a date                                                                      | no feature                                                             | nvl-t633 |
+| Who restored it           | `updatedBy` of the record, in every answer: the user and `POST /bikes/:id/recover`                                                                                                                       | no feature                                                                                                         | no feature                                                             | nvl-t633 |
+
+- **Leyyo's trash can be written to and not read.** `repo.trash`, `repo.recover`,
+  `repo.findTrashId` and `repo.purgeTrash` exist; a list of what is in the trash does not, and
+  `repo.raw(id)` reads one record by its id with the permission `<entity FQN>:raw`. The sample
+  reads the trash in SQL on the tables of the entity store, 10 lines of a method and a route
+  (`src/later/bike-tables.ts`): it depends on the layout of the store (`bikes.value->>'_trashId'`,
+  the `trashes` table), which no README promises.
+- **TypeORM's date.** `@DeleteDateColumn()` makes a `timestamp without time zone` column on
+  PostgreSQL (nvl-t633). `softDelete` lets the database write its own time, UTC in the container,
+  and pg reads the value back as local time of the Node.js process, so `deletedAt` in the answer is
+  off by the offset of the machine: the test asserts that the difference is
+  `new Date().getTimezoneOffset()` minutes, which is 0 on a machine in UTC and -180 on this one
+  (nvl-t633). `@DeleteDateColumn({ type: 'timestamptz' })` is the column a team wants; read, not
+  run.
+- **Who deleted, on NestJS**: a `deletedBy` column, the user from the request in the service, and
+  both writes in one statement or transaction (`update(id, { deletedBy })` then `softDelete(id)`,
+  or a subscriber on `beforeSoftRemove`, which by TypeORM's documentation fires for `softRemove(entity)`, not for
+  `softDelete(id)`). Read, not built.
+
+## A step forgotten
+
+The routes of `src/later/` on both sides are written as a team would add them months later,
+without a thought of deleted rows.
+
+| What was written                                      | Leyyo                                                                          | NestJS                                                                                           | Test     |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ | -------- |
+| SQL by hand on the table                              | **shows the deleted bike** (`@leyyo/sql` on `bikes` of the entity store)       | **shows the deleted bike** (`dataSource.query`)                                                  | nvl-t635 |
+| A new list through the repository                     | hidden (`repo.list`)                                                           | hidden (`createQueryBuilder('bike').where(...)`)                                                 | nvl-t636 |
+| A read by the unique value                            | hidden (`repo.findBy('sku', ...)`)                                             | hidden (`findOneBy({ sku })`)                                                                    | nvl-t636 |
+| A sum                                                 | not built: `repo.report` adds "not trashed" by its README (read)               | hidden (`createQueryBuilder('bike').select('SUM(bike.price)')`, `getRawOne`)                     | nvl-t636 |
+| A join                                                | no joins: a relation is read through the target's repository                   | hidden: `leftJoinAndSelect('rental.bike', 'bike')` answers `bike: null`                          | nvl-t625 |
+| `PATCH /bikes/:id` of a deleted bike                  | 404; the record is as it was                                                   | 404, **and the deleted row has the new price**: `repository.update(id, dto)` wrote it first      | nvl-t637 |
+| A bulk update with the query builder                  | no bulk update in the repository                                               | **changes the deleted row**: `createQueryBuilder().update(Bike).set(...).where(...)`             | nvl-t637 |
+| A new rental of a deleted bike                        | 422                                                                            | **201**                                                                                          | nvl-t626 |
+| `delete(id)` written where `softDelete(id)` was meant | another method name too: `remove` deletes for good, `trash` moves to the trash | the row is gone for good, with nothing said (read, not run as a mistake; nvl-t634 runs `delete`) | –        |
+
+What is checked without a line written: on Leyyo every read and write of the repository, the
+relations of other entities to the record, and the unique index; on TypeORM 1.1.4 every `find*`
+and `count` of the repository and every `SELECT` of the query builder, joined entities included.
+What is not: SQL by hand on both sides; on TypeORM also `update`, `delete` and the query
+builder's `UPDATE`, the unique constraint, and a foreign key to a deleted row.
+
+`@dataui/crud` answers 404 for the `PATCH` and leaves the row as it was (nvl-t637): it reads the
+row before it writes.
+
+## What the Leyyo row needed before it started
+
+Two starts failed while the row was written; each is kept as an entry point and a test.
+
+- **A security provider, for routes that are all public.** `EntityController` puts
+  `@Authenticate()` on its ref routes. The sample serves none of them (`routes: [...]` of
+  `EntityApi`) and its controller is `@Public()`, and the start still fails (nvl-t640):
+  `leyyo.security.provider.none: BikeController uses security, but no security provider is
+attached`. The README of `@leyyo/entity-http` says a service that serves an entity installs a
+  scheme; `src/shop/user-security.ts` is 16 lines.
+- **`@Injectable()` on the repository is not enough.** With the repository's module imported in the
+  entry point, the start fails (nvl-t641) with `leyyo.entity.no-repository: velo.shop.Bike has no
+repository`, whose fix says `Import the module of its repository where the application starts
+(src/main.ts imports the file of BikeRepo)`. The repository registers when it is created, and
+  the container creates an `@Injectable()` class at its first use; `@Injectable({ eager: true })`
+  starts. The message does not say so.
+
+Both are start failures with a message, not silent ones. A third came first and its message was
+enough: `leyyo.entity.missing-mode: velo.shop.Rental.bike: a relation or enum needs a mode`.
+
+## What each row writes
+
+Lines are code lines: no blank lines, no comments, as Prettier lays them out (nvl-t639). The two
+Leyyo entry points that fail on purpose (`bare.main.ts`, `lazy.main.ts`, `lazy/`) are not counted.
+
+| Part                                    | Leyyo                                                            | NestJS                                                                              | NestJS, `@dataui/crud`                                                                         |
+| --------------------------------------- | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| The bikes: entity, DTOs, routes         | 4 files, 41 lines (entity 17, repository 9, API 7, controller 8) | 6 files, 150 lines (entity 14, DTOs 11 and 3, service 52, controller 59, module 11) | 7 files, 69 lines (the same entity and DTOs 28, controller 15, service 11, module 12, entry 3) |
+| The rentals                             | 4 files, 36 lines                                                | 5 files, 67 lines                                                                   | not built                                                                                      |
+| The start: database, server, the caller | 10 files, 84 lines                                               | 3 files, 25 lines                                                                   | `database.ts`, 12 lines                                                                        |
+| The routes added later                  | 3 files, 79 lines                                                | 3 files, 102 lines                                                                  | –                                                                                              |
+| **All**                                 | **21 files, 240 lines**                                          | **17 files, 344 lines**                                                             | **8 files, 81 lines**, bikes only                                                              |
+
+The lines that are there for the soft delete, read from the sources:
+
+| Step                         | Leyyo                                                                                                                 | NestJS                                                        | NestJS, `@dataui/crud`                           |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- | ------------------------------------------------ |
+| Delete that can be undone    | 0: `'remove'` in the route list; an entity has a trash unless `softDelete: false`                                     | 9: the column 2, `remove` of the service 3, the route 4       | 3: the column 2, `query: { softDelete: true }` 1 |
+| Restore                      | 0: `'recover'` in the route list                                                                                      | 7: `restore` of the service 3, the route 4                    | 0                                                |
+| Hiding deleted rows in reads | 0                                                                                                                     | 0                                                             | 0                                                |
+| The list of the trash        | 16 by hand, on the store's tables: the method 10, the route 6                                                         | 11: `trash` of the service 7, the route 4                     | 0: `include_deleted=1`                           |
+| Who and when                 | when: 0; who: the reader of the caller's user, 1 line of `entityContext.use` over the 17 lines of the stand-in header | when: 0; who: not there                                       | the same                                         |
+| Delete for good              | 7: the route                                                                                                          | 7: `purge` of the service 3, the route 4                      | not there                                        |
+| A SKU free again on delete   | 0                                                                                                                     | the migration: 2 statements, or 1 line of `@Index` (nvl-t638) | the same                                         |
+
+The start of the Leyyo row is the larger one, 84 lines against 25: the config class and the
+server setup every Leyyo sample has (22), the security provider it needs to start (16), and the
+stand-in for the caller's user (17 with its context field).
+
+## Where NestJS is ahead or equal
+
+- **Ahead: the trash can be listed.** `find({ withDeleted: true })` with `Not(IsNull())` is seven
+  lines of documented API, and `@dataui/crud` has `include_deleted=1` (nvl-t632). Leyyo's
+  repository and routes have no list of the trash; the sample reads the store's tables in SQL.
+- **Ahead: a permanent delete of a referenced row is refused.** PostgreSQL's foreign key stops
+  `repository.delete` of a bike that has a rental (nvl-t634); the answer is an unhandled 500, and
+  the data stays whole. Leyyo deletes the bike and the rental keeps a reference it names `?{id}`:
+  `onDelete` of a relation is `keep` unless it is set to `mark` or `cascade`.
+- **Ahead: typed columns.** The NestJS rows keep a bike in a table with a column per field and a
+  real foreign key; the Leyyo entity store keeps a JSON document per record, so SQL by hand on it
+  reads `value->>'sku'`.
+- **Ahead: less to write for the start.** 25 lines against 84, and no security provider is needed
+  for routes without security (nvl-t640).
+- **Ahead, the community row: the least code.** `@dataui/crud` serves the soft delete, the
+  recover route, 404 for a second delete and for a missing id, and the list with the deleted ones
+  from one option (nvl-t622, nvl-t627 to nvl-t629, nvl-t632, nvl-t637), in 81 lines for the bikes.
+- **Equal: reads hide deleted rows.** By id, the list, the count, a filter, a query builder
+  select and sum, a read by the unique value (nvl-t622 to nvl-t624, nvl-t636).
+- **Equal: a relation does not leak the deleted row.** TypeORM answers `bike: null` with
+  `relations` and with a query builder join, Leyyo `?{id}` (nvl-t625).
+- **Equal: SQL by hand shows deleted rows on both sides** (nvl-t635).
+- **Equal: restore brings the row back** to the read and the list (nvl-t627).
+
+## Where Leyyo is ahead
+
+- A second delete, a restore of a live bike and a missing id are 404 without a line written
+  (nvl-t628, nvl-t629); the documented NestJS row answers 200 and 201.
+- A write to a deleted record is refused; on TypeORM `repository.update` and the query builder's
+  `UPDATE` change the deleted row (nvl-t637).
+- The SKU of a deleted bike is free, and a restore into a taken SKU is a 409 naming the field
+  (nvl-t630, nvl-t631); on TypeORM both are a 500, before and after the partial index (nvl-t630,
+  nvl-t638).
+- A new rental of a deleted bike is refused (nvl-t626).
+- Who deleted, through which route, and who restored are recorded (nvl-t633).
+- The time of the delete does not depend on the machine's time zone (nvl-t633).
+
+## Not measured
+
+- **The purge of old trash.** `EntityWorker` removes trashed records after
+  `TrashSettings.retentionDays` (30) or the entity's `trashRetentionDays`; TypeORM has nothing of
+  the kind, a team writes a cron job with `delete({ deletedAt: LessThan(...) })`. Read from the
+  README of `@leyyo/entity`, not run.
+- **`onDelete: 'mark'` and `'cascade'` of a Leyyo relation**, which mark or trash the owners of a
+  deleted record and bring them back with it: they need `EntityWorker` and the outbox relay
+  running. TypeORM's counterpart is `cascade: ['soft-remove', 'recover']` with `softRemove(entity)`.
+  Neither was run.
+- **`softRemove(entity)` and `recover(entity)` of TypeORM**, the entity forms that fire
+  subscribers and cascades; the rows use `softDelete(id)` and `restore(id)`.
+- **`repo.raw(id)`** of Leyyo, which reads a trashed record with the permission `raw`: it needs a
+  security hook that grants permissions.
+- **A delete under a stale revision** (`If-Match`, `?revision`) and **the record cache**
+  (`cache: 'main'` of a repository) after a delete and a recover: the sample has no cache.
+- **The lifecycle events** (`velo.shop.bike.record-trashed`, `.record-recovered`,
+  `.record-removed`) the Leyyo row writes to its outbox with every step: nothing relays them here.
+- **A search text** (`query`) and a deleted record: it needs a search hook.
+- **`@leyyo/orm-typeorm` with TypeORM's soft delete** on the Leyyo side: by its README it is
+  TypeORM's own behaviour, the NestJS row; not run.
+- **Prisma and MikroORM**, the other ORMs the NestJS documentation names: Prisma has no soft
+  delete of its own (a client extension), MikroORM has filters. Read, not built.
+- **`@nestjsx/crud`**, the original of `@dataui/crud`: `../rules` found its `:id` routes failing on
+  NestJS 12 (nvl-t132).
+- **MySQL, SQL Server, Oracle.** The README of `@leyyo/entity` says SQL Server keeps unique values
+  as key documents instead of a partial index; only PostgreSQL was run.
+- **The root `npm run check` and `npx knip` of the whole repository**: other topics were being
+  written in the same checkout.

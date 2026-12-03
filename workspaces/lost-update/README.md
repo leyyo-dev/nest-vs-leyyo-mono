@@ -1,0 +1,366 @@
+# A lost update
+
+Two writers of one record, on NestJS 12 and on Leyyo (nvl-62): two clients read a bike (stock 5,
+price 900), each changes something and saves. Is the first change lost without a word, or is the
+second writer told (409, 412)? On a real PostgreSQL. One application per side serves every row
+under its own path; each is built with its own compiler settings and started from `dist/` as a
+process of its own, and the suite asserts what the process answered, what the table holds
+afterwards and what went to the log.
+
+```sh
+SQL_POSTGRES_HOST=127.0.0.1 SQL_POSTGRES_PORT=35432 SQL_POSTGRES_USER=... \
+  SQL_POSTGRES_PASSWORD=... SQL_POSTGRES_DATABASE=... npm test -w @leyyo/nest-vs-leyyo-lost-update
+```
+
+It needs a PostgreSQL: the `SQL_POSTGRES_*` keys say where, for the suite and for both
+applications; without `SQL_POSTGRES_HOST` every test is skipped. The suite creates the schema
+`nvl_lost_update` and drops it at its end; it touches nothing else of the database. No credential
+is in the repository.
+
+Tested (2026-12-03, macOS): Node.js 26.12.1, TypeScript 6.0.3, PostgreSQL 16.15, pg 8.23.1;
+`@nestjs/core` and `@nestjs/common` 12.6.3 on Express, `@nestjs/typeorm` 12.0.3 with TypeORM 1.1.4,
+`@nestjs/mapped-types` 12.0.1, class-validator 0.15.1; `@leyyo/core` 2.0.160, `@leyyo/server`
+2.0.69 on `@leyyo/server-node` 2.0.22, `@leyyo/sql` 2.0.33 with `@leyyo/sql-postgres` 2.0.30,
+`@leyyo/entity` 2.0.63 with `@leyyo/entity-http` 2.0.41, `@leyyo/entity-postgres` 2.0.24 and
+`@leyyo/entity-sql` 2.0.22, `@leyyo/security` 2.0.31.
+
+The unique conflict on the same database is `workspaces/conflict` (nvl-t302 to nvl-t318): what a
+taken email answers, the race of 8 inserts (nvl-t316) and an update to a taken value (nvl-t317).
+This topic does not repeat them; it is about two writes that both fit the constraints.
+
+## The table and the rows
+
+```sql
+CREATE TABLE nvl_lost_update.bikes (
+  id serial PRIMARY KEY, model text NOT NULL, stock integer NOT NULL, price integer NOT NULL,
+  version integer NOT NULL DEFAULT 1
+)
+```
+
+| Row                                  | Path                             | What is written against a lost update                                                                                          |
+| ------------------------------------ | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Leyyo, statements                    | `/plain/bikes`                   | nothing: a repository with `db.execute(...)` of `@leyyo/sql`                                                                   |
+| Leyyo, check by hand                 | `/checked/bikes`                 | `UPDATE ... WHERE id = $1 AND version = $2`, and `StaleBikeError` (409) when no row came back                                  |
+| Leyyo, row lock                      | `/locked/bikes`                  | `@Transactional()` of `@leyyo/sql` around a `SELECT ... FOR UPDATE` and the write                                              |
+| Leyyo, entity                        | `/entity/bikes`                  | nothing: `EntityController` of `@leyyo/entity-http` on a `Repo` of `@leyyo/entity`; the client sends `If-Match` or `?revision` |
+| NestJS, `save`                       | `/saved/bikes`                   | nothing: `@nestjs/typeorm` as the "Database" page sets it up, `repository.save` and `update`                                   |
+| NestJS, `@VersionColumn`             | `/versioned/bikes`               | `@VersionColumn()` on the entity; the version of the client goes into `save`                                                   |
+| NestJS, `@VersionColumn`, `update()` | `/versioned/bikes/:id/by-update` | the same entity, written with `repository.update`                                                                              |
+| NestJS, optimistic lock on read      | `/versioned/bikes/:id/by-lock`   | `findOneOrFail({ lock: { mode: 'optimistic', version } })`, then `save`                                                        |
+| NestJS, check by hand                | `/checked/bikes`                 | `update({ id, version }, fields)`, and `ConflictException` when `affected` is 0                                                |
+| NestJS, row lock                     | `/locked/bikes`                  | `dataSource.transaction` with `lock: { mode: 'pessimistic_write' }` and `save`                                                 |
+
+The rows on statements and on TypeORM share the table above. The entity row keeps its bikes in the
+entity store of `@leyyo/entity-postgres` (`entity_bikes (key, value jsonb, cas)` in the same
+schema, made by the entity layer at the start), with `_revision` in the record.
+
+## Two clients save the whole record (PUT)
+
+Client A sold a bike and saves `{ stock: 4, price: 900 }`; client B, who read stock 5, changes the
+price and saves `{ stock: 5, price: 950 }`.
+
+| Row                                  | A   | B (stale)                                         | Stored afterwards                      | Test     |
+| ------------------------------------ | --- | ------------------------------------------------- | -------------------------------------- | -------- |
+| Leyyo, statements                    | 200 | 200                                               | stock 5, price 950: A's sale is gone   | nvl-t702 |
+| NestJS, `save`                       | 200 | 200                                               | stock 5, price 950: A's sale is gone   | nvl-t702 |
+| NestJS, `@VersionColumn` and `save`  | 200 | 200, although B sent `version: 1`                 | A's sale is gone; `version` is 1 again | nvl-t703 |
+| NestJS, `@VersionColumn`, `update()` | 200 | 200, although B sent `version: 1`                 | A's sale is gone; `version` is 3       | nvl-t704 |
+| NestJS, optimistic lock on read      | 200 | 500 `Internal server error`                       | A's sale stays, `version` 2            | nvl-t705 |
+| Leyyo, entity, no revision sent      | 200 | 200                                               | A's sale is gone; `_revision` 3        | nvl-t706 |
+| Leyyo, entity, `If-Match: "rev-1"`   | 200 | 412 `leyyo.entity.http.RevisionPreconditionError` | A's sale stays, `_revision` 2          | nvl-t707 |
+| Leyyo, entity, `?revision=1`         | 200 | 409 `leyyo.entity.RevisionConflictError`          | A's sale stays                         | nvl-t707 |
+| Leyyo, check by hand                 | 200 | 409 `velo.shop.StaleBikeError`                    | A's sale stays, `version` 2            | nvl-t708 |
+| NestJS, check by hand                | 200 | 409 `Conflict`                                    | A's sale stays, `version` 2            | nvl-t708 |
+
+The bodies of the refused write (`...` of a Leyyo body is `time`, `correlation` and `services`):
+
+| Row                             | Body                                                                                                                                                                                                                               | Names the current revision |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
+| Leyyo, entity, `If-Match`       | `{"name":"leyyo.entity.http.RevisionPreconditionError","message":"velo.shop.Bike <id> is not at the revision If-Match names","params":{"entity":"velo.shop.Bike","id":"<id>"},"status":412,...}`                                   | no, and no `ETag` header   |
+| Leyyo, entity, `?revision`      | `{"name":"leyyo.entity.RevisionConflictError","message":"velo.shop.Bike <id> changed since it was read","params":{"entity":"velo.shop.Bike","id":"<id>"},"status":409,...}`                                                        | no                         |
+| Leyyo, check by hand            | `{"name":"velo.shop.StaleBikeError","message":"The bike 4 is at version 2, not 1","params":{"id":4,"version":1,"current":2},"status":409,...}`                                                                                     | yes: the handler reads it  |
+| NestJS, check by hand           | `{"statusCode":409,"error":"Conflict","message":"The bike 5 is at version 2, not 1","current":2}`                                                                                                                                  | yes: the service reads it  |
+| NestJS, optimistic lock on read | `{"statusCode":500,"message":"Internal server error"}`; the log has `ERROR [ExceptionsHandler] OptimisticLockVersionMismatchError: The optimistic lock on entity VersionedBike failed, version 1 was expected, but is actually 2.` | only in the log            |
+
+- **Without code both sides lose the update the same way** (nvl-t702): two 200s, and the answer to
+  B even shows the stock B sent. A statement that sets every column and `repository.save` of the
+  whole record both write what the client had, not what it changed. Neither row reads an
+  `If-Match` header: B's `If-Match: "rev-0"` is answered 200 on both (nvl-t702).
+- **`@VersionColumn` alone protects nothing** (nvl-t703, nvl-t704). TypeORM moves the column on
+  with a write; it compares it with nothing in `save` and in `update()`. With `save` the stale
+  `version: 1` of the client is written into the column, so the counter goes back from 2 to 1
+  (nvl-t703); with `update()` it counts 1, 2, 3 and the stale write is the third (nvl-t704). The
+  gap named for `update()` is real, and `save` has it too.
+- **TypeORM's optimistic lock is a check at the read.** One after the other it refuses the stale
+  write (nvl-t705), but the error is no HTTP exception: the caller gets 500, like a broken server
+  (the same default as for a duplicate key, nvl-t305), and needs an exception filter for a 409.
+  With writers at once it does not hold: see nvl-t718 below.
+- **The Leyyo entity routes check when the client asks.** `GET`, `POST`, `PUT` and `PATCH` answer
+  a strong `ETag: "rev-N"`, and `GET` with `If-None-Match` answers 304 (nvl-t707). A write with
+  `If-Match` or `?revision` is compared in the write's own transaction. A write with neither is
+  unconditional and loses A's sale like the rows without code (nvl-t706): the check is opt-in per
+  request, and nothing makes a client send it.
+- **A `_revision` in the body is not the check** (nvl-t706). A client that sends back the record
+  as it read it, `_revision: 1` included, is answered 200 at revision 3; the field is dropped as
+  undeclared (a `warn` line, `undeclared input fields were dropped`, `keys: ["_revision"]`).
+- **A weak tag is refused**: `If-Match: W/"rev-2"` for a bike at revision 2 is 412 (nvl-t707), as
+  the README of `@leyyo/entity-http` says.
+- **The hand-written check is the same on both sides** (nvl-t708): one statement with the version
+  in its `WHERE`, 409 when no row matched, and the current version in the body because both read
+  the row again to say it. A write without `version` is refused before the handler: 422
+  `leyyo.core.ValidationError` (`Expected leyyo.core.Integer at $.version, got undefined`) and 400
+  (`version must be an integer number`).
+
+## Each client sends only what it changed (PATCH)
+
+| Row               | `PATCH { stock }` then `PATCH { price }` | Both at once | Test     |
+| ----------------- | ---------------------------------------- | ------------ | -------- |
+| Leyyo, statements | both kept                                | both kept    | nvl-t709 |
+| NestJS, `update`  | both kept                                | both kept    | nvl-t709 |
+| Leyyo, entity     | both kept, `_revision` 3                 | see nvl-t719 | nvl-t709 |
+
+A `PATCH` of different fields loses nothing on any row, with no code for it: `update(id, dto)` of
+TypeORM and the statement of the Leyyo repository set only the given columns. The Leyyo repository
+builds that statement by hand (10 lines); TypeORM writes it.
+
+## A delete
+
+| Scenario                                       | Leyyo, entity                   | Check by hand, both sides         | Leyyo, statements      | NestJS, `save`                       | Test     |
+| ---------------------------------------------- | ------------------------------- | --------------------------------- | ---------------------- | ------------------------------------ | -------- |
+| `DELETE` with the stale revision               | `If-Match`: 412, the bike stays | `?version=1`: 409, the bike stays | no check: 204, deleted | no check: 204, deleted               | nvl-t710 |
+| `DELETE` with the current revision             | 204                             | 204                               |                        |                                      | nvl-t710 |
+| `DELETE ...?revision=1` (stale), no `If-Match` | **204, deleted**                |                                   |                        |                                      | nvl-t711 |
+| `PUT` of a bike another client deleted         | 404 `RecordNotFoundError`       | 409, `current: null`              | 204, nothing written   | **200, stored again under a new id** | nvl-t712 |
+
+- **`?revision` guards `PUT` and `PATCH` of the entity routes, not `DELETE`** (nvl-t711). The
+  route table of the README of `@leyyo/entity-http` lists `PUT /:id?revision`,
+  `PATCH /:id?revision` and `DELETE /:id`, so this is as documented; but a client that guards its
+  writes with `?revision` and deletes the same way deletes a bike it has not seen, with 204. The
+  only trace is a `warn` line (`undeclared input fields were dropped`, `type:
+leyyo.entity.http.IfMatchDto`, `keys: ["revision"]`). `If-Match` guards the delete (nvl-t710).
+- **`repository.save` brings a deleted bike back** (nvl-t712): `save` inserts when no row has the
+  id, the sequence gives the row a new id, and the answer is 200 with that id. The Leyyo
+  repository's `UPDATE` matches no row and the handler answers 204 with no body: nothing is
+  written, and the client is not told either.
+
+## 20 sales of one bike at once
+
+The stock is 100; 20 requests sell one bike each.
+
+| Row                                                             | Answers                | Stock afterwards             | Test     |
+| --------------------------------------------------------------- | ---------------------- | ---------------------------- | -------- |
+| Leyyo, statements: read, `stock - 1`, write                     | 20 × 201               | above 80: sales lost         | nvl-t713 |
+| NestJS, `findOneBy`, `stock -= 1`, `save`                       | 20 × 200               | above 80: sales lost         | nvl-t713 |
+| NestJS, the same with `@VersionColumn`                          | 20 × 200               | above 80: sales lost         | nvl-t713 |
+| Leyyo, one statement, `SET stock = stock - 1`                   | 20 × 201               | 80                           | nvl-t714 |
+| NestJS, `repository.decrement`                                  | 20 × 200               | 80                           | nvl-t714 |
+| Leyyo, `@Transactional()` and `FOR UPDATE`                      | 20 × 201               | 80                           | nvl-t715 |
+| NestJS, `transaction` and `pessimistic_write`                   | 20 × 200               | 80                           | nvl-t715 |
+| Leyyo, entity, `repo.get` then `repo.update(..., { revision })` | some 201, the rest 409 | 100 minus the 201s           | nvl-t716 |
+| Leyyo, entity, `repo.get` then `repo.update(...)`, no revision  | some 201, the rest 409 | not below 100 minus the 201s | nvl-t716 |
+
+- **Read, compute, write in the handler loses sales on both sides, and every answer is a
+  success** (nvl-t713). In the runs here most of the 20 sales were lost on each row (17 and more).
+  `@VersionColumn` changes nothing about it.
+- **The fix that needs no revision is the same on both sides**: let the database compute
+  (nvl-t714, one line on each side) or lock the row (nvl-t715). Under the lock all 20 wait their
+  turn and all succeed.
+- **The entity repository of Leyyo refuses instead of waiting.** With the revision the handler
+  read, a sale that lost the race is 409 `RevisionConflictError` and the stock is right
+  (nvl-t716); the handler, or the client, has to try again, and nothing does it for them. In the
+  runs here 1 of 20 passed.
+- **Forgetting `{ revision }` in such a handler loses the sale** (nvl-t716). Two sales that
+  overlap, the second read made before the first write and its write after it: with the revision
+  the second is 409 and the stock is 99; without it both answer 201 and the stock is 99, one sale
+  lost. `repo.update(id, changes)` without a revision is as unconditional as the `PUT` of
+  nvl-t706.
+
+## 20 writers of one bike at once
+
+| Row                                                    | Answers                                                     | Lost without a word        | Test     |
+| ------------------------------------------------------ | ----------------------------------------------------------- | -------------------------- | -------- |
+| Leyyo, entity, all with `If-Match: "rev-1"`            | 1 × 200, 19 × 412                                           | none                       | nvl-t717 |
+| Leyyo, entity, all with `?revision=1`                  | 1 × 200, 19 × 409                                           | none                       | nvl-t717 |
+| Leyyo, check by hand, all with `version: 1`            | 1 × 200, 19 × 409                                           | none                       | nvl-t717 |
+| NestJS, check by hand, all with `version: 1`           | 1 × 200, 19 × 409                                           | none                       | nvl-t717 |
+| NestJS, optimistic lock on read, all with `version: 1` | more than one 200 (20 × 200 in the runs here), the rest 500 | all but the last           | nvl-t718 |
+| Leyyo, statements, `PATCH` without a revision          | 20 × 200                                                    | last one wins              | nvl-t719 |
+| NestJS, `update`, `PATCH` without a revision           | 20 × 200                                                    | last one wins              | nvl-t719 |
+| Leyyo, entity, `PATCH` without a revision              | some 200 (1 in the runs here), the rest 409                 | none: one revision per 200 | nvl-t719 |
+
+- **A check in the `WHERE` of the write holds under 20 writers on both sides, and no answer is a
+  500** (nvl-t717): the entity routes of Leyyo with no code, and both hand-written rows.
+- **TypeORM's optimistic lock does not hold under writers at once** (nvl-t718). The version is
+  compared when the row is read; `save` then writes without it. Twenty writers that all read
+  version 1 all passed in the runs here, each answered 200, and 19 prices were overwritten. The
+  stored version afterwards was between 1 and 4, not 21, because each `save` also writes the
+  version its entity carries.
+- **The entity routes of Leyyo answer 409 to writers that named no revision** (nvl-t719). Twenty
+  `PATCH`es at once without `If-Match` and without `?revision`: one or a few are written, the
+  others get `RevisionConflictError`, "changed since it was read". Nothing is lost (the revision
+  moves once per 200), but a client that asked for an unconditional write has to handle a 409 and
+  send it again; the rows on statements and on TypeORM accept all twenty.
+
+## The row is locked by another transaction
+
+The suite holds `SELECT ... FOR UPDATE` on the row in a transaction of its own.
+
+| Scenario                                    | Leyyo                                                                                             | NestJS                                                                                                                           | Test     |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| a write while the lock is held (1.5 s here) | no answer: statements, the row-lock sale and the entity route all wait                            | no answer: `update` and the row-lock sale wait                                                                                   | nvl-t720 |
+| a read meanwhile                            | 200                                                                                               | 200                                                                                                                              | nvl-t720 |
+| the writes once the lock is gone            | all succeed                                                                                       | all succeed                                                                                                                      | nvl-t720 |
+| with a statement timeout of 1 s             | 504 `{"name":"leyyo.core.InternalError","message":"Internal error","params":{},"status":504,...}` | 500 `{"statusCode":500,"message":"Internal server error"}`                                                                       | nvl-t721 |
+| the log of that timeout                     | an error line naming `leyyo.sql.SqlTimeoutError`                                                  | `ERROR [ExceptionsHandler] QueryFailedError: canceling statement due to statement timeout`, with the `UPDATE` and its parameters | nvl-t721 |
+| the next write after the lock               | 200                                                                                               | 200                                                                                                                              | nvl-t721 |
+
+- Both sides wait for a locked row as long as the database lets them. Leyyo's default
+  `statementTimeoutMs` is 5 minutes (read from the README of `@leyyo/sql`, not run); TypeORM sets
+  none. The timeout is one environment key on Leyyo (`SQL_POSTGRES_STATEMENT_TIMEOUT_MS`) and
+  `extra: { statement_timeout }` in the options of TypeORM.
+- With it, Leyyo's status says what happened (504, a dependency did not answer in time) and the
+  body hides the class: the name is `leyyo.core.InternalError`, not `SqlTimeoutError`. NestJS
+  answers its default 500.
+
+## What Leyyo has for this, and what it has not
+
+- **`@leyyo/entity`**: every record has `_revision`, moved on by every write. `update`, `replace`,
+  `trash` and `remove` take `{ revision }` and throw `RevisionConflictError` (409) at another one,
+  checked in the write's transaction. Run here: nvl-t716.
+- **`@leyyo/entity-http`**: `ETag: "rev-N"` on every single record, 304 for `If-None-Match`,
+  `If-Match` on `PUT`, `PATCH` and `DELETE` (412), `?revision` on `PUT` and `PATCH` (409). Run
+  here: nvl-t707, nvl-t710, nvl-t717.
+- **`@leyyo/sql`**: no revision and no optimistic lock; it runs statements. It has
+  `transaction(...)`, `@Transactional()` and the isolation levels with `retries` for a
+  serialization failure, so the check in the `WHERE` or the row lock is the application's
+  statement (nvl-t708, nvl-t715).
+- **`@leyyo/server`**: `etag: true` gives a weak hash `ETag` on GET answers for `If-None-Match`.
+  It has nothing for `If-Match`: a handler that is no entity route reads the header itself. Read
+  from its README; the option was not turned on here.
+- **leyyo/orm-mono** (`@leyyo/orm-typeorm` and the others): its READMEs say nothing of versions or
+  locks; the ORM's own behaviour applies, which for TypeORM is the NestJS rows above. Read, not
+  run.
+- **What loses an update without a word if forgotten**: sending `If-Match` or `?revision` on an
+  entity route (nvl-t706); passing `{ revision }` to `repo.update` in a handler that read first
+  (nvl-t716); `If-Match` on an entity `DELETE`, since `?revision` is not read there (nvl-t711);
+  and, on statements, the version in the `WHERE` (nvl-t702) or the lock (nvl-t713). No setting
+  makes the revision required: an entity route without it is unconditional.
+
+## Code counted
+
+Lines without blank lines and comments. Both applications share their setup among the rows: Leyyo
+`shop/` (28 lines) and `main.ts` (27), the DTOs (44) and the repository of statements (59); NestJS
+the module (40), the DTOs (18), `database.ts` (9) and `main.ts` (3), and the shared `bootstrap` of
+`workspaces/shared` (17 lines, not counted). Totals: Leyyo 19 files, 370 lines; NestJS 16 files,
+362 lines.
+
+| Row                      | Its own files                                                                                                                                                                                 | Of that, against a lost update                                                                                     |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Leyyo, statements        | the controller (49) on the shared repository and DTOs                                                                                                                                         | nothing; the atomic sale is one statement (7 lines with its method)                                                |
+| Leyyo, check by hand     | 3 files, 55 lines: the controller (33), its DTOs (18), `StaleBikeError` (4)                                                                                                                   | all of it, and `replaceAt` and the version clause of `remove` in the repository (9)                                |
+| Leyyo, row lock          | 2 files, 32 lines: the service (14), the controller (18)                                                                                                                                      | `@Transactional()` (1 line) and `FOR UPDATE` in the repository's read (1)                                          |
+| Leyyo, entity            | 4 files, 41 lines for the five routes: the entity (14), the repository (8), the API (7), the controller without its sales (about 12); in `main.ts` the store (1) and a security provider (13) | nothing: `ETag`, `If-Match` and `?revision` come with the routes; `{ revision: bike._revision }` in an own handler |
+| NestJS, `save`           | 3 files, 97 lines: the entity (12), the controller (47), the service (38)                                                                                                                     | nothing; `decrement` is one line                                                                                   |
+| NestJS, `@VersionColumn` | 3 files, 96 lines: the entity (14), the controller (38), the service (44) with all three ways                                                                                                 | 2 lines for the column, which protect nothing; about 10 for the optimistic read, which answers 500                 |
+| NestJS, check by hand    | 2 files, 67 lines: the controller (32), the service (35), on the entity with the version column                                                                                               | all of it                                                                                                          |
+| NestJS, row lock         | 2 files, 32 lines: the service (20), the controller (12)                                                                                                                                      | the transaction and the lock option (9 lines)                                                                      |
+
+The entity row of Leyyo needs a security provider with a scheme named `jwt` to start, although its
+five routes are `@Public()`: `EntityController` carries `@Authenticate()` on its ref routes,
+served or not (13 lines in `main.ts`; see the findings).
+
+## Where NestJS is ahead or equal
+
+- **Equal: without code both lose the update**, with two 200s (nvl-t702), and both lose sales in a
+  handler that reads and writes (nvl-t713).
+- **Equal: a `PATCH` of different fields loses nothing** (nvl-t709). **Ahead: TypeORM writes that
+  statement**; the Leyyo repository builds it by hand.
+- **Equal: the check written by hand**: the same statement, the same 409 with the current version,
+  one winner of 20 and no 500 (nvl-t708, nvl-t717); 67 lines against 64.
+- **Equal: the row lock**: 32 lines each, 20 of 20 sales, exactly 80 left (nvl-t715).
+- **Equal: the atomic write**: `repository.decrement` and `SET stock = stock - 1`, one line each
+  (nvl-t714).
+- **Equal: a locked row**: both wait, both go on afterwards, both fail the statement at a timeout
+  that is one option (nvl-t720, nvl-t721).
+- **Ahead: writers that name no revision are all written** (nvl-t719). The entity routes of Leyyo
+  answer 409 to most of 20 unconditional `PATCH`es at once; `update` of TypeORM, like Leyyo's own
+  statements, accepts all twenty.
+- **Ahead: an entity needs no security provider to start.** The NestJS application starts with
+  its module; the Leyyo entity row needs 13 lines for a scheme no call reaches.
+- **Ahead: an `ETag` on every JSON answer by default** (nvl-t702): Express adds a weak hash of the
+  body. It is a tag for caches, not a revision; nothing compares it on a write.
+- **Behind: `@VersionColumn`** gives a counter and no check, in `save` and in `update()`
+  (nvl-t703, nvl-t704), and the documented optimistic lock answers 500 and lets writers at once
+  through (nvl-t705, nvl-t718). The entity routes of Leyyo give the checked write, the `ETag` and
+  the 412 with no code (nvl-t707, nvl-t717).
+
+## Findings against Leyyo
+
+1. **An entity `DELETE` with a stale `?revision` deletes** (nvl-t711): 204, the bike is gone. `PUT`
+   and `PATCH` compare the same parameter (409, nvl-t707). The route table of the README lists no
+   `?revision` for `DELETE`, but the sentence "Without `If-Match` a write behaves as before:
+   unconditional, or `?revision` with 409" does not say `DELETE` is left out. The only trace is the
+   warning `undeclared input fields were dropped`, `"type":"leyyo.entity.http.IfMatchDto","keys":["revision"]`.
+2. **A `_revision` in the body of an entity `PUT` is dropped, not compared** (nvl-t706): 200 at
+   revision 3 for a body with `_revision: 1`. A client that sends the record back as it got it is
+   not protected; the warning is `"type":"velo.shop.BikeReplace","keys":["_revision"]`.
+3. **Neither the 412 nor the 409 of the entity routes names the current revision** (nvl-t707):
+   `params` are `{ entity, id }`, and the answer has no `ETag`. The client reads the record again
+   to learn it; the hand-written rows of both sides say it (`current: 2`, nvl-t708).
+4. **An unconditional entity write is refused under concurrent writers** (nvl-t719, nvl-t716): of
+   20 `PATCH`es at once without a revision, 19 answered
+   `{"name":"leyyo.entity.RevisionConflictError","message":"velo.shop.Bike <id> changed since it was read",...,"status":409}`,
+   although the caller read nothing and named no revision. The repository neither waits nor tries
+   again.
+5. **`repo.update(id, changes)` without `{ revision }` in a handler that read first loses the
+   update** (nvl-t716): both sales 201, stock 99. Nothing warns that the handler read a revision
+   and wrote without it, and no setting makes the revision required on an entity or its routes
+   (nvl-t706).
+6. **An `EntityController` with five `@Public()` routes does not start without a security
+   provider and a scheme `jwt`**: first `leyyo.security.provider.none` ("BikeController uses
+   security, but no security provider is attached"), then, with a provider without schemes,
+   `leyyo.security.auth.unknown-scheme` ("No scheme is named jwt"), for ref routes the API does not
+   serve (`routes: ['create', 'one', 'replace', 'patch', 'remove']`). The README says every
+   service that serves an entity installs a scheme; it does not say so for an API without the ref
+   routes. Seen at the start of the application; no test asserts it.
+7. **`leyyo.entity.no-repository` for an `@Injectable()` repository that `main.ts` imports**: the
+   fix of the message, "Import the module of its repository where the application starts", is not
+   enough when the repository is a DI class nothing has made yet; the application makes it at
+   import (`export const entityBikes = new EntityBikeRepo()`), as the samples of the entity pages
+   do. Seen at the start; no test asserts it.
+8. **A statement timeout is answered with the right status and a masked name** (nvl-t721): 504
+   with `"name":"leyyo.core.InternalError","message":"Internal error"`. A caller cannot tell a
+   database timeout from any other masked error except by the status; the log names
+   `leyyo.sql.SqlTimeoutError`.
+9. **A `PUT` of a missing bike on a hand-written route answers 204** (nvl-t712): the handler
+   returns `undefined` for `@Output('velo.shop.BikeRow | undefined')` and Leyyo answers 204 with
+   no body, so the client of a deleted bike is told nothing. It is this topic's own handler (the
+   same shape as `workspaces/conflict` notes under "Not measured"); a handler that throws
+   `RecordNotFoundError` answers 404.
+
+## Not measured
+
+- **Leyyo's default statement timeout** (5 minutes) and a `lock_timeout`: only a statement
+  timeout of 1 s ran (nvl-t721).
+- **`NOWAIT` and `SKIP LOCKED`** (`pessimistic_write_or_fail`, `pessimistic_partial_write` of
+  TypeORM; the same clauses in a Leyyo statement), and a deadlock of two transactions
+  (`SqlDeadlockError`, `retries`).
+- **`repeatable-read` and `serializable` transactions** as the guard (`@Transactional({ isolation:
+'serializable', retries })`, `transaction('SERIALIZABLE', ...)`): PostgreSQL then fails one of
+  two writers with a serialization error; not run.
+- **An exception filter for `OptimisticLockVersionMismatchError`**: it would turn the 500 of
+  nvl-t705 into a 409; it would not close the race of nvl-t718.
+- **The `If-Match` inputs of a Leyyo remote** (`ifMatch`, `ifNoneMatch` of `@leyyo/entity-http`)
+  and the entity routes over GraphQL.
+- **The entity store on other databases** (MongoDB, Couchbase, MySQL, ...) and the memory store:
+  only `@leyyo/entity-postgres` ran.
+- **`etag: true` of `@leyyo/server`** and the 304 of Express for its weak tag: caching, not this
+  topic.
+- **leyyo/orm-mono**: read, not run.
+- **Prisma, MikroORM and Sequelize** on the NestJS side: TypeORM is the documented default; the
+  unique conflict with Prisma is in `workspaces/conflict`.
+- **How often a race is lost**: the counts "in the runs here" (17 and more lost sales of 20, 1 passed
+  entity write of 20, 20 of 20 passed optimistic reads) are what this machine showed; the tests
+  assert only that sales are lost, that at least one write passes and that more than one
+  optimistic read passes (nvl-t713, nvl-t716, nvl-t718, nvl-t719).
+- Timings.

@@ -1,0 +1,200 @@
+# The history of a record
+
+"Who changed this record, and when?" on NestJS 12 and on Leyyo (nvl-55): two signed-in users of
+the Velo shop create a bike, change it twice and delete it, on a real PostgreSQL, and
+`GET /bikes/:id/history` is asked what happened. Five applications are built with their own
+compiler settings and started from `dist/` as processes of their own; the suite asserts what each
+answered and what it wrote to the database.
+
+```sh
+SQL_POSTGRES_HOST=127.0.0.1 SQL_POSTGRES_PORT=35432 SQL_POSTGRES_DATABASE=... \
+  SQL_POSTGRES_USER=... SQL_POSTGRES_PASSWORD=... npm test -w @leyyo/nest-vs-leyyo-history
+```
+
+It needs a PostgreSQL: the five `SQL_POSTGRES_*` variables say where; without `SQL_POSTGRES_HOST`
+every test is skipped. The suite creates the schema `nvl_history` and drops it at its end; it
+touches nothing else of the database. No credential is in the repository; the token secret and
+the master key of a run are random.
+
+Tested (2026-12-03, macOS): Node.js 26.12.1, TypeScript 6.0.3, PostgreSQL 16.15, pg 8.23.1;
+`@nestjs/core` and `@nestjs/common` 12.6.3 on Express, `@nestjs/typeorm` 12.0.3 with TypeORM 1.1.4,
+`@nestjs/jwt` 12.0.5, `nestjs-cls` 7.1.0, `@nest-toolbox/typeorm-audit-log` 1.8.3; `@leyyo/core`
+2.0.160, `@leyyo/server` 2.0.69 on `@leyyo/server-node` 2.0.22, `@leyyo/entity` 2.0.63 with
+`@leyyo/entity-postgres` 2.0.24, `@leyyo/protect` 2.0.18 with `@leyyo/protect-entity` 2.0.8,
+`@leyyo/security-jwt` 2.0.19, `@leyyo/sql` 2.0.33 with `@leyyo/sql-postgres` 2.0.30.
+
+## The rows
+
+| Row                | Application                                        | What it is                                                                                                                                                                                                                                      |
+| ------------------ | -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| NestJS, documented | `nest/dist/main.js`                                | `@nestjs/typeorm` with `@CreateDateColumn`, `@UpdateDateColumn`, `@VersionColumn`. The navigation of docs.nestjs.com has no page on a history or an audit log; there is no such feature to switch on                                            |
+| NestJS, subscriber | `nest/dist/subscriber.main.js`                     | a hand-written TypeORM subscriber (`afterInsert`, `afterUpdate`, `afterRemove`) that writes a row of `nest_bike_history` with the manager of the event; the user comes from `nestjs-cls`                                                        |
+| NestJS, package    | `nest/dist/audit.main.js`, `audit-patched.main.js` | the community package `@nest-toolbox/typeorm-audit-log` 1.8.3 (published 2026-11-15, peers NestJS 12, TypeORM 1.1): `@Auditable()`, `@AuditMask()`, `AuditLogService.findByEntity`                                                              |
+| Leyyo              | `leyyo/dist/main.js`                               | `@leyyo/entity` on `@leyyo/entity-postgres`: system fields on every record, `@InHistory` and `@Pii` on fields, record events in the transactional outbox. A hand-written outbox handler keeps them as rows, and a hand-written route reads them |
+
+What Leyyo does not have here, said plainly: the store and the reader of the history.
+`@leyyo/history-service` of history-mono is an application (private, 0.1.19, not on the registry)
+that consumes the record events from a broker (Kafka, NATS or RabbitMQ); only its contracts and
+types are packages. With PostgreSQL alone there is nothing to install that keeps or answers a
+history, so the Leyyo row writes those two parts itself (`history-keeper.ts`,
+`history.controller.ts`, and the table `histories`). What the framework gives is the event: who,
+when, which fields, their values.
+
+## Results
+
+`yes` and `no` are what the built process did. "The package" is the patched entry point; see
+"The community package" for why.
+
+| What is asked                            | NestJS, documented                           | NestJS, subscriber                                                  | NestJS, package                                                                                                                 | Leyyo                                                                                                                                                   | Test               |
+| ---------------------------------------- | -------------------------------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------ |
+| The record itself                        | `createdAt`, `updatedAt`, `version`; no user | the same                                                            | the same                                                                                                                        | `createdAt`, `updatedAt`, `_revision`, and `createdBy`, `updatedBy` as `{ user, kind: 'http', source: 'PATCH /bikes/:id' }`, with no code on the entity | nvl-t642           |
+| `GET /bikes/:id/history`                 | 404 `Cannot GET /bikes/1/history`            | four entries                                                        | three entries                                                                                                                   | four entries                                                                                                                                            | nvl-t642, nvl-t643 |
+| Create, two changes, delete by two users | –                                            | created, updated, updated, deleted; the right user and time on each | created, updated, updated with the right user; the delete is filed under the id `unknown` and is not in the history of the bike | `record-created`, `record-updated`, `record-updated`, `record-trashed`; the right user and time on each                                                 | nvl-t643, nvl-t658 |
+| What changed                             | –                                            | `price: 1200 → 1100`, only the changed column                       | `price`, plus `updatedAt` and `version` in every change                                                                         | `price: 1200 → 1100`, only the changed field                                                                                                            | nvl-t644           |
+| A field not marked for the history       | –                                            | every column is kept                                                | every column is kept                                                                                                            | the change names the field (`fields: ['frameNo']`) and keeps neither value; the created entry leaves the field out                                      | nvl-t645           |
+| A job with no user                       | –                                            | entries with `userId: null`                                         | entries with `userId: null`                                                                                                     | entries with `by: { kind: 'app', source: 'ready' }` and no user                                                                                         | nvl-t646           |
+| Two writes together, the second fails    | –                                            | both rolled back, no entry                                          | both rolled back, and an entry `price: 1200 → 0` of the change that did not happen                                              | no transaction over two writes: the first stays (price 0), and its entry with it                                                                        | nvl-t647           |
+| A write the database refuses             | –                                            | 500, no entry                                                       | 500, no entry                                                                                                                   | 409, no entry, no event left in the outbox                                                                                                              | nvl-t648           |
+| A price for every bike of a model        | –                                            | `repository.update(criteria)`: both bikes changed, no entry         | the same, no entry                                                                                                              | no write for many records; a loop over `update`, an entry per bike                                                                                      | nvl-t649           |
+| A method added later writes by id        | –                                            | `repository.update(id, …)`: no entry, `version` 2                   | no entry                                                                                                                        | an entry, with the route it came from                                                                                                                   | nvl-t650           |
+| A delete by id                           | –                                            | `repository.delete(id)`: no entry                                   | no entry                                                                                                                        | `record-removed` with the user                                                                                                                          | nvl-t651           |
+| A statement of the service's own         | –                                            | no entry; `version` stays 1                                         | no entry                                                                                                                        | no entry; `_revision` and `updatedBy` stay; the next entry says `price: 1 → 900`, a value the history did not see                                       | nvl-t652           |
+| The owner's email in the history         | –                                            | in clear, in the change and in the snapshot                         | masked in `oldValues`/`newValues` (`ada@***mple`), in clear in `diff`                                                           | a protected payload (`isProtected: true`), no clear value in the entry, the table or the outbox                                                         | nvl-t653           |
+| The bike as it was at a past time        | –                                            | no read for it; each entry holds the whole row of its time          | no read for it; `newValues` holds the whole row                                                                                 | no read for it; the entries hold the `@InHistory` fields only (`model`, `price`, `ownerEmail`)                                                          | nvl-t654           |
+| When the entry is there                  | –                                            | in the transaction of the change; the next read has it              | on a connection of its own, after the write                                                                                     | the event in the transaction of the change; the entry when the relay passes (within its interval)                                                       | nvl-t655, nvl-t647 |
+| A change that changes nothing            | –                                            | no write, no entry, `version` stays                                 | no entry                                                                                                                        | a new revision, `updatedBy` set, and an entry with `fields: []`                                                                                         | nvl-t659           |
+
+## What silently breaks
+
+On NestJS the history hangs on the way a write is written. The subscriber and the package both
+see only writes that load the entity and `save` or `remove` it. Four ordinary TypeORM calls change
+or delete a bike and leave no entry, with no error and no warning in either row:
+`repository.update(criteria, …)` (nvl-t649), `repository.update(id, …)` (nvl-t650),
+`repository.delete(id)` (nvl-t651) and `repository.query(…)` (nvl-t652). TypeORM does call
+`afterUpdate` for the first three, with neither the entity nor the row of the database, so a
+subscriber has nothing to compare. A reviewer has to know which repository methods are allowed.
+
+On Leyyo the repository has one way to write a record, and every one of them leaves its event:
+the later `update` by id (nvl-t650) and the `remove` (nvl-t651) are in the history with their
+user and route. What gets past it is a statement written with `@leyyo/sql` on the table of the
+store (nvl-t652): no entry, and the record's own `_revision` and `updatedBy` do not move either.
+That is the same on every row: nobody's history sees SQL it did not run.
+
+## Two writes that must happen together
+
+`POST /later/swaps` sets the price of one bike to 0 and then changes a bike that does not exist.
+
+- NestJS wraps both in `manager.transaction`; the first write is rolled back. The subscriber
+  writes with the manager of the event, so its entry is rolled back with it (nvl-t647).
+- The package writes its entry on a connection of its own: the bike keeps its price of 1200 and
+  the history says `price: 1200 → 0` by Jürgen (nvl-t647).
+- `Repo` of `@leyyo/entity` has no transaction over two writes and no write for many records. The
+  first write stays, the bike costs 0, and the history says so truthfully (nvl-t647). A write and
+  its own event are one transaction: a refused write leaves no event in the outbox (nvl-t648).
+
+## Secrets and personal data
+
+`ownerEmail` is `@Pii` and `@InHistory` on Leyyo. The entity store keeps it as a protected value,
+and the event carries that payload, `{ isProtected: true, before: '<protected>', after:
+'<protected>' }`: no clear address is in the entry, in the table of the handler or in the outbox
+(nvl-t653). It takes `@leyyo/protect` with a key ring (`PROTECT_MASTER_KEYS`,
+`dataProtection.configure`) and one table.
+
+The subscriber as written keeps every column in clear; masking is more code in it. The package has
+`@AuditMask()`: `oldValues` and `newValues` hold `ada@***mple` and `grac***mple`, and the `diff`
+column of the same row holds both addresses in clear (nvl-t653).
+
+## The community package
+
+`@nest-toolbox/typeorm-audit-log` 1.8.3 installs on NestJS 12 with TypeORM 1.1. Set up as its README says (`AuditLogModule.forRoot()`, `AuditContextMiddleware`), the
+application stops at start (nvl-t656):
+
+```text
+Nest can't resolve dependencies of the AuditLogModule (?, AuditLogSubscriber, AuditLogService). Please make sure that the argument Function at index [0] is available in the AuditLogModule module.
+```
+
+The published build names its `DataSource` parameter as `Function`. `audit-patched.main.js` adds
+what it took to run it: a global module that provides `DataSource` under the token `Function`
+(8 lines), and `createAuditContextMiddleware(() => ({}))` instead of the README's
+`AuditContextMiddleware`, which answered every request with `TypeError: this.extractor is not a
+function`. Every package result of the table is of that patched entry point.
+
+## Code counted
+
+Lines without blanks and comments. The shop every NestJS row shares (`nest/src/shop/`) is 12
+files and 259 lines; the Leyyo application is 13 files and 319 lines in all.
+
+| Row                | What a team writes for the history                                                                                                                                                                         | Files | Lines |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- | ----- |
+| NestJS, documented | three decorated columns on the entity                                                                                                                                                                      | 0     | 6     |
+| NestJS, subscriber | the history entity (24), the subscriber (72), the CLS store type (5), a guard that fills it (23), the route (15), `ClsModule` and the providers in the module (10 more than the documented module)         | 5     | 149   |
+| NestJS, package    | `@Auditable()` and `@AuditMask()` on the entity (3), a guard that sets the user (15), the route (10), the module set-up (19 more than the documented module), the token module the build needs (8)         | 3     | 55    |
+| Leyyo              | `@InHistory` on three fields and `@Pii` on one (4), `entityContext.use`, the key ring and the relay in `main.ts` (3), the outbox handler (36), the route (31), and the table `histories` (12 lines of SQL) | 2     | 86    |
+
+The package row of this repository has more files than that (`audited-bike.entity.ts`,
+`audited-bikes.service.ts`, two modules): the audited entity is a copy, so that the other rows run
+without the package.
+
+## Where NestJS is ahead or equal
+
+- **A history in the transaction of the change.** The subscriber's entry is written with the
+  manager of the event: it is there at the next read (nvl-t655) and gone with a rollback
+  (nvl-t647). On Leyyo the event is in that transaction and the entry follows when the relay
+  passes.
+- **Two writes in one transaction, and a write for many records.** `manager.transaction` and
+  `repository.update(criteria)` exist; `Repo` of `@leyyo/entity` has neither (nvl-t647, nvl-t649).
+- **The whole row in every entry.** Both NestJS rows keep every column, so the bike of a past time
+  can be read from one entry (nvl-t654). Leyyo keeps the values of `@InHistory` fields only; a
+  field without it is named and its values are gone (nvl-t645).
+- **A change that changes nothing** writes nothing on NestJS; Leyyo writes a revision and an entry
+  with no field (nvl-t659).
+- **A package with the store and the reader.** After the patch the community package brings the
+  table, the query service and the masking decorator in 55 lines of the team's own; Leyyo has no
+  package for the store or the reader on PostgreSQL alone.
+- **No extra table to make by hand.** `synchronize` makes the NestJS tables; the Leyyo schema task
+  cannot make the key table it needs to start (nvl-t657).
+- **Equal:** no row sees a statement of the service's own (nvl-t652); no row has a read of a
+  record at a past time (nvl-t654); a job's entries carry no user on every row (nvl-t646); the
+  history outlives the bike on every row that kept the delete (nvl-t658); a refused write leaves
+  no entry on any row (nvl-t648).
+
+## Findings against Leyyo
+
+1. **No history store or reader as a package** (read from history-mono, not run):
+   `@leyyo/history-service` is a private application behind a broker. The handler, the table and
+   the route of this topic are hand-written.
+2. **The schema task cannot make the key table** (nvl-t657). With
+   `dataProtection.configure({ store: new EntityKeyStore() })`, `LEYYO_TASK=entity.schema` on an
+   empty schema ends with `"message":"task failed"`: `bootstrap hook ProtectionHost.load failed …
+relation "nvl_history.protection_keys" does not exist`. The table has to be made by hand first;
+   then the task prints `entity.schema: ensured`.
+3. **A repository nobody injected yet has no table** (seen while building, no test of its own):
+   `entity.schema` planned only `outbox` and `protection_keys` until `BikeRepo` became
+   `@Injectable({ eager: true })`; the first write then failed with `relation
+"nvl_history.bikes" does not exist`. `workspaces/soft-delete` uses the same `eager`.
+4. **A change that changes nothing is a change** (nvl-t659): `PATCH` with the price the bike has
+   raises `_revision` to 2, sets `updatedBy` and writes a `record-updated` event with `fields: []`.
+5. **No transaction over two writes, no write for many records** on `Repo` (nvl-t647, nvl-t649).
+6. **A field without `@InHistory` is named and not kept** (nvl-t645): `fields: ['frameNo']`, no
+   values, and the created entry holds no frame number, so the history alone cannot say what it
+   was.
+7. **`container.get`, not `registry.get` or `inject()`**, hands a handler to `new OutboxRelay({
+handlers })` in `main.ts`: `inject()` there throws `DeveloperError: inject() can only be used
+while the container creates an instance` (seen while building).
+
+## Not measured
+
+- `@leyyo/history-service` itself: it needs a broker, and this batch runs on PostgreSQL alone.
+- The transactional outbox chapter of the NestJS documentation (the navigation lists one) as a way
+  to carry a history; the rows here are the columns, a subscriber and a package.
+- The text of the TypeORM chapter of docs.nestjs.com could not be read from this machine (the
+  page renders in the browser); that the documentation has no history feature rests on its
+  navigation, which was read, and on the installed packages.
+- `@Pii` with `@InHistory` without a key ring configured.
+- The package's `timestamp` column has no time zone and read three hours off on this UTC+3
+  machine; seen, not asserted.
+- The relay after a crash between the write and the handler, and two relays at a time; the handler
+  drops a second copy by the key of its table, which no test forces.
+- Other packages (`typeorm-revisions`, `typeorm-history`, Prisma extensions): one package was the
+  task.
+- Timings: the machine was busy with other suites.

@@ -1,0 +1,43 @@
+{
+  "name": "@leyyo/nest-vs-leyyo-lost-update",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A lost update, NestJS next to Leyyo: two writers of one bike on a real PostgreSQL, and what TypeORM, @leyyo/sql and @leyyo/entity lose, refuse and answer",
+  "keywords": [
+    "leyyo",
+    "velo",
+    "nestjs",
+    "comparison",
+    "lost-update",
+    "typescript",
+    "x-bare-app",
+    "x-mr-child"
+  ],
+  "homepage": "https://github.com/leyyo-dev/nest-vs-leyyo-mono#readme",
+  "bugs": {
+    "url": "https://github.com/leyyo-dev/nest-vs-leyyo-mono/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/leyyo-dev/nest-vs-leyyo-mono.git",
+    "directory": "workspaces/lost-update/suite"
+  },
+  "license": "ISC",
+  "author": {
+    "name": "Mustafa Yelmer"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "x:type": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@leyyo/nest-vs-leyyo-shared": "*",
+    "@types/pg": "^8.23.1",
+    "pg": "^8.23.1"
+  }
+}
