@@ -1,0 +1,14 @@
+// For the editor, x:type and ESLint; builds use tsconfig.build.json. NestJS runs on the legacy
+// decorators of TypeScript and on their type metadata, as `nest new` sets them up.
+{
+  "extends": "../../../../tsconfig.base.json",
+  "compilerOptions": {
+    "experimentalDecorators": true,
+    "emitDecoratorMetadata": true,
+    // Nest's DTOs and providers are filled by the framework, not by a constructor.
+    "strictPropertyInitialization": false
+  },
+  "include": ["src"],
+  // The nestia row is built by ttsc on TypeScript 7 (tsconfig.nestia.json).
+  "exclude": ["src/assets"]
+}

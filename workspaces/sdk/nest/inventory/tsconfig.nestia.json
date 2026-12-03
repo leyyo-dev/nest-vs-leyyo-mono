@@ -1,0 +1,23 @@
+// The nestia row: built with ttsc on TypeScript 7 (the alias `native-typescript` of package.json), as
+// CommonJS, the module kind nestia's generated SDK is written for; with declarations, since the
+// SDK package ships the build of `sdk/`. Its sources are in src/assets/nestia, outside the
+// TypeScript 6 type check and lint of the rest.
+{
+  "compilerOptions": {
+    "module": "nodenext",
+    "target": "ES2025",
+    "lib": ["ES2025"],
+    "strict": true,
+    "experimentalDecorators": true,
+    "emitDecoratorMetadata": true,
+    "strictPropertyInitialization": false,
+    "skipLibCheck": true,
+    "types": ["node"],
+    "rootDir": "src/assets/nestia",
+    "outDir": "dist/nestia",
+    "declaration": true,
+    "sourceMap": true
+  },
+  "include": ["src/assets/nestia"],
+  "exclude": ["src/assets/nestia/nestia.config.ts"]
+}

@@ -1,0 +1,22 @@
+// The customers of the Prisma rows; the suite creates the table, so nothing migrates from here.
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/prisma/dist"
+  moduleFormat        = "esm"
+  importFileExtension = "ts"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Customer {
+  id     Int    @id @default(autoincrement())
+  email  String @unique(map: "uq_customers_email")
+  phone  String @unique(map: "uq_customers_phone")
+  shop   String
+  cardNo String @map("card_no")
+
+  @@unique([shop, cardNo], map: "uq_customers_shop_card")
+  @@map("customers")
+}

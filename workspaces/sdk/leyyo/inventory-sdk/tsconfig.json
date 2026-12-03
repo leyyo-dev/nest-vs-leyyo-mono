@@ -1,0 +1,5 @@
+// For the editor, x:type and ESLint; builds use tsconfig.build.json.
+{
+  "extends": "../../../../tsconfig.base.json",
+  "include": ["src"]
+}

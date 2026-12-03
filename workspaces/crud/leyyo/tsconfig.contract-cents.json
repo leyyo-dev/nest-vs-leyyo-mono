@@ -1,0 +1,9 @@
+// The unchanged desk of src/client, type-checked against the contract of the "cents" server: what
+// a team sees after it installs the new contract and changes nothing else.
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "customConditions": ["contract-cents"]
+  },
+  "include": ["src/client", "src/client.main.ts"]
+}

@@ -222,6 +222,60 @@
     },
     "workspaces/api-docs/suite": {
       "entry": ["test/**/*.test.ts"]
+    },
+    "workspaces/rate-limit/leyyo": {
+      "entry": ["src/**/*.ts"]
+    },
+    "workspaces/rate-limit/nest": {
+      "entry": ["src/*main.ts"],
+      "ignoreDependencies": ["@grpc/proto-loader"]
+    },
+    "workspaces/rate-limit/suite": {
+      "entry": ["test/**/*.test.ts"]
+    },
+    "workspaces/conflict/leyyo": {
+      "entry": ["src/**/*.ts"]
+    },
+    "workspaces/conflict/nest": {
+      "entry": ["src/*main.ts"],
+      "ignoreDependencies": ["@prisma/client"]
+    },
+    "workspaces/conflict/suite": {
+      "entry": ["test/**/*.test.ts"]
+    },
+    "workspaces/sdk/leyyo/inventory-sdk": {
+      "entry": ["src/**/*.ts"]
+    },
+    "workspaces/sdk/leyyo/inventory": {
+      "entry": ["src/**/*.ts"]
+    },
+    "workspaces/sdk/leyyo/orders": {
+      "entry": ["src/**/*.ts"]
+    },
+    "workspaces/sdk/nest/inventory-sdk": {
+      "entry": ["src/*/index.ts"],
+      "ignoreDependencies": ["@nestia/fetcher", "typia"]
+    },
+    "workspaces/sdk/nest/inventory": {
+      "entry": ["src/*main.ts", "src/assets/nestia/*main.ts", "src/assets/nestia/nestia.config.ts"]
+    },
+    "workspaces/sdk/nest/orders": {
+      "entry": ["src/*main.ts", "src/assets/nestia/*main.ts"]
+    },
+    "workspaces/sdk/suite": {
+      "entry": ["test/**/*.test.ts"]
+    },
+    "workspaces/crud/leyyo": {
+      "entry": ["src/**/*.ts"],
+      "ignore": ["src/assets/**"]
+    },
+    "workspaces/crud/nest": {
+      "entry": ["src/*main.ts", "src/plugin/*main.ts"],
+      "ignore": ["src/assets/**"],
+      "ignoreDependencies": ["@nestjs/schematics"]
+    },
+    "workspaces/crud/suite": {
+      "entry": ["test/**/*.test.ts"]
     }
   }
 }

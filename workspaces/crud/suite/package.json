@@ -1,0 +1,42 @@
+{
+  "name": "@leyyo/nest-vs-leyyo-crud",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A CRUD endpoint from zero, a new field and a renamed one, NestJS next to Leyyo: what each side writes for a Bike, which forgotten place stops the compiler and which stays silent",
+  "keywords": [
+    "leyyo",
+    "velo",
+    "nestjs",
+    "comparison",
+    "crud",
+    "typescript",
+    "x-bare-app",
+    "x-mr-child"
+  ],
+  "homepage": "https://github.com/leyyo-dev/nest-vs-leyyo-mono#readme",
+  "bugs": {
+    "url": "https://github.com/leyyo-dev/nest-vs-leyyo-mono/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/leyyo-dev/nest-vs-leyyo-mono.git",
+    "directory": "workspaces/crud/suite"
+  },
+  "license": "ISC",
+  "author": {
+    "name": "Mustafa Yelmer"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "x:type": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@hey-api/openapi-ts": "^0.99.0",
+    "@leyyo/nest-vs-leyyo-shared": "*"
+  }
+}

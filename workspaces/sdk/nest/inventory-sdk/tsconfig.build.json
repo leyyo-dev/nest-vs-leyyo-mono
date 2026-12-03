@@ -1,0 +1,14 @@
+// Builds src into dist/, with the declarations the services that install the library compile against.
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "rootDir": "src",
+    "outDir": "dist",
+    "declaration": true,
+    "sourceMap": true,
+    "customConditions": []
+  },
+  "include": ["src"],
+  "exclude": ["src/assets"]
+}

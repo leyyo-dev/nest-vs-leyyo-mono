@@ -1,0 +1,8 @@
+// `color` added to the `Bike` entity but not to `CreateBikeDto`. It does not compile, so it is kept
+// out of the application's sources (src/assets is checked by no tool); the suite type-checks it
+// with this file.
+{
+  "extends": "../../../../tsconfig.json",
+  "include": ["."],
+  "exclude": []
+}

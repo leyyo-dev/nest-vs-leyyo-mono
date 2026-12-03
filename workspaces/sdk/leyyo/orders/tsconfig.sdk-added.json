@@ -1,0 +1,8 @@
+// The unchanged orders service, type-checked against the "added" version of the SDK: what a team
+// sees after it installs the new SDK and changes nothing else.
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "customConditions": ["sdk-added", "@leyyo/nest-vs-leyyo-mono"]
+  }
+}

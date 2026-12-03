@@ -1,0 +1,16 @@
+syntax = "proto3";
+
+package velo.shop.v1;
+
+service StockService {
+  rpc ReadStock(StockQuery) returns (Stock);
+}
+
+message StockQuery {
+  string bike_id = 1;
+}
+
+message Stock {
+  string bike_id = 1;
+  bool is_in_stock = 2;
+}

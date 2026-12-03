@@ -1,0 +1,9 @@
+// The unchanged nestia orders service, type-checked against the SDK generated from the "renamed"
+// version of the inventory service.
+{
+  "extends": "./tsconfig.nestia.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "customConditions": ["sdk-renamed"]
+  }
+}

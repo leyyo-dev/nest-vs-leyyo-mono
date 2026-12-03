@@ -1,0 +1,2 @@
+# The SDKs nestia generates at build, one per version of the inventory service
+src/assets/nestia/sdk/

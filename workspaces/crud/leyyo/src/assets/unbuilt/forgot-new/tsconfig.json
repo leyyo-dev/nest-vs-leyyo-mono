@@ -1,0 +1,10 @@
+// `color` added everywhere but in `NewBikeDto`, the body of `POST /bikes`. It does not compile, so it is kept out of the
+// application's sources (src/assets is checked by no tool); the suite type-checks it with this file.
+{
+  "extends": "../../../../tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "../../.."
+  },
+  "include": ["."],
+  "exclude": []
+}

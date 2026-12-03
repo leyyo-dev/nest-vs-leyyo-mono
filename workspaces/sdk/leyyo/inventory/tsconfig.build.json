@@ -1,0 +1,12 @@
+// Builds src into dist/; the SDK from its dist/, as an installed package.
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "rootDir": "src",
+    "outDir": "dist",
+    "sourceMap": true,
+    "customConditions": []
+  },
+  "include": ["src"]
+}

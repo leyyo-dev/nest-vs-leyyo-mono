@@ -1,0 +1,58 @@
+{
+  "name": "@leyyo/nest-vs-leyyo-sdk-nest-inventory",
+  "version": "1.0.0",
+  "private": true,
+  "description": "The NestJS inventory service of the Velo bike shop: it serves what its shared library describes, in four versions, hand-written and on nestia, and generates the nestia SDK",
+  "keywords": [
+    "leyyo",
+    "velo",
+    "nestjs",
+    "sdk",
+    "microservice",
+    "typescript",
+    "x-nest-app",
+    "x-mr-child"
+  ],
+  "homepage": "https://github.com/leyyo-dev/nest-vs-leyyo-mono#readme",
+  "bugs": {
+    "url": "https://github.com/leyyo-dev/nest-vs-leyyo-mono/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/leyyo-dev/nest-vs-leyyo-mono.git",
+    "directory": "workspaces/sdk/nest/inventory"
+  },
+  "license": "ISC",
+  "author": {
+    "name": "Mustafa Yelmer"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "rimraf dist && tsc -p tsconfig.build.json && npm run x:nestia",
+    "clean": "rimraf dist",
+    "start": "node --env-file-if-exists=.env dist/server.v1.main.js",
+    "x:type": "tsc --noEmit",
+    "x:nestia": "node -e \"require('node:fs').mkdirSync('src/assets/nestia/sdk',{recursive:true})\" && nestia-sdk sdk --config src/assets/nestia/nestia.config.ts --project tsconfig.nestia.json && ttsc -p tsconfig.nestia.json && node -e \"require('node:fs').copyFileSync('src/assets/nestia/package.json','dist/nestia/package.json')\" && npm run x:nestia --prefix ../inventory-sdk"
+  },
+  "dependencies": {
+    "@leyyo/nest-vs-leyyo-shared": "*",
+    "@leyyo/nest-vs-leyyo-sdk-nest-inventory-sdk": "*",
+    "@nestia/core": "^14.4.0",
+    "@nestia/sdk": "^14.4.0",
+    "@nestjs/common": "^12.6.3",
+    "@nestjs/core": "^12.6.3",
+    "@nestjs/platform-express": "^12.6.3",
+    "class-transformer": "^0.5.1",
+    "class-validator": "^0.15.1",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2",
+    "typia": "^15.5.0"
+  },
+  "devDependencies": {
+    "ttsc": "^0.39.1",
+    "native-typescript": "npm:typescript@^7.0.2"
+  }
+}

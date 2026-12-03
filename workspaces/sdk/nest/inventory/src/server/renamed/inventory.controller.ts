@@ -1,0 +1,41 @@
+import { Body, Controller, Get, Logger, Param, Post } from '@nestjs/common';
+import {
+  OutOfStockException,
+  ReserveDto,
+  SkuNotFoundException,
+  type Reservation,
+  type Stock,
+} from '@leyyo/nest-vs-leyyo-sdk-nest-inventory-sdk/renamed';
+import { StockService } from '../../stock/stock.service.ts';
+
+/** The inventory service of the bike shop, after `available` became `inStock`. */
+@Controller('inventory')
+export class InventoryController {
+  private readonly logger = new Logger(InventoryController.name);
+
+  constructor(private readonly stock: StockService) {}
+
+  /** How many of an article are left. */
+  @Get(':sku')
+  async one(@Param('sku') sku: string): Promise<Stock> {
+    const row = await this.stock.find(sku);
+    if (row === undefined) {
+      throw new SkuNotFoundException(sku);
+    }
+    return { sku: row.sku, inStock: row.available };
+  }
+
+  /** Holds articles back for an order. */
+  @Post('reservations')
+  async reserve(@Body() body: ReserveDto): Promise<Reservation> {
+    this.logger.log(`reserving ${body.sku}`);
+    const row = await this.stock.find(body.sku);
+    if (row === undefined) {
+      throw new SkuNotFoundException(body.sku);
+    }
+    if (row.available < body.quantity) {
+      throw new OutOfStockException(body.sku, row.available);
+    }
+    return { reservationId: this.stock.hold(), sku: body.sku, quantity: body.quantity };
+  }
+}

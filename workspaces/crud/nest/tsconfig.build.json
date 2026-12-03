@@ -1,0 +1,14 @@
+// Builds src into dist/ with tsc, the default compiler of `nest build`; the shared workspace from
+// its dist/. The row of the Swagger CLI plugin (src/plugin) is built by tsconfig.plugin.json.
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "rootDir": "src",
+    "outDir": "dist",
+    "sourceMap": true,
+    "customConditions": []
+  },
+  "include": ["src"],
+  "exclude": ["src/plugin", "src/assets"]
+}

@@ -1,0 +1,55 @@
+{
+  "name": "@leyyo/nest-vs-leyyo-rate-limit-leyyo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Rate limit: the Leyyo application of the topic",
+  "keywords": [
+    "leyyo",
+    "velo",
+    "rate-limit",
+    "typescript",
+    "x-bare-app",
+    "x-mr-child"
+  ],
+  "homepage": "https://github.com/leyyo-dev/nest-vs-leyyo-mono#readme",
+  "bugs": {
+    "url": "https://github.com/leyyo-dev/nest-vs-leyyo-mono/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/leyyo-dev/nest-vs-leyyo-mono.git",
+    "directory": "workspaces/rate-limit/leyyo"
+  },
+  "license": "ISC",
+  "author": {
+    "name": "Mustafa Yelmer"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "rimraf dist && tsc -p tsconfig.build.json && node -e \"const fs=require('node:fs');fs.existsSync('src/assets')&&fs.cpSync('src/assets','dist/assets',{recursive:true})\" && leyyo-build manifest",
+    "clean": "rimraf dist",
+    "start": "node --env-file-if-exists=.env dist/main.js",
+    "x:type": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@bufbuild/protobuf": "^2.17.0",
+    "@leyyo/caller": "^2.0.16",
+    "@leyyo/caller-ip": "^2.0.15",
+    "@leyyo/caller-limit": "^2.0.22",
+    "@leyyo/common-http": "^2.0.65",
+    "@leyyo/core": "^2.0.159",
+    "@leyyo/graphql": "^2.0.43",
+    "@leyyo/graphql-http": "^2.0.26",
+    "@leyyo/grpc": "^2.0.44",
+    "@leyyo/grpc-grpcjs": "^2.0.19",
+    "@leyyo/security": "^2.0.31",
+    "@leyyo/server": "^2.0.68",
+    "@leyyo/server-node": "^2.0.22",
+    "@leyyo/websocket": "^2.0.39",
+    "@leyyo/websocket-ws": "^2.0.25",
+    "graphql": "^17.1.0"
+  }
+}

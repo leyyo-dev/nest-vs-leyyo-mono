@@ -94,7 +94,23 @@
     "workspaces/secrets/suite",
     "workspaces/api-docs/leyyo",
     "workspaces/api-docs/nest",
-    "workspaces/api-docs/suite"
+    "workspaces/api-docs/suite",
+    "workspaces/rate-limit/leyyo",
+    "workspaces/rate-limit/nest",
+    "workspaces/rate-limit/suite",
+    "workspaces/conflict/leyyo",
+    "workspaces/conflict/nest",
+    "workspaces/conflict/suite",
+    "workspaces/sdk/leyyo/inventory-sdk",
+    "workspaces/sdk/leyyo/inventory",
+    "workspaces/sdk/leyyo/orders",
+    "workspaces/sdk/nest/inventory-sdk",
+    "workspaces/sdk/nest/inventory",
+    "workspaces/sdk/nest/orders",
+    "workspaces/sdk/suite",
+    "workspaces/crud/leyyo",
+    "workspaces/crud/nest",
+    "workspaces/crud/suite"
   ],
   "engines": {
     "node": ">=24"

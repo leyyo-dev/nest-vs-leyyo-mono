@@ -1,0 +1,8 @@
+// The unchanged orders service, type-checked against the "added" version of the shared library:
+// what a team sees after it installs the new library and changes nothing else.
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "customConditions": ["sdk-added", "@leyyo/nest-vs-leyyo-mono"]
+  }
+}
