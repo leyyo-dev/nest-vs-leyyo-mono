@@ -14,8 +14,8 @@ It needs no container.
 
 Tested (2026-12-03, macOS): Node.js 26.12.1, TypeScript 6.0.3; `@nestjs/core` and `@nestjs/common`
 12.6.3 on Express, `@nestjs/config` 12.1.1, Joi 18.3.2, class-validator 0.15.1, class-transformer
-0.5.1, and as a row of its own zod 4.6.7; `@leyyo/core` 2.0.159, `@leyyo/rule-validator` 2.0.21,
-`@leyyo/server` 2.0.68 on `@leyyo/server-node` 2.0.22.
+0.5.1, and as a row of its own zod 4.6.7; `@leyyo/core` 2.0.160, `@leyyo/rule-validator` 2.0.21,
+`@leyyo/server` 2.0.69 on `@leyyo/server-node` 2.0.22.
 
 ## The rows
 
@@ -125,7 +125,7 @@ zod              ERROR [ExceptionHandler] ZodError: [
                    … the same for SHOP_DB_PASSWORD and SHOP_SUPPLIER_KEY (seven lines each as printed)
 Leyyo            "message":"application start failed" … "error":{"name":"leyyo.core.ConfigLoadError","group":"developer",
                  "message":"Config could not be loaded","params":{"count":3,"hint":"The config is checked as a whole at start; …",
-                 "fix":"Correct these keys (environment, .env or the config files), or unset them for their defaults:
+                 "fix":"Correct these keys (environment, .env or the config files); the fix of each says whether it may be left unset:
                  SHOP_SUPPLIER_URL: Expected leyyo.core.PlainText at $.supplierUrl, got undefined
                  SHOP_DB_PASSWORD: Expected leyyo.core.PlainText at $.dbPassword, got undefined
                  SHOP_SUPPLIER_KEY: Expected leyyo.core.PlainText at $.supplierKey, got undefined"}, "items":[ … one ConfigValueError per key ]}
@@ -153,8 +153,10 @@ The wrong values, the sentence per key:
   allowed values too. class-validator gives the names of its constraints, and for a missing key
   the constraint the key would have failed (`isUrl`, `matches`). Leyyo gives its type and the path
   of the field; for a missing key it says "got undefined", not that the key is required.
-- **Only Leyyo adds what to do**, and that sentence is wrong for a required key: "or unset them
-  for their defaults" for three keys that have none (nvl-t446).
+- **Only Leyyo adds what to do**, per key: "Set SHOP_SUPPLIER_URL to a value of
+  leyyo.core.PlainText." for a required key (nvl-t446), and "…, or leave it unset for the field's
+  default." for a key that has one (nvl-t447). Up to `@leyyo/core` 2.0.159 the sentence offered
+  the default for required keys too.
 
 ## Where the value is read
 
@@ -302,9 +304,10 @@ every answer and the files of `shop/` (the namespace, the guard, the server's st
 2. The message of a failed start says "Correct these keys (environment, .env or the config
    files)", and Leyyo reads no `.env` file: started with plain `node`, the keys of the file are
    missing (nvl-t454).
-3. The same message ends "or unset them for their defaults", and each item "or leave it unset for
-   the field's default", for required keys that have no default (nvl-t446; `workspaces/mistakes`
-   found it for one key).
+3. Corrected in `@leyyo/core` 2.0.160: up to 2.0.159 the same message ended "or unset them for
+   their defaults", and each item "or leave it unset for the field's default", for required keys
+   that have no default. Now the message says "the fix of each says whether it may be left
+   unset", and only the item of a key with a default offers it (nvl-t446, nvl-t447).
 4. A missing required key is reported as a type mismatch, "Expected leyyo.core.PlainText at
    $.supplierUrl, got undefined"; the word "required" or "missing" is not in it (nvl-t446).
 5. Two `@Secret` fields of one section are masked two ways in one log line: `"[Redacted]"` for

@@ -153,7 +153,7 @@ describe('a CRUD endpoint from zero', () => {
       assert.deepEqual(unknown, { status: 200, body: GRAVEL });
       assert.match(
         runs.leyyo.output,
-        /"message":"undeclared input fields were dropped","fields":\{"type":"velo\.shop\.BikePatchDto","keys":\["cost"\]/,
+        /"message":"undeclared input fields were dropped","fields":\{"key":"leyyo\.core\.dto\.input\.dropped","type":"velo\.shop\.BikePatchDto","keys":\["cost"\]/,
       );
       assert.equal(missing?.status, 404);
       assert.partialDeepStrictEqual(missing.body, {

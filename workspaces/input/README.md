@@ -22,8 +22,9 @@ It needs no container.
 Tested (2026-12-03): Node.js 26.12.1, TypeScript 6.0.3, macOS arm64, Apple M3 Max; `@nestjs/core`,
 `@nestjs/common` and `@nestjs/platform-express` 12.6.3 on Express with its default body parser,
 class-validator 0.15.1, class-transformer 0.5.1, and as a row of its own CASL (`@casl/ability`
-7.1.4); `@leyyo/core` 2.0.150, `@leyyo/server` 2.0.56 on `@leyyo/server-node` 2.0.19,
-`@leyyo/security` 2.0.25.
+7.1.4); `@leyyo/core` 2.0.160, `@leyyo/server` 2.0.69 on `@leyyo/server-node` 2.0.22,
+`@leyyo/security` 2.0.31. The answers are those of these versions; the timings of part B were
+measured on `@leyyo/core` 2.0.150 and `@leyyo/server` 2.0.56 and were not measured again.
 
 The topic nearest in subject is `workspaces/validation`: it measures a field that is _not_ in the
 DTO under `whitelist: true` (A9, samples-t6, samples-t7). Here the field _is_ in the DTO, and the
@@ -105,7 +106,8 @@ The customer sends `{ "creditCents": 5000 }`; the DTO has no such field, the pro
 
 With the default pipe the handler gets the body as it came, so a handler that writes what it got
 writes fields no DTO declares. Leyyo drops them by default and logs
-`undeclared input fields were dropped` with the type `velo.shop.CustomerPatch` and the key.
+`undeclared input fields were dropped` with the type `velo.shop.CustomerPatch`, the key and a
+`fix` (`Declare the fields, or mark the DTO @AllowExtraProperties() or @Strict().`).
 `whitelist: true` is equal to Leyyo's default in what it writes (as in samples-t6); refusing
 the field is one option on NestJS and one decorator per DTO on Leyyo (samples-t7).
 
@@ -321,27 +323,40 @@ Every process of every cell survived and answered the normal order with 201 righ
 
 #### JSON nested 10,000 levels deep, in a free object (nvl-t219)
 
-| Side   | Setup                            | Answer                                  | Time, ms         | CPU, ms          | Peak RSS, MB        | Loop, ms         |
-| ------ | -------------------------------- | --------------------------------------- | ---------------- | ---------------- | ------------------- | ---------------- |
-| NestJS | defaults                         | 500 `Internal server error`             | 27.7 (27.1–28.3) | 40.9 (40.1–41.2) | 140.1 (138.1–140.7) | 25.5 (25.4–26.3) |
-| NestJS | body limit 10mb                  | 500                                     | 28.5 (27.9–29.3) | 41.3 (40.2–43.2) | 140.3 (138.7–140.7) | 26.6 (25.8–27.1) |
-| NestJS | and `whitelist: true`            | 500                                     | 28.2 (27.7–29.9) | 41.4 (40.8–43.7) | 140.3 (138.3–140.9) | 25.6 (25.5–28.4) |
-| NestJS | and `forbidNonWhitelisted: true` | 500                                     | 28.1 (27.6–29.6) | 41.7 (41.2–43.3) | 139.4 (138.1–141.6) | 26.1 (25.5–27.3) |
-| Leyyo  | defaults                         | **201**, the object reaches the handler | 2.2 (1.9–2.5)    | 6.3 (5.4–7.2)    | 123.4 (120.8–124.5) | 0.7 (0.6–1.1)    |
-| Leyyo  | body limit 10 MiB                | **201**                                 | 2.2 (2.0–2.4)    | 6.1 (5.4–6.2)    | 121.7 (119.2–123.1) | 0.7 (0.7–0.9)    |
-| Leyyo  | and `INPUT_MAX_DEPTH=8`          | **201**                                 | 2.3 (2.0–2.8)    | 6.3 (6.2–7.0)    | 122.7 (122.1–123.6) | 0.7 (0.6–1.3)    |
+| Side   | Setup                            | Answer                       | Time, ms         | CPU, ms          | Peak RSS, MB        | Loop, ms         |
+| ------ | -------------------------------- | ---------------------------- | ---------------- | ---------------- | ------------------- | ---------------- |
+| NestJS | defaults                         | 500 `Internal server error`  | 27.7 (27.1–28.3) | 40.9 (40.1–41.2) | 140.1 (138.1–140.7) | 25.5 (25.4–26.3) |
+| NestJS | body limit 10mb                  | 500                          | 28.5 (27.9–29.3) | 41.3 (40.2–43.2) | 140.3 (138.7–140.7) | 26.6 (25.8–27.1) |
+| NestJS | and `whitelist: true`            | 500                          | 28.2 (27.7–29.9) | 41.4 (40.8–43.7) | 140.3 (138.3–140.9) | 25.6 (25.5–28.4) |
+| NestJS | and `forbidNonWhitelisted: true` | 500                          | 28.1 (27.6–29.6) | 41.7 (41.2–43.3) | 139.4 (138.1–141.6) | 26.1 (25.5–27.3) |
+| Leyyo  | defaults                         | 422, `deeper than 64 levels` | 2.2 (1.9–2.5)    | 6.3 (5.4–7.2)    | 123.4 (120.8–124.5) | 0.7 (0.6–1.1)    |
+| Leyyo  | body limit 10 MiB                | 422, `deeper than 64 levels` | 2.2 (2.0–2.4)    | 6.1 (5.4–6.2)    | 121.7 (119.2–123.1) | 0.7 (0.7–0.9)    |
+| Leyyo  | and `INPUT_MAX_DEPTH=8`          | 422, `deeper than 8 levels`  | 2.3 (2.0–2.8)    | 6.3 (6.2–7.0)    | 122.7 (122.1–123.6) | 0.7 (0.6–1.3)    |
 
-Neither side refuses it, and neither falls over.
+The answers of the three Leyyo rows are those of `@leyyo/core` 2.0.160. Their time, CPU, RSS and
+loop columns, and the `results` file, are of the run on 2.0.150, where Leyyo answered **201** in
+the three setups and handed the object to the handler; the 422 was not timed.
+
+Leyyo refuses it with a client error at its depth limit; NestJS answers a server error. Neither
+falls over.
 
 - NestJS answers a plain 500 and logs
   `ERROR [ExceptionsHandler] RangeError: Maximum call stack size exceeded`: the stack of the
   process overflows while the body is turned into the DTO, the error is caught, and the next
   request is answered. It is a server error for a client's body, with no word about the depth.
-- Leyyo answers 201 in 2.2 ms (+92% in time, +85% in CPU, beyond the spread) and hands the
-  handler an object 10,000 levels deep. `INPUT_MAX_DEPTH` does not reach it, not at 64 and not at
-  8: the README of `@leyyo/core` says that `unknown` values are kept as they came. So on Leyyo a
-  free object has no depth limit at all, and what a handler does with it (walk it, log it, store
-  it) is the handler's risk. That was not measured further.
+- Leyyo answers 422 with one problem, and the handler does not run. Since `@leyyo/core` 2.0.160
+  `INPUT_MAX_DEPTH` reaches an `unknown` value: 64 levels by default, 8 when set to 8. The
+  problem names the first level of the free object, not the level where the limit was passed, and
+  its sentence does not say the depth, which is only in `params.reason`:
+
+  ```text
+  Expected unknown at $.options.a, got object
+    reason  deeper than 64 levels
+  ```
+
+- Up to `@leyyo/core` 2.0.159 Leyyo answered 201 and handed the handler an object 10,000 levels
+  deep, at 64 and at 8 (its README said that `unknown` values are kept as they came). The 201
+  took 2.2 ms (+92% in time, +85% in CPU against NestJS's 500, beyond the spread).
 
 #### JSON nested 10,000 levels deep, in a typed field (nvl-t220)
 
@@ -429,22 +444,22 @@ request (+18% in time, +26% in CPU) and takes ten times the bytes for it; its pe
 - **100,000 keys against the defaults**: NestJS is ahead. 413 in 2.0 ms before parsing, against
   Leyyo's 422 after 67.5 ms with the loop blocked (nvl-t221).
 - **Survival**: equal. No process of either side stopped in any cell (nvl-t218 to nvl-t221).
-- **The free object 10,000 levels deep**: neither refuses it. NestJS's 500 at least stops the
-  request; Leyyo hands the object to the handler (nvl-t219).
 
 ## Where Leyyo is weaker than expected
 
 - The field rule alone protects nothing in a hand-written handler, and nothing warns that a DTO
   with write rules was written without `authorizeWrite` (nvl-t209).
 - A field added without a rule is open, silently (nvl-t214).
-- `INPUT_MAX_DEPTH` does not reach a `Record<string, unknown>` field: 10,000 levels are answered
-  201 (nvl-t219). It is documented, and it is still a hole in "limits on hostile input".
+- The 422 for a free object that is too deep names its first level (`$.options.a`), not the level
+  where the limit was passed (nvl-t219). (Up to `@leyyo/core` 2.0.159 `INPUT_MAX_DEPTH` did not
+  reach a `Record<string, unknown>` field at all: 10,000 levels were answered 201.)
 - The key limit costs 67.5 ms of blocked event loop and 50 MB for a 0.85 MB body that is then
   refused (nvl-t221); with a full 1 MiB of keys 84.4 ms (nvl-t217).
 - The messages of the input limits carry the reason only in `params.reason`; the sentences
   (`Expected velo.shop.NewOrder at $, got object`, `Expected Array<…> at $.tags, got array`,
-  `Expected leyyo.core.PlainText | undefined at ….name, got undefined`) do not say it (nvl-t218,
-  nvl-t220, nvl-t221).
+  `Expected unknown at $.options.a, got object`,
+  `Expected leyyo.core.PlainText | undefined at ….name, got undefined`) do not say it (nvl-t218
+  to nvl-t221).
 
 ## Where Leyyo is ahead
 
@@ -457,8 +472,8 @@ request (+18% in time, +26% in CPU) and takes ten times the bytes for it; its pe
 - With the body limit raised, the array and the keys are refused by limits that are on by
   default, 10 and 60 times sooner than NestJS takes them (nvl-t218, nvl-t221); NestJS has no
   limit for the keys of an object, and its `@ArrayMaxSize` refuses after the work.
-- A typed field 10,000 levels deep is a 422 on Leyyo and a 500 with a stack overflow on NestJS
-  (nvl-t220).
+- JSON 10,000 levels deep is a 422 on Leyyo and a 500 with a stack overflow on NestJS, in a typed
+  field (nvl-t220) and, since `@leyyo/core` 2.0.160, in a free object too (nvl-t219).
 
 ## Code
 

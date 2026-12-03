@@ -214,7 +214,7 @@ describe('one base, three entities', () => {
       const log = await leyyo.outputMatching(/undeclared output fields were dropped/);
       assert.match(
         log,
-        /"undeclared output fields were dropped","fields":\{"type":"velo\.shop\.Customer","keys":\["passwordHash"\]/,
+        /"undeclared output fields were dropped","fields":\{"key":"leyyo\.core\.dto\.output\.dropped","type":"velo\.shop\.Customer","keys":\["passwordHash"\],"fix":"Declare the fields in the DTO of the answer, or leave them out of what the handler returns\."\}/,
       );
       assert.doesNotMatch(nest.output, /passwordHash/);
     },
@@ -335,13 +335,14 @@ describe('a partial body', () => {
     await Promise.all([leyyo.stop(), nest.stop()]);
   });
 
-  // What the base of each side has to know for its update. A Leyyo input typed by a DTO class
-  // carries every declared field, the ones the request left out as `undefined`, so
-  // `{ ...stored, ...input }` would wipe them. The `Partial<NewBike> & Id` the rule types its
-  // PATCH with carries only what was sent, as the Nest body does (`PartialType`, `whitelist`,
-  // `transform`).
+  // What the base of each side has to know for its update. Up to `@leyyo/core` 2.0.159 a Leyyo
+  // input typed by a DTO class carried every declared field, the ones the request left out as
+  // `undefined`, so `{ ...stored, ...input }` would wipe them. Since 2.0.160 a field left out is
+  // absent: the DTO class and the `Partial<NewBike> & Id` the rule types its PATCH with both
+  // carry only what was sent (and the id of the path), as the Nest body does (`PartialType`,
+  // `whitelist`, `transform`).
   test(
-    '[nvl-t136] the keys a PATCH handler gets for a body with one field: a Leyyo DTO class every declared field, a Leyyo Partial type and Nest the one sent',
+    '[nvl-t136] the keys a PATCH handler gets for a body with one field: only the one sent on every form, a Leyyo DTO class and a Leyyo Partial type (each with the id of the path) and Nest',
     async () => {
       const body = { priceCents: 5 };
       const [fromLeyyo, fromNest] = (await each([leyyo, nest], {
@@ -349,7 +350,7 @@ describe('a partial body', () => {
         path: '/patch-keys/dto/bike-1',
         body,
       })) as [ShopReply, ShopReply];
-      assert.deepEqual(fromLeyyo.body, ['id', 'model', 'priceCents']);
+      assert.deepEqual(fromLeyyo.body, ['id', 'priceCents']);
       assert.deepEqual(fromNest.body, ['priceCents']);
       const partial = await leyyo.send({
         method: 'PATCH',
@@ -515,13 +516,13 @@ describe('a second base stacked on the first', () => {
   });
 
   // `rules(Crud(...), Counted(...))` on Leyyo, `CountedController(CrudController(...))` on Nest:
-  // both give the controller the five routes and `GET /bikes/count`. Leyyo mounts the six routes,
-  // but its router (`@leyyo/server` 2.0.56) hands `/bikes/count` to `/bikes/:id`: with these six
-  // routes the order it sorts them in puts a `/:id` route before `/count`, against what its
-  // README says of a fixed part. Nest registers the routes of the outer mixin first, so Express
-  // reaches `count` before `:id`.
+  // both give the controller the five routes and `GET /bikes/count`, and both answer it. Leyyo
+  // mounts the six routes and its router sorts a fixed part before a parameter, so `/bikes/count`
+  // is found before `/bikes/:id` (since `@leyyo/server` 2.0.69; up to 2.0.68 it answered the
+  // route as `/bikes/:id`, a 404 for the bike `count`). Nest registers the routes of the outer
+  // mixin first, so Express reaches `count` before `:id`.
   test(
-    '[nvl-t138] two bases on one controller: both keep the five routes; Nest serves GET /bikes/count, Leyyo mounts it and answers it as /bikes/:id (404)',
+    '[nvl-t138] two bases on one controller: both keep the five routes and both serve GET /bikes/count',
     async () => {
       for (const app of [leyyo, nest]) {
         const one = await app.send({ method: 'GET', path: '/bikes/bike-1' });
@@ -542,9 +543,8 @@ describe('a second base stacked on the first', () => {
         /"http server listening","fields":\{"provider":"node","port":\d+,"routes":6\}/,
       );
       const fromLeyyo = await leyyo.send({ method: 'GET', path: '/bikes/count' });
-      assert.equal(fromLeyyo.status, 404);
-      assert.equal(jsonOf(fromLeyyo)['name'], 'leyyo.core.NotFoundError');
-      assert.deepEqual(jsonOf(fromLeyyo)['params'], { entity: 'bike', id: 'count' });
+      assert.equal(fromLeyyo.status, 200);
+      assert.equal(Number(fromLeyyo.body), 3);
     },
     TEST_TIMEOUT_MS,
   );

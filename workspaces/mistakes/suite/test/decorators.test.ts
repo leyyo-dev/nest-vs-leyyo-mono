@@ -67,7 +67,7 @@ describe('decorators', () => {
   // The id of a review said to come from the path and from the body: `@Path() @Body()` on the
   // DTO field on Leyyo, `@Param('id') @Body('id')` on the parameter on NestJS.
   test(
-    '[nvl-t108] mistake 3: two sources on one input never surface on NestJS (the path wins silently); Leyyo stops the import with leyyo.core.decorator.conflict',
+    '[nvl-t108] mistake 3: two sources on one input never surface on NestJS (the path wins silently); Leyyo stops the import with leyyo.core.decorator.conflict, which names the field and not its class',
     async () => {
       const [nest, leyyo] = await Promise.all([
         runOf('nest', 'conflict.main', {
@@ -84,17 +84,21 @@ describe('decorators', () => {
       assert.equal(leyyo.code, 1);
       assert.match(
         leyyo.output,
-        /DeveloperError: @leyyo\.http\.Path and @leyyo\.http\.Body cannot be used together: velo\.shop\.NewReview\.id/,
+        /DeveloperError: @leyyo\.http\.Path and @leyyo\.http\.Body cannot be used together: id\n/,
       );
+      assert.match(leyyo.output, /target: 'id',/);
       assert.match(leyyo.output, /'\$code': 'leyyo\.core\.decorator\.conflict'/);
       assert.match(leyyo.output, /hint: 'The two decorators are declared as conflicting/);
       assert.match(
         leyyo.output,
-        /fix: 'Remove @leyyo\.http\.Path or @leyyo\.http\.Body from velo\.shop\.NewReview\.id;/,
+        /fix: 'Remove @leyyo\.http\.Path or @leyyo\.http\.Body from id\.'/,
       );
-      // As in mistake 2, the line of `where` is a helper of tsc (`__runInitializers`).
+      // Refused when the second decorator is applied, before the class has its name: the class
+      // (`NewReviewDto`, `velo.shop.NewReview`) is in no line of the output, only its file is.
+      assert.doesNotMatch(leyyo.output, /NewReview/);
+      // As in mistake 2, the line of `where` is a helper of tsc (`__esDecorate`).
       const where = /where: 'dist\/conflict\/review\.dto\.js:(\d+)'/.exec(leyyo.output);
-      const helper = /at __runInitializers \(.*\/review\.dto\.js:(\d+):/.exec(leyyo.output);
+      const helper = /at __esDecorate \(.*\/review\.dto\.js:(\d+):/.exec(leyyo.output);
       assert.notEqual(where, null);
       assert.equal(where?.[1], helper?.[1]);
     },

@@ -50,6 +50,7 @@ export default defineConfig(
       '**/src/assets/',
       '**/node_modules/',
       '**/commands/',
+      '**/.run-*/',
     ],
   },
   js.configs.recommended,

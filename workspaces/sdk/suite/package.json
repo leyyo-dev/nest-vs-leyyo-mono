@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-sdk",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Two microservices, one using the SDK of the other, NestJS next to Leyyo: what the caller writes, what a remote error is in its catch, and what an old SDK sees after the service changed",
   "keywords": [

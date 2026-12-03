@@ -253,11 +253,17 @@ describe('secrets of the environment', () => {
         const error = lineOf(leyyo.output, 'application start failed')?.['error'] as {
           name: string;
           params: { fix: string };
+          items: { params: { fix: string } }[];
         };
         assert.equal(error.name, 'leyyo.core.ConfigLoadError');
         assert.equal(
           error.params.fix,
-          'Correct these keys (environment, .env or the config files), or unset them for their defaults:\nSTORE_POOL_SIZE: Expected leyyo.core.Integer at $.poolSize, got string',
+          'Correct these keys (environment, .env or the config files); the fix of each says whether it may be left unset:\nSTORE_POOL_SIZE: Expected leyyo.core.Integer at $.poolSize, got string',
+        );
+        // The field has a default (5), and the fix of the key says so.
+        assert.equal(
+          error.items[0]?.params.fix,
+          "Set STORE_POOL_SIZE to a value of leyyo.core.Integer, or leave it unset for the field's default.",
         );
         for (const run of [nest, leyyo]) {
           assert.equal(countIn(run.output), 0);

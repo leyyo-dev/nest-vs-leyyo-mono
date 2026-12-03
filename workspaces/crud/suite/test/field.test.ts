@@ -152,7 +152,7 @@ describe('a new field, Bike.color', () => {
   );
 
   test(
-    '[nvl-t350] Leyyo, color forgotten in the answer DTO: it compiles and starts, color is stored and leaves on no route, and a warning names the field at each request',
+    '[nvl-t350] Leyyo, color forgotten in the answer DTO: it compiles and starts, color is stored and leaves on no route, and a warning with its key names the field, once in the run and not at each request',
     async () => {
       assert.deepEqual(changeOf('leyyo', 'color', 'forgot-answer').files, [
         'contract/bike.dto.ts +0 -2',
@@ -175,7 +175,14 @@ describe('a new field, Bike.color', () => {
         const output = await server.outputMatching(/undeclared output fields were dropped/);
         assert.match(
           output,
-          /"level":"warn","logger":"leyyo\.core\.Dto","message":"undeclared output fields were dropped","fields":\{"type":"velo\.shop\.BikeDto","keys":\["color"\]/,
+          /"level":"warn","logger":"leyyo\.core\.Dto","message":"undeclared output fields were dropped","fields":\{"key":"leyyo\.core\.dto\.output\.dropped","type":"velo\.shop\.BikeDto","keys":\["color"\]/,
+        );
+        // Two answers dropped the color (the create, the read); the line is written once a minute
+        // for a DTO.
+        assert.equal(output.match(/undeclared output fields were dropped/g)?.length, 1);
+        assert.match(
+          output,
+          /"fix":"Declare the fields in the DTO of the answer, or leave them out of what the handler returns\."/,
         );
         assert.doesNotMatch(output, /"level":"error"/);
         assert.deepEqual(fieldsOf(await documentOf('leyyo', server), 'velo.shop.BikeDto'), [
@@ -249,7 +256,7 @@ describe('a new field, Bike.color', () => {
       });
       assert.match(
         leyyo.output,
-        /"message":"undeclared input fields were dropped","fields":\{"type":"velo\.shop\.NewBikeDto","keys":\["color"\]/,
+        /"message":"undeclared input fields were dropped","fields":\{"key":"leyyo\.core\.dto\.input\.dropped","type":"velo\.shop\.NewBikeDto","keys":\["color"\]/,
       );
       assert.match(leyyo.output, /"code":"leyyo\.core\.handler\.invalid-output"/);
       assert.match(
@@ -369,10 +376,12 @@ describe('a new field, Bike.color', () => {
         params: { type: 'velo.shop.NewBikeDto' },
         items: [{ message: 'Expected leyyo.core.PlainText at $.color, got undefined' }],
       });
-      // The desk logs the new field of each answer it reads as a dropped one.
+      // The desk logs the new field of the answers it reads as a dropped one: two answers here
+      // (the read, the price change), one line, as it is written once a minute for a DTO.
+      assert.equal(leyyo.output.match(/undeclared input fields were dropped/g)?.length, 1);
       assert.match(
         leyyo.output,
-        /"level":"warn","logger":"leyyo\.core\.Dto","message":"undeclared input fields were dropped","fields":\{"type":"velo\.shop\.BikeDto","keys":\["color"\]/,
+        /"level":"warn","logger":"leyyo\.core\.Dto","message":"undeclared input fields were dropped","fields":\{"key":"leyyo\.core\.dto\.input\.dropped","type":"velo\.shop\.BikeDto","keys":\["color"\]/,
       );
 
       assert.deepEqual(nest?.replies[2], {

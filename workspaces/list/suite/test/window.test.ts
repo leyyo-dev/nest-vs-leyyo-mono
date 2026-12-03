@@ -84,7 +84,7 @@ describe('the window of a list', () => {
       // and a line says so on every request.
       assert.match(
         await shop.leyyo.outputMatching(/undeclared output fields were dropped/),
-        /"message":"undeclared output fields were dropped","fields":\{"type":"velo\.shop\.CustomerDto","keys":\["passwordHash","internalNote"\]/,
+        /"message":"undeclared output fields were dropped","fields":\{"key":"leyyo\.core\.dto\.output\.dropped","type":"velo\.shop\.CustomerDto","keys":\["passwordHash","internalNote"\],"fix":"Declare the fields in the DTO of the answer, or leave them out of what the handler returns\."\}/,
       );
     },
     TEST_TIMEOUT_MS,
@@ -231,7 +231,7 @@ describe('the window of a list', () => {
       const log = await shop.leyyo.outputMatching(/undeclared input fields were dropped/);
       assert.match(
         log,
-        /"message":"undeclared input fields were dropped","fields":\{"type":"leyyo\.http\.PageQuery","keys":\["city","passwordHash"\]/,
+        /"message":"undeclared input fields were dropped","fields":\{"key":"leyyo\.core\.dto\.input\.dropped","type":"leyyo\.http\.PageQuery","keys":\["city","passwordHash"\],"fix":"Declare the fields, or mark the DTO @AllowExtraProperties\(\) or @Strict\(\)\."\}/,
       );
       // The `limit` and `offset` of the body leave no line: they are fields of the input, read
       // from the query.

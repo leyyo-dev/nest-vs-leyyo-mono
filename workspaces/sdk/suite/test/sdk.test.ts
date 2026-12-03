@@ -203,7 +203,7 @@ describe('one service calls another through its SDK', () => {
         body: {
           name: 'velo.inventory.SkuNotFoundError',
           message: 'Article ghost is not sold here',
-          params: { sku: 'ghost', durationKind: 'expected' },
+          params: { sku: 'ghost' },
           status: 404,
           services: [INVENTORY, ORDERS],
         },

@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-config",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Config, NestJS next to Leyyo: a typed value with a default, a secret added, and what each side checks at the start",
   "keywords": [

@@ -8,7 +8,7 @@ import { get, runOf, TEST_TIMEOUT_MS } from './runs.ts';
 
 describe('a second copy of the framework', () => {
   test(
-    '[nvl-t120] mistake 10: NestJS starts and never names it, a 404 thrown by the plugin is answered 500; Leyyo stops the import with leyyo.core.package.duplicate',
+    '[nvl-t120] mistake 10: NestJS starts and never names it, a 404 thrown by the plugin is answered 500; Leyyo stops the import with leyyo.core.package.duplicate and names the folders of both copies',
     async () => {
       const [nest, leyyo] = await Promise.all([
         runOf('nest', 'second-copy.main', {
@@ -41,7 +41,15 @@ describe('a second copy of the framework', () => {
       assert.equal(leyyo.code, 1);
       assert.match(
         leyyo.output,
-        /DeveloperError: A second copy of @leyyo\/core was loaded; force one version with overrides/,
+        /DeveloperError: A second copy of @leyyo\/core was loaded from \S+\/dist\/second-copy\/plugin\/node_modules\/@leyyo\/core\/dist\/; force one version with overrides\n/,
+      );
+      assert.match(
+        leyyo.output,
+        /first: '\S+\/nest-vs-leyyo-mono\/node_modules\/@leyyo\/core\/dist\/',/,
+      );
+      assert.match(
+        leyyo.output,
+        /second: '\S+\/dist\/second-copy\/plugin\/node_modules\/@leyyo\/core\/dist\/',/,
       );
       assert.match(leyyo.output, /'\$code': 'leyyo\.core\.package\.duplicate'/);
       assert.match(leyyo.output, /hint: 'Two copies of a package have their own classes and state/);
@@ -49,7 +57,7 @@ describe('a second copy of the framework', () => {
         leyyo.output,
         /fix: 'Find the copies with npm ls @leyyo\/core and force one version/,
       );
-      // No `where`; the folder of the second copy is in the stack only.
+      // No `where`: the folders of the two copies are in the message and the params.
       assert.match(leyyo.output, /where: undefined/);
       assert.match(
         leyyo.output,

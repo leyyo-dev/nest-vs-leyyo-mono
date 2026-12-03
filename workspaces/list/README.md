@@ -15,7 +15,7 @@ file on both sides); the `nestjs-paginate` row keeps them in SQLite in memory (s
 Tested (2026-12-03): Node.js 26.12.1, TypeScript 6.0.3; `@nestjs/core` and `@nestjs/common` 12.6.3
 on Express, `@nestjs/swagger` 12.1.3, class-validator 0.15.1, class-transformer 0.5.1,
 nestjs-paginate 16.0.2 on `@nestjs/typeorm` 12.0.3, TypeORM 1.1.4 and sql.js 1.17.0; `@leyyo/core`
-2.0.159, `@leyyo/server` 2.0.68 on `@leyyo/server-node` 2.0.22, `@leyyo/common-http` 2.0.65,
+2.0.160, `@leyyo/server` 2.0.69 on `@leyyo/server-node` 2.0.22, `@leyyo/common-http` 2.0.65,
 `@leyyo/doc-openapi` 2.0.30, `@leyyo/security` 2.0.31.
 
 ## The rows

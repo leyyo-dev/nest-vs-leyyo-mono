@@ -23,8 +23,8 @@ validators today, and nothing here confirms or contradicts it.
 Tested (2026-12-03): Node.js 26.12.1, TypeScript 6.0.3; `@nestjs/core` and `@nestjs/common` 12.6.3
 on Express, `@nestjs/swagger` 12.1.3, class-validator 0.15.1, class-transformer 0.5.1; typia
 15.5.0, `@nestia/core` and `@nestia/sdk` 14.4.0, built by ttsc 0.39.1 on TypeScript 7.0.2;
-`@leyyo/core` 2.0.150, `@leyyo/server` 2.0.56 on `@leyyo/server-node` 2.0.19, `@leyyo/common-http`
-2.0.60, `@leyyo/doc-openapi` 2.0.30, `@leyyo/rule-types` 2.0.23, `@leyyo/cli` 2.0.92 (`leyyo gen`).
+`@leyyo/core` 2.0.160, `@leyyo/server` 2.0.69 on `@leyyo/server-node` 2.0.22, `@leyyo/common-http`
+2.0.65, `@leyyo/doc-openapi` 2.0.30, `@leyyo/rule-types` 2.0.23, `@leyyo/cli` 2.0.92 (`leyyo gen`).
 
 ## The rows
 
@@ -168,7 +168,7 @@ items typed, `gears` an `integer` from 1 to 30, the JSDoc of the interfaces as d
 | A good listing with `isAdmin: true`               | 201; `isAdmin` dropped; the answer is the five fields of `BikeListing`          | 201; `isAdmin` dropped; the seller's `email` is answered, `isElectric` is missing | 201; everything answered                           | 201; the answer is the five fields of `BikeListing` | nvl-t197                     |
 | `name: "  Old Rondine "`                          | `"Old Rondine"` (`PlainText` trims)                                             | as sent                                                                           | as sent                                            | as sent                                             | nvl-t197                     |
 | `isElectric: "yes"`, `gears: "22"` in a JSON body | **201**: cast to `true` and `22`                                                | 400                                                                               | 201                                                | 400                                                 | nvl-t200                     |
-| `isElectric: null`                                | **500** `Internal error`; the log names the answer's field                      | 201 with `"isElectric": null`                                                     | 201                                                | 400                                                 | nvl-t201                     |
+| `isElectric: null`                                | 201 with `"isElectric": false`, as when the field is left out                   | 201 with `"isElectric": null`                                                     | 201                                                | 400                                                 | nvl-t201                     |
 | The body in the OpenAPI document                  | from the interface: formats and limits                                          | from `@ApiProperty`, written next to the validators                               | **no `requestBody` at all**                        | from the interface: formats and limits              | nvl-t203                     |
 
 ### Five bad values (nvl-t198)
@@ -294,9 +294,10 @@ newer is required.`
   schemas with typed items and no `allOf` recipe (nvl-t192).
 - **Coercion: NestJS is stricter, and so is typia.** The class and typia refuse `"yes"` for a
   boolean and `"22"` for an integer in a JSON body; Leyyo accepts both (nvl-t200).
-- **`null` for the optional boolean: NestJS answers, Leyyo fails.** The same handler answers 201
-  on NestJS (with `"isElectric": null`, which its own return type does not allow) and 500 on Leyyo
-  (nvl-t201); typia's 400 is the clearest of the three.
+- **`null` for the optional boolean: all three differ, none fails.** The same handler answers 201
+  on NestJS (with `"isElectric": null`, which its own return type does not allow) and 201 on Leyyo
+  (with the handler's default, `"isElectric": false`); typia's 400 is the clearest of the three
+  (nvl-t201). NestJS was ahead up to `@leyyo/core` 2.0.159, where Leyyo answered 500.
 - **typia / nestia is equal to Leyyo on every question of both parts** except the undeclared
   input keys, and needs no generation step that writes a file: the interface is validated as
   written, the answer is cut per item, the document is right (nvl-t186, nvl-t189, nvl-t195,
@@ -306,13 +307,13 @@ newer is required.`
 
 ## Where Leyyo is weaker than expected
 
-- **`null` for an optional field ends in a 500 of the handler's answer** (nvl-t201). Leyyo reads
-  `null` as no value and hands the handler `isElectric: undefined` as a key of its own; the
-  handler's `{ isElectric: false, ...input }` then loses its default and the answer no longer fits
-  `BikeListing`. The client sees `{"name":"leyyo.core.InternalError","message":"Internal error",…}`;
-  the log has `leyyo.core.handler.invalid-output`, `$.isElectric: expected boolean, got undefined`,
-  with the fix. When the field is left out, the same handler answers `isElectric: false`
-  (nvl-t197).
+- **`null` for an optional field is read as the field left out, not refused** (nvl-t201). The
+  handler's `{ isElectric: false, ...input }` keeps its default and the answer is
+  `"isElectric": false`, as for a body without the field (nvl-t197); the client is not told that
+  its `null` was ignored. Up to `@leyyo/core` 2.0.159 this ended in a 500: the input had
+  `isElectric: undefined` as a key of its own, the spread lost the default, and the answer no
+  longer fitted `BikeListing` (`leyyo.core.handler.invalid-output` in the log). Since 2.0.160 the
+  field is absent from the input.
 - **Texts are cast to booleans and integers in a JSON body** (nvl-t200); the README of
   `@leyyo/core` does not say so (the words are `TRUE_WORDS` of its source).
 - **The body of the import is not a `$ref`** to the page's schema in the document, though the same

@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-crud",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "A CRUD endpoint from zero, a new field and a renamed one, NestJS next to Leyyo: what each side writes for a Bike, which forgotten place stops the compiler and which stays silent",
   "keywords": [

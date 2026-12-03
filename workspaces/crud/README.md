@@ -15,8 +15,8 @@ It needs no container: the bikes are kept in memory on both sides.
 Tested (2026-12-03): Node.js 26.12.1, TypeScript 6.0.3; `@nestjs/core` and `@nestjs/common` 12.6.3
 on Express, `@nestjs/swagger` 12.1.3, `@nestjs/cli` 12.0.15, `@nestjs/schematics` 12.0.17,
 `@nestjs/mapped-types` 12.0.1, `@nestjs/axios` 12.0.2 on axios 1.22.0, class-validator 0.15.1,
-class-transformer 0.5.1; `@leyyo/core` 2.0.159, `@leyyo/server` 2.0.68 on `@leyyo/server-node`
-2.0.22, `@leyyo/common-http` 2.0.65, `@leyyo/http` 2.0.49 with `@leyyo/http-fetch` 2.0.27,
+class-transformer 0.5.1; `@leyyo/core` 2.0.160, `@leyyo/server` 2.0.69 on `@leyyo/server-node`
+2.0.22, `@leyyo/common-http` 2.0.65, `@leyyo/http` 2.0.50 with `@leyyo/http-fetch` 2.0.27,
 `@leyyo/doc-openapi` 2.0.30, `@leyyo/security` 2.0.31, `@leyyo/cli` 2.0.92; `@hey-api/openapi-ts`
 0.99.0 for the front-end types.
 
@@ -145,12 +145,12 @@ The NestJS client lines are read from the sources, not run: its desk was not reb
 | ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | ------------------ |
 | The field in the body of `POST`          | does not compile, TS2345                                                                                                                       | does not compile, TS2345                                                                                              | nvl-t349           |
 | The field in what is stored / the entity | does not compile, TS2416 on the four routes that answer a bike                                                                                 | **compiles and runs**: new bikes answer `color`, the document's `Bike` has none                                       | nvl-t349, nvl-t352 |
-| The field in the answer DTO              | **compiles and runs**: `color` is stored and leaves on no route; a warning per request names it                                                | no such place                                                                                                         | nvl-t350           |
+| The field in the answer DTO              | **compiles and runs**: `color` is stored and leaves on no route; a warning names it, once a minute for the DTO                                 | no such place                                                                                                         | nvl-t350           |
 | The decorator of the field in the body   | **compiles and runs**: create answers 500 and stores the bike; reading it, and the list, answer 500 from then on; an error log names `$.color` | **compiles and runs**: 201, the bike is stored without a color, nothing logged; the document says `color` is required | nvl-t351           |
 | `@ApiProperty()`                         | no such place                                                                                                                                  | **compiles and runs**: the API takes and answers `color`, the document has none                                       | nvl-t352           |
 | `@ApiProperty()`, plugin row             | –                                                                                                                                              | no such place: the sources have none and the document has `color`                                                     | nvl-t352           |
 | The client's call (the contract changed) | does not compile, TS2741 at the desk's create call                                                                                             | the client shares no file with the server; nothing can compare them                                                   | nvl-t353           |
-| The client not rebuilt, at run           | reads go on; create is a 422 that names `$.color`; the desk warns of the new field on every answer it reads                                    | reads go on; create is a 500 `Internal server error`, the 400 is in the desk's log only                               | nvl-t354           |
+| The client not rebuilt, at run           | reads go on; create is a 422 that names `$.color`; the desk warns of the new field, once a minute for the DTO                                  | reads go on; create is a 500 `Internal server error`, the 400 is in the desk's log only                               | nvl-t354           |
 | The front-end types generated again      | the old front end does not compile, TS2741                                                                                                     | the same, both rows; from the document without `@ApiProperty()` it **compiles**, and its form gets a 400              | nvl-t355           |
 
 ### The messages, as shown
@@ -180,17 +180,18 @@ Both of these come from the repository's `insert(bike: Omit<..., 'id'>)`, a line
 neither framework adds it. The Leyyo record check (TS2416) comes from the controller extending
 the contract: its handlers must return what the contract's `@Output` type says.
 
-Leyyo, `color` not in `BikeDto` (nvl-t350); the fix line is part of the log:
+Leyyo, `color` not in `BikeDto` (nvl-t350); the key and the fix are part of the line (the key
+since `@leyyo/core` 2.0.160), and it is written once a minute for a DTO, not at each request:
 
 ```text
-{"level":"warn","logger":"leyyo.core.Dto","message":"undeclared output fields were dropped","fields":{"type":"velo.shop.BikeDto","keys":["color"],"fix":"Declare the fields in the DTO of the answer, or leave them out of what the handler returns."}, ...}
+{"level":"warn","logger":"leyyo.core.Dto","message":"undeclared output fields were dropped","fields":{"key":"leyyo.core.dto.output.dropped","type":"velo.shop.BikeDto","keys":["color"],"fix":"Declare the fields in the DTO of the answer, or leave them out of what the handler returns."}, ...}
 ```
 
 Leyyo, `color!: string` in `NewBikeDto` without `@Field` (nvl-t351). The body's `color` is
 dropped with a warning, the handler stores the bike without it, and the answer fails its check:
 
 ```text
-{"level":"warn","logger":"leyyo.core.Dto","message":"undeclared input fields were dropped","fields":{"type":"velo.shop.NewBikeDto","keys":["color"], ...
+{"level":"warn","logger":"leyyo.core.Dto","message":"undeclared input fields were dropped","fields":{"key":"leyyo.core.dto.input.dropped","type":"velo.shop.NewBikeDto","keys":["color"], ...
 {"level":"error", ... "code":"leyyo.core.handler.invalid-output" ... "velo.shop.BikeController.create returned a value that does not match its @Output","params":{"mismatches":["$.color: expected leyyo.core.PlainText, got undefined"]} ...
 ```
 
@@ -320,10 +321,11 @@ resource` writes `PUT` with the full body, and the partial DTO is a second comma
   dropped with a warning, the handler stores the record, the output check answers 500, and the
   list answers 500 afterwards (nvl-t351). The check that should protect the answer runs after the
   write.
-- A field missing from the answer DTO is told only by a warning in the log, on every request
-  (nvl-t350); nothing at build or start.
-- An added field makes every unchanged Leyyo client log a warning for each answer it reads
-  (`undeclared input fields were dropped`, nvl-t354): a compatible change is noisy.
+- A field missing from the answer DTO is told only by a warning in the log, once a minute for the
+  DTO (nvl-t350); nothing at build or start.
+- An added field makes every unchanged Leyyo client log a warning for the answers it reads, once
+  a minute for the DTO (`undeclared input fields were dropped`, nvl-t354): a compatible change is
+  noisy.
 - After a rename the caller of a Leyyo client gets a 502 `Internal error` with empty `params`;
   which field was missing is only in the client's log (nvl-t358).
 - The README idiom of returning a DTO as an object literal fails this repository's lint

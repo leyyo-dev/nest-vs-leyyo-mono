@@ -14,8 +14,8 @@ npm test -w @leyyo/nest-vs-leyyo-cycles
 It needs no container.
 
 Tested (2026-12-03): Node.js 26.12.1, TypeScript 6.0.3; `@nestjs/core` and `@nestjs/common` 12.6.3
-on Express, reflect-metadata 0.2.2; `@leyyo/core` 2.0.150, `@leyyo/server` 2.0.56 on
-`@leyyo/server-node` 2.0.19.
+on Express, reflect-metadata 0.2.2; `@leyyo/core` 2.0.160, `@leyyo/server` 2.0.69 on
+`@leyyo/server-node` 2.0.22.
 
 Both applications are ES modules, as the other topics of this repository are and as the NestJS
 documentation says new projects are. Because three of NestJS's own messages show only when a
@@ -191,7 +191,7 @@ failed` at `OrdersController.receipt`, whose error is (the stack left out):
   "params": {
     "chain": ["OrdersService", "PaymentsService", "OrdersService"],
     "hint": "Each class needs the other to be created first, so neither can be; a lazy accessor reads its dependency on first use, after both exist.",
-    "fix": "In one of the classes (OrdersService), take the other as a lazy accessor instead of a constructor-time value:\n@Inject(PaymentsService) accessor other!: PaymentsService;\nor move what both use into a third class."
+    "fix": "In one of the classes (OrdersService), take the other as a lazy accessor instead of a constructor-time value:\n@Inject(PaymentsService) accessor other!: PaymentsService;\n(@Inject(lazyRef(() => PaymentsService)) on both sides when their files import each other), or move what both use into a third class."
   }
 }
 ```

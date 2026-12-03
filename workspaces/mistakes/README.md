@@ -16,7 +16,7 @@ It needs no container.
 Tested (2026-12-03): Node.js 26.12.1, TypeScript 6.0.3; `@nestjs/core` and `@nestjs/common` 12.6.3
 on Express, `@nestjs/config` 12.1.1, class-validator 0.15.1, class-transformer 0.5.1, and as rows
 of their own Joi 18.3.2 and nestjs-pino 5.3.2 (pino 10.4.0, pino-http 11.0.0); `@leyyo/core`
-2.0.150, `@leyyo/server` 2.0.56 on `@leyyo/server-node` 2.0.19.
+2.0.160, `@leyyo/server` 2.0.69 on `@leyyo/server-node` 2.0.22.
 
 The NestJS side is written as its documentation tells: `@nestjs/config` with the `validate`
 function of the "Configuration" page, the global `ValidationPipe` (`whitelist`, `transform`), the
@@ -57,7 +57,7 @@ in).
 | 3: two sources on one input                        | NestJS                            | never         | –     | –    | –   | –   | –   | 201, the path wins        | no         | nvl-t108           |
 |                                                    | Leyyo                             | import        | yes   | no   | yes | yes | yes | –                         | no         | nvl-t108           |
 | 4: a field of the input with no decorator          | NestJS                            | never         | –     | –    | –   | –   | –   | 201, the value is dropped | no         | nvl-t110           |
-|                                                    | Leyyo                             | first request | yes   | no   | yes | yes | no  | 201, the value is dropped | no         | nvl-t110           |
+|                                                    | Leyyo                             | first request | yes   | no   | yes | yes | yes | 201, the value is dropped | no         | nvl-t110           |
 | 5: a route declared twice                          | NestJS                            | never         | –     | –    | –   | –   | –   | 200, the first handler    | no         | nvl-t112           |
 |                                                    | Leyyo                             | start         | yes   | no   | yes | yes | yes | 200, the first handler    | yes        | nvl-t112, nvl-t122 |
 | 6: an environment key missing, one malformed       | NestJS, class-validator           | start         | yes   | no   | yes | no  | no  | –                         | no         | nvl-t113, nvl-t114 |
@@ -68,13 +68,13 @@ in).
 |                                                    | NestJS, nestjs-pino with `redact` | never         | –     | –    | –   | –   | –   | 201                       | no         | nvl-t116           |
 |                                                    | Leyyo                             | never         | –     | –    | –   | –   | –   | 201                       | no         | nvl-t115           |
 | 8: the handler returns a field its type has not    | NestJS                            | never         | –     | –    | –   | –   | –   | 200 with the field        | no         | nvl-t117           |
-|                                                    | Leyyo                             | first request | yes   | no   | yes | yes | no  | 200 without the field     | no         | nvl-t117           |
+|                                                    | Leyyo                             | first request | yes   | no   | yes | yes | yes | 200 without the field     | no         | nvl-t117           |
 | 9: the answer holds itself                         | NestJS                            | first request | yes   | no   | yes | no  | no  | a plain 500               | no         | nvl-t118           |
 |                                                    | NestJS, serializer                | first request | no    | no   | no  | no  | no  | a plain 500               | no         | nvl-t119           |
 |                                                    | Leyyo, `@Output`                  | first request | yes   | no   | no  | yes | yes | a plain 500               | no         | nvl-t118           |
 |                                                    | Leyyo, `@RawOutput()`             | first request | yes   | no   | yes | yes | yes | a plain 500               | no         | nvl-t119           |
 | 10: a second copy of the framework in a plugin     | NestJS                            | never         | –     | –    | –   | –   | –   | 500 for the plugin's 404  | no         | nvl-t120           |
-|                                                    | Leyyo                             | import        | no    | no   | yes | yes | yes | –                         | no         | nvl-t120           |
+|                                                    | Leyyo                             | import        | yes   | no   | yes | yes | yes | –                         | no         | nvl-t120           |
 
 Mistake 7 has no message on any row; what differs there is what reaches the log, see below.
 
@@ -153,12 +153,16 @@ NestJS starts and logs nothing about it. `POST /bikes/gravel-one/reviews` with `
 Leyyo stops at the import:
 
 ```text
-DeveloperError: @leyyo.http.Path and @leyyo.http.Body cannot be used together: velo.shop.NewReview.id
+DeveloperError: @leyyo.http.Path and @leyyo.http.Body cannot be used together: id
+  fix: 'Remove @leyyo.http.Path or @leyyo.http.Body from id.'
   '$code': 'leyyo.core.decorator.conflict'
-  where: 'dist/conflict/review.dto.js:31'
+  where: 'dist/conflict/review.dto.js:12'
 ```
 
-with a `hint` and a `fix`; `where` is again a helper line of the emitted file.
+with a `hint`; `where` is again a helper line of the emitted file. Since `@leyyo/core` 2.0.160 the
+conflict is refused when the second decorator is applied, before the class has its name: the
+message names the field (`id`) and no longer its class (`velo.shop.NewReview.id` before); the
+class is found only through the file in `where` and the stack.
 
 A second pair, `@Get` and `@Post` on one handler, is a mistake only on NestJS: it maps the GET,
 answers `Cannot POST /bikes/gravel-one` (404) and logs no warning; Leyyo mounts both routes and
@@ -179,7 +183,8 @@ undeclared input fields were dropped
   fix   Declare the fields, or mark the DTO @AllowExtraProperties() or @Strict().
 ```
 
-It has no key, and nothing shows at the start.
+Since `@leyyo/core` 2.0.160 the warning has a key as a field, `leyyo.core.dto.input.dropped`
+(no address). Nothing shows at the start.
 
 Leyyo has a second form with no NestJS counterpart: `@Field()` with nothing in it, whose type the
 build fills in (nvl-t111). `tsc` passes; the build step `leyyo-build manifest` fails with
@@ -188,10 +193,12 @@ build fills in (nvl-t111). `tsc` passes; the build step `leyyo-build manifest` f
 src/review.dto.ts:11 @Field() of NewReviewDto.comment has no type; run leyyo fill
 ```
 
-Started without that step, the import stops with `DeveloperError: @Field() has no type yet`
-(`leyyo.core.dto.no-type`, fix: `Run leyyo fill in the project, or write the type yourself:
-@Field('Record<string, number>').`). That runtime message names neither the class nor the field;
-its `where` is line 55 of the emitted file.
+Started without that step, the import stops with `DeveloperError: @Field() of comment has no type
+yet` (`leyyo.core.dto.no-type`, fix: `Run leyyo fill in the project, or write the type of comment
+yourself: @Field('Record<string, number>').`). Since `@leyyo/core` 2.0.160 that runtime message
+names the field; it does not name the class, the type in its fix is an example and not the type
+of the field (a string), and its `where` is line 12 of the emitted file, the decorator helper of
+`tsc`.
 
 ### 5: a route declared twice
 
@@ -228,12 +235,13 @@ EnvironmentVariables has failed the validation:`. Leyyo's error is `leyyo.core.C
 key a `leyyo.core.ConfigValueError` with the key, the section (`velo.shop.ShopConfig`) and
 
 ```text
-Set SHOP_CURRENCY to a value of leyyo.core.PlainText, or leave it unset for the field's default.
+Set SHOP_CURRENCY to a value of leyyo.core.PlainText.
 ```
 
 - Joi's sentences say most plainly what is wrong ("is required", "must be a number");
   class-validator gives the names of the constraints; Leyyo gives its type names.
-- Only Leyyo adds a fix. Its sentence offers "the field's default" for a field that has none.
+- Only Leyyo adds a fix. Since `@leyyo/core` 2.0.160 it no longer offers "the field's default"
+  for a field that has none.
 - No row shows the wrong value (nvl-t114).
 - No row has a key of the error: Leyyo's has its class name and no `code` and no address
   (nvl-t113).
@@ -275,7 +283,8 @@ undeclared output fields were dropped
   fix   Declare the fields in the DTO of the answer, or leave them out of what the handler returns.
 ```
 
-with the handler in its attributes (`BikesController.one`) and no key.
+with the handler in its attributes (`BikesController.one`) and, since `@leyyo/core` 2.0.160, the
+key `leyyo.core.dto.output.dropped` as a field.
 
 ### 9: a circular response
 
@@ -315,7 +324,8 @@ leyyo.core.PlainText, got string"); the record has no word of a circle. NestJS i
 message of Node.js it passes on names the circle and its path.
 
 Leyyo with `@RawOutput()`: the code `leyyo.core.handler.circular-output`, "Output has a circular
-reference", with a hint, a fix and its address, and no path of the circle.
+reference: $.set.bikes[0] is $ again", with a hint, a fix and its address; since `@leyyo/core`
+2.0.160 it names the path of the circle (`path: '$.set.bikes[0]'`, `target: '$'`).
 
 ### 10: a second copy of the framework
 
@@ -330,13 +340,17 @@ the second copy is another class, so the filter does not know it.
 Leyyo stops at the import:
 
 ```text
-DeveloperError: A second copy of @leyyo/core was loaded; force one version with overrides
+DeveloperError: A second copy of @leyyo/core was loaded from …/dist/second-copy/plugin/node_modules/@leyyo/core/dist/; force one version with overrides
+  first: '…/node_modules/@leyyo/core/dist/'
+  second: '…/dist/second-copy/plugin/node_modules/@leyyo/core/dist/'
   '$code': 'leyyo.core.package.duplicate'
   fix: 'Find the copies with npm ls @leyyo/core and force one version with overrides in package.json…'
   where: undefined
 ```
 
-The path of the second copy is only in the stack.
+Since `@leyyo/core` 2.0.160 the message names the folder of the second copy and the params the
+folders of both (`first`, `second`), which is the "where" of this row; before, the path was only
+in the stack.
 
 ## On a developer machine
 

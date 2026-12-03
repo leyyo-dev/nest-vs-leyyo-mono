@@ -75,7 +75,7 @@ describe('config sources', () => {
         // The same message names the file it did not read.
         assert.match(
           plainNode.output,
-          /Correct these keys \(environment, \.env or the config files\), or unset them for their defaults:/,
+          /Correct these keys \(environment, \.env or the config files\); the fix of each says whether it may be left unset:/,
         );
         assert.equal(bodyOf(json, 0)['pageSize'], 'number:40');
         assert.equal(bodyOf(json, 0)['currency'], 'string:"TRY"');

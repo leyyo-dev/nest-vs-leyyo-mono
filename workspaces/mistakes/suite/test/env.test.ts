@@ -6,7 +6,7 @@ import { get, loggedErrorOf, runOf, TEST_TIMEOUT_MS } from './runs.ts';
 
 describe('the environment', () => {
   test(
-    '[nvl-t113] mistake 6, SHOP_CURRENCY missing: all three fail the start and name the key; only Leyyo adds a fix, none has a key of the error',
+    '[nvl-t113] mistake 6, SHOP_CURRENCY missing: all three fail the start and name the key; only Leyyo adds a fix, which offers no default for a field that has none; none has a key of the error',
     async () => {
       const env = { SHOP_MAX_ITEMS: '3' };
       const [nest, joi, leyyo] = await Promise.all([
@@ -38,17 +38,14 @@ describe('the environment', () => {
       assert.match(String(error.params['hint']), /every key that does not fit is listed/);
       assert.equal(
         error.params['fix'],
-        'Correct these keys (environment, .env or the config files), or unset them for their defaults:\nSHOP_CURRENCY: Expected leyyo.core.PlainText at $.currency, got undefined',
+        'Correct these keys (environment, .env or the config files); the fix of each says whether it may be left unset:\nSHOP_CURRENCY: Expected leyyo.core.PlainText at $.currency, got undefined',
       );
       const item = error.items?.[0];
       assert.equal(item?.name, 'leyyo.core.ConfigValueError');
       assert.equal(item.params['key'], 'SHOP_CURRENCY');
       assert.equal(item.params['section'], 'velo.shop.ShopConfig');
-      // The fix of the item offers the default of a field that has none.
-      assert.equal(
-        item.params['fix'],
-        "Set SHOP_CURRENCY to a value of leyyo.core.PlainText, or leave it unset for the field's default.",
-      );
+      // The field has no default, and the fix of the item offers none.
+      assert.equal(item.params['fix'], 'Set SHOP_CURRENCY to a value of leyyo.core.PlainText.');
     },
     TEST_TIMEOUT_MS,
   );

@@ -82,7 +82,7 @@ describe('five mistakes at once', () => {
       assert.equal(config?.params['count'], 3);
       assert.equal(
         config.params['fix'],
-        'Correct these keys (environment, .env or the config files), or unset them for their defaults:\nSHOP_CURRENCY: Expected leyyo.core.PlainText at $.currency, got undefined\nSHOP_MAX_ITEMS: Expected leyyo.core.Integer at $.maxItems, got string\nSHOP_STOCK_PORT: Must be a port number (1-65535)',
+        'Correct these keys (environment, .env or the config files); the fix of each says whether it may be left unset:\nSHOP_CURRENCY: Expected leyyo.core.PlainText at $.currency, got undefined\nSHOP_MAX_ITEMS: Expected leyyo.core.Integer at $.maxItems, got string\nSHOP_STOCK_PORT: Must be a port number (1-65535)',
       );
       assert.equal(
         loggedErrorOf(leyyo[2]?.output ?? '', 'application start failed')?.code,

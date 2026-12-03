@@ -80,7 +80,7 @@ leaves alone: `src/assets/unbuilt/alias-argument/` (`@AdminOnly('clerk')`) and
 `src/assets/unbuilt/typed-target/` (`@Report` typed as a method decorator, on a class). The suite
 runs `tsc` on them and starts what `tsc` emitted for the first.
 
-`on-class`, `conflict`, `twice` and `alias-target` stop on purpose.
+`on-class`, `conflict`, `conflict.plain`, `twice` and `alias-target` stop on purpose.
 
 The suite of the topic, `../suite`, runs it next to the other framework's application; the
 results are in `../README.md`.

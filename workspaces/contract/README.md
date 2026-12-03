@@ -15,9 +15,9 @@ It needs no container.
 Tested (2026-12-03): Node.js 26.12.1, TypeScript 6.0.3; `@nestjs/core` and `@nestjs/common` 12.6.3
 on Express, `@nestjs/axios` 12.0.2 (axios 1.22.0, rxjs 7.8.2), class-validator 0.15.1,
 class-transformer 0.5.1; `@nestia/core`, `@nestia/sdk` and `@nestia/fetcher` 14.4.0 with typia
-15.5.0, built by ttsc 0.39.1 on TypeScript 7.0.2; `@leyyo/core` 2.0.150, `@leyyo/common-http`
-2.0.60, `@leyyo/server` 2.0.56 on `@leyyo/server-node` 2.0.19, `@leyyo/http` 2.0.42 on
-`@leyyo/http-fetch` 2.0.24.
+15.5.0, built by ttsc 0.39.1 on TypeScript 7.0.2; `@leyyo/core` 2.0.160, `@leyyo/common-http`
+2.0.65, `@leyyo/server` 2.0.69 on `@leyyo/server-node` 2.0.22, `@leyyo/http` 2.0.50 on
+`@leyyo/http-fetch` 2.0.27.
 
 ## The rows
 
@@ -168,7 +168,7 @@ Renamed, Leyyo (nvl-t153). The caller of the desk:
 The log of the desk, a warning and the error (shortened):
 
 ```text
-"message":"undeclared input fields were dropped","fields":{"type":"velo.shop.Stock","keys":["available"],"fix":"Declare the fields, or mark the DTO @AllowExtraProperties() or @Strict()."}
+"message":"undeclared input fields were dropped","fields":{"key":"leyyo.core.dto.input.dropped","type":"velo.shop.Stock","keys":["available"],"fix":"Declare the fields, or mark the DTO @AllowExtraProperties() or @Strict()."}
 "name":"leyyo.http.HttpClientBodyError","group":"connection","message":"GET http://127.0.0.1:60436/stock/gravel-one answered a body that cannot be read"
 Caused by: ValidationError: Input is not valid
     Suppressed: TypeMismatchError: Expected leyyo.core.Integer at $.quantity, got undefined
@@ -191,7 +191,7 @@ Required, Leyyo (nvl-t155), to the caller of the desk, status 422:
 {
   "name": "leyyo.core.ValidationError",
   "message": "Input is not valid",
-  "params": { "type": "velo.shop.Reserve", "durationMs": 3, "durationKind": "expected" },
+  "params": { "type": "velo.shop.Reserve" },
   "items": [
     {
       "name": "leyyo.core.TypeMismatchError",
@@ -301,9 +301,6 @@ reaches the caller with its name, message and params (nvl-t157, nvl-t158).
 
 - **Lint**, as above: the documented way to call a remote and to answer from a controller is an
   error of `strictTypeChecked` of typescript-eslint 8.72.
-- **The params of an error that passes through gain `durationMs` and `durationKind`** of the
-  outgoing call (nvl-t151): the caller of the desk reads how long the desk waited for the stock
-  service.
 - **The renamed field** costs the caller of the desk a 502 with no detail; the reason is in the
   log, as a warning about `available` and a `Suppressed:` line in the stack of the error
   (nvl-t153).
@@ -313,7 +310,9 @@ reaches the caller with its name, message and params (nvl-t157, nvl-t158).
 - The path, the DTOs and the errors of the API are written in one place, and the client is six
   lines (nvl-t147, nvl-t149).
 - An error of the server is the same class in the client, with its params (nvl-t150), and
-  passes through a service that does not catch it as itself (nvl-t151).
+  passes through a service that does not catch it as itself, its params unchanged (nvl-t151,
+  nvl-t155). Until `@leyyo/http` 2.0.49 the params gained `durationMs` and `durationKind` of the
+  outgoing call; since 2.0.50 (on `@leyyo/core` 2.0.160) the time of the call is not in the answer.
 - A moved route and a second error of a known status are not taken for an error the client
   knows (nvl-t148, nvl-t158); against the documented NestJS row, a renamed field is not silent
   (nvl-t153).

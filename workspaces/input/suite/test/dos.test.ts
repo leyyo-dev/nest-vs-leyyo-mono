@@ -175,7 +175,7 @@ describe('bodies made to exhaust a server', () => {
   );
 
   test(
-    '[nvl-t219] a free object nested 10,000 levels deep (60 KB, under both body limits): Leyyo hands it to the handler with 201 in every setup, INPUT_MAX_DEPTH does not reach an unknown value; NestJS answers 500 with a RangeError in its log in every setup; both go on answering',
+    '[nvl-t219] a free object nested 10,000 levels deep (60 KB, under both body limits): Leyyo answers 422 at 64 levels (8 with INPUT_MAX_DEPTH=8), INPUT_MAX_DEPTH reaches an unknown value; NestJS answers 500 with a RangeError in its log in every setup; both go on answering',
     async () => {
       const body = bodies.deepFree();
       const leyyo = {
@@ -190,11 +190,21 @@ describe('bodies made to exhaust a server', () => {
         forbid: await cellOf('deep, free object', 'nest', NEST.forbid, body),
       };
       report(...Object.values(leyyo), ...Object.values(nest));
-      for (const cell of Object.values(leyyo)) {
-        assertAnswered(cell, 201);
-        assert.match(cell.samples[0]?.body ?? '', /"optionCount":1/);
+      // Since `@leyyo/core` 2.0.160 the depth limit reaches an `unknown` value too (up to 2.0.159
+      // the object was handed to the handler with 201 in every setup). The one problem names the
+      // first level of the free object, not the level where the limit was passed.
+      for (const cell of [leyyo.defaults, leyyo.raised]) {
+        assertAnswered(cell, 422);
+        assert.equal(reasonOf(cell), '$.options.a: deeper than 64 levels');
+        assert.match(
+          cell.samples[0]?.body ?? '',
+          /"items":\[\{"name":"leyyo\.core\.TypeMismatchError","message":"Expected unknown at \$\.options\.a, got object","params":\{"path":"\$\.options\.a","expected":"unknown","actual":"object","reason":"deeper than 64 levels"\}\}\]/,
+        );
         assert.deepEqual(cell.samples[0]?.errors, []);
       }
+      assertAnswered(leyyo.tight, 422);
+      assert.equal(reasonOf(leyyo.tight), '$.options.a: deeper than 8 levels');
+      assert.deepEqual(leyyo.tight.samples[0]?.errors, []);
       for (const cell of Object.values(nest)) {
         assertAnswered(cell, 500);
         assert.equal(cell.samples[0]?.body, '{"statusCode":500,"message":"Internal server error"}');

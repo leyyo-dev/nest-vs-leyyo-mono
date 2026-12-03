@@ -68,12 +68,10 @@ describe('errors across two services', () => {
         status: 404,
         services: ['nest-vs-leyyo-contract-leyyo', 'nest-vs-leyyo-contract-leyyo'],
       });
-      // The params of the error also gain the time the outgoing call took.
-      assert.deepEqual(Object.keys(bodyOf({ body: bodyOf(replies.leyyo.reply)['params'] })), [
-        'bikeId',
-        'durationMs',
-        'durationKind',
-      ]);
+      // The params are the ones the stock service sent: the time the outgoing call took is not
+      // added to them, and no `$durationMs` or `$durationKind` reaches the caller either.
+      assert.deepEqual(bodyOf(replies.leyyo.reply)['params'], { bikeId: 'ghost' });
+      assert.doesNotMatch(JSON.stringify(replies.leyyo.reply.body), /duration/i);
       assert.deepEqual(replies.nest.reply, {
         status: 500,
         body: { statusCode: 500, message: 'Internal server error' },
@@ -143,7 +141,7 @@ describe('the server renames a field of an answer', () => {
       // The log names both sides of the rename: the field that came and the field that did not.
       assert.match(
         replies.leyyo.output,
-        /"message":"undeclared input fields were dropped","fields":\{"type":"velo\.shop\.Stock","keys":\["available"\]/,
+        /"message":"undeclared input fields were dropped","fields":\{"key":"leyyo\.core\.dto\.input\.dropped","type":"velo\.shop\.Stock","keys":\["available"\],"fix":"Declare the fields, or mark the DTO @AllowExtraProperties\(\) or @Strict\(\)\."\}/,
       );
       assert.match(
         replies.leyyo.output,
@@ -211,6 +209,8 @@ describe('the server makes a field of a request required', () => {
           },
         ],
       });
+      // The params are the ones the stock service sent, without the time of the outgoing call.
+      assert.deepEqual(bodyOf(replies.leyyo.reply)['params'], { type: 'velo.shop.Reserve' });
       assert.deepEqual(replies.nest.reply, {
         status: 500,
         body: { statusCode: 500, message: 'Internal server error' },

@@ -123,7 +123,7 @@ describe('a customer writes a field only an admin may write', () => {
       assert.deepEqual(leyyo.replies, [{ status: 200, body: { ...ADA, creditCents: 0 } }]);
       assert.match(
         leyyo.output,
-        /"message":"undeclared input fields were dropped","fields":\{"type":"velo\.shop\.CustomerPatch","keys":\["creditCents"\]/,
+        /"message":"undeclared input fields were dropped","fields":\{"key":"leyyo\.core\.dto\.input\.dropped","type":"velo\.shop\.CustomerPatch","keys":\["creditCents"\],"fix":"Declare the fields, or mark the DTO @AllowExtraProperties\(\) or @Strict\(\)\."\}/,
       );
     },
     TEST_TIMEOUT_MS,

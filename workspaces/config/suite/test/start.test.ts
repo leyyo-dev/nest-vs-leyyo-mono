@@ -60,6 +60,14 @@ describe('config checked at the start', () => {
         'SHOP_DB_PASSWORD: Expected leyyo.core.PlainText at $.dbPassword, got undefined',
         'SHOP_SUPPLIER_KEY: Expected leyyo.core.PlainText at $.supplierKey, got undefined',
       ]);
+      // What to do, per key: the three keys have no default, and no fix offers one.
+      for (const key of ['SHOP_SUPPLIER_URL', 'SHOP_DB_PASSWORD', 'SHOP_SUPPLIER_KEY']) {
+        assert.ok(
+          runs.leyyo.output.includes(`"fix":"Set ${key} to a value of leyyo.core.PlainText."`),
+          key,
+        );
+      }
+      assert.doesNotMatch(runs.leyyo.output, /unset (them )?for (their|the field's) default/);
     },
     TEST_TIMEOUT_MS,
   );
@@ -95,6 +103,12 @@ describe('config checked at the start', () => {
         assert.deepEqual(leyyoKeysOf(runs.leyyo), [
           'SHOP_PORT: Expected leyyo.core.Integer at $.port, got string',
         ]);
+        // A key with a default: its fix says it may be left unset.
+        assert.ok(
+          runs.leyyo.output.includes(
+            `"fix":"Set SHOP_PORT to a value of leyyo.core.Integer, or leave it unset for the field's default."`,
+          ),
+        );
       } finally {
         folder.dispose();
       }

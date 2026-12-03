@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-mistakes",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Everyday mistakes, NestJS next to Leyyo: what a developer sees after ten mistakes, one at a time and five at once",
   "keywords": [

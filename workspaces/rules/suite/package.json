@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-rules",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Rules (parametric bases), NestJS next to Leyyo: one CRUD base for three entities, what stays the same across them and what one different rule costs",
   "keywords": [

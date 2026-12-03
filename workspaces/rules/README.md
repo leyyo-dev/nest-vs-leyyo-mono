@@ -20,8 +20,8 @@ It needs no container.
 
 Tested (2026-12-03): Node.js 26.12.1; `@nestjs/core` and `@nestjs/common` 12.6.3 on Express,
 `@nestjs/mapped-types` 12.0.1, `@nestjs/swagger` 12.1.3, class-validator 0.15.1, class-transformer
-0.5.1, `@nestjsx/crud` 5.0.0-alpha.3, `@dataui/crud` 5.3.4; `@leyyo/core` 2.0.150, `@leyyo/server`
-2.0.56 on `@leyyo/server-node` 2.0.19, `@leyyo/common-http` 2.0.60, `@leyyo/security` 2.0.25,
+0.5.1, `@nestjsx/crud` 5.0.0-alpha.3, `@dataui/crud` 5.3.4; `@leyyo/core` 2.0.160, `@leyyo/server`
+2.0.69 on `@leyyo/server-node` 2.0.22, `@leyyo/common-http` 2.0.65, `@leyyo/security` 2.0.31,
 `@leyyo/doc-openapi` 2.0.30.
 
 `defineRule`, `rules` and `IgnoreRules` are exports of `@leyyo/core` with JSDoc; the README of
@@ -32,19 +32,19 @@ rule of this topic is the application's own, as the mixin is on the NestJS side.
 
 ## Results
 
-| What                                       | Leyyo rule                                                                                              | NestJS mixin                                                                     | `@dataui/crud`                              | `@nestjsx/crud`                            | Test                         |
-| ------------------------------------------ | ------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | ------------------------------------------- | ------------------------------------------ | ---------------------------- |
-| Installs and starts on NestJS 12           | –                                                                                                       | –                                                                                | yes                                         | yes                                        | nvl-t132, nvl-t133           |
-| The five routes of the three entities      | 200, 200, 201, 200, 204                                                                                 | 200, 200, 201, 200, 204                                                          | 200, 200, 201, 200, **200** for delete      | list and create only; `:id` routes **500** | nvl-t125, nvl-t132, nvl-t133 |
-| A bad body, same shape for the three       | 422, `leyyo.core.ValidationError`, one item per field with its `path`                                   | 400, one message per field                                                       | as the mixin                                | 400 on create                              | nvl-t126, nvl-t133           |
-| A stored field no DTO declares             | leaves on no route; a log line names it                                                                 | leaves on no route                                                               | leaves on no route                          | not measured (its `:id` routes fail)       | nvl-t127, nvl-t133           |
-| A missing id, same body for the three      | 404, `leyyo.core.NotFoundError`, `params: { entity, id }`                                               | 404, `"<entity> <id> not found"`                                                 | as the mixin                                | 500                                        | nvl-t128, nvl-t133           |
-| The base as first written                  | the start refuses a handler without an output type                                                      | **checks nothing**: `email: 42` stored, 201                                      | –                                           | –                                          | nvl-t129                     |
-| One entity without its delete route        | `@IgnoreRules()` on an override: 405 with `Allow`                                                       | an override without decorators: 404                                              | `routes.only`: 404                          | not measured                               | nvl-t130                     |
-| One handler overridden as plain TypeScript | route, input check and output stay                                                                      | **the route is gone** (404), nothing says so; works with its decorators repeated | not measured (`@Override()` of the package) | not measured                               | nvl-t131                     |
-| A second base on the same controller       | `rules(Crud(...), Counted(...))`: mounted, but `GET /bikes/count` is answered by `/bikes/:id` (**404**) | `CountedController(CrudController(...))`: 200                                    | not measured                                | not measured                               | nvl-t138                     |
-| OpenAPI document, nothing written for it   | 15 routes; answers, `POST` bodies, 404 and 422 typed per entity; **`PATCH` body and `:id` missing**     | 15 routes; no body, no answer type, no schema                                    | not measured                                | not measured                               | nvl-t134, nvl-t137           |
-| Route list                                 | no line at start; the build manifest lists the three controllers with **no route**                      | a log line per route at start, 15                                                | a log line per route                        | a log line per route                       | nvl-t135                     |
+| What                                       | Leyyo rule                                                                                           | NestJS mixin                                                                     | `@dataui/crud`                              | `@nestjsx/crud`                            | Test                         |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | ------------------------------------------- | ------------------------------------------ | ---------------------------- |
+| Installs and starts on NestJS 12           | –                                                                                                    | –                                                                                | yes                                         | yes                                        | nvl-t132, nvl-t133           |
+| The five routes of the three entities      | 200, 200, 201, 200, 204                                                                              | 200, 200, 201, 200, 204                                                          | 200, 200, 201, 200, **200** for delete      | list and create only; `:id` routes **500** | nvl-t125, nvl-t132, nvl-t133 |
+| A bad body, same shape for the three       | 422, `leyyo.core.ValidationError`, one item per field with its `path`                                | 400, one message per field                                                       | as the mixin                                | 400 on create                              | nvl-t126, nvl-t133           |
+| A stored field no DTO declares             | leaves on no route; a log line names it                                                              | leaves on no route                                                               | leaves on no route                          | not measured (its `:id` routes fail)       | nvl-t127, nvl-t133           |
+| A missing id, same body for the three      | 404, `leyyo.core.NotFoundError`, `params: { entity, id }`                                            | 404, `"<entity> <id> not found"`                                                 | as the mixin                                | 500                                        | nvl-t128, nvl-t133           |
+| The base as first written                  | the start refuses a handler without an output type                                                   | **checks nothing**: `email: 42` stored, 201                                      | –                                           | –                                          | nvl-t129                     |
+| One entity without its delete route        | `@IgnoreRules()` on an override: 405 with `Allow`                                                    | an override without decorators: 404                                              | `routes.only`: 404                          | not measured                               | nvl-t130                     |
+| One handler overridden as plain TypeScript | route, input check and output stay                                                                   | **the route is gone** (404), nothing says so; works with its decorators repeated | not measured (`@Override()` of the package) | not measured                               | nvl-t131                     |
+| A second base on the same controller       | `rules(Crud(...), Counted(...))`: 200 (since `@leyyo/server` 2.0.69; a 404 from `/bikes/:id` before) | `CountedController(CrudController(...))`: 200                                    | not measured                                | not measured                               | nvl-t138                     |
+| OpenAPI document, nothing written for it   | 15 routes; answers, `POST` bodies, 404 and 422 typed per entity; **`PATCH` body and `:id` missing**  | 15 routes; no body, no answer type, no schema                                    | not measured                                | not measured                               | nvl-t134, nvl-t137           |
+| Route list                                 | no line at start; the build manifest lists the three controllers with **no route**                   | a log line per route at start, 15                                                | a log line per route                        | a log line per route                       | nvl-t135                     |
 
 ### Code
 
@@ -171,7 +171,12 @@ create, update), for the three entities. Leyyo writes what it dropped:
   "level": "warn",
   "logger": "leyyo.core.Dto",
   "message": "undeclared output fields were dropped",
-  "fields": { "type": "velo.shop.Customer", "keys": ["passwordHash"] }
+  "fields": {
+    "key": "leyyo.core.dto.output.dropped",
+    "type": "velo.shop.Customer",
+    "keys": ["passwordHash"],
+    "fix": "Declare the fields in the DTO of the answer, or leave them out of what the handler returns."
+  }
 }
 ```
 
@@ -209,19 +214,22 @@ fix: Run leyyo gen so types.json records the return type of BikesController.remo
 
 `PATCH` with `{ "priceCents": 5 }`; the handler returns the own keys of what it got.
 
-| Input typed by                                                  | Keys                        |
-| --------------------------------------------------------------- | --------------------------- |
-| Leyyo, a DTO class with optional fields (`BikePatchDto`)        | `id`, `model`, `priceCents` |
-| Leyyo, `Partial<NewBike> & Id` (what the rule uses)             | `id`, `priceCents`          |
-| NestJS, `PartialType(NewBikeDto)` with `whitelist`, `transform` | `priceCents`                |
+| Input typed by                                                  | Keys               |
+| --------------------------------------------------------------- | ------------------ |
+| Leyyo, a DTO class with optional fields (`BikePatchDto`)        | `id`, `priceCents` |
+| Leyyo, `Partial<NewBike> & Id` (what the rule uses)             | `id`, `priceCents` |
+| NestJS, `PartialType(NewBikeDto)` with `whitelist`, `transform` | `priceCents`       |
 
-With the DTO class a field the request left out is on the input as `undefined`, so a base that
-writes `{ ...stored, ...input }` wipes it. Written that way first, the rule answered the `PATCH`
-with a 500 and logged `leyyo.core.handler.invalid-output` (`$.model: expected
+Since `@leyyo/core` 2.0.160 the three forms give the handler only what was sent (Leyyo adds the
+`id` of the path to its one input). Up to 2.0.159 the DTO class carried every declared field, the
+ones the request left out as `undefined` (`id`, `model`, `priceCents`), so a base that writes
+`{ ...stored, ...input }` wiped them. Written that way first, on 2.0.150, the rule answered the
+`PATCH` with a 500 and logged `leyyo.core.handler.invalid-output` (`$.model: expected
 leyyo.core.PlainText, got undefined`): the output check stopped the damaged record from leaving,
-after the store had taken it.
+after the store had taken it. That is why the rule types its `PATCH` by a type expression; the
+rule on a DTO class per entity was not run on 2.0.160.
 
-The shorter form has a price in the API document: the server checks both inputs the same (422),
+The type expression has a price in the API document: the server checks both inputs the same (422),
 but `@leyyo/doc-openapi` describes only the one typed by a class. For the type expression the
 operation has no `id` parameter, no request body and no 422 (nvl-t137).
 
@@ -278,26 +286,14 @@ them is the explicit `@IgnoreRules()`.
 `extends CountedController(CrudController({ ... }), 'bike')` on NestJS; the second base adds
 `GET /bikes/count`.
 
-NestJS answers 200 with the count (the body is the number as text, `text/html`, as Express
-sends a number a handler returns). Leyyo logs `"routes":6` at start and answers:
+Both answer 200 with the count, 3. On NestJS the body is the number as text, `text/html`, as
+Express sends a number a handler returns. Leyyo logs `"routes":6` at start, and its router finds
+`/bikes/count` before `/bikes/:id`, as the README of `@leyyo/server` says of a fixed part.
 
-```json
-{
-  "name": "leyyo.core.NotFoundError",
-  "message": "Not Found",
-  "params": { "entity": "bike", "id": "count" },
-  "status": 404
-}
-```
-
-The request reached `GET /bikes/:id`. The README of `@leyyo/server` says a fixed part wins over a
-`:param` whichever was written first; with these six routes it does not. `HttpRouter` of
-`@leyyo/server` 2.0.56, given the six routes in this order, matches `GET /bikes/count` to
-`/bikes/:id`; given only `/bikes/:id` and `/bikes/count` it matches `/bikes/count` (run by hand
-against the public `HttpRouter`). Its comparator calls routes of different lengths equal, so the
-sort it relies on can leave `/bikes/count` behind a `/bikes/:id`. This is a defect of the router,
-not of the rules: the route is mounted, and a controller written by hand with these routes in this
-order would meet it too (inferred, not run).
+Up to `@leyyo/server` 2.0.68 the request reached `GET /bikes/:id` and was answered with a 404 for
+the bike `count` (`leyyo.core.NotFoundError`, `params: { "entity": "bike", "id": "count" }`): the
+comparator of `HttpRouter` called routes of different lengths equal, so with these six routes its
+sort left `/bikes/count` behind `/bikes/:id`. 2.0.69 sorts them right.
 
 ### `@nestjsx/crud` on NestJS 12 (nvl-t132)
 
@@ -356,13 +352,14 @@ sees no route of a rule (nvl-t135).
   for the three entities on both sides (nvl-t125 to nvl-t128).
 - **Ahead: lines.** The mixin is 70 lines in one file against 79 in two, and an entity is 26 to 30
   lines against 29 to 33.
-- **Ahead: a second base.** `GET /bikes/count` of a stacked mixin answers; the stacked Leyyo rule
-  mounts it and its router hands the request to `/bikes/:id` (nvl-t138).
+- **Equal: a second base.** `GET /bikes/count` of a stacked mixin and of a stacked Leyyo rule both
+  answer 200 (nvl-t138). NestJS was ahead up to `@leyyo/server` 2.0.68, whose router handed the
+  request to `/bikes/:id`.
 - **Ahead: the route list.** NestJS logs every route at start; Leyyo logs a count, and its build
   manifest has no route for a controller on a rule (nvl-t135).
-- **Ahead: a partial body.** `PartialType` with `whitelist` gives the handler only the fields that
-  were sent; a Leyyo DTO class gives every declared field, the missing ones as `undefined`
-  (nvl-t136).
+- **Equal: a partial body.** `PartialType` with `whitelist` gives the handler only the fields that
+  were sent, and so does a Leyyo DTO class since `@leyyo/core` 2.0.160; up to 2.0.159 it gave
+  every declared field, the missing ones as `undefined` (nvl-t136).
 - **Ahead: the `PATCH` in the document, in one respect.** `@nestjs/swagger` lists the `id`
   parameter of `PATCH`; the Leyyo document has neither it nor the body when the input is a type
   expression (nvl-t134, nvl-t137). Everything else in the document is typed only on the Leyyo side.
@@ -381,8 +378,9 @@ sees no route of a rule (nvl-t135).
   decorators in the mixin.
 - The same on the Express and Fastify providers of Leyyo, and on NestJS's Fastify adapter.
 - `rulesOf`, `Preset` and a rule that holds fields of a DTO (a parametric DTO base).
-- A hand-written Leyyo controller with the six routes of nvl-t138, to show the router's defect
-  without a rule; the same six routes were given to `HttpRouter` by hand only.
+- The rule with its `PATCH` typed by a DTO class per entity instead of `Partial<New...> & Id`, now
+  that a DTO class carries only what was sent (nvl-t136); it would also put the `PATCH` body into
+  the API document (nvl-t137).
 - `leyyo gen` / `leyyo fill` on a rule's class, and the editor checks of `@leyyo/server` for a
   controller whose base is a call (its README says such a base is not checked).
 - Timings of any kind.

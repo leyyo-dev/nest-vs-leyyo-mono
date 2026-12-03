@@ -11,7 +11,7 @@ describe('the answer of a handler', () => {
   // The row of the stock has `costCents`; the type of the answer has not. NestJS with the
   // `ClassSerializerInterceptor` of its "Serialization" page, three ways.
   test(
-    '[nvl-t117] mistake 8: NestJS sends the undeclared field, also with the class given to the serializer, and leaves it out only with @Expose and excludeExtraneousValues; Leyyo drops it and logs a warning',
+    '[nvl-t117] mistake 8: NestJS sends the undeclared field, also with the class given to the serializer, and leaves it out only with @Expose and excludeExtraneousValues; Leyyo drops it and logs a warning with a key',
     async () => {
       const [nest, leyyo] = await Promise.all([
         runOf('nest', 'extra-field.main', {
@@ -35,6 +35,7 @@ describe('the answer of a handler', () => {
 
       assert.deepEqual(leyyo.replies, [{ status: 200, body: BIKE }]);
       assert.deepEqual(loggedFieldsOf(leyyo.output, 'undeclared output fields were dropped'), {
+        key: 'leyyo.core.dto.output.dropped',
         type: 'velo.shop.Bike',
         keys: ['costCents'],
         fix: 'Declare the fields in the DTO of the answer, or leave them out of what the handler returns.',
@@ -97,7 +98,7 @@ describe('the answer of a handler', () => {
   );
 
   test(
-    '[nvl-t119] mistake 9, the other rows: Leyyo with @RawOutput logs leyyo.core.handler.circular-output with why and fix but no path; NestJS with the ClassSerializerInterceptor logs a RangeError of class-transformer',
+    '[nvl-t119] mistake 9, the other rows: Leyyo with @RawOutput logs leyyo.core.handler.circular-output with why, fix and the path of the circle; NestJS with the ClassSerializerInterceptor logs a RangeError of class-transformer',
     async () => {
       const requests = [get('/bikes/gravel-one')];
       const [nest, leyyo] = await Promise.all([
@@ -105,9 +106,11 @@ describe('the answer of a handler', () => {
         runOf('leyyo', 'circular-raw.main', { requests, logged: /handler failed/ }),
       ]);
       assert.deepEqual(nest.replies, [NEST_500]);
+      // Where the stack runs out differs from run to run: the first frame is of class-transformer
+      // or of Node.js itself, with class-transformer right below it.
       assert.match(
         nest.output,
-        /ERROR \[ExceptionsHandler\] RangeError: Maximum call stack size exceeded\n {4}at .*class-transformer/,
+        /ERROR \[ExceptionsHandler\] RangeError: Maximum call stack size exceeded\n(?: {4}at .*\(node:.*\n)? {4}at .*class-transformer\/cjs\/TransformOperationExecutor\.js/,
       );
       assert.doesNotMatch(nest.output, /circular|BikesController\.one/i);
 
@@ -118,11 +121,13 @@ describe('the answer of a handler', () => {
       );
       const error = loggedErrorOf(leyyo.output, 'handler failed');
       assert.equal(error?.code, 'leyyo.core.handler.circular-output');
-      assert.equal(error.message, 'Output has a circular reference');
+      assert.equal(error.message, 'Output has a circular reference: $.set.bikes[0] is $ again');
       assert.equal(error.address, 'https://leyyo.dev/e-leyyo.core.handler.circular-output/');
-      assert.deepEqual(Object.keys(error.params), ['hint', 'fix']);
+      assert.deepEqual(Object.keys(error.params), ['path', 'target', 'hint', 'fix']);
+      // Where the circle closes, and the object it comes back to.
+      assert.equal(error.params['path'], '$.set.bikes[0]');
+      assert.equal(error.params['target'], '$');
       assert.match(String(error.params['fix']), /^Return a tree without back references/);
-      assert.doesNotMatch(JSON.stringify(error.params), /bikes|\bset\b/);
       assert.equal(
         loggedFieldsOf(leyyo.output, 'handler failed')?.['target'],
         'BikesController.one',

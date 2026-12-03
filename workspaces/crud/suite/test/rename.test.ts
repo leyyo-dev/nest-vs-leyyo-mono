@@ -177,7 +177,7 @@ describe('a renamed field, price to priceCents', () => {
       );
       assert.match(
         runs.leyyo.output,
-        /"message":"undeclared input fields were dropped","fields":\{"type":"velo\.shop\.BikeDto","keys":\["priceCents"\]/,
+        /"message":"undeclared input fields were dropped","fields":\{"key":"leyyo\.core\.dto\.input\.dropped","type":"velo\.shop\.BikeDto","keys":\["priceCents"\]/,
       );
     },
     TEST_TIMEOUT_MS,
@@ -209,7 +209,7 @@ describe('a renamed field, price to priceCents', () => {
       // The service logs the field the desk sent and it dropped.
       assert.match(
         runs.leyyo.server,
-        /"message":"undeclared input fields were dropped","fields":\{"type":"velo\.shop\.NewBikeDto","keys":\["price"\]/,
+        /"message":"undeclared input fields were dropped","fields":\{"key":"leyyo\.core\.dto\.input\.dropped","type":"velo\.shop\.NewBikeDto","keys":\["price"\]/,
       );
 
       assert.deepEqual(runs.nest.reply, {
@@ -247,7 +247,7 @@ describe('a renamed field, price to priceCents', () => {
       assert.equal(runs.leyyo.reply.status, 502);
       assert.match(
         runs.leyyo.server,
-        /"message":"undeclared input fields were dropped","fields":\{"type":"velo\.shop\.BikePatchDto","keys":\["price"\]/,
+        /"message":"undeclared input fields were dropped","fields":\{"key":"leyyo\.core\.dto\.input\.dropped","type":"velo\.shop\.BikePatchDto","keys":\["price"\]/,
       );
       assert.match(
         runs.leyyo.desk,
@@ -275,7 +275,7 @@ describe('a renamed field, price to priceCents', () => {
       }
       assert.match(
         runs.leyyo.output,
-        /"message":"undeclared input fields were dropped","fields":\{"type":"velo\.shop\.BikePatchDto","keys":\["price"\]/,
+        /"message":"undeclared input fields were dropped","fields":\{"key":"leyyo\.core\.dto\.input\.dropped","type":"velo\.shop\.BikePatchDto","keys":\["price"\]/,
       );
       assert.doesNotMatch(runs.nest.output, /WARN|ERROR|price/);
     },

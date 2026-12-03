@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-decorators",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Decorator utilities, NestJS next to Leyyo: three decorators of the team, two lookups at the start, and four mistakes with them",
   "keywords": [

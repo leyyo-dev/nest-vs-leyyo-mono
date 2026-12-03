@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-input",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Hostile input, NestJS next to Leyyo: mass assignment with per-caller write rights, and bodies made to exhaust a server",
   "keywords": [

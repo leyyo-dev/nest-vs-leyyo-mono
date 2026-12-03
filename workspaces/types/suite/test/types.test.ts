@@ -563,16 +563,16 @@ describe('an interface as the DTO of a route', () => {
   );
 
   test(
-    '[nvl-t201] null for the optional boolean: Leyyo fails the answer with 500, the NestJS class answers null, typia refuses it',
+    '[nvl-t201] null for the optional boolean: Leyyo reads it as left out and answers the handler default false, the NestJS class answers null, typia refuses it',
     async () => {
       const replies = await all(post('/listings', { ...LISTING, isElectric: null }));
-      // Leyyo reads null as no value and hands the handler `isElectric: undefined`; the spread of
-      // the handler then overwrites its default, and the answer no longer fits BikeListing.
-      assert.equal(replies.leyyo.status, 500);
-      assert.equal(jsonOf(replies.leyyo)['name'], 'leyyo.core.InternalError');
-      const log = await leyyo.outputMatching(/leyyo\.core\.handler\.invalid-output/);
-      assert.match(log, /"code":"leyyo\.core\.handler\.invalid-output"/);
-      assert.match(log, /\$\.isElectric: expected boolean, got undefined/);
+      // Leyyo reads null as no value. Since `@leyyo/core` 2.0.160 the field is then absent from
+      // the input, so the default of the handler's spread stays, as when the field is left out
+      // (nvl-t197). Up to 2.0.159 the input had `isElectric: undefined` as an own key, the spread
+      // overwrote the default, and the answer failed the output check with a 500.
+      assert.equal(replies.leyyo.status, 201);
+      assert.equal(jsonOf(replies.leyyo)['isElectric'], false);
+      assert.doesNotMatch(leyyo.output, /leyyo\.core\.handler\.invalid-output/);
       // @IsOptional() lets null through; the answer carries it, though its type says boolean.
       assert.equal(replies.nest.status, 201);
       assert.equal(jsonOf(replies.nest)['isElectric'], null);

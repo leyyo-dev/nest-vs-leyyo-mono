@@ -65,6 +65,7 @@ describe('the inventory changes, orders keeps the old SDK', () => {
           'warn',
           'undeclared input fields were dropped',
           {
+            key: 'leyyo.core.dto.input.dropped',
             type: 'velo.inventory.Stock',
             keys: ['warehouse'],
             fix: 'Declare the fields, or mark the DTO @AllowExtraProperties() or @Strict().',
@@ -174,7 +175,7 @@ describe('the inventory changes, orders keeps the old SDK', () => {
         body: {
           name: 'velo.inventory.SkuRetiredError',
           message: 'Article retired-fixie is retired, city-e replaces it',
-          params: { sku: 'retired-fixie', replacedBy: 'city-e', durationKind: 'expected' },
+          params: { sku: 'retired-fixie', replacedBy: 'city-e' },
           status: 410,
           services: [INVENTORY, ORDERS],
         },

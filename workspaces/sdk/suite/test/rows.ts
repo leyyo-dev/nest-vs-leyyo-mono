@@ -112,16 +112,11 @@ export const place = (
 export const availability = (orders: ShopApp, sku: string): Promise<ShopReply> =>
   orders.send({ method: 'GET', path: `/orders/availability/${sku}` });
 
-/** An error answer of Leyyo without what changes from call to call: its time, its correlation id, the duration of the outgoing call. */
+/** An error answer of Leyyo without what changes from call to call: its time and its correlation id. */
 export const stable = (reply: ShopReply): ShopReply => {
   const body = { ...(reply.body as Record<string, unknown>) };
   delete body['time'];
   delete body['correlation'];
-  if (typeof body['params'] === 'object' && body['params'] !== null) {
-    const params = { ...(body['params'] as Record<string, unknown>) };
-    delete params['durationMs'];
-    body['params'] = params;
-  }
   return { status: reply.status, body };
 };
 

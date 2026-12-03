@@ -16,8 +16,8 @@ It needs no container.
 Tested (2026-12-03): Node.js 26.12.1, TypeScript 6.0.3; `@nestjs/core` and `@nestjs/common` 12.6.3
 on Express, `@nestjs/axios` 12.0.2 (axios 1.22.0, rxjs 7.8.2), class-validator 0.15.1,
 class-transformer 0.5.1; `@nestia/core`, `@nestia/sdk` and `@nestia/fetcher` 14.4.0 with typia
-15.5.0, built by ttsc 0.39.1 on TypeScript 7.0.2; `@leyyo/core` 2.0.159, `@leyyo/common-http`
-2.0.65, `@leyyo/server` 2.0.68 on `@leyyo/server-node` 2.0.22, `@leyyo/http` 2.0.49 on
+15.5.0, built by ttsc 0.39.1 on TypeScript 7.0.2; `@leyyo/core` 2.0.160, `@leyyo/common-http`
+2.0.65, `@leyyo/server` 2.0.69 on `@leyyo/server-node` 2.0.22, `@leyyo/http` 2.0.50 on
 `@leyyo/http-fetch` 2.0.27, `@leyyo/caller-language` 2.0.12, `@leyyo/security` 2.0.31.
 
 `workspaces/contract` (nvl-15, nvl-18) measured one API and its client inside one workspace: a
@@ -349,15 +349,15 @@ nvl-t154, nvl-t155).
 => number' is not assignable to type 'number'` (seen while writing, not by the suite). A time
   limit from the config goes on the provider, for every client of the service, or into
   `HTTP_CLIENT_TIMEOUT_MS`.
-- **The params of an error that passes through gain `durationMs` and `durationKind`** of the
-  outgoing call (nvl-t366, nvl-t378), as `workspaces/contract` found (nvl-t151).
 - **The renamed field** costs the caller of `orders` a 502 without a detail (nvl-t376).
 
 ## Where Leyyo is ahead
 
 - The error of `inventory` is its class in `orders`, with its params and status (nvl-t364), also
   through a third service that catches nothing (nvl-t365), and an error `orders` does not catch
-  reaches its caller as itself (nvl-t366).
+  reaches its caller as itself, its params unchanged (nvl-t366, nvl-t378). Until `@leyyo/http`
+  2.0.49 the params gained `durationMs` and `durationKind` of the outgoing call; since 2.0.50 (on `@leyyo/core` 2.0.160) the
+  time of the call is not in the answer.
 - An error class the installed package does not have still arrives with its name, message and
   params under the class of its status (nvl-t378), and installing the new package is enough for
   its own class (nvl-t379).
