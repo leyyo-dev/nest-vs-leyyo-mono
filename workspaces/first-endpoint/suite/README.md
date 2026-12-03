@@ -72,6 +72,6 @@ It needs no container.
 | File                          | What it is                                                                 |
 | ----------------------------- | -------------------------------------------------------------------------- |
 | `test/first-endpoint.test.ts` | the scenarios, nvl-t502 to nvl-t519, over what the two journeys saw        |
-| `test/leyyo-journey.ts`       | the Leyyo side, and the five lines a developer writes by hand on the way   |
+| `test/leyyo-journey.ts`       | the Leyyo side, and the four lines a developer writes by hand on the way   |
 | `test/nest-journey.ts`        | the NestJS side                                                            |
 | `test/shell.ts`               | commands, started processes (stopped by their own process group), counting |

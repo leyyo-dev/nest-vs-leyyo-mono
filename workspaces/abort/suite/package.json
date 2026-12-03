@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-abort",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "The client leaves mid-request, NestJS next to Leyyo: whether the outgoing call and the step work of the handler stop, with a warehouse service that records what reached it",
   "keywords": [

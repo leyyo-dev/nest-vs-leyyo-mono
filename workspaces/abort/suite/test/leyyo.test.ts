@@ -12,19 +12,31 @@ import {
   type Seen,
 } from './clients.ts';
 
+/** A JSON line of the Leyyo log, the parts the scenarios read. */
+interface LogLine {
+  readonly level: string;
+  readonly message: string;
+  readonly fields?: object;
+  readonly error?: { readonly name: string; readonly message: string; readonly causes?: object[] };
+}
+
 /** What the warehouse saw, without the header it may have got. */
 const cut = ({ isCanceled, isFinished }: Seen): object => ({ isCanceled, isFinished });
 
 describe('Leyyo: the client leaves mid-request', () => {
   let warehouse: Warehouse;
   let app: ShopApp;
+  /** The same application with `LOG_LEVEL=debug`, for what a silent case writes below `info`. */
+  let loud: ShopApp;
 
   beforeAll(async () => {
     warehouse = await Warehouse.start();
     app = await startShop('leyyo', warehouse);
+    loud = await startShop('leyyo', warehouse, 'main', { LOG_LEVEL: 'debug' });
   });
 
   afterAll(async () => {
+    await loud.stop();
     await app.stop();
     await warehouse.stop();
   });
@@ -104,6 +116,15 @@ describe('Leyyo: the client leaves mid-request', () => {
     assert.ok(steps <= 5, `stopped after ${String(steps)} steps`);
     const output = await app.outputMatching(/HandlerTimeoutError/);
     assert.match(output, /"message":"The call took longer than 300 ms"/);
+    // A time limit that passed is still a failed handler at error, unlike a client that left.
+    const failed = output
+      .split('\n')
+      .filter((line) => line.includes('"name":"leyyo.core.HandlerTimeoutError"'))
+      .map((line) => JSON.parse(line) as LogLine);
+    assert.ok(failed.length > 0);
+    for (const line of failed) {
+      assert.deepEqual([line.level, line.message], ['error', 'handler failed']);
+    }
   });
 
   test('[nvl-t548] Leyyo: Request-Timeout of the caller cancels the outgoing call that got no signal and goes on to the warehouse; step work that ignores the signal still answers 200', async () => {
@@ -129,34 +150,85 @@ describe('Leyyo: the client leaves mid-request', () => {
     // The number is the time the call still had when it was made: the 300 ms less what passed.
     assert.match(output, /did not answer within (?:300|2\d\d) ms/);
     assert.match(output, /The deadline of the call passed 300 ms after it was set/);
+    // A deadline that passed is a failed handler at error too.
+    const failed = output
+      .split('\n')
+      .filter((line) => /did not answer within|The deadline of the call passed/.test(line))
+      .map((line) => JSON.parse(line) as LogLine);
+    assert.equal(failed.length, 2);
+    for (const line of failed) {
+      assert.deepEqual([line.level, line.message], ['error', 'handler failed']);
+    }
   });
 
-  test('[nvl-t549] Leyyo: a canceled outgoing call is logged as a failed handler at error, stopped step work writes nothing, and the process goes on', async () => {
+  test('[nvl-t549] Leyyo: a client that left writes no line, for stopped step work and for a canceled outgoing call alike; with LOG_LEVEL=debug each is one debug line, handler refused the call; the process goes on', async () => {
     const before = app.output.length;
-    const counted = runName();
-    assert.equal(await leave(app, { path: `/quotes/${counted}/steps` }), 'left');
-    await stoppedRun(app, counted);
+    // The same two requests to the application as it is and to one with the debug lines on.
+    const [counted, called, steps, call] = [runName(), runName(), runName(), runName()];
+    assert.deepEqual(
+      await Promise.all([
+        leave(app, { path: `/quotes/${counted}/steps` }),
+        leave(app, { path: `/quotes/${called}/warehouse` }),
+        leave(loud, { path: `/quotes/${steps}/steps` }),
+        leave(loud, { path: `/quotes/${call}/warehouse` }),
+      ]),
+      ['left', 'left', 'left', 'left'],
+    );
+    assert.deepEqual(cut(await warehouse.settled(called)), { isCanceled: true, isFinished: false });
+    assert.deepEqual(cut(await warehouse.settled(call)), { isCanceled: true, isFinished: false });
+    await loud.outputMatching(new RegExp(`/stock/${call} was canceled`));
+    // The time of a whole count: the line of 2.0.160 came with the cancel, long before its end.
+    const [quiet] = await Promise.all([stoppedRun(app, counted), stoppedRun(loud, steps)]);
+    assert.equal(quiet.isDone, false);
     assert.equal(app.output.slice(before), '');
-
-    const called = runName();
-    assert.equal(await leave(app, { path: `/quotes/${called}/warehouse` }), 'left');
-    await warehouse.settled(called);
-    const lines = (await app.outputMatching(new RegExp(`/stock/${called} was canceled`)))
-      .slice(before)
-      .split('\n')
-      .filter((line) => line !== '');
-    assert.equal(lines.length, 1);
-    const line = JSON.parse(lines[0] ?? '{}') as {
-      level: string;
-      message: string;
-      error: { name: string; message: string };
-    };
-    assert.equal(line.level, 'error');
-    assert.equal(line.message, 'handler failed');
-    assert.equal(line.error.name, 'leyyo.http.HttpClientCanceledError');
-    assert.equal(line.error.message, `GET ${warehouse.url}/stock/${called} was canceled`);
 
     assert.equal(app.isRunning, true);
     assert.equal((await app.send({ method: 'GET', path: `/runs/${called}` })).status, 200);
+
+    {
+      const lines = loud.output
+        .split('\n')
+        .filter((line) => line.includes(`/quotes/${steps}/`) || line.includes(`/quotes/${call}/`))
+        .map((line) => JSON.parse(line) as LogLine)
+        .filter((line) => line.message !== 'handler finished')
+        // The two requests ran side by side: the steps' line first, whichever was written first.
+        .sort((a, b) => JSON.stringify(a.fields).localeCompare(JSON.stringify(b.fields)));
+      assert.deepEqual(
+        lines.map(({ level, message, fields, error }) => ({
+          level,
+          message,
+          fields,
+          error: { name: error?.name, message: error?.message, causes: error?.causes },
+        })),
+        [
+          {
+            level: 'debug',
+            message: 'handler refused the call',
+            fields: { context: 'http', target: 'QuotesController.steps', status: 400 },
+            error: {
+              name: 'leyyo.http.ClientGoneError',
+              message: 'The client closed the connection before the answer',
+              causes: undefined,
+            },
+          },
+          {
+            level: 'debug',
+            message: 'handler refused the call',
+            fields: { context: 'http', target: 'QuotesController.warehouse', status: 500 },
+            error: {
+              name: 'leyyo.http.HttpClientCanceledError',
+              message: `GET ${warehouse.url}/stock/${call} was canceled`,
+              causes: [
+                {
+                  name: 'leyyo.http.ClientGoneError',
+                  message: 'The client closed the connection before the answer',
+                },
+              ],
+            },
+          },
+        ],
+      );
+      assert.equal(loud.isRunning, true);
+    }
   });
 });

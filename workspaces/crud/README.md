@@ -15,9 +15,9 @@ It needs no container: the bikes are kept in memory on both sides.
 Tested (2026-12-03): Node.js 26.12.1, TypeScript 6.0.3; `@nestjs/core` and `@nestjs/common` 12.6.3
 on Express, `@nestjs/swagger` 12.1.3, `@nestjs/cli` 12.0.15, `@nestjs/schematics` 12.0.17,
 `@nestjs/mapped-types` 12.0.1, `@nestjs/axios` 12.0.2 on axios 1.22.0, class-validator 0.15.1,
-class-transformer 0.5.1; `@leyyo/core` 2.0.160, `@leyyo/server` 2.0.69 on `@leyyo/server-node`
+class-transformer 0.5.1; `@leyyo/core` 2.0.162, `@leyyo/server` 2.0.69 on `@leyyo/server-node`
 2.0.22, `@leyyo/common-http` 2.0.65, `@leyyo/http` 2.0.50 with `@leyyo/http-fetch` 2.0.27,
-`@leyyo/doc-openapi` 2.0.30, `@leyyo/security` 2.0.31, `@leyyo/cli` 2.0.92; `@hey-api/openapi-ts`
+`@leyyo/doc-openapi` 2.0.30, `@leyyo/security` 2.0.31, `@leyyo/cli` 2.0.110; `@hey-api/openapi-ts`
 0.99.0 for the front-end types.
 
 ## The rows
@@ -47,32 +47,39 @@ the first state, and never rebuilt.
 Both commands were run in an empty project by the suite (nvl-t342), and in a full new project by
 hand (`nest new` and `leyyo new`, then the command, then build, start and requests).
 
-|                               | `leyyo g resource Bike --fields model:text,price:integer`                            | `nest g resource bikes --type rest --crud`                                                     |
-| ----------------------------- | ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------- |
-| Files (nvl-t342)              | 10: contract 52 lines, controller 35, DTO 9, client 8, client config 6, five tests 9 | 8 created: controller 28, service 21, module 8, DTOs 1 and 3, entity 1, two specs 16 and 14    |
-| Lines (nvl-t342)              | 155                                                                                  | 98, with the 6 of the updated `app.module.ts`                                                  |
-| Registered in the application | **no**: the entry point is as it was (nvl-t342)                                      | yes: `UPDATE src/app.module.ts` (nvl-t342)                                                     |
-| Fields                        | written into the DTOs from `--fields`                                                | none: `CreateBikeDto` and `Bike` are empty classes                                             |
-| Validation                    | there once the controller is imported: 422 naming `$.price` (by hand)                | none: `POST /bikes {"model":42,"junk":true}` is a 201 (by hand); class-validator not installed |
-| Update route                  | `PUT /bikes/:bikeId` with the full body                                              | `PATCH /bikes/:id` with `PartialType(CreateBikeDto)`                                           |
-| Handlers                      | throw a "not implemented" developer error (500)                                      | answer a text: `This action adds a new bike`                                                   |
-| Service, repository           | not written (`leyyo g service Bike` is a second command)                             | the service, with five methods that return text                                                |
-| Client                        | `BikeRemote`, 8 lines, and its config                                                | none                                                                                           |
-| Right after the command       | build passes; `GET /bikes` is a **404** `leyyo.http.RouteNotFoundError` (by hand)    | build, the 3 generated tests and lint pass; the five routes answer (by hand)                   |
+|                               | `leyyo g resource Bike --fields model:text,price:integer`                                                                                                                                                  | `nest g resource bikes --type rest --crud`                                                     |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Files (nvl-t342)              | 10: contract 58 lines, controller 35, DTO 12, client 8, client config 8, five tests 9                                                                                                                      | 8 created: controller 28, service 21, module 8, DTOs 1 and 3, entity 1, two specs 16 and 14    |
+| Lines (nvl-t342)              | 169, with the 3 of the updated `main.ts`                                                                                                                                                                   | 98, with the 6 of the updated `app.module.ts`                                                  |
+| Registered in the application | yes: `changed file=src/main.ts`, the import of the controller (since `@leyyo/cli` 2.0.110; not before). With no `src/main.ts` a warning names the file to import `where the application starts` (nvl-t342) | yes: `UPDATE src/app.module.ts` (nvl-t342)                                                     |
+| Fields                        | written into the DTOs from `--fields`                                                                                                                                                                      | none: `CreateBikeDto` and `Bike` are empty classes                                             |
+| Validation                    | there: 422 naming `$.model` on a route that is open (by hand)                                                                                                                                              | none: `POST /bikes {"model":42,"junk":true}` is a 201 (by hand); class-validator not installed |
+| Update route                  | `PUT /bikes/:bikeId` with the full body                                                                                                                                                                    | `PATCH /bikes/:id` with `PartialType(CreateBikeDto)`                                           |
+| Handlers                      | throw a "not implemented" developer error (500)                                                                                                                                                            | answer a text: `This action adds a new bike`                                                   |
+| Service, repository           | not written (`leyyo g service Bike` is a second command)                                                                                                                                                   | the service, with five methods that return text                                                |
+| Client                        | `BikeRemote`, 8 lines, and its config                                                                                                                                                                      | none                                                                                           |
+| Says who may call the routes  | a warning of the command: `the routes of BikeController are closed in production until something says who may call them`, with its flag `--public` (nvl-t342)                                              | nothing                                                                                        |
+| Right after the command       | build passes; the five routes are there and answer **500**: closed while `DEPLOY_ENV` is not set, the stub's "not written yet" under `DEPLOY_ENV=development` (by hand)                                    | build, the 3 generated tests and lint pass; the five routes answer (by hand)                   |
 
-What had to be done by hand before the generated Leyyo endpoint answered, in the order the tools
-said so (by hand, in a project of `leyyo new`, `@leyyo/cli` 2.0.108):
+What is left to do by hand before the generated Leyyo endpoint answers, in the order the tools say
+so (by hand on 2026-12-03, in a project of `leyyo new`, `@leyyo/cli` 2.0.110 and `@leyyo/core`
+2.0.162):
 
-1. `import './bike.controller.ts'` in `main.ts`. Nothing says it is missing: the build passes and
-   the route is a 404.
-2. `leyyo gen`: `npm run check` stops with `leyyo.cli.gen.open` until the type records are
-   written again.
-3. `@Output('undefined')` on `remove` of the contract: with the records written, the start stops
-   with `leyyo.core.handler.untyped-output: The output of velo.shop.BikeController.remove is
-unknown; nothing would whitelist it`.
-4. `@Public()` on the controller, or an authorization rule: without one the routes answer 500
-   and the log says `leyyo.server.route.unsecured`.
-5. `npm i @leyyo/http`, as the command's own output says (`add the dependency @leyyo/http`).
+1. `leyyo gen`, when no `npm run dev` is running: `npm run check` stops with
+   `leyyo.cli.gen.open` until the type records are written again. `npm run build` and `npm test`
+   write them themselves.
+2. `@Public()` on the controller (or `--public` on the command), or an authorization rule:
+   without one the routes of the built application answer 500 and the log says
+   `leyyo.http.unsecured-route`, `a closed route was called`. The command says so when it runs.
+3. The bodies of the five handlers: each rejects with `bikeshop.bike.not-implemented`,
+   `BikeController.list is not written yet`, a 500.
+4. `npm i @leyyo/http`, as the command's own output says (`add the dependency @leyyo/http`). The
+   build passed without it in that project, where `@leyyo/cli` had brought the package in.
+
+Two steps of the list of `@leyyo/cli` 2.0.108 are gone. The import of the controller in `main.ts`
+is written by the command (nothing said it was missing before: the build passed and the route was
+a 404). And the start no longer stops with `leyyo.core.handler.untyped-output` for `remove`,
+which has no `@Output`: with its body written, `DELETE /bikes/1` answers 204.
 
 On the NestJS side the same list is: install class-validator and class-transformer, write the
 fields with their validators into the DTO and the entity, write `@ApiProperty()` on each, set up
@@ -115,7 +122,8 @@ Checked automatically, with nothing written per route: the body against the DTO 
 on Leyyo also the answer against `@Output` and, at the start, that every handler has an output
 type. Silent when forgotten: on NestJS a field without a validator (dropped by `whitelist`), a
 field without `@ApiProperty()` (not in the document), an answer decorator (the document says
-nothing of the answer); on Leyyo the import of the controller in the entry point.
+nothing of the answer); on Leyyo the import of a hand-written controller in the entry point (the
+generator writes it for its own, nvl-t342).
 
 ## Part B: a new field, `Bike.color` (nvl-39)
 
@@ -289,8 +297,9 @@ repository keeps the documented form, an entity written as an object literal, wi
   8 lines against 54 for the hand-written client and types.
 - **The generator leaves a running endpoint.** `nest g resource` adds the module to the
   application; build, the generated tests and lint pass and the routes answer. `leyyo g resource`
-  leaves the entry point as it was (nvl-t342), and the generated endpoint needed four more hand
-  steps before it answered (by hand, listed above).
+  registers its controller too since `@leyyo/cli` 2.0.110 (nvl-t342), but its routes answer 500
+  until each body is written and something says who may call them; four hand steps before 2.0.110,
+  two now beside the bodies (by hand, listed above).
 - **`PATCH` out of the box.** `nest g resource` writes `PATCH` with `PartialType`; `leyyo g
 resource` writes `PUT` with the full body, and the partial DTO is a second command.
 - **One declaration fewer per field.** The NestJS entity is the answer and the stored class; on
@@ -312,11 +321,14 @@ resource` writes `PUT` with the full body, and the partial DTO is a second comma
 
 ## Where Leyyo is weaker than expected
 
-- `leyyo g resource` does not name the new controller in the entry point; the route is a 404
-  `leyyo.http.RouteNotFoundError` with a passing build (nvl-t342 for the file list; the 404 by
-  hand).
-- The contract it generates does not start once `leyyo gen` has run: `remove` has no `@Output`
-  (`leyyo.core.handler.untyped-output`, by hand).
+- Fixed since `@leyyo/cli` 2.0.110: `leyyo g resource` imports the new controller in the entry
+  point (nvl-t342); before, the route was a 404 `leyyo.http.RouteNotFoundError` with a passing
+  build. Fixed too: the generated contract starts although `remove` has no `@Output` (by hand;
+  `leyyo.core.handler.untyped-output` before).
+- With no `npm run dev` running, `npm run check` fails right after `leyyo g resource` until
+  `leyyo gen` has run (by hand; `../first-endpoint`, nvl-t509).
+- The warning of `leyyo g resource` in a project without an entry point names the controller by
+  its absolute path on the developer's machine, not by the path in the project (nvl-t342).
 - A body field without `@Field` damages stored data and then every read of it: the input is
   dropped with a warning, the handler stores the record, the output check answers 500, and the
   list answers 500 afterwards (nvl-t351). The check that should protect the answer runs after the

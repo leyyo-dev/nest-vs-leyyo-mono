@@ -81,7 +81,7 @@ describe.skipIf(!IS_ENABLED)('zero to the first endpoint', () => {
   });
 
   test('[nvl-t505] the code of each new project: files and lines without blanks and comments', () => {
-    assert.deepEqual(leyyo.source, { files: 6, lines: 46 });
+    assert.deepEqual(leyyo.source, { files: 6, lines: 47 });
     assert.deepEqual(leyyo.tests, { files: 1, lines: 13 });
     assert.deepEqual(nest.source, { files: 4, lines: 45 });
     assert.deepEqual(nest.tests, { files: 2, lines: 42 });
@@ -97,11 +97,17 @@ describe.skipIf(!IS_ENABLED)('zero to the first endpoint', () => {
     assert.equal(nest.installed.megabytes > 50 && nest.installed.megabytes < 500, true);
   });
 
-  test('[nvl-t507] Leyyo: the first `npm run check` of the new project fails until the generated files are written once; `npm test` passes and writes them', () => {
-    assert.notEqual(leyyo.firstCheck.code, 0);
-    assert.match(leyyo.firstCheck.output, /leyyo\.cli\.gen\.open/);
-    assert.match(leyyo.firstCheck.output, /1 generated files are out of date/);
-    assert.match(leyyo.firstCheck.output, /fix: {3}Run leyyo gen/);
+  test('[nvl-t507] Leyyo: the first `npm run check` of the new project passes, because the `prepare` script of the scaffold writes the generated files during `npm install`; `npm test` passes too', () => {
+    // Up to `@leyyo/create` 2.0.48 this check failed with `leyyo.cli.gen.open` until `leyyo gen` ran.
+    assert.match(leyyo.install.output, /> leyyo gen && git config core\.hooksPath \.githooks/);
+    assert.match(
+      leyyo.install.output,
+      /written {2}workspace=\. file=src\/assets\/leyyo\/types\.json/,
+    );
+    assert.equal(leyyo.scaffold.includes('src/assets/leyyo/types.json'), false);
+    assert.equal(leyyo.firstCheck.code, 0, leyyo.firstCheck.output);
+    assert.doesNotMatch(leyyo.firstCheck.output, /leyyo\.cli\.gen\.open|out of date/);
+    assert.match(leyyo.firstCheck.output, /Test Files {2}1 passed \(1\)/);
     assert.equal(leyyo.firstTest.code, 0, leyyo.firstTest.output);
   });
 
@@ -111,7 +117,7 @@ describe.skipIf(!IS_ENABLED)('zero to the first endpoint', () => {
     assert.equal(nest.before.status, 404);
   });
 
-  test('[nvl-t509] Leyyo: `leyyo generate resource Bike` writes 6 files and leaves the entry as it was, so `GET /bikes` is a 404 and `npm run check` passes', () => {
+  test('[nvl-t509] Leyyo: `leyyo generate resource Bike` writes 6 files, imports the controller in `src/main.ts` and warns that its routes are closed in production; `npm run check` passes under `npm run dev` and fails once without it, until `leyyo gen`', () => {
     assert.equal(leyyo.generate.code, 0, leyyo.generate.output);
     assert.deepEqual(leyyo.generated, [
       'src/bike.api.ts',
@@ -123,11 +129,29 @@ describe.skipIf(!IS_ENABLED)('zero to the first endpoint', () => {
     ]);
     assert.deepEqual(leyyo.generatedSource, { files: 3, lines: 120 });
     assert.deepEqual(leyyo.generatedTests, { files: 3, lines: 27 });
-    assert.equal(leyyo.isEntryChanged, false);
-    assert.equal(leyyo.unregistered.status, 404);
-    assert.match(leyyo.unregistered.body, /"message":"No route for GET \/bikes"/);
-    assert.equal(leyyo.unregisteredCheck.code, 0, leyyo.unregisteredCheck.output);
-    assert.doesNotMatch(leyyo.unregisteredCheck.output, /BikeController/);
+    // Up to `@leyyo/cli` 2.0.109 the entry stayed as it was and `GET /bikes` was a 404.
+    assert.equal(leyyo.isEntryChanged, true);
+    assert.deepEqual(leyyo.entryAdded, [`import './bike.controller.ts';`]);
+    assert.match(leyyo.generate.output, /changed {2}file=src\/main\.ts/);
+    assert.match(
+      leyyo.generate.output,
+      /WARN {3}leyyo\.cli\.Cli {2}the routes of BikeController are closed in production until something says who may call them: .* or @Public\(\) for routes open to everyone \(--public\)/,
+    );
+    // The route is there with nothing written by hand: no 404 (its answer is nvl-t511).
+    assert.notEqual(leyyo.stub.status, 404);
+    // `npm run dev` (`leyyo gen --watch`) had written the generated files again.
+    assert.equal(leyyo.generatedCheck.code, 0, leyyo.generatedCheck.output);
+    assert.match(leyyo.generatedCheck.output, /Test Files {2}4 passed \(4\)/);
+    // A second resource with no watcher running: the type records are behind until `leyyo gen`.
+    assert.equal(leyyo.offlineGenerate.code, 0, leyyo.offlineGenerate.output);
+    assert.match(leyyo.offlineGenerate.output, /changed {2}file=src\/main\.ts/);
+    assert.notEqual(leyyo.offlineCheck.code, 0);
+    assert.match(leyyo.offlineCheck.output, /leyyo\.cli\.gen\.open/);
+    assert.match(leyyo.offlineCheck.output, /1 generated files are out of date/);
+    assert.match(leyyo.offlineCheck.output, /fix: {3}Run leyyo gen/);
+    assert.equal(leyyo.offlineGen.code, 0, leyyo.offlineGen.output);
+    assert.equal(leyyo.offlineCheckAfter.code, 0, leyyo.offlineCheckAfter.output);
+    assert.match(leyyo.offlineCheckAfter.output, /Test Files {2}7 passed \(7\)/);
   });
 
   test('[nvl-t510] NestJS: `nest generate resource bikes` writes 8 files, registers the module and `GET /bikes` answers 200 with nothing written by hand', () => {
@@ -141,7 +165,7 @@ describe.skipIf(!IS_ENABLED)('zero to the first endpoint', () => {
     assert.deepEqual(nest.first200, { status: 200, body: 'This action returns all bikes' });
   });
 
-  test('[nvl-t511] Leyyo: with the controller imported the generated `list` answers 500, and the log names the method that is not written', () => {
+  test('[nvl-t511] Leyyo: right after the generator, with nothing written by hand, `GET /bikes` answers 500: the generated `list` rejects, and the log names the method that is not written', () => {
     assert.equal(leyyo.stub.status, 500);
     assert.match(leyyo.stub.body, /"name":"leyyo\.core\.InternalError"/);
     assert.doesNotMatch(leyyo.stub.body, /not written/);
@@ -149,13 +173,12 @@ describe.skipIf(!IS_ENABLED)('zero to the first endpoint', () => {
     assert.match(leyyo.stubLog, /"message":"BikeController\.list is not written yet"/);
   });
 
-  test('[nvl-t512] Leyyo: `GET /bikes` answers 200 after 3 lines written by hand in 2 files', () => {
+  test('[nvl-t512] Leyyo: `GET /bikes` answers 200 after 2 lines written by hand in 1 file, the body of `list` and its import', () => {
     assert.deepEqual(leyyo.first200, {
       status: 200,
       body: '{"items":[{"id":"b-1","name":"Roadster"}],"pagination":{}}',
     });
     assert.deepEqual(leyyo.handWritten.added, [
-      `import './bike.controller.ts';`,
       `import { HttpList } from '@leyyo/common-http';`,
       `return Promise.resolve(HttpList.of([{ id: 'b-1', name: 'Roadster' }]));`,
     ]);
@@ -244,7 +267,7 @@ describe.skipIf(!IS_ENABLED)('zero to the first endpoint', () => {
       steps.every((ms) => Number.isInteger(ms) && ms > 0),
       true,
     );
-    assert.equal(LEYYO_CREATE_VERSION, '2.0.48');
+    assert.equal(LEYYO_CREATE_VERSION, '2.0.50');
     assert.equal(NEST_CLI_VERSION, '12.0.15');
   });
 });

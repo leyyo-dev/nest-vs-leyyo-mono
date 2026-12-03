@@ -11,7 +11,6 @@ import {
   isTest,
   run,
   sizeOf,
-  sleep,
   start,
   type CodeSize,
   type Installed,
@@ -20,7 +19,7 @@ import {
 } from './shell.ts';
 
 /** The release of `@leyyo/create` the journey runs; the counts of the scenarios belong to it. */
-export const LEYYO_CREATE_VERSION = '2.0.48';
+export const LEYYO_CREATE_VERSION = '2.0.50';
 
 /** What the names `create-leyyo` resolve to, read from the registries without running them. */
 interface CreateName {
@@ -63,16 +62,19 @@ export interface LeyyoJourney {
   readonly generated: readonly string[];
   readonly generatedSource: CodeSize;
   readonly generatedTests: CodeSize;
-  /** Whether the generator changed `src/main.ts`. */
+  /** Whether the generator changed `src/main.ts`, and the lines of code it added there. */
   readonly isEntryChanged: boolean;
-  /** `GET /bikes` right after the generator, the controller imported nowhere. */
-  readonly unregistered: Reply;
-  /** `npm run check` in that state. */
-  readonly unregisteredCheck: Ran;
-  /** `GET /bikes` once `main.ts` imports the controller, and the log of that request. */
+  readonly entryAdded: readonly string[];
+  /**
+   * `GET /bikes` right after the generator, nothing written by hand: the first answer that is
+   * not the 404 of the application still running without the new files, the log of that
+   * request, and how long the watcher took from the end of the generator to that answer.
+   */
   readonly stub: Reply;
   readonly stubLog: string;
   readonly registeredMs: number;
+  /** `npm run check` in that state, `npm run dev` running. */
+  readonly generatedCheck: Ran;
   /** `GET /bikes` once `list` is written. */
   readonly first200: Reply;
   readonly first200Ms: number;
@@ -91,6 +93,12 @@ export interface LeyyoJourney {
   /** `PORT=abc npm start`. */
   readonly badPortCode: number | undefined;
   readonly badPortLog: string;
+  /** `leyyo generate resource Wheel --no-remote` with no `npm run dev` running. */
+  readonly offlineGenerate: Ran;
+  /** `npm run check` straight after it, then `npx leyyo gen` and `npm run check` again. */
+  readonly offlineCheck: Ran;
+  readonly offlineGen: Ran;
+  readonly offlineCheckAfter: Ran;
 }
 
 const START_TIMEOUT_MS = 90_000;
@@ -204,19 +212,9 @@ export const runLeyyoJourney = async (work: string): Promise<LeyyoJourney> => {
     const generated = filesOf(project).filter(
       (path) => !scaffold.includes(path) && /^(src|test)\/bike/.test(path),
     );
-    // The watcher of `npm run dev` restarts the application for the new files.
-    await sleep(3_000);
-    const unregistered = await dev.until(
-      '/bikes',
-      (reply) => reply.status !== 0,
-      CHANGE_TIMEOUT_MS,
-    );
-    const unregisteredCheck = await run(project, 'npm', ['run', 'check']);
-    const isEntryChanged = readFileSync(main, 'utf8') !== entryBefore;
-
-    const controllerBefore = readFileSync(controller, 'utf8');
+    // The watcher of `npm run dev` restarts the application for the new files; until then the
+    // application of before answers 404. Nothing is written by hand here.
     startedAt = performance.now();
-    writeFileSync(main, `${entryBefore}import './bike.controller.ts';\n`);
     const stub = await dev.until(
       '/bikes',
       (reply) => reply.status !== 0 && reply.status !== 404,
@@ -224,6 +222,11 @@ export const runLeyyoJourney = async (work: string): Promise<LeyyoJourney> => {
     );
     const registeredMs = Math.round(performance.now() - startedAt);
     const stubLog = await dev.outputMatching(/is not written yet/, 5_000);
+    const entryAfter = readFileSync(main, 'utf8');
+    const isEntryChanged = entryAfter !== entryBefore;
+    const generatedCheck = await run(project, 'npm', ['run', 'check']);
+
+    const controllerBefore = readFileSync(controller, 'utf8');
 
     startedAt = performance.now();
     edit(
@@ -239,7 +242,8 @@ export const runLeyyoJourney = async (work: string): Promise<LeyyoJourney> => {
     const first200 = await dev.until('/bikes', (reply) => reply.status === 200, CHANGE_TIMEOUT_MS);
     const first200Ms = Math.round(performance.now() - startedAt);
     const controllerAt200 = readFileSync(controller, 'utf8');
-    const entryDifference = differenceOf(entryBefore, readFileSync(main, 'utf8'));
+    // The entry is the generator's from here on: nothing by hand may have touched it.
+    assert.equal(readFileSync(main, 'utf8'), entryAfter);
     const controllerDifference = differenceOf(controllerBefore, controllerAt200);
     await dev.stop();
 
@@ -277,6 +281,12 @@ export const runLeyyoJourney = async (work: string): Promise<LeyyoJourney> => {
     const badPortCode = await badPort.ended(START_TIMEOUT_MS);
     await badPort.stop();
 
+    const wheel = ['leyyo', 'generate', 'resource', 'Wheel', '--no-remote'];
+    const offlineGenerate = await run(project, 'npx', wheel);
+    const offlineCheck = await run(project, 'npm', ['run', 'check']);
+    const offlineGen = await run(project, 'npx', ['leyyo', 'gen']);
+    const offlineCheckAfter = await run(project, 'npm', ['run', 'check']);
+
     return {
       createName,
       create,
@@ -294,17 +304,14 @@ export const runLeyyoJourney = async (work: string): Promise<LeyyoJourney> => {
       generatedSource: sizeOf(project, generated.filter(isSource)),
       generatedTests: sizeOf(project, generated.filter(isTest)),
       isEntryChanged,
-      unregistered,
-      unregisteredCheck,
+      entryAdded: differenceOf(entryBefore, entryAfter).added,
       stub,
       stubLog,
       registeredMs,
+      generatedCheck,
       first200,
       first200Ms,
-      handWritten: {
-        added: [...entryDifference.added, ...controllerDifference.added],
-        removed: [...entryDifference.removed, ...controllerDifference.removed],
-      },
+      handWritten: controllerDifference,
       build,
       builtHello,
       builtBikes,
@@ -314,6 +321,10 @@ export const runLeyyoJourney = async (work: string): Promise<LeyyoJourney> => {
       finalCheck,
       badPortCode,
       badPortLog: badPort.output,
+      offlineGenerate,
+      offlineCheck,
+      offlineGen,
+      offlineCheckAfter,
     };
   } finally {
     await dev.stop();

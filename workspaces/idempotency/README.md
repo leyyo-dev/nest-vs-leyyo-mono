@@ -17,8 +17,8 @@ takes is under "Not measured".
 
 Tested (2026-12-03): Node.js 26.12.1, TypeScript 6.0.3; `@nestjs/core`, `@nestjs/common` and
 `@nestjs/platform-express` 12.6.3, `@nestjs/idempotency` 0.0.4, `@nestjs/jwt` 12.0.5,
-class-validator 0.15.1; `@leyyo/core` 2.0.160, `@leyyo/server` 2.0.69 on `@leyyo/server-node`
-2.0.22, `@leyyo/common-http` 2.0.65, `@leyyo/caller` 2.0.16, `@leyyo/caller-idempotency` 0.1.11,
+class-validator 0.15.1; `@leyyo/core` 2.0.162, `@leyyo/server` 2.0.69 on `@leyyo/server-node`
+2.0.22, `@leyyo/common-http` 2.0.65, `@leyyo/caller` 2.0.16, `@leyyo/caller-idempotency` 0.1.12,
 `@leyyo/lock` 0.1.7, `@leyyo/caller-testing` 0.1.5, `@leyyo/lock-testing` 0.1.4,
 `@leyyo/security` 2.0.31 with `@leyyo/security-jwt` 2.0.19.
 
@@ -32,7 +32,7 @@ Both frameworks have it as a package of their own, for any route, and both packa
 | NestJS, as documented   | **`@nestjs/idempotency` 0.0.4** (first published 2026-09-25; `github.com/nestjs/idempotency`, the maintainers of `@nestjs/core`). The chapter "Idempotency keys" of the documentation (`docs.nestjs.com/reliability/idempotency`) is its tutorial, and the README of the installed `@nestjs/core` 12.6.3 lists it (`Idempotency keys`, line 77). `IdempotencyModule.forRoot()` once, `@Idempotent()` on a route, a GraphQL mutation or a microservice handler. The task of this topic expected no such feature in NestJS; that is out of date                                                                      |
 | NestJS, written by hand | what a team wrote before that package, and still writes without it: one interceptor from the Interceptors chapter with a `Map` (`nest/src/hand/idempotency.interceptor.ts`, 46 lines)                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | NestJS, community       | `@node-idempotency/nestjs` 1.0.9 (the most downloaded one, 18,622 in the week to 2026-12-02, last published 2025-10-26) **does not install next to NestJS 12**: its peer range is `@nestjs/common@"^9.0.0 \|\| ^10.3.8 \|\| ^11.0.0"`, `npm install` stops with `ERESOLVE unable to resolve dependency tree`. See "The community row"                                                                                                                                                                                                                                                                              |
-| Leyyo                   | **`@leyyo/caller-idempotency` 0.1.11** (`caller-mono/workspaces/idempotency`, marked "Stability: experimental"): `@Idempotent()` on any route of `@leyyo/server`, and on a job of `@leyyo/queue` or a message of `@leyyo/broker`. It needs a store from the application (`idempotency.use(store)`) and a lock store of `@leyyo/lock` (`locks.use(store)`). Durable stores are shipped: `@leyyo/caller-idempotency-records` and `@leyyo/lock-records` on the entity stores (nine databases), `@leyyo/lock-cache` on Redis. The memory stores are in the test kits `@leyyo/caller-testing` and `@leyyo/lock-testing` |
+| Leyyo                   | **`@leyyo/caller-idempotency` 0.1.12** (`caller-mono/workspaces/idempotency`, marked "Stability: experimental"): `@Idempotent()` on any route of `@leyyo/server`, and on a job of `@leyyo/queue` or a message of `@leyyo/broker`. It needs a store from the application (`idempotency.use(store)`) and a lock store of `@leyyo/lock` (`locks.use(store)`). Durable stores are shipped: `@leyyo/caller-idempotency-records` and `@leyyo/lock-records` on the entity stores (nine databases), `@leyyo/lock-cache` on Redis. The memory stores are in the test kits `@leyyo/caller-testing` and `@leyyo/lock-testing` |
 
 So Leyyo has idempotency for every route, not only in payment. What the other Leyyo packages do
 with the word is something else (read, not measured here):
@@ -57,7 +57,7 @@ with the word is something else (read, not measured here):
 | Leyyo, signed in        | `leyyo` `secured.main`  | the same `@Idempotent()`, every route behind `@leyyo/security` with the `jwt` scheme                                                                                                          |
 | NestJS, signed in       | `nest` `scoped.main`    | the `AuthGuard` of the authentication chapter and `scope: (req) => req.user?.sub`, as the tutorial writes it                                                                                  |
 | NestJS, scope forgotten | `nest` `unscoped.main`  | the same without the `scope` option                                                                                                                                                           |
-| Leyyo, store forgotten  | `leyyo` `no-store.main` | `main` without `idempotency.use` and `locks.use`                                                                                                                                              |
+| Leyyo, store forgotten  | `leyyo` `no-store.main` | `main` without `idempotency.use` and `locks.use`; it does not start (nvl-t574)                                                                                                                |
 
 The handler is the same on every row: it waits 400 ms for the payment provider, books the charge
 and answers `{ id, orderId, amountCents }` with 201. `POST /ledger/provider` makes the provider
@@ -98,13 +98,15 @@ Two rows need a word:
   key, so that a failure before the side effect can be tried again, and neither can know that the
   card was already charged. The NestJS chapter names the gap and three ways to close it (a key for
   the provider derived from the user and the idempotency key, `storeIf` to keep a 5xx of that
-  handler, a transactional outbox). The README of `@leyyo/caller-idempotency` says "a 5xx frees
-  the key" and names no way around it; `@Idempotent` has no option like `storeIf`.
+  handler, a transactional outbox). The README of `@leyyo/caller-idempotency` says since 0.1.12
+  that "a retry after a failure that came after a side effect runs it again; keep such work
+  behind an outbox or make it idempotent itself"; `@Idempotent` has no option like `storeIf`.
 - **A validation error** (nvl-t568) is the one place where the two packages answer a caller
   differently. In NestJS the pipes run inside the interceptor, so the 400 belongs to the key: a
   client that corrects its body has to send a new key. In Leyyo the input is validated before
   `@Idempotent` takes the key, so nothing is kept and the corrected body runs under the old key.
-  The table of the Leyyo README ("a new key: runs; a success or a 4xx is kept") does not say so.
+  The README of `@leyyo/caller-idempotency` says so since 0.1.12: "An input that fails its checks
+  […] is refused before `@Idempotent` runs, so it is not kept".
 
 ## The key
 
@@ -129,14 +131,14 @@ Two rows need a word:
 
 ## The store, the lifetime and whose key it is
 
-| Scenario                                           | Leyyo                                                                                                                                                                                             | NestJS, as documented                                                                                                                                                                             | NestJS, written by hand                        | Test     |
-| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- | -------- |
-| the lifetime of a key                              | 24 hours by default (`CALLER_IDEMPOTENCY_TTL_MS`, or `ttlMs` of a route); set to 2 s by the environment, no code: after it the same POST charges again                                            | 24 hours by default (`ttl` of the module or of a route; the module reads no environment); set to 2 s by an option the application reads from its own variable: charges again after it             | no lifetime in the map: the first result still | nvl-t572 |
-| the process restarts                               | the key is gone: the same POST runs again                                                                                                                                                         | the same                                                                                                                                                                                          | the same                                       | nvl-t573 |
-| a second process of the service                    | does not know the key of the first: runs it too                                                                                                                                                   | the same                                                                                                                                                                                          | the same                                       | nvl-t573 |
-| no store set up                                    | **the application starts**; a request with a key is 500 (`leyyo.core.InternalError`), no charge, and the log names `leyyo.caller.idempotency.no-store` with its fix; a request without a key runs | nothing to forget: the in-memory store is the default, and the start logs `IdempotencyStorage: InMemoryIdempotencyStore (the default: state is lost on restart and not shared between instances)` | –                                              | nvl-t574 |
-| the keys in memory, in production                  | starts and serves under `DEPLOY_ENV=production`, no warning in the log                                                                                                                            | **refuses to start** under `NODE_ENV=production` and names the interface to implement (or `allowInMemoryStorage: true`)                                                                           | –                                              | nvl-t575 |
-| two signed-in customers send the same key and body | each is charged, each key is the customer's own, **with no code**: the key is scoped by `caller.userId` of the verified token                                                                     | with `scope: (req) => req.user?.sub`: the same. **Without the option the second customer gets the receipt of the first** and is not charged; a `WARN` line names the option                       | –                                              | nvl-t576 |
+| Scenario                                           | Leyyo                                                                                                                                                                                                                                                                                                                           | NestJS, as documented                                                                                                                                                                             | NestJS, written by hand                        | Test     |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- | -------- |
+| the lifetime of a key                              | 24 hours by default (`CALLER_IDEMPOTENCY_TTL_MS`, or `ttlMs` of a route); set to 2 s by the environment, no code: after it the same POST charges again                                                                                                                                                                          | 24 hours by default (`ttl` of the module or of a route; the module reads no environment); set to 2 s by an option the application reads from its own variable: charges again after it             | no lifetime in the map: the first result still | nvl-t572 |
+| the process restarts                               | the key is gone: the same POST runs again                                                                                                                                                                                                                                                                                       | the same                                                                                                                                                                                          | the same                                       | nvl-t573 |
+| a second process of the service                    | does not know the key of the first: runs it too                                                                                                                                                                                                                                                                                 | the same                                                                                                                                                                                          | the same                                       | nvl-t573 |
+| no store set up                                    | **the application does not start** (since `@leyyo/caller-idempotency` 0.1.12): a verify hook of the package stops the start with the developer error `leyyo.caller.idempotency.no-store`, which names the controller and the fix, and the process exits with 1. The log has `http server listening` one line before the failure | nothing to forget: the in-memory store is the default, and the start logs `IdempotencyStorage: InMemoryIdempotencyStore (the default: state is lost on restart and not shared between instances)` | –                                              | nvl-t574 |
+| the keys in memory, in production                  | **starts and serves** under `DEPLOY_ENV=production`; since `@leyyo/caller-idempotency` 0.1.12 the start logs one `warn` line of `leyyo.caller.IdempotencyHost` that names the durable store to attach. No such line under `DEPLOY_ENV=development`                                                                              | **refuses to start** under `NODE_ENV=production` and names the interface to implement (or `allowInMemoryStorage: true`)                                                                           | –                                              | nvl-t575 |
+| two signed-in customers send the same key and body | each is charged, each key is the customer's own, **with no code**: the key is scoped by `caller.userId` of the verified token                                                                                                                                                                                                   | with `scope: (req) => req.user?.sub`: the same. **Without the option the second customer gets the receipt of the first** and is not charged; a `WARN` line names the option                       | –                                              | nvl-t576 |
 
 The default lifetimes are read from `CallerIdempotencyConfig` (`ttlMs = 86_400_000`) and from the
 reference of the NestJS chapter (`ttl`, `'24h'`), not waited for.
@@ -144,8 +146,11 @@ reference of the NestJS chapter (`ttl`, `'24h'`), not waited for.
 What the two sides write when the setup is not right:
 
 ```text
-Leyyo, no store, at the first request with a key (nvl-t574):
-"error":{"name":"leyyo.core.DeveloperError","code":"leyyo.caller.idempotency.no-store","address":"https://leyyo.dev/e-leyyo.caller.idempotency.no-store/","group":"developer","message":"An idempotent route was called, but idempotency has no store","params":{"hint":"The answers of idempotent routes are kept in a store the application attaches; there is no default, since a store in memory is lost on a restart and not shared by the pods.","fix":"Attach a store at startup: idempotency.use(store); in tests memoryIdempotencyStore() of @leyyo/caller-testing."}
+Leyyo, no store, at the start (nvl-t574); the process exits with 1:
+{"level":"error","logger":"leyyo.core.Lifecycle","message":"application start failed","fields":{"durationMs":44},"error":{"name":"leyyo.core.DeveloperError","code":"leyyo.caller.idempotency.no-store","address":"https://leyyo.dev/e-leyyo.caller.idempotency.no-store/","group":"developer","message":"@Idempotent is used (ChargesController), but idempotency has no store","params":{"classes":["ChargesController"],"hint":"The answers of idempotent routes are kept in a store the application attaches; without one every call with an Idempotency-Key would fail with 500.","fix":"Attach a store at startup, before the start ends: idempotency.use(store)."},"stack":…
+
+Leyyo, production on the memory store, at the start (nvl-t575); the application then starts:
+{"level":"warn","logger":"leyyo.caller.IdempotencyHost","message":"the memory store of the tests keeps the idempotency keys in production","fields":{"classes":["ChargesController"],"hint":"A memory store is lost on a restart and not shared by the pods, so a retry that reaches another pod runs again.","fix":"Attach a durable store: idempotency.use(store), e.g. recordsIdempotencyStore() of @leyyo/caller-idempotency-records."},…
 
 NestJS, production without a store, at the start (nvl-t575):
 Error: IdempotencyStorage: no IdempotencyStore is registered, and NODE_ENV is "production": in memory, idempotency records would be lost on restart and not shared between instances. Implement IdempotencyStore in a provider that injects IdempotencyStorage and calls `storage.registerSource(this)` in its constructor, or set `allowInMemoryStorage: true` in the IdempotencyModule options to run in memory anyway.
@@ -156,14 +161,14 @@ WARN [IdempotencyModule] SecuredChargesController.charge was called by a signed-
 
 ## What is checked for you, and what breaks silently when forgotten
 
-| Step                                     | Leyyo                                                                                                                               | NestJS, as documented                                                                                                     |
-| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| mark the route                           | forgotten: the route runs twice, nothing says so (as on every row, nvl-t569 shows a request without protection)                     | the same                                                                                                                  |
-| attach a store                           | forgotten: found at the first request with a key, as a 500 and a developer error in the log; the start does not check it (nvl-t574) | nothing to attach in development; in production the start fails (nvl-t575)                                                |
-| leave the memory store in for production | **silent**: no check, no log line (nvl-t575); the README of the test kit says "Never for a service"                                 | the start fails (nvl-t575)                                                                                                |
-| keep the keys of two users apart         | done from the caller's identity, nothing to write (nvl-t576)                                                                        | forgotten: **one user gets another user's stored answer**; a warning in the log, and the request still answers (nvl-t576) |
-| make the client send a key               | `required: true`, else a request without a key is unprotected (nvl-t569)                                                            | the same; an empty header counts as no key (nvl-t570)                                                                     |
-| a failure after the side effect          | silent on both: the retry runs again (nvl-t566)                                                                                     | silent on both; the chapter tells what to do                                                                              |
+| Step                                     | Leyyo                                                                                                                                                            | NestJS, as documented                                                                                                     |
+| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| mark the route                           | forgotten: the route runs twice, nothing says so (as on every row, nvl-t569 shows a request without protection)                                                  | the same                                                                                                                  |
+| attach a store                           | forgotten: the start fails with a developer error that names the controller and the fix (nvl-t574; since `@leyyo/caller-idempotency` 0.1.12)                     | nothing to attach in development; in production the start fails (nvl-t575)                                                |
+| leave the memory store in for production | a `warn` line at the start, and the application runs (nvl-t575; since `@leyyo/caller-idempotency` 0.1.12); the README of the test kit says "Never for a service" | the start fails (nvl-t575)                                                                                                |
+| keep the keys of two users apart         | done from the caller's identity, nothing to write (nvl-t576)                                                                                                     | forgotten: **one user gets another user's stored answer**; a warning in the log, and the request still answers (nvl-t576) |
+| make the client send a key               | `required: true`, else a request without a key is unprotected (nvl-t569)                                                                                         | the same; an empty header counts as no key (nvl-t570)                                                                     |
+| a failure after the side effect          | silent on both: the retry runs again (nvl-t566)                                                                                                                  | silent on both; the chapter tells what to do                                                                              |
 
 ## Code
 
@@ -214,12 +219,17 @@ downloads in that week, one maintainer, with its peer `@nathapp/nestjs-common` 5
   test kits; an in-memory store is the default of the module, where Leyyo's only memory stores
   live in `@leyyo/caller-testing` (which has `vitest` as a peer dependency) and
   `@leyyo/lock-testing`.
-- **Ahead: the store is checked at the start.** NestJS says at the start which store it uses, and
-  refuses to start in production on the in-memory one (nvl-t575). Leyyo finds a missing store at
-  the first request with a key (nvl-t574) and says nothing about a memory store in production
-  (nvl-t575).
-- **Ahead: the failure after the side effect is documented**, with `storeIf` as an option of the
-  route (nvl-t566 measures the default, which is the same on both; `storeIf` was read, not run).
+- **Ahead: the memory store in production stops the start.** NestJS refuses to start in
+  production on the in-memory store (nvl-t575), and says at every start which store it uses.
+  Leyyo warns in its log and starts (nvl-t575; before `@leyyo/caller-idempotency` 0.1.12 it said
+  nothing), and names its store at the start only in that warning.
+- **Equal: a missing store is found at the start.** Since `@leyyo/caller-idempotency` 0.1.12
+  Leyyo does not start without a store (nvl-t574; before, the first request with a key answered
+  500); NestJS has a default, so there is nothing to forget.
+- **Ahead: the failure after the side effect has an option**, `storeIf` of the route, and three
+  documented ways around it; the Leyyo README names the gap and an outbox since 0.1.12 and has
+  no option (nvl-t566 measures the default, which is the same on both; `storeIf` was read, not
+  run).
 - **Different, not better or worse**: a validation error belongs to the key in NestJS and not in
   Leyyo (nvl-t568); a key belongs to the caller in NestJS and to the caller and the route in Leyyo
   (nvl-t571).
@@ -233,25 +243,25 @@ downloads in that week, one maintainer, with its peer `@nathapp/nestjs-common` 5
 
 ## Findings against Leyyo
 
-1. **A validation error is not kept, and the README does not say so** (nvl-t568). The same invalid
-   body twice with one key answers 422 `leyyo.core.ValidationError` twice with no
-   `Idempotent-Replayed`, and the corrected body then runs under that key (201, a charge), where
-   the README's table reads "a new key: runs; a success or a 4xx is kept" and "the key again,
-   another body: 422".
-2. **A missing store is found at the first request, not at the start** (nvl-t574): the
-   application starts, and `POST /charges` with a key answers
-   `500 {"name":"leyyo.core.InternalError","message":"Internal error",…}`; the log has
-   `leyyo.caller.idempotency.no-store`. Requests without a key keep working, so the mistake shows
-   only when a client sends a key.
-3. **The only stores that need no database are in two test kits** (`memoryIdempotencyStore` of
-   `@leyyo/caller-testing`, `memoryLockStore` of `@leyyo/lock-testing`), and nothing stops or
-   warns a service that runs on them in production (nvl-t575). `@leyyo/caller-testing` 0.1.5 has
-   `vitest` as a required peer dependency, so an application that takes the memory store takes
-   Vitest with it (read from its package.json).
-4. **Nothing in the package or its README covers a 500 after the side effect** (nvl-t566): the
-   retry charges again, and `@Idempotent` has no option to keep a 5xx.
-5. The package is `0.1.11` and marked experimental; `@nestjs/idempotency` is `0.0.4`. Both are
+1. **The memory store in production is a warning, not a stop** (nvl-t575). The only stores that
+   need no database are in two test kits (`memoryIdempotencyStore` of `@leyyo/caller-testing`,
+   `memoryLockStore` of `@leyyo/lock-testing`); since `@leyyo/caller-idempotency` 0.1.12 a
+   service that runs on the first in production logs one `warn` line at the start and serves,
+   where NestJS refuses to start. `@leyyo/caller-testing` 0.1.5 has `vitest` as a required peer
+   dependency, so an application that takes the memory store takes Vitest with it (read from its
+   package.json).
+2. **`@Idempotent` has no option to keep a 5xx** (nvl-t566): after a 500 that came after the side
+   effect the retry charges again. Since 0.1.12 the README says so and points to an outbox.
+3. **The check of the store runs after the server was opened** (nvl-t574): the log of the failed
+   start has `http server listening` one line (1 ms) before `application start failed`. No
+   request was sent in that moment; what one would get was not measured.
+4. The package is `0.1.12` and marked experimental; `@nestjs/idempotency` is `0.0.4`. Both are
    below 1.0.
+
+Fixed in `@leyyo/caller-idempotency` 0.1.12, measured before on 0.1.11: a missing store was found
+at the first request with a key, as a 500, and not at the start (nvl-t574); nothing warned about
+the memory store in production (nvl-t575); the README did not say that a validation error is not
+kept (nvl-t568; the behaviour is the same, the README now states it).
 
 ## Not measured
 

@@ -37,18 +37,30 @@ describe('a CRUD endpoint from zero', () => {
   // `leyyo g resource` and `nest g resource`, each in an empty project of its own with no
   // node_modules; the numbers are code lines of what the command left there.
   test(
-    '[nvl-t342] one generate command per side: Leyyo writes ten files and names no entry point, NestJS writes eight and adds its module to the application',
+    '[nvl-t342] one generate command per side: Leyyo writes ten files and imports its controller in the entry point, or says where to import it when the project has none; NestJS writes eight and adds its module to the application',
     async () => {
-      const [leyyo, nest] = await Promise.all([
+      const leyyoSeed = {
+        'package.json': '{"name":"bike-shop","version":"1.0.0","private":true,"type":"module"}',
+        'src/namespace.ts':
+          "import { defineNamespace } from '@leyyo/core';\n\nexport const FQN = defineNamespace('velo.shop');\n",
+      };
+      const leyyoCommand = [
+        'leyyo',
+        'g',
+        'resource',
+        'Bike',
+        '--fields',
+        'model:text,price:integer',
+      ] as const;
+      const [leyyo, noEntry, nest] = await Promise.all([
         generate(
           {
-            'package.json': '{"name":"bike-shop","version":"1.0.0","private":true,"type":"module"}',
-            'src/namespace.ts':
-              "import { defineNamespace } from '@leyyo/core';\n\nexport const FQN = defineNamespace('velo.shop');\n",
+            ...leyyoSeed,
             'src/main.ts': "import { lifecycle } from '@leyyo/core';\n\nawait lifecycle.start();\n",
           },
-          [['leyyo', 'g', 'resource', 'Bike', '--fields', 'model:text,price:integer']],
+          [leyyoCommand],
         ),
+        generate(leyyoSeed, [leyyoCommand]),
         generate(
           {
             'package.json':
@@ -61,21 +73,39 @@ describe('a CRUD endpoint from zero', () => {
         ),
       ]);
       assert.deepEqual(leyyo.files, [
-        'src/bike.api.ts 52',
+        'src/bike.api.ts 58',
         'src/bike.controller.ts 35',
-        'src/bike.dto.ts 9',
+        'src/bike.dto.ts 12',
         'src/bike.remote.ts 8',
-        'src/config/bike-remote.config.ts 6',
+        'src/config/bike-remote.config.ts 8',
+        'src/main.ts 3',
         'test/bike-remote.config.test.ts 9',
         'test/bike.api.test.ts 9',
         'test/bike.controller.test.ts 9',
         'test/bike.dto.test.ts 9',
         'test/bike.remote.test.ts 9',
       ]);
-      assert.equal(leyyo.lines, 155);
-      // The entry point is as it was: nothing imports the new controller.
-      assert.doesNotMatch(leyyo.files.join('\n'), /main\.ts/);
+      assert.equal(leyyo.lines, 169);
+      // The entry point has one line more, the import of the new controller (2 lines before);
+      // up to `@leyyo/cli` 2.0.109 it stayed as it was and nothing said so.
+      assert.match(leyyo.output, /changed {2}file=src\/main\.ts/);
+      assert.doesNotMatch(leyyo.output, /where the application starts/);
       assert.match(leyyo.output, /add the dependency @leyyo\/http: npm i @leyyo\/http/);
+      assert.match(
+        leyyo.output,
+        /WARN {3}leyyo\.cli\.Cli {2}the routes of BikeController are closed in production until something says who may call them: .* or @Public\(\) for routes open to everyone \(--public\)/,
+      );
+      // A project with no entry point: the same ten files, and a warning that names the import.
+      assert.deepEqual(
+        noEntry.files,
+        leyyo.files.filter((file) => !file.startsWith('src/main.ts')),
+      );
+      assert.equal(noEntry.lines, 166);
+      assert.doesNotMatch(noEntry.output, /changed {2}file=/);
+      assert.match(
+        noEntry.output,
+        /WARN {3}leyyo\.cli\.Cli {2}import \S+\/src\/bike\.controller\.ts where the application starts; a controller whose module is not imported is never served/,
+      );
 
       assert.deepEqual(nest.files, [
         'src/app.module.ts 6',

@@ -7,3 +7,4 @@ coverage/
 commands/
 package-lock.json
 .idea/
+**/src/leyyo.isolated.gen.ts

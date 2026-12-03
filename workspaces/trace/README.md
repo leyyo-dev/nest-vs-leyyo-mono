@@ -17,7 +17,7 @@ the first.
 
 Tested (2026-12-03, macOS): Node.js 26.12.1, TypeScript 6.0.3; `@nestjs/core` and `@nestjs/common`
 12.6.3 on Express, class-validator 0.15.1, class-transformer 0.5.1, and as rows of their own
-nestjs-pino 5.3.2 (pino 10.4.0, pino-http 11.0.0) and nestjs-cls 7.1.0; `@leyyo/core` 2.0.160,
+nestjs-pino 5.3.2 (pino 10.4.0, pino-http 11.0.0) and nestjs-cls 7.1.0; `@leyyo/core` 2.0.162,
 `@leyyo/server` 2.0.69 on `@leyyo/server-node` 2.0.22, `@leyyo/security` 2.0.31,
 `@leyyo/common-http` 2.0.65.
 

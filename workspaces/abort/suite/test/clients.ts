@@ -151,14 +151,16 @@ export const stoppedRun = async (app: ShopApp, run: string): Promise<Run> => {
 /**
  * Starts an application of the topic that calls the given warehouse. One whole call to the
  * warehouse is answered first, so no scenario measures the first request of a cold process: on a
- * busy machine that one can take longer than the 100 ms after which the client leaves.
+ * busy machine that one can take longer than the 100 ms after which the client leaves. `env` adds
+ * variables of the process, `LOG_LEVEL` for one.
  */
 export const startShop = async (
   framework: Framework,
   warehouse: Warehouse,
   entry = 'main',
+  env: Readonly<Record<string, string>> = {},
 ): Promise<ShopApp> => {
-  const app = await apps.start(framework, entry, { WAREHOUSE_BASE_URL: warehouse.url });
+  const app = await apps.start(framework, entry, { ...env, WAREHOUSE_BASE_URL: warehouse.url });
   await app.send({ method: 'GET', path: '/quotes/warm-up/warehouse' });
   return app;
 };

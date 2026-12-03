@@ -76,42 +76,73 @@ describe('idempotency: the store', () => {
   );
 
   test(
-    '[nvl-t574] no store set up: Leyyo (idempotency.use forgotten) starts; a request with a key is 500 with the developer error leyyo.caller.idempotency.no-store in the log and no charge, a request without a key runs; NestJS has nothing to forget and names its in-memory default in the log of the start',
+    '[nvl-t574] no store set up: Leyyo (idempotency.use forgotten) does not start: the verify hook of @leyyo/caller-idempotency stops the start with the developer error leyyo.caller.idempotency.no-store, which names the controller and the fix, and the process exits with 1 (its log has the server listening one line before); NestJS has nothing to forget and names its in-memory default in the log of the start',
     async () => {
-      await withShops([['leyyo', 'no-store.main'], ['nest']], async (leyyo, nest) => {
+      const nest = await apps.start('nest');
+      try {
         assert.match(
           nest.output,
           /LOG \[IdempotencyModule\] IdempotencyStorage: InMemoryIdempotencyStore \(the default: state is lost on restart and not shared between instances\)/,
         );
-        const keyed = await post(leyyo, { key: 'pay-1' });
-        assert.deepEqual([keyed.status, keyed.body['name']], [500, 'leyyo.core.InternalError']);
-        assert.deepEqual(await ledger(leyyo), { charges: 0, refunds: 0 });
-        const log = await leyyo.outputMatching(/no-store/);
-        assert.match(log, /"code":"leyyo\.caller\.idempotency\.no-store"/);
-        assert.match(log, /An idempotent route was called, but idempotency has no store/);
-        assert.match(log, /Attach a store at startup: idempotency\.use\(store\)/);
-        const bare = await post(leyyo);
-        assert.equal(bare.status, 201);
-        assert.deepEqual(await ledger(leyyo), { charges: 1, refunds: 0 });
-      });
+      } finally {
+        await nest.stop();
+      }
+      const leyyo = await apps.exit('leyyo', 'no-store.main');
+      assert.equal(leyyo.code, 1);
+      const lines = leyyo.output.trim().split('\n');
+      const failed = lines.findIndex((l) => l.includes('"message":"application start failed"'));
+      const log = lines[failed] ?? '';
+      assert.match(log, /"level":"error","logger":"leyyo\.core\.Lifecycle"/);
+      assert.match(log, /"name":"leyyo\.core\.DeveloperError"/);
+      assert.match(log, /"code":"leyyo\.caller\.idempotency\.no-store"/);
+      assert.match(
+        log,
+        /"message":"@Idempotent is used \(ChargesController\), but idempotency has no store"/,
+      );
+      assert.match(log, /"classes":\["ChargesController"\]/);
+      assert.match(
+        log,
+        /Attach a store at startup, before the start ends: idempotency\.use\(store\)/,
+      );
+      // The check runs after the server was opened: the line before it says it listens.
+      assert.match(lines[failed - 1] ?? '', /"message":"http server listening"/);
+      assert.equal(failed, lines.length - 1);
+      assert.doesNotMatch(leyyo.output, /"message":"application started"/);
     },
     TIMEOUT_MS,
   );
 
   test(
-    '[nvl-t575] production with the keys in memory: NestJS refuses to start under NODE_ENV=production and names the interface to implement; Leyyo with the memory stores of its test kits starts and serves under DEPLOY_ENV=production and NODE_ENV=production, with no warning in its log',
+    '[nvl-t575] production with the keys in memory: NestJS refuses to start under NODE_ENV=production and names the interface to implement; Leyyo with the memory stores of its test kits logs one warning of leyyo.caller.IdempotencyHost at the start under DEPLOY_ENV=production and NODE_ENV=production, which names the fix, then starts and serves; under DEPLOY_ENV=development it logs no warning',
     async () => {
       const production = { NODE_ENV: 'production', DEPLOY_ENV: 'production' };
       await assert.rejects(
         apps.start('nest', 'main', production),
         /IdempotencyStorage: no IdempotencyStore is registered, and NODE_ENV is "production": in memory, idempotency records would be lost on restart and not shared between instances\. Implement IdempotencyStore/,
       );
-      await withShops([['leyyo', 'main', production]], async (leyyo) => {
-        await post(leyyo, { key: 'pay-1' });
-        const second = await post(leyyo, { key: 'pay-1' });
-        assert.deepEqual([second.status, second.replayed], [201, 'true']);
-        // Nothing in its log says that the keys are in memory.
-        assert.doesNotMatch(leyyo.output, /"level":"(warn|error)"/);
+      const starts = [
+        ['leyyo', 'main', production],
+        ['leyyo', 'main', { DEPLOY_ENV: 'development' }],
+      ] as const;
+      await withShops(starts, async (leyyo, development) => {
+        for (const shop of [leyyo, development]) {
+          await post(shop, { key: 'pay-1' });
+          const second = await post(shop, { key: 'pay-1' });
+          assert.deepEqual([second.status, second.replayed], [201, 'true']);
+        }
+        const warnings = leyyo.output.split('\n').filter((l) => /"level":"(warn|error)"/.test(l));
+        assert.equal(warnings.length, 1);
+        assert.match(
+          warnings[0] ?? '',
+          /"level":"warn","logger":"leyyo\.caller\.IdempotencyHost","message":"the memory store of the tests keeps the idempotency keys in production"/,
+        );
+        assert.match(warnings[0] ?? '', /"classes":\["ChargesController"\]/);
+        assert.match(
+          warnings[0] ?? '',
+          /Attach a durable store: idempotency\.use\(store\), e\.g\. recordsIdempotencyStore\(\) of @leyyo\/caller-idempotency-records/,
+        );
+        assert.match(leyyo.output, /"message":"application started"/);
+        assert.doesNotMatch(development.output, /"level":"(warn|error)"/);
       });
     },
     TIMEOUT_MS,

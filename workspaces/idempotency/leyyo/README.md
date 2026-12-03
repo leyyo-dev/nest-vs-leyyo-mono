@@ -61,11 +61,11 @@ npm start -w @leyyo/nest-vs-leyyo-idempotency-leyyo   # dist/main.js; PRJ_PORT 7
 node dist/secured.main.js                             # in this folder: any other variant
 ```
 
-| Entry point (`src/*.main.ts`) | What it is                                                                                                      |
-| ----------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `main`                        | `POST /charges`, `/refunds` (`@Idempotent()`) and `/payments` (`@Idempotent({ required: true })`), `src/keyed/` |
-| `secured.main`                | `POST /charges` behind `@leyyo/security` with the `jwt` scheme (`SECURITY_JWT_SECRET`), `src/secured/`          |
-| `no-store.main`               | `main` without `idempotency.use(store)` and `locks.use(store)`                                                  |
+| Entry point (`src/*.main.ts`) | What it is                                                                                                               |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `main`                        | `POST /charges`, `/refunds` (`@Idempotent()`) and `/payments` (`@Idempotent({ required: true })`), `src/keyed/`          |
+| `secured.main`                | `POST /charges` behind `@leyyo/security` with the `jwt` scheme (`SECURITY_JWT_SECRET`), `src/secured/`                   |
+| `no-store.main`               | `main` without `idempotency.use(store)` and `locks.use(store)`; the start fails with `leyyo.caller.idempotency.no-store` |
 
 The keys and the running calls are kept in the memory of the process (`src/shop/stores.ts`:
 `memoryIdempotencyStore()` of `@leyyo/caller-testing`, `memoryLockStore()` of
