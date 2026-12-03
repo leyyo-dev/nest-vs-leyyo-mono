@@ -9,7 +9,8 @@ import { OrderStore } from './order-store.ts';
 @Controller({ path: '/stats' })
 @Public()
 export class StatsController {
-  @Inject(OrderStore) private accessor _store!: OrderStore;
+  @Inject(OrderStore)
+  private accessor _store!: OrderStore;
 
   /** The counters so far. */
   @Get()

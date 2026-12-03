@@ -10,7 +10,8 @@ import { ShopStore } from './shop-store.ts';
 @Controller({ path: '/customers' })
 @Public()
 export class CustomersController {
-  @Inject(ShopStore) private accessor _store!: ShopStore;
+  @Inject(ShopStore)
+  private accessor _store!: ShopStore;
 
   /** Changes the fields that were sent. */
   @Patch('/:id')

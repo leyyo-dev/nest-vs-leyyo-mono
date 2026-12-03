@@ -4,6 +4,7 @@ import prettier from 'eslint-config-prettier';
 import jsdoc from 'eslint-plugin-jsdoc';
 import { defineConfig } from 'eslint/config';
 import tseslint from 'typescript-eslint';
+import leyyo from '@leyyo/cli-eslint';
 
 const NATIVE_ERROR =
   '/^(Error|TypeError|RangeError|SyntaxError|ReferenceError|EvalError|URIError|AggregateError)$/';
@@ -173,6 +174,13 @@ export default defineConfig(
       '@typescript-eslint/no-unsafe-assignment': 'off',
       '@typescript-eslint/no-unsafe-member-access': 'off',
     },
+  },
+  {
+    // Every decorator of a class or a member on its own line above it (cli-672), on the Leyyo side
+    // only: the NestJS side stays as NestJS writes it.
+    files: ['workspaces/*/leyyo/**/*.ts'],
+    plugins: { leyyo },
+    rules: { 'leyyo/decorator-own-line': 'error' },
   },
   prettier,
 );

@@ -11,7 +11,8 @@ import { RepairDto } from './repair.dto.ts';
 @Controller({ path: '/repairs' })
 @Public()
 export class RepairsController {
-  @Inject(WorkshopBoard) private accessor _board!: WorkshopBoard;
+  @Inject(WorkshopBoard)
+  private accessor _board!: WorkshopBoard;
 
   /** Books a repair and tells the listeners. */
   @Post()

@@ -22,7 +22,8 @@ const MAILER = token<Mailer>(FQN.of('Mailer'));
 @Controller({ path: '/receipts' })
 @Public()
 export class ReceiptsController {
-  @Inject(MAILER) private accessor _mailer!: Mailer;
+  @Inject(MAILER)
+  private accessor _mailer!: Mailer;
 
   /** Sends the receipt of an order to its customer. */
   @Post()

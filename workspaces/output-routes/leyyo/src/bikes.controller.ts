@@ -10,7 +10,8 @@ import { ShopStore } from './shop-store.ts';
 @Controller({ path: '/bikes' })
 @Public()
 export class BikesController {
-  @Inject(ShopStore) private accessor _store!: ShopStore;
+  @Inject(ShopStore)
+  private accessor _store!: ShopStore;
 
   // Declared before `/featured` on purpose (A14): a fixed segment wins whatever the order.
   /** One bike; `NotFoundError` when there is none. */

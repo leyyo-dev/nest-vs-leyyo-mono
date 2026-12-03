@@ -19,7 +19,8 @@ import { OrderStore } from './order-store.ts';
  */
 @GraphqlResolver(OrderDto)
 export class OrderResolver {
-  @Inject(OrderStore) private accessor _store!: OrderStore;
+  @Inject(OrderStore)
+  private accessor _store!: OrderStore;
 
   /** Every order, for anyone. */
   @GraphqlQuery()

@@ -10,8 +10,10 @@ import { OrderPlacedDto } from './shop-events.dto.ts';
 @Controller({ path: '/events' })
 @Public()
 export class EventsController {
-  @Inject(OrderProducer) private accessor _producer!: OrderProducer;
-  @Inject(EventLog) private accessor _log!: EventLog;
+  @Inject(OrderProducer)
+  private accessor _producer!: OrderProducer;
+  @Inject(EventLog)
+  private accessor _log!: EventLog;
 
   /** Publishes a placed order, in the call of this request (its `Correlation-Id`). */
   @Post('/orders')

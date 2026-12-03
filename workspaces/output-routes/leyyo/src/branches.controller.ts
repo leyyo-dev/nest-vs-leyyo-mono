@@ -10,7 +10,8 @@ import { ShopStore } from './shop-store.ts';
 @Controller({ path: '/branches' })
 @Public()
 export class BranchesController {
-  @Inject(ShopStore) private accessor _store!: ShopStore;
+  @Inject(ShopStore)
+  private accessor _store!: ShopStore;
 
   /** One branch through its DTO. */
   @Get('/:id')

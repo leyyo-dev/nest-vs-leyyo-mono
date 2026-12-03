@@ -10,7 +10,8 @@ import { ShopStore } from './shop-store.ts';
 @Controller({ path: '/bikes' })
 @Public()
 export class BikesController {
-  @Inject(ShopStore) private accessor _store!: ShopStore;
+  @Inject(ShopStore)
+  private accessor _store!: ShopStore;
 
   /** The bikes that match the filters of the query. */
   @Get()

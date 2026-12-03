@@ -10,7 +10,8 @@ import { ShopStore } from './shop-store.ts';
 @Controller({ path: '/orders' })
 @Public()
 export class OrdersController {
-  @Inject(ShopStore) private accessor _store!: ShopStore;
+  @Inject(ShopStore)
+  private accessor _store!: ShopStore;
 
   /** Places an order. */
   @Post()

@@ -10,7 +10,8 @@ import { ShopStore } from './shop-store.ts';
 @Controller({ path: '/reviews' })
 @Public()
 export class ReviewsController {
-  @Inject(ShopStore) private accessor _store!: ShopStore;
+  @Inject(ShopStore)
+  private accessor _store!: ShopStore;
 
   /** Adds a review; the body is assigned over the defaults, as a quick handler does. */
   @Post()

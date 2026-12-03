@@ -17,7 +17,8 @@ const log = logger.named('velo.shop.StockListener');
 /** Takes the bikes of a placed order off the shelf. */
 @Listener({ purpose: 'stock', fromBeginning: true })
 export class StockListener {
-  @Inject(EventLog) private accessor _log!: EventLog;
+  @Inject(EventLog)
+  private accessor _log!: EventLog;
 
   /** Handles a placed order; its data is checked by `OrderPlacedDto` before. */
   @OnEvent(ORDER_PLACED)
@@ -36,7 +37,8 @@ export class StockListener {
 /** Plans a booked repair; the workshop's planner is down for the repairs `fail-*`. */
 @Listener({ purpose: 'workshop', fromBeginning: true })
 export class WorkshopListener {
-  @Inject(EventLog) private accessor _log!: EventLog;
+  @Inject(EventLog)
+  private accessor _log!: EventLog;
 
   /** Plans the repair, or fails. The retries are Leyyo's defaults. */
   @OnEvent(REPAIR_BOOKED)
@@ -54,7 +56,8 @@ export class WorkshopListener {
 /** Watches the dead letters of both topics. */
 @Listener({ purpose: 'dead-letters', fromBeginning: true })
 export class DeadLetterListener {
-  @Inject(EventLog) private accessor _log!: EventLog;
+  @Inject(EventLog)
+  private accessor _log!: EventLog;
 
   /** Records a dead letter with the headers Leyyo gave it. */
   @OnEvent(`${ORDER_PLACED}.dlq`, `${REPAIR_BOOKED}.dlq`)

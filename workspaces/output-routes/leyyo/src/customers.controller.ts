@@ -10,7 +10,8 @@ import { ShopStore } from './shop-store.ts';
 @Controller({ path: '/customers' })
 @Public()
 export class CustomersController {
-  @Inject(ShopStore) private accessor _store!: ShopStore;
+  @Inject(ShopStore)
+  private accessor _store!: ShopStore;
 
   /** One customer, returned as the store keeps it; `@Output` decides what leaves. */
   @Get('/:id')

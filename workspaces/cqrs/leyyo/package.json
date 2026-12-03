@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-cqrs-leyyo",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "In-process events: the Leyyo application of the topic",
   "keywords": [

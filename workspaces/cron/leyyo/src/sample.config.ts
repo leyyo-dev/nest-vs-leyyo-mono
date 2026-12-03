@@ -5,5 +5,6 @@ import { FQN } from './namespace.ts';
 @Config(FQN.of('SampleConfig'), { prefix: 'SAMPLE' })
 export class SampleConfig {
   /** `SAMPLE_RUN`: tags the rows this run writes, so runs never count each other's rows. */
-  @Field('leyyo.core.PlainText') run = 'local';
+  @Field('leyyo.core.PlainText')
+  run = 'local';
 }

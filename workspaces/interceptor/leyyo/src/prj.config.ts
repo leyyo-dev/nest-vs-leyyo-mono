@@ -5,7 +5,11 @@ import { FQN } from './namespace.ts';
 @Config(FQN.of('PrjConfig'), { prefix: 'PRJ' })
 export class PrjConfig {
   /** `PRJ_HOST`: the address the server listens on. */
-  @Field('leyyo.core.PlainText') @Host() host = '127.0.0.1';
+  @Field('leyyo.core.PlainText')
+  @Host()
+  host = '127.0.0.1';
   /** `PRJ_PORT`: the port the server listens on (7261, free in the Docker catalog). */
-  @Field('leyyo.core.Integer') @Port() port = 7261;
+  @Field('leyyo.core.Integer')
+  @Port()
+  port = 7261;
 }

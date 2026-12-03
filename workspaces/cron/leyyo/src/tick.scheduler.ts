@@ -9,7 +9,8 @@ import { SampleConfig } from './sample.config.ts';
  */
 @Scheduler({ pattern: '*/2 * * * * *', description: 'the stock count of the branches' })
 export class StockCountScheduler extends BaseScheduler<{ pid: number }> {
-  @InjectSql() private accessor _db!: SqlBase;
+  @InjectSql()
+  private accessor _db!: SqlBase;
 
   /** Writes the row of this run. */
   override async run(ctx: SchedulerContext): Promise<{ pid: number }> {
