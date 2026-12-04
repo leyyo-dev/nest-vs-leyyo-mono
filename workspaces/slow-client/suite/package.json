@@ -1,0 +1,41 @@
+{
+  "name": "@leyyo/nest-vs-leyyo-slow-client",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A slow client (slowloris), NestJS next to Leyyo: slow headers, a slow body, a client that does not read its answer, idle connections; how long each is kept, how many are held, what each side sets and what tightens it",
+  "keywords": [
+    "leyyo",
+    "velo",
+    "nestjs",
+    "comparison",
+    "slow-client",
+    "typescript",
+    "x-bare-app",
+    "x-mr-child"
+  ],
+  "homepage": "https://github.com/leyyo-dev/nest-vs-leyyo-mono#readme",
+  "bugs": {
+    "url": "https://github.com/leyyo-dev/nest-vs-leyyo-mono/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/leyyo-dev/nest-vs-leyyo-mono.git",
+    "directory": "workspaces/slow-client/suite"
+  },
+  "license": "ISC",
+  "author": {
+    "name": "Mustafa Yelmer"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "x:type": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@leyyo/nest-vs-leyyo-shared": "*"
+  }
+}

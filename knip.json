@@ -7,7 +7,16 @@
         "workspaces/footprint/commands/*.cjs",
         "workspaces/lazy/commands/*.cjs",
         "workspaces/lazy-curve/commands/*.cjs",
-        "workspaces/mistakes/commands/*.cjs"
+        "workspaces/mistakes/commands/*.cjs",
+        "workspaces/build-cost/commands/*.cjs",
+        "workspaces/cold-start/commands/*.cjs",
+        "workspaces/first-minute/commands/*.cjs",
+        "workspaces/hung-downstream/commands/*.cjs",
+        "workspaces/large-upload/commands/*.cjs",
+        "workspaces/slow-client/commands/*.cjs",
+        "workspaces/soak/commands/*.cjs",
+        "workspaces/sse/commands/*.cjs",
+        "workspaces/watch-loop/commands/*.cjs"
       ]
     },
     "workspaces/validation/leyyo": {
@@ -339,6 +348,15 @@
     "workspaces/abort/suite": {
       "entry": ["test/**/*.test.ts", "test/warehouse.main.ts"]
     },
+    "workspaces/hung-downstream/leyyo": {
+      "entry": ["src/**/*.ts"]
+    },
+    "workspaces/hung-downstream/nest": {
+      "entry": ["src/*main.ts"]
+    },
+    "workspaces/hung-downstream/suite": {
+      "entry": ["test/**/*.test.ts", "test/warehouse.main.ts"]
+    },
     "workspaces/config/leyyo": {
       "entry": ["src/**/*.ts"]
     },
@@ -395,6 +413,9 @@
       "entry": ["test/**/*.test.ts"]
     },
     "workspaces/first-endpoint/suite": {
+      "entry": ["test/**/*.test.ts"]
+    },
+    "workspaces/watch-loop/suite": {
       "entry": ["test/**/*.test.ts"]
     },
     "workspaces/migration/leyyo": {
@@ -468,6 +489,71 @@
       "entry": ["src/*main.ts"]
     },
     "workspaces/upload/suite": {
+      "entry": ["test/**/*.test.ts"]
+    },
+    "workspaces/large-upload/leyyo": {
+      "entry": ["src/**/*.ts"]
+    },
+    "workspaces/large-upload/nest": {
+      "entry": ["src/*main.ts"]
+    },
+    "workspaces/large-upload/suite": {
+      "entry": ["test/**/*.test.ts"]
+    },
+    "workspaces/soak/leyyo": {
+      "entry": ["src/**/*.ts"]
+    },
+    "workspaces/soak/nest": {
+      "entry": ["src/*main.ts"]
+    },
+    "workspaces/soak/suite": {
+      "entry": ["test/**/*.test.ts"]
+    },
+    "workspaces/slow-client/leyyo": {
+      "entry": ["src/**/*.ts"]
+    },
+    "workspaces/slow-client/nest": {
+      "entry": ["src/*main.ts"]
+    },
+    "workspaces/slow-client/suite": {
+      "entry": ["test/**/*.test.ts"]
+    },
+    "workspaces/cold-start/leyyo": {
+      "entry": ["src/**/*.ts"]
+    },
+    "workspaces/cold-start/nest": {
+      "entry": ["src/*main.ts"]
+    },
+    "workspaces/cold-start/suite": {
+      "entry": ["test/**/*.test.ts"]
+    },
+    "workspaces/sse/leyyo": {
+      "entry": ["src/**/*.ts"]
+    },
+    "workspaces/sse/nest": {
+      "entry": ["src/*main.ts"]
+    },
+    "workspaces/sse/suite": {
+      "entry": ["test/**/*.test.ts"]
+    },
+    "workspaces/build-cost/leyyo": {
+      "entry": ["src/**/*.ts"]
+    },
+    "workspaces/build-cost/nest": {
+      "entry": ["src/*main.ts"]
+    },
+    "workspaces/build-cost/suite": {
+      "entry": ["test/**/*.test.ts"]
+    },
+    "workspaces/first-minute/leyyo": {
+      "entry": ["commands/*.cjs"],
+      "ignoreDependencies": ["@leyyo/nest-vs-leyyo-lazy-curve-leyyo"]
+    },
+    "workspaces/first-minute/nest": {
+      "entry": ["commands/*.cjs"],
+      "ignoreDependencies": ["@leyyo/nest-vs-leyyo-lazy-curve-nest"]
+    },
+    "workspaces/first-minute/suite": {
       "entry": ["test/**/*.test.ts"]
     }
   }

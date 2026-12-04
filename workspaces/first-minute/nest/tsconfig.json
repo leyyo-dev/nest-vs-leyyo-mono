@@ -1,0 +1,7 @@
+// The application is the one of `../../lazy-curve/nest`, its two area entries; nothing is written
+// a second time here. For x:type; builds use tsconfig.build.json.
+{
+  "extends": "../../lazy-curve/nest/tsconfig.json",
+  "include": [],
+  "files": ["../../lazy-curve/nest/src/eager-main.ts", "../../lazy-curve/nest/src/lazy-main.ts"]
+}

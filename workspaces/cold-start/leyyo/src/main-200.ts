@@ -1,0 +1,48 @@
+// The entry point of the 200-route application: every controller is imported at the start,
+// with its service and its DTOs (the list is written by commands/generate.cjs).
+import './shop/guard.ts';
+import './shop/app-setup.service.ts';
+import './ping.controller.ts';
+import './resources/bikes/bike.controller.ts';
+import './resources/helmets/helmet.controller.ts';
+import './resources/locks/lock.controller.ts';
+import './resources/lights/light.controller.ts';
+import './resources/tires/tire.controller.ts';
+import './resources/saddles/saddle.controller.ts';
+import './resources/pedals/pedal.controller.ts';
+import './resources/chains/chain.controller.ts';
+import './resources/brakes/brake.controller.ts';
+import './resources/baskets/basket.controller.ts';
+import './resources/bells/bell.controller.ts';
+import './resources/pumps/pump.controller.ts';
+import './resources/racks/rack.controller.ts';
+import './resources/trailers/trailer.controller.ts';
+import './resources/gloves/glove.controller.ts';
+import './resources/jerseys/jersey.controller.ts';
+import './resources/bottles/bottle.controller.ts';
+import './resources/mirrors/mirror.controller.ts';
+import './resources/fenders/fender.controller.ts';
+import './resources/grips/grip.controller.ts';
+import './resources/wheels/wheel.controller.ts';
+import './resources/frames/frame.controller.ts';
+import './resources/forks/fork.controller.ts';
+import './resources/stems/stem.controller.ts';
+import './resources/cranks/crank.controller.ts';
+import './resources/cassettes/cassette.controller.ts';
+import './resources/cables/cable.controller.ts';
+import './resources/tubes/tube.controller.ts';
+import './resources/rims/rim.controller.ts';
+import './resources/spokes/spoke.controller.ts';
+import './resources/hubs/hub.controller.ts';
+import './resources/shifters/shifter.controller.ts';
+import './resources/kickstands/kickstand.controller.ts';
+import './resources/panniers/pannier.controller.ts';
+import './resources/sensors/sensor.controller.ts';
+import './resources/batteries/battery.controller.ts';
+import './resources/chargers/charger.controller.ts';
+import './resources/motors/motor.controller.ts';
+import './resources/displays/display.controller.ts';
+import './resources/tools/tool.controller.ts';
+import { lifecycle } from '@leyyo/core';
+
+await lifecycle.start();

@@ -1,0 +1,12 @@
+// Builds the three area entries of `../../lazy-curve/leyyo/src` into this workspace's dist/, so
+// this topic starts a build of its own and never reads or writes the dist/ of lazy-curve.
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "rootDir": "../../lazy-curve/leyyo/src",
+    "outDir": "dist",
+    "sourceMap": true,
+    "customConditions": []
+  }
+}

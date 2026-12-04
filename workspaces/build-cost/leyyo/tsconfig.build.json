@@ -1,0 +1,14 @@
+// Builds src into dist/, with the options `leyyo new` writes: source maps, no declarations, no
+// incremental cache.
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "rootDir": "src",
+    "outDir": "dist",
+    "sourceMap": true,
+    "customConditions": []
+  },
+  "include": ["src"],
+  "exclude": ["src/assets"]
+}

@@ -1,0 +1,52 @@
+{
+  "name": "@leyyo/nest-vs-leyyo-cold-start-nest",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Cold start: the NestJS application of the topic, at 50 and at 200 routes, on Express and on Fastify",
+  "keywords": [
+    "leyyo",
+    "velo",
+    "nestjs",
+    "cold-start",
+    "typescript",
+    "x-nest-app",
+    "x-mr-child"
+  ],
+  "homepage": "https://github.com/leyyo-dev/nest-vs-leyyo-mono#readme",
+  "bugs": {
+    "url": "https://github.com/leyyo-dev/nest-vs-leyyo-mono/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/leyyo-dev/nest-vs-leyyo-mono.git",
+    "directory": "workspaces/cold-start/nest"
+  },
+  "license": "ISC",
+  "author": {
+    "name": "Mustafa Yelmer"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "rimraf dist dist-bundle && tsc -p tsconfig.build.json && node ../commands/bundle.cjs nest",
+    "clean": "rimraf dist dist-bundle",
+    "start": "node --env-file-if-exists=.env dist/express-50.main.js",
+    "start:200": "node --env-file-if-exists=.env dist/express-200.main.js",
+    "start:fastify": "node --env-file-if-exists=.env dist/fastify-50.main.js",
+    "start:fastify-200": "node --env-file-if-exists=.env dist/fastify-200.main.js",
+    "x:type": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@nestjs/common": "^12.6.3",
+    "@nestjs/core": "^12.6.3",
+    "@nestjs/mapped-types": "^12.0.1",
+    "@nestjs/platform-express": "^12.6.3",
+    "@nestjs/platform-fastify": "^12.6.3",
+    "class-transformer": "^0.5.1",
+    "class-validator": "^0.15.1",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2"
+  }
+}

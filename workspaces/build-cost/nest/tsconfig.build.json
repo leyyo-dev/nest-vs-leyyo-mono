@@ -1,0 +1,16 @@
+// What `nest build` compiles, with the output options `nest new` writes into its tsconfig:
+// declarations, source maps, comments removed and the incremental cache.
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "rootDir": "src",
+    "outDir": "dist",
+    "sourceMap": true,
+    "declaration": true,
+    "removeComments": true,
+    "incremental": true,
+    "customConditions": []
+  },
+  "include": ["src"]
+}

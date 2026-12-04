@@ -1,0 +1,11 @@
+// The application is the one of `../../lazy-curve/leyyo`, its three area entries; nothing is
+// written a second time here. For x:type; builds use tsconfig.build.json.
+{
+  "extends": "../../lazy-curve/leyyo/tsconfig.json",
+  "include": [],
+  "files": [
+    "../../lazy-curve/leyyo/src/main.ts",
+    "../../lazy-curve/leyyo/src/units-main.ts",
+    "../../lazy-curve/leyyo/src/eager-main.ts"
+  ]
+}

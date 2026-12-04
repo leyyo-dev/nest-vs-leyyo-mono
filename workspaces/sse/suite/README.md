@@ -1,0 +1,49 @@
+<!-- prettier-ignore-start -->
+<!-- banner:start -->
+```text
+                                ░██
+                                ░██
+░████████  ░███████  ░███████░████████    ░██    ░██ ░███████
+░██    ░██░██    ░██░██         ░██░██████░██    ░██░██
+░██    ░██░█████████ ░███████   ░██        ░██  ░██  ░███████
+░██    ░██░██              ░██  ░██         ░██░██         ░██
+░██    ░██ ░███████  ░███████    ░████       ░███    ░███████
+
+░██
+░██
+░██ ░███████ ░██    ░██░██    ░██ ░███████         ░███████░███████  ░███████
+░██░██    ░██░██    ░██░██    ░██░██    ░██░██████░██     ░██       ░██    ░██
+░██░█████████░██    ░██░██    ░██░██    ░██        ░███████░███████ ░█████████
+░██░██       ░██   ░███░██   ░███░██    ░██              ░██     ░██░██
+░██ ░███████  ░█████░██ ░█████░██ ░███████         ░███████░███████  ░███████
+                    ░██       ░██
+              ░███████  ░███████
+```
+<!-- banner:end -->
+<!-- prettier-ignore-end -->
+
+🟩 leyyo
+🟩 velo
+🟩 nestjs
+🟩 comparison
+🟩 sse
+
+🟦 typescript
+
+🟥 x-bare-app
+🟥 x-mr-child
+
+# @leyyo/nest-vs-leyyo-sse
+
+Server-sent events with a slow reader, NestJS next to Leyyo: the suite builds both applications,
+starts them as processes with `--expose-gc`, reads their event streams with a client that can
+stop reading, read again and leave (`test/readers.ts`, `node:http`), and asserts what each
+server did: whether the producer waited, what the process held, when the reader was cut and
+what a reader that left leaves behind.
+
+```sh
+npm test -w @leyyo/nest-vs-leyyo-sse
+```
+
+Test ids nvl-t935 to nvl-t950. The results are in `../README.md`; the numbers come from
+`../commands/measure.cjs`.

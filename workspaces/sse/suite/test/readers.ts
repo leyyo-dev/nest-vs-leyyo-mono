@@ -1,0 +1,234 @@
+// The helpers of the scenarios: a reader of an event stream that can stop reading, read again
+// and leave, and what the applications tell about their producers and their memory.
+import { get, type ClientRequest, type IncomingMessage } from 'node:http';
+import { until, type Framework, type ShopApp } from '@leyyo/nest-vs-leyyo-shared/testing';
+import { apps } from './apps.ts';
+
+/** The length of the text of one event in the scenarios: 16 KiB. */
+export const EVENT_BYTES = 16_384;
+/** A mebibyte, the unit the scenarios compare memory in. */
+export const MIB = 1_048_576;
+/**
+ * `SERVER_STREAM_WRITE_STALL_MS` of the Leyyo application in the suite: 3 seconds instead of the
+ * default of 60, so the cut of a reader that reads nothing fits into a test.
+ */
+export const LEYYO_STALL_MS = 3_000;
+/** `maxPendingDataLength` of `@Sse()` when the route sets none: 4M characters. */
+export const NEST_PENDING_LIMIT = 4 * MIB;
+
+/** One event as the reader received it; the text itself is not kept, only its length. */
+export interface Received {
+  readonly id: string | undefined;
+  readonly event: string | undefined;
+  readonly seq: number;
+  readonly noteLength: number;
+}
+
+/** How far the producer of a reader came inside an application. */
+export interface Run {
+  readonly produced: number;
+  readonly isStopped: boolean;
+}
+
+/** What an application holds now, after a collection. */
+export interface Memory {
+  readonly held: number;
+  readonly rss: number;
+  readonly producers: number;
+}
+
+const sleep = (ms: number): Promise<void> =>
+  new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+
+/** The field of an event block, e.g. `id` of `id: 7`. */
+const fieldOf = (block: string, name: string): string | undefined => {
+  const line = block.split('\n').find((l) => l.startsWith(`${name}:`));
+  return line?.slice(name.length + 1).trim();
+};
+
+/** A client of an event stream on a connection of its own. */
+export class Reader {
+  private _rest = '';
+  private _isClosed = false;
+  /** The events received so far, in the order they came. */
+  readonly events: Received[] = [];
+
+  private constructor(
+    private readonly _request: ClientRequest,
+    private readonly _response: IncomingMessage,
+  ) {
+    _response.setEncoding('utf8');
+    _response.on('data', (chunk: string) => {
+      this._take(chunk);
+    });
+    _response.once('close', () => {
+      this._isClosed = true;
+    });
+    // A connection the server destroyed ends with an error here; `isClosed` tells it.
+    _response.on('error', () => undefined);
+    _request.on('error', () => undefined);
+  }
+
+  /**
+   * Asks for the stream and waits for the head of the answer. With `isReading: false` nothing
+   * of the body is read until `read()`: the buffers of the connection fill and stay full.
+   */
+  static open(app: ShopApp, path: string, options: { isReading: boolean }): Promise<Reader> {
+    return new Promise((resolve, reject) => {
+      const request = get(
+        `${app.url}${path}`,
+        { agent: false, headers: { Accept: 'text/event-stream' } },
+        (response) => {
+          if (!options.isReading) {
+            response.pause();
+          }
+          const reader = new Reader(request, response);
+          if (!options.isReading) {
+            // Attaching the `data` listener resumed the answer; pause it again before a chunk comes.
+            response.pause();
+          }
+          resolve(reader);
+        },
+      );
+      request.once('error', reject);
+    });
+  }
+
+  /** The status of the answer. */
+  get status(): number {
+    return this._response.statusCode ?? 0;
+  }
+
+  /** The media type of the answer. */
+  get contentType(): string {
+    return this._response.headers['content-type'] ?? '';
+  }
+
+  /** Whether the connection is closed: the stream ended, or the server cut it. */
+  get isClosed(): boolean {
+    return this._isClosed;
+  }
+
+  /** Stops reading: the events stay in the buffers of the connection, then on the server. */
+  stop(): void {
+    this._response.pause();
+  }
+
+  /** Reads again. */
+  read(): void {
+    this._response.resume();
+  }
+
+  /** Leaves: closes the connection without reading the rest. */
+  leave(): void {
+    this._request.destroy();
+  }
+
+  /** Waits until the connection is closed; whether it is, when the time is up. */
+  async closed(timeoutMs: number): Promise<boolean> {
+    const deadline = Date.now() + timeoutMs;
+    while (!this._isClosed && Date.now() < deadline) {
+      await sleep(50);
+    }
+    return this._isClosed;
+  }
+
+  /** Waits until `count` events came; how many came, when the time is up. */
+  async received(count: number, timeoutMs: number): Promise<number> {
+    const deadline = Date.now() + timeoutMs;
+    while (this.events.length < count && !this._isClosed && Date.now() < deadline) {
+      await sleep(50);
+    }
+    return this.events.length;
+  }
+
+  /** Whether the events are `1..n` with nothing left out, each with its id and name. */
+  get isWhole(): boolean {
+    return this.events.every(
+      (e, index) =>
+        e.seq === index + 1 && e.id === String(e.seq) && e.event === 'tick' && e.noteLength >= 0,
+    );
+  }
+
+  private _take(chunk: string): void {
+    const blocks = (this._rest + chunk).split('\n\n');
+    this._rest = blocks.pop() ?? '';
+    for (const block of blocks) {
+      const data = fieldOf(block, 'data');
+      if (data === undefined) {
+        continue; // a comment, `retry:` or the empty line NestJS starts with
+      }
+      const tick = JSON.parse(data) as { seq: number; note: string };
+      this.events.push({
+        id: fieldOf(block, 'id'),
+        event: fieldOf(block, 'event'),
+        seq: tick.seq,
+        noteLength: tick.note.length,
+      });
+    }
+  }
+}
+
+/** The path of a feed of the scenarios. */
+export const feedPath = (
+  route: string,
+  feed: { run: string; count: number; bytes: number; everyMs: number },
+): string =>
+  `/feed/${route}?run=${feed.run}&count=${String(feed.count)}&bytes=${String(feed.bytes)}&everyMs=${String(feed.everyMs)}`;
+
+/** Starts an application as in production, with `--expose-gc` so its probe collects first. */
+export const startApp = (framework: Framework, entry = 'main'): Promise<ShopApp> =>
+  apps.start(framework, entry, {
+    NODE_OPTIONS: '--expose-gc',
+    NODE_ENV: 'production',
+    SERVER_STREAM_WRITE_STALL_MS: String(LEYYO_STALL_MS),
+  });
+
+/** How far the producer of a run came, read once. */
+export const runOf = async (app: ShopApp, run: string): Promise<Run> =>
+  (await app.send({ method: 'GET', path: `/runs/${run}` })).body as Run;
+
+/** What the application holds now. */
+export const memoryOf = async (app: ShopApp): Promise<Memory> =>
+  (await app.send({ method: 'GET', path: '/probe/memory' })).body as Memory;
+
+/**
+ * Waits until the producer of a run made no event for 400 ms (it waits for its reader, or it is
+ * done); the record then.
+ */
+export const settled = async (app: ShopApp, run: string, timeoutMs: number): Promise<Run> => {
+  const deadline = Date.now() + timeoutMs;
+  let last = await runOf(app, run);
+  for (;;) {
+    await sleep(400);
+    const now = await runOf(app, run);
+    if ((now.produced === last.produced && now.produced > 0) || Date.now() > deadline) {
+      return now;
+    }
+    last = now;
+  }
+};
+
+/** Waits until a run is stopped; the record when the time is up. */
+export const stopped = (app: ShopApp, run: string, timeoutMs: number): Promise<Run> =>
+  until(
+    () => runOf(app, run),
+    (r) => r.isStopped,
+    timeoutMs,
+  );
+
+/** Starts a burst of the shared ticker. */
+export const burst = async (
+  app: ShopApp,
+  body: { count: number; bytes: number; everyMs: number },
+): Promise<void> => {
+  await app.send({ method: 'POST', path: '/ticker/bursts', body });
+};
+
+/** How often a pattern is in the output of an application. */
+export const timesIn = (app: ShopApp, pattern: RegExp): number =>
+  app.output.match(new RegExp(pattern.source, 'g'))?.length ?? 0;
+
+export { sleep };

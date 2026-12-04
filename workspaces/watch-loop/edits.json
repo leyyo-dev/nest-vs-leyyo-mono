@@ -1,0 +1,319 @@
+{
+  "note": "What a developer saves in each scenario of the watch loop, per side. `setup` makes the generated resource answer one bike; every edit starts from that state and is taken back after it. A change replaces the lines `from` with the lines `to` in a file, or creates the file with `create`. `{{n}}` is replaced with a new number at every save, so an answer can only match after that save.",
+  "leyyo": {
+    "baseline": { "path": "/bikes", "includes": "\"name\":\"Roadster\"" },
+    "setup": [
+      {
+        "file": "src/bike.controller.ts",
+        "from": ["import type { HttpList } from '@leyyo/common-http';"],
+        "to": ["import { HttpList } from '@leyyo/common-http';"]
+      },
+      {
+        "file": "src/bike.controller.ts",
+        "from": [
+          "    return Promise.reject(",
+          "      new DeveloperError('veloshop.bike.not-implemented', 'BikeController.list is not written yet'),",
+          "    );"
+        ],
+        "to": ["    return Promise.resolve(HttpList.of([{ id: 'b-1', name: 'Roadster' }]));"]
+      }
+    ],
+    "edits": {
+      "body": {
+        "probe": { "path": "/bikes", "includes": "Tourer-{{n}}" },
+        "changes": [
+          {
+            "file": "src/bike.controller.ts",
+            "from": ["{ id: 'b-1', name: 'Roadster' }"],
+            "to": ["{ id: 'b-1', name: 'Tourer-{{n}}' }"]
+          }
+        ]
+      },
+      "dto": {
+        "probe": { "path": "/bikes", "includes": "\"colour\":\"red-{{n}}\"" },
+        "changes": [
+          {
+            "file": "src/bike.dto.ts",
+            "from": ["  name!: string;"],
+            "to": ["  name!: string;", "  @Field('leyyo.core.PlainText')", "  colour!: string;"]
+          },
+          {
+            "file": "src/bike.controller.ts",
+            "from": ["{ id: 'b-1', name: 'Roadster' }"],
+            "to": ["{ id: 'b-1', name: 'Roadster', colour: 'red-{{n}}' }"]
+          }
+        ]
+      },
+      "dto-forgotten": {
+        "probe": { "path": "/bikes", "includes": "\"colour\":\"red-{{n}}\"" },
+        "changes": [
+          {
+            "file": "src/bike.controller.ts",
+            "from": ["{ id: 'b-1', name: 'Roadster' }"],
+            "to": ["{ id: 'b-1', name: 'Roadster', colour: 'red-{{n}}' }"]
+          }
+        ]
+      },
+      "route": {
+        "probe": { "path": "/bikes/stats/count", "includes": "count-{{n}}" },
+        "changes": [
+          {
+            "file": "src/bike.controller.ts",
+            "from": ["import { HttpList } from '@leyyo/common-http';"],
+            "to": [
+              "import { Get, HttpList } from '@leyyo/common-http';",
+              "import { Public } from '@leyyo/security';"
+            ]
+          },
+          {
+            "file": "src/bike.controller.ts",
+            "from": ["  /** `one` of `BikeApi`. */"],
+            "to": [
+              "  /** How many bikes there are. */",
+              "  @Get('/stats/count')",
+              "  @Public()",
+              "  count(): string {",
+              "    return 'count-{{n}}';",
+              "  }",
+              "",
+              "  /** `one` of `BikeApi`. */"
+            ]
+          }
+        ]
+      },
+      "file": {
+        "probe": { "path": "/wheels", "includes": "wheels-{{n}}" },
+        "changes": [
+          {
+            "file": "src/wheel.controller.ts",
+            "create": [
+              "import { Fqn } from '@leyyo/core';",
+              "import { Get } from '@leyyo/common-http';",
+              "import { Public } from '@leyyo/security';",
+              "import { Controller } from '@leyyo/server';",
+              "import { FQN } from './namespace.ts';",
+              "",
+              "/** Answers `GET /wheels`. */",
+              "@Controller()",
+              "@Fqn(FQN)",
+              "export class WheelController {",
+              "  /** The wheels. */",
+              "  @Get('/wheels')",
+              "  @Public()",
+              "  list(): string {",
+              "    return 'wheels-{{n}}';",
+              "  }",
+              "}"
+            ]
+          },
+          {
+            "file": "src/main.ts",
+            "from": ["import './bike.controller.ts';"],
+            "to": ["import './bike.controller.ts';", "import './wheel.controller.ts';"]
+          }
+        ]
+      },
+      "file-forgotten": {
+        "probe": { "path": "/wheels", "includes": "wheels-{{n}}" },
+        "changes": [
+          {
+            "file": "src/wheel.controller.ts",
+            "create": [
+              "import { Fqn } from '@leyyo/core';",
+              "import { Get } from '@leyyo/common-http';",
+              "import { Public } from '@leyyo/security';",
+              "import { Controller } from '@leyyo/server';",
+              "import { FQN } from './namespace.ts';",
+              "",
+              "/** Answers `GET /wheels`. */",
+              "@Controller()",
+              "@Fqn(FQN)",
+              "export class WheelController {",
+              "  /** The wheels. */",
+              "  @Get('/wheels')",
+              "  @Public()",
+              "  list(): string {",
+              "    return 'wheels-{{n}}';",
+              "  }",
+              "}"
+            ]
+          }
+        ]
+      },
+      "type-error": {
+        "probe": { "path": "/bikes", "includes": "three-{{n}}" },
+        "changes": [
+          {
+            "file": "src/bike.controller.ts",
+            "from": ["    return Promise.resolve(HttpList.of([{ id: 'b-1', name: 'Roadster' }]));"],
+            "to": [
+              "    const gears: number = 'three-{{n}}';",
+              "    return Promise.resolve(HttpList.of([{ id: 'b-1', name: `Roadster ${gears}` }]));"
+            ]
+          }
+        ]
+      },
+      "syntax-error": {
+        "probe": { "path": "/bikes", "includes": "Broken-{{n}}" },
+        "changes": [
+          {
+            "file": "src/bike.controller.ts",
+            "from": ["{ id: 'b-1', name: 'Roadster' }]"],
+            "to": ["{ id: 'b-1', name: 'Broken-{{n}}' ]"]
+          }
+        ]
+      }
+    }
+  },
+  "nest": {
+    "baseline": { "path": "/bikes", "includes": "\"name\":\"Roadster\"" },
+    "setup": [
+      {
+        "file": "src/bikes/entities/bike.entity.ts",
+        "from": ["export class Bike {}"],
+        "to": ["export class Bike {", "  id: string;", "  name: string;", "}"]
+      },
+      {
+        "file": "src/bikes/bikes.service.ts",
+        "from": ["import { Injectable } from '@nestjs/common';"],
+        "to": [
+          "import { Injectable } from '@nestjs/common';",
+          "import { Bike } from './entities/bike.entity.js';"
+        ]
+      },
+      {
+        "file": "src/bikes/bikes.service.ts",
+        "from": ["  findAll() {", "    return `This action returns all bikes`;"],
+        "to": ["  findAll(): Bike[] {", "    return [{ id: 'b-1', name: 'Roadster' }];"]
+      }
+    ],
+    "edits": {
+      "body": {
+        "probe": { "path": "/bikes", "includes": "Tourer-{{n}}" },
+        "changes": [
+          {
+            "file": "src/bikes/bikes.service.ts",
+            "from": ["{ id: 'b-1', name: 'Roadster' }"],
+            "to": ["{ id: 'b-1', name: 'Tourer-{{n}}' }"]
+          }
+        ]
+      },
+      "dto": {
+        "probe": { "path": "/bikes", "includes": "\"colour\":\"red-{{n}}\"" },
+        "changes": [
+          {
+            "file": "src/bikes/entities/bike.entity.ts",
+            "from": ["  name: string;"],
+            "to": ["  name: string;", "  colour: string;"]
+          },
+          {
+            "file": "src/bikes/bikes.service.ts",
+            "from": ["{ id: 'b-1', name: 'Roadster' }"],
+            "to": ["{ id: 'b-1', name: 'Roadster', colour: 'red-{{n}}' }"]
+          }
+        ]
+      },
+      "dto-forgotten": {
+        "probe": { "path": "/bikes", "includes": "\"colour\":\"red-{{n}}\"" },
+        "changes": [
+          {
+            "file": "src/bikes/bikes.service.ts",
+            "from": ["{ id: 'b-1', name: 'Roadster' }"],
+            "to": ["{ id: 'b-1', name: 'Roadster', colour: 'red-{{n}}' }"]
+          }
+        ]
+      },
+      "route": {
+        "probe": { "path": "/bikes/stats/count", "includes": "count-{{n}}" },
+        "changes": [
+          {
+            "file": "src/bikes/bikes.controller.ts",
+            "from": ["  @Get(':id')"],
+            "to": [
+              "  @Get('stats/count')",
+              "  count(): string {",
+              "    return 'count-{{n}}';",
+              "  }",
+              "",
+              "  @Get(':id')"
+            ]
+          }
+        ]
+      },
+      "file": {
+        "probe": { "path": "/wheels", "includes": "wheels-{{n}}" },
+        "changes": [
+          {
+            "file": "src/wheels.controller.ts",
+            "create": [
+              "import { Controller, Get } from '@nestjs/common';",
+              "",
+              "@Controller('wheels')",
+              "export class WheelsController {",
+              "  @Get()",
+              "  findAll(): string {",
+              "    return 'wheels-{{n}}';",
+              "  }",
+              "}"
+            ]
+          },
+          {
+            "file": "src/app.module.ts",
+            "from": ["import { AppService } from './app.service.js';"],
+            "to": [
+              "import { AppService } from './app.service.js';",
+              "import { WheelsController } from './wheels.controller.js';"
+            ]
+          },
+          {
+            "file": "src/app.module.ts",
+            "from": ["  controllers: [AppController],"],
+            "to": ["  controllers: [AppController, WheelsController],"]
+          }
+        ]
+      },
+      "file-forgotten": {
+        "probe": { "path": "/wheels", "includes": "wheels-{{n}}" },
+        "changes": [
+          {
+            "file": "src/wheels.controller.ts",
+            "create": [
+              "import { Controller, Get } from '@nestjs/common';",
+              "",
+              "@Controller('wheels')",
+              "export class WheelsController {",
+              "  @Get()",
+              "  findAll(): string {",
+              "    return 'wheels-{{n}}';",
+              "  }",
+              "}"
+            ]
+          }
+        ]
+      },
+      "type-error": {
+        "probe": { "path": "/bikes", "includes": "three-{{n}}" },
+        "changes": [
+          {
+            "file": "src/bikes/bikes.service.ts",
+            "from": ["    return [{ id: 'b-1', name: 'Roadster' }];"],
+            "to": [
+              "    const gears: number = 'three-{{n}}';",
+              "    return [{ id: 'b-1', name: `Roadster ${gears}` }];"
+            ]
+          }
+        ]
+      },
+      "syntax-error": {
+        "probe": { "path": "/bikes", "includes": "Broken-{{n}}" },
+        "changes": [
+          {
+            "file": "src/bikes/bikes.service.ts",
+            "from": ["{ id: 'b-1', name: 'Roadster' }]"],
+            "to": ["{ id: 'b-1', name: 'Broken-{{n}}' ]"]
+          }
+        ]
+      }
+    }
+  }
+}

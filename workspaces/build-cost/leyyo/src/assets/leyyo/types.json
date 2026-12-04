@@ -1,0 +1,84 @@
+{
+  "version": 1,
+  "package": {
+    "name": "@leyyo/nest-vs-leyyo-build-cost-leyyo"
+  },
+  "packages": {
+    "leyyo.http": "@leyyo/common-http"
+  },
+  "versions": {
+    "@leyyo/common-http": "2.0.67"
+  },
+  "merged": true,
+  "types": {
+    "velo.shop.BikeRecord": {
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "price": {
+          "type": "number"
+        }
+      }
+    },
+    "velo.shop.RentalRecord": {
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "price": {
+          "type": "number"
+        }
+      }
+    }
+  },
+  "handlers": {
+    "velo.shop.BikeApi.create": {
+      "input": "velo.shop.NewBikeDto",
+      "output": "velo.shop.BikeDto"
+    },
+    "velo.shop.BikeApi.list": {
+      "output": "leyyo.http.HttpList<velo.shop.BikeDto>"
+    },
+    "velo.shop.BikeApi.one": {
+      "input": "velo.shop.BikeIdDto",
+      "output": "velo.shop.BikeDto"
+    },
+    "velo.shop.BikeApi.remove": {
+      "input": "velo.shop.BikeIdDto",
+      "output": "undefined"
+    },
+    "velo.shop.BikeApi.update": {
+      "input": "velo.shop.BikePatchDto",
+      "output": "velo.shop.BikeDto"
+    },
+    "velo.shop.PingController.ping": {
+      "output": "string"
+    },
+    "velo.shop.RentalApi.create": {
+      "input": "velo.shop.NewRentalDto",
+      "output": "velo.shop.RentalDto"
+    },
+    "velo.shop.RentalApi.list": {
+      "output": "leyyo.http.HttpList<velo.shop.RentalDto>"
+    },
+    "velo.shop.RentalApi.one": {
+      "input": "velo.shop.RentalIdDto",
+      "output": "velo.shop.RentalDto"
+    },
+    "velo.shop.RentalApi.remove": {
+      "input": "velo.shop.RentalIdDto",
+      "output": "undefined"
+    },
+    "velo.shop.RentalApi.update": {
+      "input": "velo.shop.RentalPatchDto",
+      "output": "velo.shop.RentalDto"
+    }
+  }
+}

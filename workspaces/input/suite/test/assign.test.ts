@@ -53,6 +53,57 @@ const runOf = async (
   }
 };
 
+/** What the two Leyyo variants with the field rule on `role` are sent, in this order. */
+const FIELD_RULE_REQUESTS: readonly ShopRequest[] = [
+  patch('customer', { name: 'Ada R.', role: 'admin' }),
+  patch('customer', { name: 'Ada R.', role: 'customer' }),
+  patch('customer', { role: null }),
+  patch('customer', { name: 'Ada R.' }),
+  patch('admin', { role: 'admin' }),
+  patch('customer', { role: 'admin' }),
+  patch('customer', { role: 'owner' }),
+];
+
+/** A reply without what differs from call to call (`time`, `correlation`). */
+const comparableOf = (reply: ShopReply): ShopReply => {
+  const body = { ...(reply.body as Record<string, unknown>) };
+  delete body['time'];
+  delete body['correlation'];
+  return { ...reply, body };
+};
+
+/** Asserts the answers to `FIELD_RULE_REQUESTS`, the same with and without `authorizeWrite`. */
+const assertFieldRuleReplies = (replies: readonly ShopReply[]): void => {
+  const refused = {
+    status: 403,
+    body: {
+      name: 'leyyo.security.FieldAccessDeniedError',
+      message: 'Not allowed to change role',
+      params: { fields: ['role'] },
+      status: 403,
+    },
+  };
+  const [byCustomer, same, cleared, named, byAdmin, sameAsAdmin, invalid] =
+    replies.map(comparableOf);
+  assert.deepEqual(byCustomer, refused);
+  // The role the profile already has: judged by the write alone, without the record, it is an
+  // update like any other value.
+  assert.deepEqual(same, refused);
+  // `null` for the optional field is read as left out, so no rule is asked; the refused requests
+  // wrote nothing, the name is still the first one.
+  assert.deepEqual(cleared, { status: 200, body: { ...ADA, creditCents: 0 } });
+  assert.deepEqual(named, { status: 200, body: { ...ADA, name: 'Ada R.', creditCents: 0 } });
+  assert.deepEqual(byAdmin, {
+    status: 200,
+    body: { ...ADA, name: 'Ada R.', role: 'admin', creditCents: 0 },
+  });
+  // Now an admin on record, sending the role it has through the customer's token: refused as well.
+  assert.deepEqual(sameAsAdmin, refused);
+  // The rules are asked after the validation: a value the type does not have is a 422, not a 403.
+  assert.equal(invalid?.status, 422);
+  assert.equal((invalid.body as Record<string, unknown>)['name'], 'leyyo.core.ValidationError');
+};
+
 /** The three global `ValidationPipe` setups of the NestJS rows, by `SHOP_PIPE`. */
 const PIPES = ['default', 'whitelist', 'forbid'] as const;
 
@@ -130,59 +181,53 @@ describe('a customer writes a field only an admin may write', () => {
   );
 
   test(
-    '[nvl-t209] Leyyo with @CanUpdate({ role: [admin] }) on role and the naive handler: the customer becomes admin, the rule alone checks nothing and nothing is logged',
+    '[nvl-t209] Leyyo with @CanUpdate({ role: [admin] }) on role and the naive handler, since @leyyo/security 2.0.32: 403 FieldAccessDeniedError naming role and nothing written, the rule is asked before the handler; the role the profile already has is refused too; the other fields pass, an admin changes it, a value outside the type is 422 first, no log line',
     async () => {
-      const leyyo = await runOf('leyyo', 'field-rule.main', [
-        patch('customer', { name: 'Ada R.', role: 'admin' }),
-      ]);
-      assert.deepEqual(leyyo.replies, [
-        { status: 200, body: { ...ADA, name: 'Ada R.', role: 'admin', creditCents: 0 } },
-      ]);
+      const leyyo = await runOf('leyyo', 'field-rule.main', FIELD_RULE_REQUESTS);
+      assertFieldRuleReplies(leyyo.replies);
+      // A refusal is an answer, not a log line: the customer's four 403 leave nothing in the log.
       assert.doesNotMatch(
         leyyo.output,
         /"level":"(warn|error)","logger":"leyyo\.(security|core\.Dto)/,
       );
+      assert.doesNotMatch(leyyo.output, /FieldAccessDenied|Not allowed to change/);
     },
     TEST_TIMEOUT_MS,
   );
 
   test(
-    '[nvl-t210] Leyyo with the field rule and fieldGuard.authorizeWrite in the handler: 403 FieldAccessDeniedError naming role and nothing written; the same role again and the other fields pass; an admin changes it',
+    '[nvl-t210] Leyyo with the field rule and fieldGuard.authorizeWrite in the handler: every answer is that of the rule alone; the same role again is 403 now (200 up to @leyyo/security 2.0.31), the input check refuses it before the call that compares with the record',
     async () => {
-      const leyyo = await runOf('leyyo', 'authorize-write.main', [
-        patch('customer', { name: 'Ada R.', role: 'admin' }),
-        patch('customer', { name: 'Ada R.', role: 'customer' }),
-        patch('admin', { role: 'admin' }),
+      const [withCall, alone] = await Promise.all([
+        runOf('leyyo', 'authorize-write.main', FIELD_RULE_REQUESTS),
+        runOf('leyyo', 'field-rule.main', FIELD_RULE_REQUESTS),
       ]);
-      const [refused, same, byAdmin] = leyyo.replies;
-      assert.equal(refused?.status, 403);
-      const error = refused.body as Record<string, unknown>;
-      assert.equal(error['name'], 'leyyo.security.FieldAccessDeniedError');
-      assert.equal(error['message'], 'Not allowed to change role');
-      assert.deepEqual(error['params'], { fields: ['role'] });
-      // The refused request wrote nothing: the name of the next answer is the one it sent itself.
-      assert.deepEqual(same, { status: 200, body: { ...ADA, name: 'Ada R.', creditCents: 0 } });
-      assert.deepEqual(byAdmin, {
-        status: 200,
-        body: { ...ADA, name: 'Ada R.', role: 'admin', creditCents: 0 },
-      });
+      assertFieldRuleReplies(withCall.replies);
+      assert.deepEqual(withCall.replies.map(comparableOf), alone.replies.map(comparableOf));
     },
     TEST_TIMEOUT_MS,
   );
 
   test(
-    '[nvl-t211] NestJS with a check in the handler: 403 for the customer under every pipe setup, an admin changes it; a field outside the DTO is still written with the default pipe',
+    '[nvl-t211] NestJS with a check in the handler: 403 for the customer under every pipe setup, for the role the profile already has too; an admin changes it; a field outside the DTO is still written with the default pipe',
     async () => {
       const runs = await nestRunsOf('handler-check.main', [
         patch('customer', { name: 'Ada R.', role: 'admin' }),
         patch('customer', { creditCents: 5000 }),
         patch('admin', { role: 'admin' }),
+        patch('customer', { name: 'Ada R.', role: 'admin' }),
       ]);
       for (const run of runs) {
-        assert.deepEqual(run.replies[0], {
+        const refused = {
           status: 403,
           body: { message: 'Only an admin may change role', error: 'Forbidden', statusCode: 403 },
-        });
+        };
+        assert.deepEqual(run.replies[0], refused);
+        // The profile is an admin's by now; the `if` asks whether `role` was sent, not whether it
+        // changes.
+        assert.deepEqual(run.replies[3], refused);
+        // A refusal is an answer, not a log line.
+        assert.doesNotMatch(run.output, /ERROR|WARN/);
         assert.equal(run.replies[2]?.status, 200);
         assert.equal((run.replies[2].body as Record<string, unknown>)['role'], 'admin');
       }
@@ -241,19 +286,25 @@ describe('a customer writes a field only an admin may write', () => {
   );
 
   test(
-    '[nvl-t213] NestJS with CASL, the fields a customer may update listed in the ability: 403 for role under every pipe setup, an admin changes it; with the default pipe a field outside the DTO is refused too',
+    '[nvl-t213] NestJS with CASL, the fields a customer may update listed in the ability: 403 for role under every pipe setup, for the role the profile already has too; an admin changes it; with the default pipe a field outside the DTO is refused too',
     async () => {
       const runs = await nestRunsOf('casl.main', [
         patch('customer', { name: 'Ada R.', role: 'admin' }),
         patch('customer', { name: 'Ada R.' }),
         patch('customer', { creditCents: 5000 }),
         patch('admin', { role: 'admin' }),
+        patch('customer', { name: 'Ada R.', role: 'admin' }),
       ]);
       for (const run of runs) {
-        assert.deepEqual(run.replies[0], {
+        const refused = {
           status: 403,
           body: { message: 'Not allowed to change role', error: 'Forbidden', statusCode: 403 },
-        });
+        };
+        assert.deepEqual(run.replies[0], refused);
+        // The profile is an admin's by now; the loop asks about every field sent, changed or not.
+        assert.deepEqual(run.replies[4], refused);
+        // A refusal is an answer, not a log line.
+        assert.doesNotMatch(run.output, /ERROR|WARN/);
         // The refused request wrote nothing; the customer's own fields pass.
         assert.deepEqual(run.replies[1], {
           status: 200,

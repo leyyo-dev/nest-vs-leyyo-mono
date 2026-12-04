@@ -7,7 +7,8 @@ import { CustomerDto, CustomerPatchDto } from './customer.dto.ts';
 
 /**
  * The customer profiles over HTTP, for a signed-in caller: the handler of the naive variant over a
- * DTO whose `role` has a field rule. Nothing here asks the rule.
+ * DTO whose `role` has a field rule. Nothing here asks the rule; since `@leyyo/security` 2.0.32
+ * `@Input` asks it before the handler runs.
  */
 @Controller({ path: '/customers' })
 @Authenticate()

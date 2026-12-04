@@ -1,0 +1,13 @@
+// Builds the two area entries of `../../lazy-curve/nest/src` into this workspace's dist/ with
+// tsc, the default compiler of `nest build`, so this topic starts a build of its own and never
+// reads or writes the dist/ of lazy-curve.
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "rootDir": "../../lazy-curve/nest/src",
+    "outDir": "dist",
+    "sourceMap": true,
+    "customConditions": []
+  }
+}

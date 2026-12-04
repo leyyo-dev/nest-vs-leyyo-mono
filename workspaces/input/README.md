@@ -19,12 +19,13 @@ NVL_INPUT_RESULTS=1 npm test -w @leyyo/nest-vs-leyyo-input   # also writes resul
 
 It needs no container.
 
-Tested (2026-12-03): Node.js 26.12.1, TypeScript 6.0.3, macOS arm64, Apple M3 Max; `@nestjs/core`,
+Tested (2026-12-04): Node.js 24.22.1, TypeScript 6.0.3, macOS arm64, Apple M3 Max; `@nestjs/core`,
 `@nestjs/common` and `@nestjs/platform-express` 12.6.3 on Express with its default body parser,
 class-validator 0.15.1, class-transformer 0.5.1, and as a row of its own CASL (`@casl/ability`
-7.1.4); `@leyyo/core` 2.0.160, `@leyyo/server` 2.0.69 on `@leyyo/server-node` 2.0.22,
-`@leyyo/security` 2.0.31. The answers are those of these versions; the timings of part B were
-measured on `@leyyo/core` 2.0.150 and `@leyyo/server` 2.0.56 and were not measured again.
+7.1.4); `@leyyo/core` 2.0.167, `@leyyo/server` 2.0.77 on `@leyyo/server-node` 2.0.22,
+`@leyyo/security` 2.0.33. The answers are those of these versions; the timings of part B were
+measured on 2026-12-03 on Node.js 26.12.1, `@leyyo/core` 2.0.150 and `@leyyo/server` 2.0.56 and
+were not measured again.
 
 The topic nearest in subject is `workspaces/validation`: it measures a field that is _not_ in the
 DTO under `whitelist: true` (A9, samples-t6, samples-t7). Here the field _is_ in the DTO, and the
@@ -57,17 +58,27 @@ lines; lines it replaces are in brackets.
 |                                                                      | Leyyo  | yes     | 200, `role: "admin"`                        | –                                                                | nvl-t206 |
 | What the framework checks by itself: `whitelist: true`               | NestJS | yes     | 200, `role: "admin"`                        | an option of the pipe                                            | nvl-t207 |
 | What the framework checks by itself: `forbidNonWhitelisted: true`    | NestJS | yes     | 200, `role: "admin"`                        | an option of the pipe                                            | nvl-t207 |
-| What the framework checks by itself: the field rule alone            | Leyyo  | yes     | 200, `role: "admin"`                        | 2 lines in 1 file, and they check nothing                        | nvl-t209 |
+| What the framework checks by itself: the field rule alone            | Leyyo  | no      | 403 `leyyo.security.FieldAccessDeniedError` | 2 lines in 1 file                                                | nvl-t209 |
 | A check in the handler                                               | NestJS | no      | 403 `Only an admin may change role`         | 10 lines (3 replaced) in 1 file                                  | nvl-t211 |
 | A second DTO and an admin route behind the roles guard, default pipe | NestJS | **yes** | 200, `role: "admin"`                        | 39 lines (9 replaced) in 6 files, 3 of them new                  | nvl-t212 |
 | The same with `whitelist: true`                                      | NestJS | no      | 200, `role` dropped without a word          | and the option of the pipe                                       | nvl-t212 |
 | The same with `forbidNonWhitelisted: true`                           | NestJS | no      | 400 `property role should not exist`        | and the option of the pipe                                       | nvl-t212 |
 | CASL: the ability lists the fields a customer may update             | NestJS | no      | 403 `Not allowed to change role`            | 47 lines (5 replaced) in 3 files, 1 of them new, and the package | nvl-t213 |
-| The field rule and `fieldGuard.authorizeWrite` before the write      | Leyyo  | no      | 403 `leyyo.security.FieldAccessDeniedError` | 5 lines (2 replaced) in 2 files                                  | nvl-t210 |
+| The field rule and `fieldGuard.authorizeWrite` before the write      | Leyyo  | no      | the same 403; the call changes no answer    | 5 lines (2 replaced) in 2 files                                  | nvl-t210 |
 
 In every row with a fix an admin's `{ "role": "admin" }` is answered 200 and written (on the admin route in
 the second-DTO rows). The request refused with 403 wrote nothing, not its `name` either, in the
-handler-check, CASL and Leyyo rows (nvl-t210, nvl-t211, nvl-t213).
+handler-check, CASL and Leyyo rows (nvl-t209, nvl-t210, nvl-t211, nvl-t213).
+
+The Leyyo row of the rule alone is that of `@leyyo/security` 2.0.32 and later. Up to 2.0.31 the
+customer became admin there with 200, the two lines checked nothing and no log line said so; the
+rule was asked only by `fieldGuard.authorizeWrite` in the handler.
+
+**A role that does not change.** A front end that sends the whole form back sends `role` with the
+value the profile already has. The handler check, the CASL loop and Leyyo's field rule all answer
+that request with the same 403 as a change: each asks whether the field was sent, not whether it
+changes (nvl-t209, nvl-t210, nvl-t211, nvl-t213). On Leyyo this is new: up to `@leyyo/security`
+2.0.31 the variant with `authorizeWrite` compared with the record and answered 200.
 
 ### The naive handler (nvl-t206, nvl-t207)
 
@@ -85,13 +96,17 @@ decorators in the DTO (nvl-t207).
 
 NestJS checks the shape, not the caller: no option of the `ValidationPipe` knows who is calling.
 
-Leyyo has the field rule, `@CanUpdate({ role: ['admin'] })` on `role` of the DTO. Written alone,
-with the naive handler under it, it checks nothing: the customer becomes admin with 200, and no
-line of the log says that a rule was left unasked (nvl-t209). `@Input` validates the body and does
-not ask the write rules; they are asked by `fieldGuard.authorizeWrite`, which the repositories of
-`@leyyo/entity` call and a hand-written handler has to call itself. The README of
-`@leyyo/security` says so; a developer who reads only the decorator's name does not learn it from
-the running application.
+Leyyo has the field rule, `@CanUpdate({ role: ['admin'] })` on `role` of the DTO. Since
+`@leyyo/security` 2.0.32 it is asked by itself, with the naive handler under it: `@leyyo/server`
+marks the input of a `POST` as a create and of a `PUT` or `PATCH` as a change, and `@Input` asks
+the write rules of the DTO (`fieldGuard.authorizeInput`) after the validation and before the
+handler runs. The customer gets the 403 of the section below and nothing is written (nvl-t209).
+The refusal is an answer only: no line of the log, at any level, says that a caller tried a field
+it may not write (NestJS's `ForbiddenException` logs none either; nvl-t211, nvl-t213). A value
+the type does not have (`"role": "owner"`) is answered 422 before any rule is asked.
+
+Up to `@leyyo/security` 2.0.31 the rule written alone checked nothing: the customer became admin
+with 200 and no log line said that a rule was left unasked.
 
 ### A field that is not in the DTO (nvl-t208)
 
@@ -170,16 +185,12 @@ It holds under every pipe. With the default pipe it also refuses a field outside
 NestJS has no decorator or pipe of its own that asks the ability; the loop in the handler is the
 application's.
 
-### Leyyo: the field rule and `authorizeWrite` (nvl-t210)
+### Leyyo: the field rule, and `authorizeWrite` (nvl-t209, nvl-t210)
 
 ```ts
 @CanUpdate({ role: ['admin'] })
 @Field("'customer' | 'admin' | undefined")
 role?: 'customer' | 'admin';
-```
-
-```ts
-fieldGuard.authorizeWrite(CustomerPatchDto, this._store.customerOf(id), fields);
 ```
 
 ```json
@@ -191,8 +202,35 @@ fieldGuard.authorizeWrite(CustomerPatchDto, this._store.customerOf(id), fields);
 }
 ```
 
-(with `time`, `correlation` and `services`). The rule compares with the record: the customer
-sending `role: "customer"`, the value it has, is no change and passes with 200.
+(with `time` and `correlation`). That is the whole fix: the decorator and its import.
+
+What the rule alone answers the customer, in one process (nvl-t209):
+
+| The customer sends                         | Answer                                    |
+| ------------------------------------------ | ----------------------------------------- |
+| `{ "name": "Ada R.", "role": "admin" }`    | 403, nothing written, not the name either |
+| `{ "name": "Ada R.", "role": "customer" }` | **403**: the role the profile already has |
+| `{ "role": null }`                         | 200, nothing changes                      |
+| `{ "name": "Ada R." }`                     | 200, the name is written                  |
+
+The input check has no record to compare with; the README of `@leyyo/security` says it judges
+"by the write alone": in a `PATCH` a field given a value is an update, whatever the value. So the
+unchanged role is refused, and the package documents no option, write kind or decorator that lets
+an unchanged value pass. A `null` for the optional field is read as left out before the rules are
+asked, so it is no clear and passes.
+
+The variant the README of `@leyyo/security` asked for up to 2.0.31 adds one call in the handler:
+
+```ts
+fieldGuard.authorizeWrite(CustomerPatchDto, this._store.customerOf(id), fields);
+```
+
+It compares with the record, so the unchanged role is no change for it, and up to 2.0.31 that
+request was answered 200. Now the input check refuses it before the handler runs, and the call is
+never reached: every answer of this variant equals that of the rule alone (nvl-t210). For this
+handler the call's three lines buy nothing any more; the package's documentation still names
+`authorizeWrite` for what the input check does not see (an input the transport did not mark, the
+precise change in a store), which is not measured here.
 
 ## Part A: `creditCents` is added later and a step is forgotten
 
@@ -200,12 +238,12 @@ Months later the profile gets store credit, which an admin may change. The devel
 `creditCents` to the update DTO and forgets the one more step the variant needs. The customer
 sends `{ "creditCents": 5000 }`.
 
-| Variant                    | Side   | The forgotten step                                     | Customer gets the credit? | Answer                                  | Anything in the log? | Test     |
-| -------------------------- | ------ | ------------------------------------------------------ | ------------------------- | --------------------------------------- | -------------------- | -------- |
-| A check in the handler     | NestJS | the `if` is not extended                               | yes, under every pipe     | 200, `creditCents: 5000`                | no                   | nvl-t214 |
-| A second DTO               | NestJS | the field went into the profile DTO, not the admin one | yes, under every pipe     | 200, `creditCents: 5000`                | no                   | nvl-t214 |
-| CASL                       | NestJS | the ability is not touched                             | **no**, under every pipe  | 403 `Not allowed to change creditCents` | no                   | nvl-t215 |
-| Field rule, authorizeWrite | Leyyo  | the field has no `@CanUpdate`                          | yes                       | 200, `creditCents: 5000`                | no                   | nvl-t214 |
+| Variant                                               | Side   | The forgotten step                                     | Customer gets the credit? | Answer                                  | Anything in the log? | Test     |
+| ----------------------------------------------------- | ------ | ------------------------------------------------------ | ------------------------- | --------------------------------------- | -------------------- | -------- |
+| A check in the handler                                | NestJS | the `if` is not extended                               | yes, under every pipe     | 200, `creditCents: 5000`                | no                   | nvl-t214 |
+| A second DTO                                          | NestJS | the field went into the profile DTO, not the admin one | yes, under every pipe     | 200, `creditCents: 5000`                | no                   | nvl-t214 |
+| CASL                                                  | NestJS | the ability is not touched                             | **no**, under every pipe  | 403 `Not allowed to change creditCents` | no                   | nvl-t215 |
+| Field rule (the handler still calls `authorizeWrite`) | Leyyo  | the field has no `@CanUpdate`                          | yes                       | 200, `creditCents: 5000`                | no                   | nvl-t214 |
 
 The field is two lines of code on every side (a decorator line and the field on NestJS's one line
 plus its import; `@Field` and the field on Leyyo). An admin's `{ "creditCents": 7000 }` is
@@ -436,6 +474,10 @@ request (+18% in time, +26% in CPU) and takes ten times the bytes for it; its pe
   leave a field without a rule open (nvl-t215, nvl-t214).
 - **The handler check and the second DTO when a field is added later**: equal to Leyyo. All three
   let the customer write the new field and say nothing (nvl-t214).
+- **A protected field sent with the value it has**: equal. The handler check, CASL and Leyyo's
+  field rule all answer 403 (nvl-t209, nvl-t211, nvl-t213). The NestJS `if` is the application's
+  own line and can compare with the record; Leyyo's input check cannot be told to.
+- **A refused write in the log**: equal. Neither side logs the 403 (nvl-t209, nvl-t211, nvl-t213).
 - **A field outside the DTO with `whitelist: true`**: equal to Leyyo's default; both drop it
   (nvl-t208).
 - **The body limit**: equal in behaviour, exact to the byte on both (nvl-t216); NestJS's default
@@ -447,8 +489,12 @@ request (+18% in time, +26% in CPU) and takes ten times the bytes for it; its pe
 
 ## Where Leyyo is weaker than expected
 
-- The field rule alone protects nothing in a hand-written handler, and nothing warns that a DTO
-  with write rules was written without `authorizeWrite` (nvl-t209).
+- A protected field sent with the value the record already has is refused with 403 since
+  `@leyyo/security` 2.0.32, with `authorizeWrite` in the handler or without: a front end that
+  sends the whole form back gets `Not allowed to change role` for a role it did not change, and
+  no documented option lets it pass (nvl-t209, nvl-t210). Up to 2.0.31 the variant with
+  `authorizeWrite` answered it 200. (Up to 2.0.31 the rule alone protected nothing in a
+  hand-written handler and nothing warned about it; that is fixed, nvl-t209.)
 - A field added without a rule is open, silently (nvl-t214).
 - The 422 for a free object that is too deep names its first level (`$.options.a`), not the level
   where the limit was passed (nvl-t219). (Up to `@leyyo/core` 2.0.159 `INPUT_MAX_DEPTH` did not
@@ -463,9 +509,10 @@ request (+18% in time, +26% in CPU) and takes ten times the bytes for it; its pe
 
 ## Where Leyyo is ahead
 
-- The fix for `role` is 5 lines in 2 files and answers 403 with the field's name (nvl-t210); the
-  nearest NestJS fix that also names the field is CASL with 47 lines and a package (nvl-t213).
-  The handler check is 10 lines and as good for one field (nvl-t211).
+- The fix for `role` is 2 lines in 1 file, the decorator and its import, since `@leyyo/security`
+  2.0.32 (5 lines in 2 files before, with the call in the handler), and answers 403 with the
+  field's name (nvl-t209); the nearest NestJS fix that also names the field is CASL with 47 lines
+  and a package (nvl-t213). The handler check is 10 lines and as good for one field (nvl-t211).
 - A second DTO protects on NestJS only with `whitelist: true`; with the default pipe the customer
   becomes admin through its own route (nvl-t212). On Leyyo an undeclared field is dropped by
   default (nvl-t208).
@@ -479,17 +526,18 @@ request (+18% in time, +26% in CPU) and takes ten times the bytes for it; its pe
 
 Lines of code as Prettier formats them, without comments and blank lines.
 
-| Fix                                           | Side   | Lines added (replaced) | Files touched | New files | Packages        |
-| --------------------------------------------- | ------ | ---------------------- | ------------- | --------- | --------------- |
-| A check in the handler                        | NestJS | 10 (3)                 | 1             | 0         | –               |
-| A second DTO, an admin route, the roles guard | NestJS | 39 (9)                 | 6             | 3         | –               |
-| CASL                                          | NestJS | 47 (5)                 | 3             | 1         | `@casl/ability` |
-| The field rule and `authorizeWrite`           | Leyyo  | 5 (2)                  | 2             | 0         | –               |
-| `creditCents` added to the DTO                | both   | 2 (0 or 1)             | 1             | 0         | –               |
-| `@ArrayMaxSize(50)`, `@MaxLength(40)`         | NestJS | 2 decorators per field | 1             | 0         | –               |
-| The input limits                              | Leyyo  | 0: on by default       | 0             | 0         | –               |
-| The body limit raised                         | NestJS | 1 (`useBodyParser`)    | 1             | 0         | –               |
-| The body limit raised                         | Leyyo  | 1 (`bodyLimitBytes`)   | 1             | 0         | –               |
+| Fix                                                                        | Side   | Lines added (replaced) | Files touched | New files | Packages        |
+| -------------------------------------------------------------------------- | ------ | ---------------------- | ------------- | --------- | --------------- |
+| A check in the handler                                                     | NestJS | 10 (3)                 | 1             | 0         | –               |
+| A second DTO, an admin route, the roles guard                              | NestJS | 39 (9)                 | 6             | 3         | –               |
+| CASL                                                                       | NestJS | 47 (5)                 | 3             | 1         | `@casl/ability` |
+| The field rule `@CanUpdate`                                                | Leyyo  | 2 (0)                  | 1             | 0         | –               |
+| The field rule and `authorizeWrite`, needed up to `@leyyo/security` 2.0.31 | Leyyo  | 5 (2)                  | 2             | 0         | –               |
+| `creditCents` added to the DTO                                             | both   | 2 (0 or 1)             | 1             | 0         | –               |
+| `@ArrayMaxSize(50)`, `@MaxLength(40)`                                      | NestJS | 2 decorators per field | 1             | 0         | –               |
+| The input limits                                                           | Leyyo  | 0: on by default       | 0             | 0         | –               |
+| The body limit raised                                                      | NestJS | 1 (`useBodyParser`)    | 1             | 0         | –               |
+| The body limit raised                                                      | Leyyo  | 1 (`bodyLimitBytes`)   | 1             | 0         | –               |
 
 ## Not measured
 
@@ -503,7 +551,10 @@ Lines of code as Prettier formats them, without comments and blank lines.
 - A second DTO or a check in the handler on Leyyo: they are plain code and would work as on
   NestJS; not built.
 - `@leyyo/entity`, whose repositories call `authorizeWrite` themselves: the handler here writes
-  to a store of its own, so the call is in the handler.
+  to a store of its own.
+- The input check on a `POST` (a create) or a `PUT`, on a nested DTO, and on GraphQL, WebSocket
+  and gRPC inputs; whether `authorizeWrite` in the handler is still needed there. Only the `PATCH`
+  of a flat DTO over HTTP was run.
 - `@CanSet` and `@CanClear`: the profile has a role from the start, so only `@CanUpdate` is in play.
 - The Fastify adapter of NestJS, whose body limit is 1 MiB; `transform: true` on the pipe;
   `stopAtFirstError`.
