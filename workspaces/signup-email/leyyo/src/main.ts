@@ -1,4 +1,5 @@
-// The entry point: `POST /customers` writes the customer, adds a job to the queue `customers.send-welcome` and answers;
+// The entry point: `POST /customers` writes the customer and the job of `customers.send-welcome` in
+// one transaction (the outbox of the queue) and answers; the relay adds the job to the queue, and
 // the worker of the same image renders the welcome e-mail in the customer's language and sends it
 // by SMTP. The queue is pg-boss on PostgreSQL (`QUEUE_PGBOSS_*`, else `SQL_POSTGRES_*`), the
 // sender `EMAIL_SMTP_*`. A web pod that only adds jobs runs this entry with `QUEUE_LISTENERS=off`.
@@ -15,7 +16,7 @@ import { QUEUE_PGBOSS_CONFIG, QueuePgboss } from '@leyyo/queue-pgboss';
 import { SQL_POSTGRES_CONFIG, SqlPostgres } from '@leyyo/sql-postgres';
 
 SqlPostgres.configure(SQL_POSTGRES_CONFIG);
-QueuePgboss.configure(QUEUE_PGBOSS_CONFIG);
+QueuePgboss.configure(QUEUE_PGBOSS_CONFIG).outbox({ sql: 'main' });
 EmailSmtp.configure(EMAIL_SMTP_CONFIG);
 
 await lifecycle.start();

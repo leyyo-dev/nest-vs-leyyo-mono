@@ -76,7 +76,7 @@ describe('idempotency: the store', () => {
   );
 
   test(
-    '[nvl-t574] no store set up: Leyyo (idempotency.use forgotten) does not start: the verify hook of @leyyo/caller-idempotency stops the start with the developer error leyyo.caller.idempotency.no-store, which names the controller and the fix, and the process exits with 1 (its log has the server listening one line before); NestJS has nothing to forget and names its in-memory default in the log of the start',
+    '[nvl-t574] no store set up: Leyyo (idempotency.use forgotten) does not start: the verify hook of @leyyo/caller-idempotency stops the start with the developer error leyyo.caller.idempotency.no-store, which names the controller and the fix, and the process exits with 1 before the server listens (a start with the store listens, then says it started); NestJS has nothing to forget and names its in-memory default in the log of the start',
     async () => {
       const nest = await apps.start('nest');
       try {
@@ -104,10 +104,23 @@ describe('idempotency: the store', () => {
         log,
         /Attach a store at startup, before the start ends: idempotency\.use\(store\)/,
       );
-      // The check runs after the server was opened: the line before it says it listens.
-      assert.match(lines[failed - 1] ?? '', /"message":"http server listening"/);
+      // Since @leyyo/core 2.0.166 the server listens in the last stage of the start, after the
+      // verify hooks: the failed start never opened the port.
+      assert.doesNotMatch(leyyo.output, /"message":"http server listening"/);
       assert.equal(failed, lines.length - 1);
       assert.doesNotMatch(leyyo.output, /"message":"application started"/);
+      // The same application with its store: it listens, and only then says it started.
+      const withStore = await apps.start('leyyo');
+      try {
+        const output = await withStore.outputMatching(/"message":"application started"/, 5_000);
+        const started = output.trim().split('\n');
+        const listening = started.findIndex((l) => l.includes('"message":"http server listening"'));
+        const done = started.findIndex((l) => l.includes('"message":"application started"'));
+        assert.ok(listening !== -1 && listening < done, output);
+        assert.doesNotMatch(output, /"message":"application start failed"/);
+      } finally {
+        await withStore.stop();
+      }
     },
     TIMEOUT_MS,
   );

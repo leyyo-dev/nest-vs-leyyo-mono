@@ -215,12 +215,23 @@ export const jsonLinesOf = (log: string): Record<string, unknown>[] =>
     .filter((line) => line.startsWith('{'))
     .map((line) => JSON.parse(line) as Record<string, unknown>);
 
+/** An error of a Leyyo log line, as far as the scenarios read it. */
+export interface LeyyoError {
+  readonly name?: string;
+  readonly code?: string;
+  readonly message?: string;
+  readonly params?: { readonly count?: number; readonly fix?: string };
+  readonly items?: readonly LeyyoError[];
+}
+
+/** The error a Leyyo start failed with; `undefined` when the log has no such line. */
+export const leyyoStartErrorOf = (run: Run): LeyyoError | undefined =>
+  jsonLinesOf(run.output).find((l) => l['message'] === 'application start failed')?.['error'] as
+    LeyyoError | undefined;
+
 /** The `fix` of the `ConfigLoadError` a Leyyo start failed with: one line per key. */
-export const leyyoKeysOf = (run: Run): string[] => {
-  const failed = jsonLinesOf(run.output).find((l) => l['message'] === 'application start failed');
-  const error = failed?.['error'] as { params?: { fix?: string } } | undefined;
-  return (error?.params?.fix ?? '').split('\n').slice(1);
-};
+export const leyyoKeysOf = (run: Run): string[] =>
+  (leyyoStartErrorOf(run)?.params?.fix ?? '').split('\n').slice(1);
 
 /** What a row wrote without the lines of its stacks. */
 export const linesOf = (run: Run): string =>

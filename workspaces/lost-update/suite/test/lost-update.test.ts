@@ -32,6 +32,8 @@ const SETUP_TIMEOUT_MS = 120_000;
 const TEST_TIMEOUT_MS = 60_000;
 /** How many writers go out at once. */
 const AT_ONCE = 20;
+/** More writers at once than the entity repository tries a write again for. */
+const MANY_AT_ONCE = 100;
 /** The stock a bike has before the sales at once. */
 const FULL_STOCK = 100;
 /** How long the suite holds a row lock before it looks at who answered. */
@@ -164,6 +166,12 @@ const revisionConflict = (id: string): Json => ({
   params: { entity: 'velo.shop.Bike', id },
   status: 409,
 });
+const revisionRequired = (id: string): Json => ({
+  name: 'leyyo.entity.RevisionRequiredError',
+  message: `A write of velo.shop.Bike ${id} must name the revision it read`,
+  params: { entity: 'velo.shop.Bike', id },
+  status: 428,
+});
 const staleBike = (id: number, version: number, current: number | null): Json => ({
   name: 'velo.shop.StaleBikeError',
   message: `The bike ${String(id)} is at version ${String(current)}, not ${String(version)}`,
@@ -288,7 +296,7 @@ describe.skipIf(HOST === undefined)('a lost update on PostgreSQL', () => {
     );
 
     test(
-      '[nvl-t706] Leyyo entity routes without If-Match and without ?revision: both PUTs answer 200 and the first change is gone; a _revision in the body is dropped, not compared',
+      '[nvl-t706] Leyyo entity routes without If-Match and without ?revision: both PUTs answer 200 and the first change is gone; a _revision in the body is dropped, not compared. On routes of EntityApi(Bike, { requireRevision: true }) the same PUT, a PATCH, a DELETE and an If-Match: * are 428 RevisionRequiredError and write nothing; a stale revision is 409 or 412 and the one that was read passes',
       async () => {
         const { id } = await seedEntity();
         const path = `/entity/bikes/${id}`;
@@ -300,6 +308,31 @@ describe.skipIf(HOST === undefined)('a lost update on PostgreSQL', () => {
         const third = await call(leyyo, 'PUT', path, { ...A_PUT, _revision: 1 });
         assert.equal(third.status, 200);
         assert.deepEqual(fieldsOf(third), { stock: 4, price: 900, revision: 4 });
+
+        // The same bikes under `/strict/bikes`, whose API sets `requireRevision`.
+        const strict = `/strict/bikes/${id}`;
+        for (const [method, body, headers] of [
+          ['PUT', B_PUT, {}],
+          ['PUT', { ...B_PUT, _revision: 4 }, {}],
+          ['PATCH', { price: 950 }, {}],
+          ['PATCH', { price: 950 }, { 'If-Match': '*' }],
+          ['DELETE', undefined, {}],
+        ] as const) {
+          const refused = await call(leyyo, method, strict, body, headers);
+          assert.equal(refused.status, 428, `${method} ${JSON.stringify(headers)}`);
+          assert.deepEqual(stable(refused), revisionRequired(id));
+          assert.equal(refused.etag, null);
+        }
+        const staleQuery = await call(leyyo, 'PATCH', `${strict}?revision=1`, { price: 950 });
+        assert.deepEqual(stable(staleQuery), revisionConflict(id));
+        const staleTag = await call(leyyo, 'PUT', strict, B_PUT, { 'If-Match': '"rev-1"' });
+        assert.deepEqual(stable(staleTag), revisionPrecondition(id));
+        assert.deepEqual(fieldsOf(await entityOf(id)), { stock: 4, price: 900, revision: 4 });
+        const named = await call(leyyo, 'PATCH', `${strict}?revision=4`, { price: 950 });
+        assert.equal(named.status, 200);
+        assert.deepEqual(fieldsOf(named), { stock: 4, price: 950, revision: 5 });
+        const tagged = await call(leyyo, 'DELETE', strict, undefined, { 'If-Match': '"rev-5"' });
+        assert.equal(tagged.status, 204);
       },
       TEST_TIMEOUT_MS,
     );
@@ -582,7 +615,7 @@ describe.skipIf(HOST === undefined)('a lost update on PostgreSQL', () => {
     );
 
     test(
-      '[nvl-t716] the Leyyo entity repository, read then update, with two sales that overlap: with the revision that was read the second sale is 409 RevisionConflictError and the stock is right; without it both answer 201 and one sale is lost. With 20 at once the stock is 100 minus the successes with the revision, and without it the others still answer 409 although no revision was named',
+      '[nvl-t716] the Leyyo entity repository, read then update, with two sales that overlap: with the revision that was read the second sale is 409 RevisionConflictError and the stock is right; without it both answer 201 and one sale is lost. With 20 at once: with the revision one sale is 201, 19 are 409 and the stock is 99; without it all 20 answer 201 and the stock is 99, 19 sales lost with no error',
       async () => {
         /** Two sales, the second sent while the first is between its read and its write. */
         const overlap = async (route: string): Promise<{ statuses: number[]; stock: unknown }> => {
@@ -604,23 +637,30 @@ describe.skipIf(HOST === undefined)('a lost update on PostgreSQL', () => {
         assert.deepEqual(await overlap('sell-checked'), { statuses: [201, 409], stock: 99 });
         assert.deepEqual(await overlap('sell'), { statuses: [201, 201], stock: 99 });
 
-        for (const route of ['sell-checked', 'sell']) {
-          const { id } = await seedEntity(FULL_STOCK);
-          const replies = await atOnce(AT_ONCE, () =>
-            call(leyyo, 'POST', `/entity/bikes/${id}/${route}`),
-          );
-          const counts = statusesOf(replies);
-          const sold = counts[201] ?? 0;
-          const refused = counts[409] ?? 0;
-          assert.ok(sold >= 1 && refused >= 1, JSON.stringify(counts));
-          assert.equal(sold + refused, AT_ONCE, JSON.stringify(counts));
-          const stock = fieldsOf(await entityOf(id))['stock'] as number;
-          if (route === 'sell-checked') {
-            assert.equal(stock, FULL_STOCK - sold);
-          } else {
-            assert.ok(stock >= FULL_STOCK - sold, `${String(stock)} after ${String(sold)}`);
-          }
-        }
+        // 20 at once, all read stock 100 before the first write (the sale pauses 400 ms).
+        const checked = await seedEntity(FULL_STOCK);
+        const refusals = await atOnce(AT_ONCE, () =>
+          call(leyyo, 'POST', `/entity/bikes/${checked.id}/sell-checked`),
+        );
+        assert.deepEqual(statusesOf(refusals), { 201: 1, 409: AT_ONCE - 1 });
+        assert.deepEqual(stable(withStatus(refusals, 409)), revisionConflict(checked.id));
+        assert.deepEqual(fieldsOf(await entityOf(checked.id)), {
+          stock: FULL_STOCK - 1,
+          price: 900,
+          revision: 2,
+        });
+
+        // Without the revision the repository takes every write, since `@leyyo/entity` 2.0.73
+        // trying again after a conflict: each writes the 99 it computed from its own read.
+        const unchecked = await seedEntity(FULL_STOCK);
+        const sales = await atOnce(AT_ONCE, () =>
+          call(leyyo, 'POST', `/entity/bikes/${unchecked.id}/sell`),
+        );
+        assert.deepEqual(statusesOf(sales), { 201: AT_ONCE });
+        const after = fieldsOf(await entityOf(unchecked.id));
+        assert.equal(after['stock'], FULL_STOCK - 1);
+        // A write that changes nothing moves no revision, so the 19 that lost the race leave no trace.
+        assert.equal(after['revision'], 2);
       },
       TEST_TIMEOUT_MS,
     );
@@ -696,27 +736,48 @@ describe.skipIf(HOST === undefined)('a lost update on PostgreSQL', () => {
     );
 
     test(
-      '[nvl-t719] no writer names a revision: Leyyo on statements and NestJS update() answer 200 twenty times; the Leyyo entity route answers 200 to some and 409 "changed since it was read" to the others, although no revision was sent',
+      '[nvl-t719] no writer names a revision: Leyyo on statements, NestJS update() and the Leyyo entity route (PATCH and PUT) answer 200 twenty times, and the entity revision is 21, one per write; the entity repository tries a write again 5 times, so of 100 PATCHes at once some are still 409 "changed since it was read" while the statements and update() take all 100',
       async () => {
         for (const [app, base] of [
           [leyyo, '/plain/bikes'],
           [nest, '/saved/bikes'],
         ] as const) {
-          const id = await seed();
-          const replies = await atOnce(AT_ONCE, (i) =>
-            call(app, 'PATCH', `${base}/${String(id)}`, { price: 1000 + i }),
-          );
-          assert.deepEqual(statusesOf(replies), { 200: AT_ONCE }, base);
+          for (const writers of [AT_ONCE, MANY_AT_ONCE]) {
+            const id = await seed();
+            const replies = await atOnce(writers, (i) =>
+              call(app, 'PATCH', `${base}/${String(id)}`, { price: 1000 + i }),
+            );
+            assert.deepEqual(statusesOf(replies), { 200: writers }, base);
+          }
         }
+        for (const method of ['PATCH', 'PUT'] as const) {
+          const { id } = await seedEntity();
+          const replies = await atOnce(AT_ONCE, (i) =>
+            call(
+              leyyo,
+              method,
+              `/entity/bikes/${id}`,
+              method === 'PUT' ? { ...B_PUT, price: 1000 + i } : { price: 1000 + i },
+            ),
+          );
+          assert.deepEqual(statusesOf(replies), { 200: AT_ONCE }, method);
+          // One revision per write: every one of the 20 was written, the last one stays.
+          const stored = fieldsOf(await entityOf(id));
+          assert.equal(stored['revision'], 1 + AT_ONCE);
+          const prices = replies.map((r) => (r.body as Json)['price']);
+          assert.ok(prices.includes(stored['price']));
+        }
+
+        // Past the tries of the repository (`RevisionSettings.conflictRetries`, 5): 100 at once.
         const { id } = await seedEntity();
-        const replies = await atOnce(AT_ONCE, (i) =>
+        const replies = await atOnce(MANY_AT_ONCE, (i) =>
           call(leyyo, 'PATCH', `/entity/bikes/${id}`, { price: 1000 + i }),
         );
         const counts = statusesOf(replies);
         const written = counts[200] ?? 0;
         const refused = counts[409] ?? 0;
-        assert.ok(written >= 1 && refused >= 1, JSON.stringify(counts));
-        assert.equal(written + refused, AT_ONCE, JSON.stringify(counts));
+        assert.ok(written >= AT_ONCE && refused >= 1, JSON.stringify(counts));
+        assert.equal(written + refused, MANY_AT_ONCE, JSON.stringify(counts));
         assert.deepEqual(stable(withStatus(replies, 409)), revisionConflict(id));
         // One revision per write that was answered 200: none of them was overwritten unseen.
         assert.equal(fieldsOf(await entityOf(id))['revision'], 1 + written);

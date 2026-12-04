@@ -102,8 +102,8 @@ describe('a unit test of a service with three dependencies', () => {
     let suites: SideRun;
 
     beforeAll(async () => {
-      const leyyoCopy = changed('leyyo', 'renamed');
-      const nestCopy = changed('nest', 'renamed');
+      const leyyoCopy = changed('leyyo', 'renamed', 'unit');
+      const nestCopy = changed('nest', 'renamed', 'unit');
       [leyyoCheck, nestCheck, leyyo, nest, mocker, suites] = await Promise.all([
         typeCheck(leyyoCopy),
         typeCheck(nestCopy),
@@ -168,8 +168,8 @@ describe('a unit test of a service with three dependencies', () => {
     let suites: SideRun;
 
     beforeAll(async () => {
-      const leyyoCopy = changed('leyyo', 'fourth');
-      const nestCopy = changed('nest', 'fourth');
+      const leyyoCopy = changed('leyyo', 'fourth', 'unit');
+      const nestCopy = changed('nest', 'fourth', 'unit');
       [leyyoCheck, nestCheck, leyyo, leyyoStrict, nest, mocker, suites] = await Promise.all([
         typeCheck(leyyoCopy),
         typeCheck(nestCopy),

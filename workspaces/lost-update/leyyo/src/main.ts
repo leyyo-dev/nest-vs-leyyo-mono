@@ -9,6 +9,7 @@ import './checked/bikes.controller.ts';
 import './locked/bikes.controller.ts';
 import './entity/bike.repo.ts';
 import './entity/bike.controller.ts';
+import './entity/strict-bike.controller.ts';
 import { lifecycle } from '@leyyo/core';
 import { PostgresEntityStore } from '@leyyo/entity-postgres';
 import { SQL_POSTGRES_CONFIG, SqlPostgres } from '@leyyo/sql-postgres';

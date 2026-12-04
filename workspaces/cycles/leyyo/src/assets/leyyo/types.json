@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "package": {
+    "name": "@leyyo/nest-vs-leyyo-cycles-leyyo"
+  },
+  "packages": {},
+  "versions": {},
+  "merged": true,
+  "types": {
+    "velo.shop.OrderRow": {
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "bikeId": {
+          "type": "string"
+        },
+        "totalCents": {
+          "type": "number"
+        }
+      }
+    },
+    "velo.shop.Receipt": {
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "totalCents": {
+          "type": "number"
+        },
+        "isPaid": {
+          "type": "boolean"
+        }
+      }
+    }
+  },
+  "handlers": {},
+  "injects": {
+    "velo.shop.OrdersService": [
+      "velo.shop.PaymentsService"
+    ],
+    "velo.shop.PaymentsService": [
+      "velo.shop.OrdersService"
+    ]
+  }
+}

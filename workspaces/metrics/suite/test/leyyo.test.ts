@@ -110,12 +110,19 @@ describe.skipIf(IS_SERVER_MISSING)('leyyo', () => {
     );
   });
 
-  test("[nvl-t763] Leyyo, names: every counter ends in _total and every histogram in _seconds; the three gauges that end in _total are the Prometheus client's own", () => {
+  test("[nvl-t763] Leyyo, names: every counter of the shop ends in _total and every histogram in _seconds; the three gauges that end in _total and the histogram of a ratio are the Prometheus client's own, the same four as on NestJS", () => {
+    // Since `@leyyo/app-infra` 2.0.31 the client is `@prometheus-io/client`, as under the
+    // community module of the NestJS row (nvl-t772); on prom-client the histogram was not there.
     assert.deepEqual(namingBreaks(first), [
       'nodejs_active_handles_total: gauge',
       'nodejs_active_requests_total: gauge',
       'nodejs_active_resources_total: gauge',
+      'nodejs_eventloop_utilization_histogram: histogram without a base unit',
     ]);
+    assert.deepEqual(
+      namingBreaks(first).filter((line) => isOwn(line.split(':')[0] ?? '')),
+      [],
+    );
   });
 
   test('[nvl-t764] Leyyo, labels: service and env on every series, the label names of each family, and no id of the mix in any label value', () => {
@@ -168,7 +175,7 @@ describe.skipIf(IS_SERVER_MISSING)('leyyo', () => {
     ]);
   });
 
-  test('[nvl-t765] Leyyo, series: 187 series of its own after the mix, and the same mix again adds none', () => {
+  test('[nvl-t765] Leyyo, series: 187 series of its own after the mix, and the same mix again adds none; the 29 process families of @prometheus-io/client next to them', () => {
     assert.deepEqual(seriesCounts(first, isOwn), {
       broker_consumer_lag_messages: 1,
       broker_message_duration_seconds: 14,
@@ -190,10 +197,16 @@ describe.skipIf(IS_SERVER_MISSING)('leyyo', () => {
     });
     assert.equal(seriesOf(first, isOwn).length, 187);
     assert.deepEqual(seriesOf(second, isOwn), seriesOf(first, isOwn));
-    // The process metrics of the Prometheus client come on top; their garbage collection
-    // histogram grows by the kinds of collection the process has seen.
+    // The process metrics of the Prometheus client come on top: 29 families, the two of the
+    // event loop utilization among them (prom-client 15.1.3, under `@leyyo/app-infra` 2.0.30,
+    // had 27). Their garbage collection histogram grows by the kinds of collection the process
+    // has seen (9 series each), so the number of series is a range, the one of the NestJS row.
+    const families = [...first.keys()].filter(isRuntime);
+    assert.equal(families.length, 29);
+    assert.ok(families.includes('nodejs_eventloop_utilization_summary'));
+    assert.ok(families.includes('nodejs_eventloop_utilization_histogram'));
     const runtime = seriesOf(first, isRuntime).length;
-    assert.ok(runtime >= 70 && runtime <= 110, String(runtime));
+    assert.ok(runtime >= 90 && runtime <= 130, String(runtime));
   });
 
   test(

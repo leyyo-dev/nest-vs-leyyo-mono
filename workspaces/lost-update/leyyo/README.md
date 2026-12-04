@@ -71,12 +71,13 @@ npm run build -w @leyyo/nest-vs-leyyo-lost-update-leyyo
 npm start -w @leyyo/nest-vs-leyyo-lost-update-leyyo   # dist/main.js; PRJ_PORT, 7261 by default; SQL_POSTGRES_*
 ```
 
-| Path             | Folder        | What it has                                                                                                                       |
-| ---------------- | ------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `/plain/bikes`   | `src/plain`   | `GET`, `PUT`, `PATCH`, `DELETE`, `POST /:id/sell` (read, then write) and `/:id/sell-atomic`, on statements; no check              |
-| `/checked/bikes` | `src/checked` | `PUT` and `DELETE` that name the version read: `UPDATE ... WHERE version = $2`, `StaleBikeError` (409) when no row matched        |
-| `/locked/bikes`  | `src/locked`  | `POST /:id/sell` in a `@Transactional()` method that reads with `FOR UPDATE`                                                      |
-| `/entity/bikes`  | `src/entity`  | `EntityController(BikeApi, Bike)`: create, `GET`, `PUT`, `PATCH`, `DELETE` with `ETag`, `If-Match` and `?revision`; two own sales |
+| Path             | Folder        | What it has                                                                                                                              |
+| ---------------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `/plain/bikes`   | `src/plain`   | `GET`, `PUT`, `PATCH`, `DELETE`, `POST /:id/sell` (read, then write) and `/:id/sell-atomic`, on statements; no check                     |
+| `/checked/bikes` | `src/checked` | `PUT` and `DELETE` that name the version read: `UPDATE ... WHERE version = $2`, `StaleBikeError` (409) when no row matched               |
+| `/locked/bikes`  | `src/locked`  | `POST /:id/sell` in a `@Transactional()` method that reads with `FOR UPDATE`                                                             |
+| `/entity/bikes`  | `src/entity`  | `EntityController(BikeApi, Bike)`: create, `GET`, `PUT`, `PATCH`, `DELETE` with `ETag`, `If-Match` and `?revision`; two own sales        |
+| `/strict/bikes`  | `src/entity`  | `EntityController(StrictBikeApi, Bike)`: `PUT`, `PATCH`, `DELETE` of the same bikes with `requireRevision: true`, 428 without a revision |
 
 The connection is `SqlPostgres.create().configure(SQL_POSTGRES_CONFIG).attach()` and the entity
 store `PostgresEntityStore.create().database('main').schema('nvl_lost_update').attach()`. The

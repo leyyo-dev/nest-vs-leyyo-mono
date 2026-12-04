@@ -17,11 +17,11 @@ is skipped. The suite creates the schemas `nvl_soft_delete_leyyo` and `nvl_soft_
 each application makes its own tables in its schema at its start, and the suite drops both
 schemas at its end; it touches nothing else of the database. No credential is in the repository.
 
-Tested (2026-12-04, macOS, UTC+3): Node.js 26.12.1, TypeScript 6.0.3, PostgreSQL 16.15, pg 8.23.1;
+Tested (2026-12-04, macOS, UTC+3): Node.js 24.22.1, TypeScript 6.0.3, PostgreSQL 16.15, pg 8.23.1;
 `@nestjs/core` and `@nestjs/common` 12.6.3 on Express, `@nestjs/typeorm` 12.0.3 with TypeORM 1.1.4,
 `@nestjs/mapped-types` 12.0.1, class-validator 0.15.1, `@dataui/crud` and `@dataui/crud-typeorm`
-5.3.4; `@leyyo/core` 2.0.165, `@leyyo/server` 2.0.75 on `@leyyo/server-node` 2.0.22,
-`@leyyo/common-http` 2.0.67, `@leyyo/entity` 2.0.72, `@leyyo/entity-http` 2.0.44,
+5.3.4; `@leyyo/core` 2.0.167, `@leyyo/server` 2.0.77 on `@leyyo/server-node` 2.0.22,
+`@leyyo/common-http` 2.0.67, `@leyyo/entity` 2.0.73, `@leyyo/entity-http` 2.0.46,
 `@leyyo/entity-postgres` 2.0.28 on `@leyyo/entity-sql` 2.0.26, `@leyyo/sql` 2.0.37 with
 `@leyyo/sql-postgres` 2.0.31, `@leyyo/security` 2.0.31.
 
@@ -42,6 +42,11 @@ row below. The Leyyo row is therefore the entity layer, which stores records as 
 PostgreSQL, not as typed columns.
 
 Both sides name the caller with a `User-Id` header, a stand-in for the subject of a token.
+
+The Leyyo application has a second entry point, `staff.main.ts`: the same application with a
+security provider in which the caller `staff` holds the permission `velo.shop.Bike:trash`. The
+suite starts it next to the Leyyo row, on the same schema, to read the trash list (nvl-t632,
+nvl-t633); every other step runs on the row without a security provider.
 
 ## Delete, read, list, restore
 
@@ -106,19 +111,32 @@ A 500 of NestJS for a taken value becomes a 409 with an exception filter of abou
 
 ## The trash: which bikes, who, when
 
-| Step                      | Leyyo                                                                                                                                                                                                    | NestJS                                                                                                             | NestJS, `@dataui/crud`                                                 | Test     |
-| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------- | -------- |
-| Listing the deleted bikes | **no feature**: the repository has no list of the trash, `@leyyo/entity-http` no route, and a filter on `_trashId` is 422 `velo.shop.Bike cannot filter by _trashId`. By hand: SQL on the store's tables | `find({ withDeleted: true, where: { deletedAt: Not(IsNull()) } })`, 7 lines in the service and a route             | `GET /bikes?include_deleted=1`: the deleted and the live ones together | nvl-t632 |
-| When it was deleted       | in the trash record (`createdAt`), read by hand                                                                                                                                                          | `deletedAt` of the row; read back **shifted by the machine's offset from UTC** (three hours early on this machine) | the same column                                                        | nvl-t633 |
-| Who deleted it            | in the trash record: `{ kind: 'http', user: 'bob', source: 'DELETE /bikes/:id' }`, read by hand                                                                                                          | **no feature**: `@DeleteDateColumn` is a date                                                                      | no feature                                                             | nvl-t633 |
-| Who restored it           | `updatedBy` of the record, in every answer: the user and `POST /bikes/:id/recover`                                                                                                                       | no feature                                                                                                         | no feature                                                             | nvl-t633 |
+| Step                      | Leyyo                                                                                                                                                                                                                                                                                                                                            | NestJS                                                                                                                                  | NestJS, `@dataui/crud`                                                 | Test     |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- | -------- |
+| Listing the deleted bikes | `GET /bikes/trash` (`'trash'` in the route list; on `@leyyo/entity-http` 2.0.46, 2.0.44 had none): a page of the deleted ones only, the last deleted first, with `limit`, `offset` and `fields`. It needs the permission `velo.shop.Bike:trash`: **403** `leyyo.entity.TrashDeniedError` without a security provider and for a caller without it | `find({ withDeleted: true, where: { deletedAt: Not(IsNull()) } })`, 7 lines in the service and a route; open to every caller as written | `GET /bikes?include_deleted=1`: the deleted and the live ones together | nvl-t632 |
+| When it was deleted       | `deletedAt` of the item of the trash list                                                                                                                                                                                                                                                                                                        | `deletedAt` of the row; read back **shifted by the machine's offset from UTC** (three hours early on this machine)                      | the same column                                                        | nvl-t633 |
+| Who deleted it            | `deletedBy` of the item: `{ kind: 'http', user: { id: 'bob', name: 'bob' }, source: 'DELETE /bikes/:id' }`                                                                                                                                                                                                                                       | **no feature**: `@DeleteDateColumn` is a date                                                                                           | no feature                                                             | nvl-t633 |
+| Who restored it           | `updatedBy` of the record, in every answer: the user and `POST /bikes/:id/recover`                                                                                                                                                                                                                                                               | no feature                                                                                                                              | no feature                                                             | nvl-t633 |
 
-- **Leyyo's trash can be written to and not read.** `repo.trash`, `repo.recover`,
-  `repo.findTrashId` and `repo.purgeTrash` exist; a list of what is in the trash does not, and
-  `repo.raw(id)` reads one record by its id with the permission `<entity FQN>:raw`. The sample
-  reads the trash in SQL on the tables of the entity store, 10 lines of a method and a route
-  (`src/later/bike-tables.ts`): it depends on the layout of the store (`bikes.value->>'_trashId'`,
-  the `trashes` table), which no README promises.
+- **Leyyo's trash can be listed on `@leyyo/entity` 2.0.73 with `@leyyo/entity-http` 2.0.46**
+  (nvl-t632). On 2.0.72 with 2.0.44, the versions measured before, `repo.trash`, `repo.recover`, `repo.findTrashId` and
+  `repo.purgeTrash` existed and a list did not: the sample read the trash in SQL on the tables of
+  the entity store, 16 lines of a method and a route that depended on the layout of the store.
+  Now `repo.listTrash` and the route `trash` of `EntityApi` do it, and the SQL was removed from
+  the sample. An item is `{ trashId, deletedAt, deletedBy, isCascaded, record }`; the answer is
+  `{ items, pagination: { limit, offset, total } }`, `?fields=sku` cuts the record to its `id`
+  and `sku`, a live bike is never in it and a recovered one leaves it.
+- **The trash list always asks for a permission, and so for a security provider.** `listTrash`
+  asks for `velo.shop.Bike:trash` with no fallback. The Leyyo row, whose routes are `@Public()`
+  and which attaches no security provider (nvl-t640), answers 403
+  `Listing the trash of velo.shop.Bike needs the permission velo.shop.Bike:trash` to every call.
+  To serve the list a team attaches a provider whose caller holds the permission: here
+  `src/staff/staff-security.ts`, 16 lines of a `PlainSecurityProvider` with one scheme over the
+  `User-Id` header, and its import in the entry point. With it a call without the header and a
+  caller without the permission are still 403, and `staff` gets the list; the other routes stay
+  public. The NestJS route is open to whoever calls it until a guard is written. A filter on
+  `_trashId` in `POST /bikes/filter` is still 422 `velo.shop.Bike cannot filter by _trashId`:
+  the trash is read only through its own route.
 - **TypeORM's date.** `@DeleteDateColumn()` makes a `timestamp without time zone` column on
   PostgreSQL (nvl-t633). `softDelete` lets the database write its own time, UTC in the container,
   and pg reads the value back as local time of the Node.js process, so `deletedAt` in the answer is
@@ -170,7 +188,8 @@ provider is attached`, and the row carried a provider of 16 lines that no call r
   2.0.44 the ref routes are secured only when they are served: the row attaches no security
   provider (the providers its start logs are `{"http-server":"node"}`), starts, and answers the
   create, the read, the delete and the recover of a call without credentials. The provider was
-  removed from the sample.
+  removed from the sample. `GET /bikes/trash` is the one route of the row that needs a provider
+  (see "The trash"); `staff.main.ts` attaches one for it.
 - **`@Injectable()` on the repository is not enough, and the message now says so** (nvl-t641).
   With the repository's module imported in the entry point, the start fails with
   `leyyo.entity.no-repository: velo.shop.Bike has no repository`. The repository registers when
@@ -186,27 +205,32 @@ velo.shop.Rental.bike: a relation or enum needs a mode`.
 ## What each row writes
 
 Lines are code lines: no blank lines, no comments, as Prettier lays them out (nvl-t639). The
-Leyyo entry point that fails on purpose (`lazy.main.ts`, `lazy/`) is not counted.
+Leyyo entry point that fails on purpose (`lazy.main.ts`, `lazy/`) is not counted; the entry
+point with the security provider is its own line.
 
-| Part                                    | Leyyo                                                            | NestJS                                                                              | NestJS, `@dataui/crud`                                                                         |
-| --------------------------------------- | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| The bikes: entity, DTOs, routes         | 4 files, 41 lines (entity 17, repository 9, API 7, controller 8) | 6 files, 150 lines (entity 14, DTOs 11 and 3, service 52, controller 59, module 11) | 7 files, 69 lines (the same entity and DTOs 28, controller 15, service 11, module 12, entry 3) |
-| The rentals                             | 4 files, 36 lines                                                | 5 files, 67 lines                                                                   | not built                                                                                      |
-| The start: database, server, the caller | 9 files, 67 lines                                                | 3 files, 25 lines                                                                   | `database.ts`, 12 lines                                                                        |
-| The routes added later                  | 3 files, 79 lines                                                | 3 files, 102 lines                                                                  | –                                                                                              |
-| **All**                                 | **20 files, 223 lines**                                          | **17 files, 344 lines**                                                             | **8 files, 81 lines**, bikes only                                                              |
+| Part                                       | Leyyo                                                                                                   | NestJS                                                                              | NestJS, `@dataui/crud`                                                                         |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| The bikes: entity, DTOs, routes            | 4 files, 41 lines (entity 17, repository 9, API 7, controller 8)                                        | 6 files, 150 lines (entity 14, DTOs 11 and 3, service 52, controller 59, module 11) | 7 files, 69 lines (the same entity and DTOs 28, controller 15, service 11, module 12, entry 3) |
+| The rentals                                | 4 files, 36 lines                                                                                       | 5 files, 67 lines                                                                   | not built                                                                                      |
+| The start: database, server, the caller    | 9 files, 67 lines                                                                                       | 3 files, 25 lines                                                                   | `database.ts`, 12 lines                                                                        |
+| The routes added later                     | 3 files, 63 lines                                                                                       | 3 files, 102 lines                                                                  | –                                                                                              |
+| **All**                                    | **20 files, 207 lines**                                                                                 | **17 files, 344 lines**                                                             | **8 files, 81 lines**, bikes only                                                              |
+| The entry point that serves the trash list | 2 files, 27 lines: the security provider 16, `staff.main.ts` 11 (the lines of `main.ts` and one import) | –                                                                                   | –                                                                                              |
+
+The routes added later were 79 lines on Leyyo, and the row 223, on `@leyyo/entity-http` 2.0.44:
+16 were the trash read in SQL by hand.
 
 The lines that are there for the soft delete, read from the sources:
 
-| Step                         | Leyyo                                                                                                                 | NestJS                                                        | NestJS, `@dataui/crud`                           |
-| ---------------------------- | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- | ------------------------------------------------ |
-| Delete that can be undone    | 0: `'remove'` in the route list; an entity has a trash unless `softDelete: false`                                     | 9: the column 2, `remove` of the service 3, the route 4       | 3: the column 2, `query: { softDelete: true }` 1 |
-| Restore                      | 0: `'recover'` in the route list                                                                                      | 7: `restore` of the service 3, the route 4                    | 0                                                |
-| Hiding deleted rows in reads | 0                                                                                                                     | 0                                                             | 0                                                |
-| The list of the trash        | 16 by hand, on the store's tables: the method 10, the route 6                                                         | 11: `trash` of the service 7, the route 4                     | 0: `include_deleted=1`                           |
-| Who and when                 | when: 0; who: the reader of the caller's user, 1 line of `entityContext.use` over the 17 lines of the stand-in header | when: 0; who: not there                                       | the same                                         |
-| Delete for good              | 7: the route                                                                                                          | 7: `purge` of the service 3, the route 4                      | not there                                        |
-| A SKU free again on delete   | 0                                                                                                                     | the migration: 2 statements, or 1 line of `@Index` (nvl-t638) | the same                                         |
+| Step                         | Leyyo                                                                                                                                                                                     | NestJS                                                         | NestJS, `@dataui/crud`                           |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- | ------------------------------------------------ |
+| Delete that can be undone    | 0: `'remove'` in the route list; an entity has a trash unless `softDelete: false`                                                                                                         | 9: the column 2, `remove` of the service 3, the route 4        | 3: the column 2, `query: { softDelete: true }` 1 |
+| Restore                      | 0: `'recover'` in the route list                                                                                                                                                          | 7: `restore` of the service 3, the route 4                     | 0                                                |
+| Hiding deleted rows in reads | 0                                                                                                                                                                                         | 0                                                              | 0                                                |
+| The list of the trash        | 0: `'trash'` in the route list; and a security provider that grants `velo.shop.Bike:trash`, 16 lines and an import in the sample (on 2.0.44: 16 by hand in SQL, with no permission asked) | 11: `trash` of the service 7, the route 4; no permission asked | 0: `include_deleted=1`                           |
+| Who and when                 | when: 0; who: the reader of the caller's user, 1 line of `entityContext.use` over the 17 lines of the stand-in header                                                                     | when: 0; who: not there                                        | the same                                         |
+| Delete for good              | 7: the route                                                                                                                                                                              | 7: `purge` of the service 3, the route 4                       | not there                                        |
+| A SKU free again on delete   | 0                                                                                                                                                                                         | the migration: 2 statements, or 1 line of `@Index` (nvl-t638)  | the same                                         |
 
 The start of the Leyyo row is the larger one, 67 lines against 25: the config class and the
 server setup every Leyyo sample has (22) and the stand-in for the caller's user (17 with its
@@ -215,9 +239,14 @@ security provider and its import, which the row no longer needs to start (nvl-t6
 
 ## Where NestJS is ahead or equal
 
-- **Ahead: the trash can be listed.** `find({ withDeleted: true })` with `Not(IsNull())` is seven
-  lines of documented API, and `@dataui/crud` has `include_deleted=1` (nvl-t632). Leyyo's
-  repository and routes have no list of the trash; the sample reads the store's tables in SQL.
+- **Equal: the trash can be listed** (nvl-t632). `find({ withDeleted: true })` with
+  `Not(IsNull())` is seven lines of documented API, and `@dataui/crud` has `include_deleted=1`.
+  On `@leyyo/entity-http` 2.0.46 Leyyo has `GET /trash` from one route name; on 2.0.44 it had no
+  list and the sample read the store's tables in SQL.
+- **Ahead: the trash list needs no security setup.** The NestJS route answers every caller with
+  11 lines; Leyyo's list answers 403 until a security provider grants `velo.shop.Bike:trash`,
+  which an application whose routes are all public does not have (16 lines in the sample). A
+  team that wants the list guarded writes the guard on NestJS, and has it on Leyyo.
 - **Ahead: a permanent delete of a referenced row is refused.** PostgreSQL's foreign key stops
   `repository.delete` of a bike that has a rental (nvl-t634); the answer is an unhandled 500, and
   the data stays whole. Leyyo deletes the bike and the rental keeps a reference it names `?{id}`:
@@ -248,7 +277,10 @@ security provider and its import, which the row no longer needs to start (nvl-t6
   (nvl-t630, nvl-t631); on TypeORM both are a 500, before and after the partial index (nvl-t630,
   nvl-t638).
 - A new rental of a deleted bike is refused (nvl-t626).
-- Who deleted, through which route, and who restored are recorded (nvl-t633).
+- Who deleted, through which route, and who restored are recorded, and the trash list answers
+  them per item (nvl-t633).
+- The trash list holds only deleted records, is paged with a total, and is closed to a caller
+  without its permission (nvl-t632); `include_deleted=1` of `@dataui/crud` mixes in the live rows.
 - The time of the delete does not depend on the machine's time zone (nvl-t633).
 
 ## Not measured
@@ -263,8 +295,11 @@ security provider and its import, which the row no longer needs to start (nvl-t6
   Neither was run.
 - **`softRemove(entity)` and `recover(entity)` of TypeORM**, the entity forms that fire
   subscribers and cascades; the rows use `softDelete(id)` and `restore(id)`.
-- **`repo.raw(id)`** of Leyyo, which reads a trashed record with the permission `raw`: it needs a
-  security hook that grants permissions.
+- **`repo.raw(id)`** of Leyyo, which reads a trashed record with the permission `raw`; the
+  provider of `staff.main.ts` grants only `trash`.
+- **A filter, a sort and `isCascaded: true` in the trash list**: `repo.listTrash(request)` takes
+  the filter and the sort of `list`, the route was called without them, and the sample has no
+  cascading relation.
 - **A delete under a stale revision** (`If-Match`, `?revision`) and **the record cache**
   (`cache: 'main'` of a repository) after a delete and a recover: the sample has no cache.
 - **The lifecycle events** (`velo.shop.bike.record-trashed`, `.record-recovered`,

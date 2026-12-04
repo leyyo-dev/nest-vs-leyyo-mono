@@ -12,10 +12,10 @@ npm test -w @leyyo/nest-vs-leyyo-config
 
 It needs no container.
 
-Tested (2026-12-03, macOS): Node.js 26.12.1, TypeScript 6.0.3; `@nestjs/core` and `@nestjs/common`
+Tested (2026-12-04, macOS): Node.js 24.22.1, TypeScript 6.0.3; `@nestjs/core` and `@nestjs/common`
 12.6.3 on Express, `@nestjs/config` 12.1.1, Joi 18.3.2, class-validator 0.15.1, class-transformer
-0.5.1, and as a row of its own zod 4.6.7; `@leyyo/core` 2.0.160, `@leyyo/rule-validator` 2.0.21,
-`@leyyo/server` 2.0.69 on `@leyyo/server-node` 2.0.22.
+0.5.1, and as a row of its own zod 4.6.7; `@leyyo/core` 2.0.167, `@leyyo/rule-validator` 2.0.21,
+`@leyyo/server` 2.0.77 on `@leyyo/server-node` 2.0.22.
 
 ## The rows
 
@@ -104,6 +104,49 @@ every NestJS row; the Leyyo handler reads `config.get(ShopConfig).pageSize`, a `
 `workspaces/mistakes` (mistake 6, nvl-t113, nvl-t114) measured a missing key and a malformed
 integer on class-validator, Joi and Leyyo, and five mistakes at once; the rows above add the row
 without a schema, zod, and the other kinds of value.
+
+### The keys and a mistake of another kind in one start, on Leyyo
+
+The README of `@leyyo/core` 2.0.167 says a start whose config fails also runs the checks of the
+classes that need no config ("the catalog's entries, the constraints of the decorators
+(`requiresClass`, conflicts), the unions of DTOs and the rules of the type records") and fails
+once with a `StartCheckError` whose items are the `ConfigLoadError` and each problem. Measured
+with the three keys missing in an application that also has two mistakes in its classes
+(`leyyo/several`): the field `@Field('number | leyyo.core.Integer')` of a DTO (a union that names
+a type and the type it is part of), and a class with an `@OnBootstrap()` method and no
+`@Injectable()`, which a controller takes with `@Inject` (nvl-t446).
+
+| Start                                                        | What it names                                                                                                                    |
+| ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
+| 1: the three keys missing                                    | exit code 1, `leyyo.core.StartCheckError` "The start found 2 problems": the `ConfigLoadError` with the three keys, and the union |
+| 2: the keys given, the union left as it is                   | exit code 1, `leyyo.core.decorator.requires-class` for the hook, alone; the union is not named in this start                     |
+| the keys given, the union the only mistake (`several.union`) | exit code 1, `leyyo.core.type.held-member`, alone                                                                                |
+| the three keys missing, no mistake in a class (`config`)     | exit code 1, `leyyo.core.ConfigLoadError` itself, as before                                                                      |
+
+```text
+"message":"application start failed" … "error":{"name":"leyyo.core.StartCheckError","group":"developer",
+"message":"The start found 2 problems","params":{"count":2}, "items":[
+  {"name":"leyyo.core.ConfigLoadError","message":"Config could not be loaded","params":{"count":3, … the three keys …}, "items":[ … ]},
+  {"name":"leyyo.core.DeveloperError","code":"leyyo.core.type.held-member",
+   "message":"leyyo.core.Integer is part of number, so number | leyyo.core.Integer is number",
+   "params":{"where":"PriceDto.cents","union":"number | leyyo.core.Integer","member":"leyyo.core.Integer","holder":"number",
+   "hint":"A union takes the first member a value fits; a member inside another is never taken, so its rules never run.",
+   "fix":"Write number alone, or drop number: leyyo.core.Integer."}}]}
+```
+
+So one start names mistakes of two kinds, the config and a union of a DTO. It does not name the
+hook, although `requiresClass` is in the list of the README: the class has member decorators
+only, the registry knows such a class "from its first query on", and nothing asks for it before
+the config is loaded. The second start names the hook alone: the class checks are not gathered
+with each other, only with a config error. With a class decorator on the class (`@Fqn`), the same
+`requires-class` stops the import, before the start, as the conflict of `workspaces/mistakes`
+does (seen while writing the scenario; not kept as a test).
+
+NestJS has no counterpart of the two class mistakes (class-validator checks no union at the
+start, and a provider without `@Injectable()` and without dependencies runs), so no NestJS row
+was written here; `workspaces/mistakes` has the comparison with mistakes both sides can make
+(nvl-t123, nvl-t124), where the conflict of its Leyyo application stops the import and no
+`StartCheckError` is reached.
 
 What each row writes; the lines of the stacks are left out.
 
@@ -275,8 +318,9 @@ every answer and the files of `shop/` (the namespace, the guard, the server's st
   every key of the start named at once, no value printed (nvl-t446 to nvl-t449, nvl-t455,
   nvl-t456).
 - **The sentences**: Joi is ahead. "is required" and "must be one of [EUR, TRY]" say more than
-  "Expected leyyo.core.PlainText at $.supplierUrl, got undefined", and Leyyo's `fix` offers a
-  default the key does not have (nvl-t446, nvl-t448).
+  "Expected leyyo.core.PlainText at $.supplierUrl, got undefined" (nvl-t446, nvl-t448). Only
+  Leyyo adds a fix per key; since `@leyyo/core` 2.0.160 it no longer offers a default a required
+  key does not have (nvl-t446).
 - **An empty value**: Joi refuses `SHOP_PAGE_SIZE=` at the start; Leyyo takes the default without
   a line (nvl-t445). Which is right depends on the team; Joi's is the one that cannot hide a
   mistake of the deployment.
@@ -316,6 +360,14 @@ every answer and the files of `shop/` (the namespace, the guard, the server's st
 6. A field that holds a key and has no `@Secret()` is written in clear and stays in
    `process.env`; nothing warns (nvl-t458).
 7. An empty value of an optional key is taken as "not set" without a line (nvl-t445).
+8. The `StartCheckError` of `@leyyo/core` 2.0.167 holds for a union of a DTO and not for the
+   `requiresClass` of a class that has member decorators only: with the three keys missing, the
+   first start names the keys and the union ("The start found 2 problems"), and the hook in a
+   class without `@Injectable()` shows in the second start, alone (nvl-t446). The README of
+   `@leyyo/core` lists "the constraints of the decorators (`requiresClass`, conflicts)" among
+   the checks of that first start.
+9. `StartCheckError` has no `hint` and no `fix` of its own (`"params":{"count":2}`); what to do is
+   in its items (nvl-t446).
 
 ## Not measured
 
@@ -323,6 +375,9 @@ every answer and the files of `shop/` (the namespace, the guard, the server's st
   files, `ignoreEnvFile`, `cache`, `ConfigModule.envVariablesLoaded`, conditional modules.
 - Joi with `validationOptions` (`allowUnknown: false`, `abortEarly: true`); `z.coerce.boolean()`
   in place of `z.stringbool()`; defaults as initializers of the class-validator class.
+- Other class mistakes next to a config error: a catalog entry, a conflict, a rule of a type
+  record; more than one class mistake in the first start; a config error next to a missing
+  provider or a route check, which the README of `@leyyo/core` says still show on their own.
 - A required key given empty; a number with a decimal point or an exponent; a port out of range
   (`workspaces/mistakes` has `SHOP_STOCK_PORT=99999`).
 - Leyyo's `config.report()`, `@Alias`, `forkConfig`, `switchable`, `onDemand`, `config.preset`,

@@ -1,0 +1,11 @@
+{
+  "velo.shop.PrjConfig": "2.0.0",
+  "velo.shop.PrjConfig.host": "2.0.0",
+  "velo.shop.PrjConfig.port": "2.0.0",
+  "velo.shop.ReportFailedError": "2.0.0",
+  "velo.shop.SampleConfig": "2.0.0",
+  "velo.shop.SampleConfig.fail": "2.0.0",
+  "velo.shop.SampleConfig.pattern": "2.0.0",
+  "velo.shop.SampleConfig.table": "2.0.0",
+  "velo.shop.SampleConfig.workMs": "2.0.0"
+}

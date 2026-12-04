@@ -18,12 +18,12 @@ npm test -w @leyyo/nest-vs-leyyo-testing-nest    # the NestJS team's own tests
 
 It needs no container. No time is reported: only counts and outcomes.
 
-Tested (2026-12-03): Node.js 26.12.1, TypeScript 6.0.3, Vitest 5.1.2 on both sides;
+Tested (2026-12-04): Node.js 24.22.1, TypeScript 6.0.3, Vitest 5.1.2 on both sides;
 `@nestjs/core`, `@nestjs/common` and `@nestjs/testing` 12.6.3 on Express, `@nestjs/jwt` 12.0.5,
 supertest 7.3.2, class-validator 0.15.1, `unplugin-swc` 2.0.0 with `@swc/core` 1.16.22, `jest-mock`
 30.5.2 for `useMocker`, and as the community row Suites (`@suites/unit` 4.1.3,
-`@suites/doubles.vitest` 4.1.3, `@suites/di.nestjs` 4.0.3); `@leyyo/core` 2.0.159, `@leyyo/server`
-2.0.68, `@leyyo/security` 2.0.31, `@leyyo/security-jwt` 2.0.19 (jose 6.2.19), `@leyyo/test` 2.0.36,
+`@suites/doubles.vitest` 4.1.3, `@suites/di.nestjs` 4.0.3); `@leyyo/core` 2.0.167, `@leyyo/server`
+2.0.77, `@leyyo/security` 2.0.31, `@leyyo/security-jwt` 2.0.19 (jose 6.2.19), `@leyyo/test` 2.0.36,
 esbuild 0.28.2.
 
 The tokens are signed with a key made at run time (`randomBytes(32)`); no secret is written down.

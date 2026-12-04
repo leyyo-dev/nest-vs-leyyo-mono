@@ -1,5 +1,5 @@
 import { Config, Field, Host, Port } from '@leyyo/core';
-import { FQN } from './namespace.ts';
+import { FQN } from '../namespace.ts';
 
 /** The application's place on the network (`PRJ_*`). */
 @Config(FQN.of('PrjConfig'), { prefix: 'PRJ' })

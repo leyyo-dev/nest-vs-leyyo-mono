@@ -26,5 +26,22 @@
     "velo.shop.ReportsController.monthly": {
       "output": "string"
     }
+  },
+  "injects": {
+    "velo.shop.AdminController": [
+      "velo.shop.AdminService"
+    ],
+    "velo.shop.BillingController": [
+      "velo.shop.BillingService"
+    ],
+    "velo.shop.NotificationsController": [
+      "velo.shop.NotificationsService"
+    ],
+    "velo.shop.RentalsController": [
+      "velo.shop.RentalsService"
+    ],
+    "velo.shop.ReportsController": [
+      "velo.shop.ReportsService"
+    ]
   }
 }

@@ -80,11 +80,13 @@ export const removeCopies = (): void => {
 
 /**
  * A copy of a side's application and tests with the files of `src/assets/changes/{change}/` laid
- * over it: the application after a change, the tests as they were.
+ * over it: the application after a change, the tests as they were. `owner` names the test file
+ * that asks: the files of the suite run at once, so each has its own copy, and none removes the
+ * folder another one's runner works in.
  */
-export const changed = (side: Framework, change: string): string => {
+export const changed = (side: Framework, change: string, owner: string): string => {
   const source = apps.folderOf(side);
-  const target = `${TOPIC}${COPY_PREFIX}${side}-${change}`;
+  const target = `${TOPIC}${COPY_PREFIX}${side}-${change}-${owner}`;
   rmSync(target, { recursive: true, force: true });
   mkdirSync(target, { recursive: true });
   for (const name of ['test', 'tsconfig.json', 'vitest.config.ts', 'vitest.variants.config.ts']) {

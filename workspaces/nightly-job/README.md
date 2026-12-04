@@ -21,13 +21,15 @@ is skipped. Every table and schema of a run is named `nightly_job_{run}_…` (th
 the claims of Nest's lock, the records of Leyyo's scheduler through `LEYYO_TABLE_PREFIX`, the
 schema of pg-boss) and dropped at the end. No credential is in the repository.
 
-Tested (2026-12-03, macOS): Node.js 26.12.1, TypeScript 6.0.3, PostgreSQL 16.15, pg 8.23.1;
+Tested (2026-12-04, macOS): Node.js 24.22.1, TypeScript 6.0.3, PostgreSQL 16.15, pg 8.23.1;
 `@nestjs/core` and `@nestjs/common` 12.6.3 on Express, `@nestjs/schedule` 12.0.4 (cron 4.4.0),
 `@nestjs/typeorm` 12.0.3 with TypeORM 1.1.4, pg-boss 12.40.1 through `@wavezync/nestjs-pgboss`
-7.0.2; `@leyyo/core` 2.0.160, `@leyyo/server` 2.0.69 on `@leyyo/server-node` 2.0.22,
-`@leyyo/scheduler` 2.0.42, `@leyyo/scheduler-croner` 2.0.17 (croner 11.0.1),
-`@leyyo/scheduler-records` 2.0.0, `@leyyo/entity-records` 2.0.1, `@leyyo/entity-postgres` 2.0.24,
-`@leyyo/sql` 2.0.33 with `@leyyo/sql-postgres` 2.0.30.
+7.0.2; `@leyyo/core` 2.0.167, `@leyyo/server` 2.0.77 on `@leyyo/server-node` 2.0.22,
+`@leyyo/scheduler` 2.0.55, `@leyyo/scheduler-croner` 2.0.17 (croner 11.0.1),
+`@leyyo/scheduler-records` 2.0.9, `@leyyo/lock` 0.1.7 with `@leyyo/lock-records` 0.1.7,
+`@leyyo/entity` 2.0.73, `@leyyo/entity-records` 2.0.9, `@leyyo/entity-postgres` 2.0.28,
+`@leyyo/sql` 2.0.37 with `@leyyo/sql-postgres` 2.0.31. The rows that changed since the first
+measurement (`@leyyo/scheduler` 2.0.42 with `@leyyo/scheduler-records` 2.0.0, 2026-12-03) say so.
 
 ## How a night is measured
 
@@ -66,15 +68,32 @@ export class NightlyReportScheduler extends BaseScheduler<{ pid: number }> {
 `@Cron` hands its method nothing, so the NestJS job works out which night it is from the clock
 (`ReportService.night()`); Leyyo gives the planned time as `ctx.scheduledAt`.
 
+The set-up of the Leyyo job for more than one pod, `leyyo/src/main.ts`, as the READMEs of
+`@leyyo/scheduler` and `@leyyo/scheduler-records` give it:
+
+```ts
+const database = SqlPostgres.create().configure(SQL_POSTGRES_CONFIG).attach();
+PostgresEntityStore.create('main').database(database).attach();
+locks.use(recordsLockStore({ store: 'main' }));
+CronerProvider.create()
+  .scheduler({ store: recordsSchedulerStore({ store: 'main', shouldCreateCollections: true }) })
+  .attach();
+```
+
+The line `locks.use(...)` and its two imports are new: since `@leyyo/scheduler-records` 2.0.6 the
+store keeps no overlap itself, and a job that must not overlap (every job without
+`canOverlap: true`) holds a lock of `@leyyo/lock` in the lock store the application attaches.
+
 ## Once a night on two pods
 
-| Setup                                                               | Reports of one night on two pods                                 | Test     |
-| ------------------------------------------------------------------- | ---------------------------------------------------------------- | -------- |
-| NestJS as documented (`@nestjs/schedule`)                           | 2, one per pod, both at the due instant                          | nvl-t582 |
-| NestJS with a lock in PostgreSQL written by hand                    | 1; the other pod's insert into the claims table finds the row    | nvl-t583 |
-| NestJS on pg-boss through `@wavezync/nestjs-pgboss` (community)     | 1, started inside the minute it was due, not at its first second | nvl-t584 |
-| Leyyo as documented for more than one pod (`recordsSchedulerStore`) | 1, at the due instant                                            | nvl-t582 |
-| Leyyo with the shared store forgotten (`CronerProvider` alone)      | 2, one per pod, and no warning                                   | nvl-t585 |
+| Setup                                                                                      | Reports of one night on two pods                                    | Test     |
+| ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------- | -------- |
+| NestJS as documented (`@nestjs/schedule`)                                                  | 2, one per pod, both at the due instant                             | nvl-t582 |
+| NestJS with a lock in PostgreSQL written by hand                                           | 1; the other pod's insert into the claims table finds the row       | nvl-t583 |
+| NestJS on pg-boss through `@wavezync/nestjs-pgboss` (community)                            | 1, started inside the minute it was due, not at its first second    | nvl-t584 |
+| Leyyo as documented for more than one pod (`recordsSchedulerStore` and `recordsLockStore`) | 1, at the due instant                                               | nvl-t582 |
+| Leyyo with the shared store forgotten (`CronerProvider` alone)                             | 2, one per pod, and no warning                                      | nvl-t585 |
+| Leyyo with the shared store and the lock store forgotten                                   | none: the start fails, `leyyo.scheduler.overlap-without-lock-store` | nvl-t597 |
 
 - **The time zone works on both** (nvl-t582): a pattern of `S M H * * *` with
   `timeZone: 'Europe/Istanbul'` / `timezone: 'Europe/Istanbul'` was due at the instant that clock
@@ -93,25 +112,35 @@ export class NightlyReportScheduler extends BaseScheduler<{ pid: number }> {
 - **Forgetting the shared store on Leyyo** gives the same two reports. The only trace is a field of
   an info line at start, `"message":"scheduler opened","fields":{"store":"memory"`; no warning says
   that the runs are kept per pod (nvl-t585).
+- **Forgetting the lock store on Leyyo** stops the start (nvl-t597): `NightlyReportScheduler cannot
+overlap, and no lock store is attached`, with a fix that names `recordsLockStore` and
+  `cacheLockStore`; no night runs. The same error is what an application written for
+  `@leyyo/scheduler-records` 2.0.0 gets after an update inside its `^2.0.0` range: with the
+  packages raised and `main.ts` as it was, the 8 scenarios of this suite that start `main.ts` or
+  `recover.main.ts` failed at start (seen while moving the topic, 2026-12-04; finding 2).
 
 ## A pod that dies in the run
 
 The pod that runs the night is killed with SIGKILL, as an OOM kill would, while the report works.
 
-| Setup                                                | The night of the dead pod                                                                                        | Test     |
-| ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | -------- |
-| NestJS as documented                                 | the other pod was running its own copy and ends it: the duplicate is the spare                                   | nvl-t589 |
-| NestJS with the lock by hand                         | lost: the claim of the dead pod stays, nobody runs the night again, nothing is logged                            | nvl-t587 |
-| Leyyo, defaults (at most once)                       | lost: nobody runs it again; its record stays `running` in the store                                              | nvl-t587 |
-| Leyyo, `delivery: 'at-least-once'` on the job        | the other pod takes it over after three missed beats: a second run of the same night with the trigger `takeover` | nvl-t588 |
-| Leyyo, `delivery` set but the shared store forgotten | the start fails: `leyyo.scheduler.at-least-once-without-store`                                                   | nvl-t586 |
+| Setup                                                | The night of the dead pod                                                                                                   | Test     |
+| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | -------- |
+| NestJS as documented                                 | the other pod was running its own copy and ends it: the duplicate is the spare                                              | nvl-t589 |
+| NestJS with the lock by hand                         | lost: the claim of the dead pod stays, nobody runs the night again, nothing is logged                                       | nvl-t587 |
+| Leyyo, defaults (at most once)                       | lost: nobody runs it again; the pod that lives closes its record as `abandoned` after three missed beats and logs a warning | nvl-t587 |
+| Leyyo, `delivery: 'at-least-once'` on the job        | the other pod takes it over after three missed beats: a second run of the same night with the trigger `takeover`            | nvl-t588 |
+| Leyyo, `delivery` set but the shared store forgotten | the start fails: `leyyo.scheduler.at-least-once-without-store`                                                              | nvl-t586 |
 
 - After the takeover the store holds both runs: `taken-over` (`schedule`) and `success`
   (`takeover`) (nvl-t588). The test runs with `SCHEDULER_HEARTBEAT_MS=300`; the default beat is 10 s, and
   three of them must be missed first (the README of `@leyyo/scheduler`; not timed here).
-- The night after (nvl-t596): both sides run it. On Leyyo the dead run is still recorded as
-  `running` beside the new `success`; `scheduler.clear(runId)` is there to close such a run (its
-  README; not run here).
+- The warning of the pod that lives (nvl-t587) is one line, `run of a dead pod abandoned, its lease
+ran out`, with the job, the run id, the dead pod and when its lease ended. On `@leyyo/scheduler`
+  2.0.42 the record stayed `running` for good and nothing was logged; it changed in 2.0.55.
+- The night after (nvl-t596): both sides run it. On Leyyo the dead run is recorded as `abandoned`
+  beside the new `success`, and no record is left `running` (on 2.0.42 it stayed `running`).
+- With the lock by hand on NestJS the claim of the dead pod stays as it is: nothing in the table
+  says that the night never ended, and nothing is logged (nvl-t587).
 - On NestJS a takeover is the team's to build: a heartbeat column on the claim and a sweep that
   takes over a stale one. pg-boss retries a job whose worker stopped answering once the job
   expires (15 minutes by default, by its documentation); not measured.
@@ -139,6 +168,9 @@ A report every two seconds that works for five (nvl-t591).
 | NestJS as documented, one pod               | the next run starts on top of the last one                                                |
 | NestJS, `waitForCompletion: true`, two pods | no run on a run inside a pod; the two pods still run at the same time                     |
 | Leyyo as documented, two pods               | one run at a time across the pods; the times in between are recorded `skipped`, `overlap` |
+
+On Leyyo it is the lock `scheduler:running:<job>` in the lock store that keeps the runs apart
+since `@leyyo/scheduler-records` 2.0.6 (the claim of the store before); the result is the same.
 
 ## What is kept and what is logged
 
@@ -170,17 +202,18 @@ Lines without blanks and comments. Not counted on either side: the work of the r
 (`report.service.ts` 25 and `sample.ts` 8; `report.writer.ts` 26, `sample.config.ts` 13,
 `report-failed.error.ts` 4) and what makes the process listen for the suite.
 
-| Step                               | NestJS                                                                                                                                | Leyyo                                                                                                    |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| The job every night, as documented | 48 lines in 4 files (`nightly-report.job.ts` 12, `main.ts` 12, `database.module.ts` 17, `database.ts` 7); runs on every pod           | 31 lines in 2 files (`nightly-report.scheduler.ts` 17, `main.ts` 14); one run across the pods (nvl-t582) |
-| Once across the pods               | +23 lines: `night-claim.service.ts` 15, the job 12 → 19, the module +1; and a migration for the claims table                          | nothing more                                                                                             |
-| The same with pg-boss              | 55 lines in 4 files (`boss-report.job.ts` 12, `boss.main.ts` 19, the two database files), two packages, instead of `@nestjs/schedule` | not needed                                                                                               |
-| A dead pod's run taken over        | not in the framework                                                                                                                  | 1 line: `delivery: 'at-least-once'`                                                                      |
-| A missed night run at start        | not in the framework                                                                                                                  | 1 line: `misfirePolicy: 'run-once'`                                                                      |
-| No run on a run                    | 1 option, `waitForCompletion: true`, inside a pod only                                                                                | the default, across the pods                                                                             |
+| Step                               | NestJS                                                                                                                                | Leyyo                                                                                                                                                                                               |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The job every night, as documented | 48 lines in 4 files (`nightly-report.job.ts` 12, `main.ts` 12, `database.module.ts` 17, `database.ts` 7); runs on every pod           | 34 lines in 2 files (`nightly-report.scheduler.ts` 17, `main.ts` 17, 3 of them the lock store); one run across the pods (nvl-t582). Before `@leyyo/scheduler-records` 2.0.6: 31 lines, `main.ts` 14 |
+| Once across the pods               | +23 lines: `night-claim.service.ts` 15, the job 12 → 19, the module +1; and a migration for the claims table                          | nothing more                                                                                                                                                                                        |
+| The same with pg-boss              | 55 lines in 4 files (`boss-report.job.ts` 12, `boss.main.ts` 19, the two database files), two packages, instead of `@nestjs/schedule` | not needed                                                                                                                                                                                          |
+| A dead pod's run taken over        | not in the framework                                                                                                                  | 1 line: `delivery: 'at-least-once'`                                                                                                                                                                 |
+| A missed night run at start        | not in the framework                                                                                                                  | 1 line: `misfirePolicy: 'run-once'`                                                                                                                                                                 |
+| No run on a run                    | 1 option, `waitForCompletion: true`, inside a pod only                                                                                | the default, across the pods                                                                                                                                                                        |
 
 Packages: NestJS `@nestjs/schedule` (and `@nestjs/typeorm`, `typeorm`, `pg` for the database it
-has anyway); Leyyo `@leyyo/scheduler`, `@leyyo/scheduler-croner`, `@leyyo/scheduler-records` and,
+has anyway); Leyyo `@leyyo/scheduler`, `@leyyo/scheduler-croner`, `@leyyo/scheduler-records`, for
+the lock `@leyyo/lock` and `@leyyo/lock-records` (new with `@leyyo/scheduler-records` 2.0.6) and,
 for the store, `@leyyo/entity`, `@leyyo/entity-records`, `@leyyo/entity-postgres` on `@leyyo/sql`
 and `@leyyo/sql-postgres`.
 
@@ -195,9 +228,11 @@ and `@leyyo/sql-postgres`.
 - **A pod that dies in the run**: NestJS as documented still delivers the report, since the other
   pod was running its copy (nvl-t589); Leyyo's default loses the night (nvl-t587) until the job
   says `delivery: 'at-least-once'` (nvl-t588). For a job that may run twice, the documented NestJS
-  setup is the more robust default.
+  setup is the more robust default. What `@leyyo/scheduler` 2.0.55 changed is the trace, not the
+  night: the lost run is closed as `abandoned` with a warning.
 - **Fewer moving parts for one pod**: `@nestjs/schedule` needs no table and one package; Leyyo's
-  shared store needs an entity store and four more packages.
+  shared store needs an entity store, a lock store and six more packages (two of them for the
+  lock, since `@leyyo/scheduler-records` 2.0.6).
 - **The lock by hand is small**: 23 lines and one table give one report a night (nvl-t583).
 - **pg-boss as the community row** gives one report a night and a history of the jobs with two
   packages and no table of the team's own (nvl-t584).
@@ -208,22 +243,45 @@ and `@leyyo/sql-postgres`.
 1. **A forgotten shared store is silent** (nvl-t585). `CronerProvider.create().attach()` without
    `.scheduler({ store })` runs the night on every pod, exactly as `@nestjs/schedule` does, and
    the only trace is `"store":"memory"` in the info line `scheduler opened`. The README says the
-   memory store is for one pod; nothing at start says so.
-2. **A fix that names a replaced package** (nvl-t586). `leyyo.scheduler.at-least-once-without-store`
-   says `Plug in a shared store (SqlSchedulerStore of @leyyo/scheduler-sql)`, while the README of
-   `@leyyo/scheduler-records` says it replaces `@leyyo/scheduler-sql`.
-3. **A dead run stays `running`**. With the default delivery the record of a run whose pod died
-   was still `running` seconds later (nvl-t587) and after the next night ran (nvl-t596); the
-   history shows a run that is still going. Nothing is logged about it on the pod that lives.
+   memory store is for one pod; nothing at start says so. Unchanged on `@leyyo/scheduler` 2.0.55.
+2. **A patch release that stops the start** (nvl-t597). `@leyyo/scheduler-records` 2.0.9 needs a
+   lock store that 2.0.0 did not (from 2.0.6 on, by the READMEs of the releases; 2.0.0 and 2.0.9
+   were run), and both are inside `^2.0.0`: an application that ran on 2.0.0
+   fails its start with `leyyo.scheduler.overlap-without-lock-store` after an update, until it
+   adds two packages and three lines. The error is loud and its fix is exact, so nothing runs
+   twice; the version number does not say that a step was added. The README of
+   `@leyyo/scheduler-records` marks the package experimental, with no stability promise, while
+   `@leyyo/scheduler`, whose README names it as the store for more than one pod, is marked stable.
+3. **A pod stopped as its run ends may keep the job's lock** (seen while moving the topic, not a
+   test). A Leyyo pod that gets SIGTERM in the milliseconds a run ends closes its entity store
+   before the scheduler has freed the lock of the run: it logs the warning `the lock of a run
+could not be freed; its lease runs out by itself` (`StoreUnavailableError`) and exits, and the
+   lock `scheduler:running:<job>` stays held for its lease, 30 s with the default beat. Until
+   then every pod records the job's times as `skipped`, `overlap`, also the make-up run of
+   `misfirePolicy: 'run-once'` at the next start, although no run is going. Of 14 pods stopped 0
+   to 30 ms after their run wrote its row, 3 left the lock held (all within 4 ms) and one of
+   them also left the record of the run `running` (`run record not written; trying again`). It
+   failed nvl-t590 twice in six runs, until the scenario stopped its pods clear of a run. A pod
+   stopped while the report was working (1.5 s) waited for it, recorded `success` and freed the
+   lock, three times of three. Not compared with `@leyyo/scheduler-records` 2.0.0.
+
+Fixed since the first measurement:
+
+- **A fix that named a replaced package** (nvl-t586): `leyyo.scheduler.at-least-once-without-store`
+  said `Plug in a shared store (SqlSchedulerStore of @leyyo/scheduler-sql)` on `@leyyo/scheduler`
+  2.0.42; on 2.0.55 it says `recordsSchedulerStore of @leyyo/scheduler-records`, the package of
+  the README.
+- **A dead run stayed `running`** (nvl-t587, nvl-t596): on 2.0.42 the record of a run whose pod
+  died stayed `running`, also after the next night ran, and nothing was logged. On 2.0.55 the
+  next pod that reads it closes it as `abandoned` and logs a warning.
 
 ## Not measured
 
-- **Leyyo's published versions.** The repository has `@leyyo/scheduler` 2.0.42 and
-  `@leyyo/scheduler-records` 2.0.0 installed; 2.0.54 and 2.0.8 are published. Their READMEs say a
-  job that cannot overlap then holds a lock of `@leyyo/lock` and the start fails without a lock
-  store (`leyyo.scheduler.overlap-without-lock-store`): `main.ts` grows by
-  `locks.use(recordsLockStore({ store: 'main' }))` and two packages. Read, not run; installing
-  them here would change `workspaces/cron` too.
+- **The lock store on Redis**, `cacheLockStore` of `@leyyo/lock-cache`: the other store the
+  scheduler's README names; this topic may use PostgreSQL only.
+- **The default beat**: the dead run was closed as `abandoned` with `SCHEDULER_HEARTBEAT_MS=300`;
+  with the default of 10 s it takes three beats and the next look of a pod (the README of
+  `@leyyo/scheduler`; not timed here).
 - **`@nestjs/bullmq`** with a repeatable job: it needs a Redis, and this topic may use PostgreSQL
   only.
 - **pg-boss with a dead pod, a missed night or a long run**: its documentation describes a retry

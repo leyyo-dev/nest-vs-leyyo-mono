@@ -225,22 +225,25 @@ describe('Leyyo: a file upload', () => {
   );
 
   test(
-    '[nvl-t806] Leyyo: the limit of one field, @Upload({ maxSizeBytes }), is checked once the file was received whole',
+    '[nvl-t806] Leyyo: the limit of one field, @Upload({ maxSizeBytes }), is checked on the stream: the temp file goes when the limit is passed, the client gets 413',
     async () => {
       const known = await photoNames();
       const form = photoForm(pngOf(6 * MIB));
       const upload = slow('/photos/thumbnail', form);
-      await upload.sendTo(form.body.length - 1000);
-      // Two MiB past the field's limit the temp file is still being written.
-      const [partial] = await filesWhen(
-        dir.temp,
-        (files) => (files[0]?.size ?? 0) >= 6 * MIB - 2000,
-      );
-      assert.ok(partial !== undefined && partial.size > 4 * MIB, JSON.stringify(partial));
+      // Below the field's limit of 4 MiB the temp file is being written.
+      await upload.sendTo(3 * MIB);
+      const [partial] = await filesWhen(dir.temp, (files) => (files[0]?.size ?? 0) >= 2 * MIB);
+      assert.ok(partial !== undefined && partial.size >= 2 * MIB, JSON.stringify(partial));
+      // One MiB past it the file is gone; up to `@leyyo/server` 2.0.75 it was received whole.
+      await upload.sendTo(5 * MIB);
+      assert.deepEqual(await tempLeft(), []);
+      await sleep(300);
+      // No answer yet: the rest of the body is read and dropped first.
       assert.equal(upload.isAnswered, false);
       await upload.sendTo();
       const answer = await upload.answer();
       assert.equal(answer.status, 413);
+      assert.equal(answer.sentWhenAnswered, form.body.length);
       const { name, message, params } = answer.body as Refusal;
       assert.deepEqual(
         { name, message, params },
@@ -295,7 +298,7 @@ describe('Leyyo: a file upload', () => {
   );
 
   test(
-    '[nvl-t808] Leyyo: no count limit of a route: a second file in the field is a 422, a file in an undeclared field is read and dropped, a form has at most 1000 parts',
+    '[nvl-t808] Leyyo: a second file in the field is a 422, a file in an undeclared field is a 400 before a byte of it is kept; undeclared text fields are dropped, a form has at most 1000 parts',
     async () => {
       const known = await photoNames();
       const content = pngOf(50_000);
@@ -316,17 +319,33 @@ describe('Leyyo: a file upload', () => {
         ['Expected leyyo.http.HttpFile at $.photo, got undefined'],
       );
       assert.deepEqual(await photoNames(), known);
-      // A file nobody declared: taken off the wire into the storage of the route, then dropped.
+      // A file nobody declared: refused, and nothing of it reaches the storage of the route. Up
+      // to `@leyyo/server` 2.0.75 it was written to the temp folder, dropped, and the answer a 201.
+      const logged = app.output.length;
       const strayForm = formOf([...FIELDS, png('other', pngOf(4 * MIB)), png('photo', content)]);
       const stray = slow('/photos/disk', strayForm);
       await stray.sendTo(3 * MIB);
-      const [partial] = await filesWhen(dir.temp, (files) => (files[0]?.size ?? 0) >= 2 * MIB);
-      assert.ok(partial !== undefined && partial.size >= 2 * MIB, JSON.stringify(partial));
+      await sleep(300);
+      assert.deepEqual(await filesOf(dir.temp), []);
+      assert.equal(stray.isAnswered, false);
       await stray.sendTo();
-      const taken = await stray.answer();
-      assert.equal(taken.status, 201);
-      assert.equal((taken.body as Receipt).size, 50_000);
+      const refused = await stray.answer();
+      assert.equal(refused.status, 400);
+      assert.equal(refused.sentWhenAnswered, strayForm.body.length);
+      {
+        const { name, message, params } = refused.body as Refusal;
+        assert.deepEqual(
+          { name, message, params },
+          {
+            name: 'leyyo.http.UnexpectedUploadError',
+            message: 'The route takes no file in other',
+            params: { field: 'other' },
+          },
+        );
+      }
       assert.deepEqual(await tempLeft(), []);
+      assert.deepEqual(await photoNames(), known);
+      assert.equal(app.output.slice(logged), '');
       // Text fields nobody declared are dropped as well.
       const extras = Array.from({ length: 9 }, (_, i) => ({
         name: `extra${String(i)}`,
@@ -338,7 +357,7 @@ describe('Leyyo: a file upload', () => {
         formOf([...FIELDS, ...extras, png('photo', content)]),
       );
       assert.equal(many.status, 201);
-      assert.equal((await photoNames()).length, known.length + 2);
+      assert.equal((await photoNames()).length, known.length + 1);
       const parts = Array.from({ length: 1000 }, (_, i) => ({
         name: `extra${String(i)}`,
         value: 'x',
@@ -355,7 +374,7 @@ describe('Leyyo: a file upload', () => {
         { name: 'leyyo.http.TooManyPartsError', message: 'The form has more than 1000 parts' },
       );
       assert.deepEqual(await tempLeft(), []);
-      assert.equal((await photoNames()).length, known.length + 2);
+      assert.equal((await photoNames()).length, known.length + 1);
     },
     TEST_TIMEOUT_MS,
   );

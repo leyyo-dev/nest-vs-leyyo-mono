@@ -23,17 +23,18 @@ the cache keys and of the BullMQ keys. At its end it drops the schema, deletes t
 consumer groups and removes the Redis keys of its prefix. No credential is in the repository; the
 only token is the test value `Foobar123!!`.
 
-Tested (2026-12-04, macOS): Node.js 26.12.1, TypeScript 6.0.3, PostgreSQL 16, Apache Kafka 4.1.0,
+Tested (2026-12-04, macOS): Node.js 24.22.1, TypeScript 6.0.3, PostgreSQL 16, Apache Kafka 4.1.0,
 Redis; `@nestjs/core`, `@nestjs/common` and `@nestjs/microservices` 12.6.3 on Express with kafkajs
 2.2.4, `@nestjs/bullmq` 12.0.2 with bullmq 6.7.12, `@nestjs/cache-manager` 12.0.5 with
 cache-manager 7.2.9, keyv 5.6.0 and `@keyv/redis` 5.1.6, `@nestjs/schedule` 12.0.4,
 `@nestjs/typeorm` 12.0.3 with TypeORM 1.1.4 and pg 8.23.1, `@willsoto/nestjs-prometheus` 7.0.0
-with `@prometheus-io/client` 0.16.1, `@nestjs/observe` 0.3.30; `@leyyo/core` 2.0.165,
-`@leyyo/server` 2.0.75 on `@leyyo/server-node` 2.0.22, `@leyyo/app-infra` 2.0.30 (prom-client
-15.1.3), `@leyyo/broker` 2.0.66 with `@leyyo/broker-kafka` 2.0.35, `@leyyo/queue` 2.0.66 with
+with `@prometheus-io/client` 0.16.1, `@nestjs/observe` 0.3.30; `@leyyo/core` 2.0.167,
+`@leyyo/server` 2.0.77 on `@leyyo/server-node` 2.0.22, `@leyyo/app-infra` 2.0.31
+(`@prometheus-io/client` 0.16.1), `@leyyo/broker` 2.0.66 with `@leyyo/broker-kafka` 2.0.35,
+`@leyyo/queue` 2.0.67 with
 `@leyyo/queue-bullmq` 2.0.40 on `@leyyo/cache-ioredis` 2.0.21, `@leyyo/cache` 2.0.29 with
 `@leyyo/cache-redis` 2.0.20, `@leyyo/sql` 2.0.37 with `@leyyo/sql-postgres` 2.0.31,
-`@leyyo/scheduler` 2.0.42 with `@leyyo/scheduler-croner` 2.0.17.
+`@leyyo/scheduler` 2.0.55 with `@leyyo/scheduler-croner` 2.0.17.
 
 ## The rows
 
@@ -79,14 +80,17 @@ until the three events and the three jobs were handled and the cron job ran twic
 | NestJS, module registered | 4 lines                                                        | 200                           | none                                                            | 0                  | 109            | anyone                                                 | nvl-t771, nvl-t772 |
 | NestJS, written           | 114 lines, 4 new files                                         | 200 with the token            | 4: the HTTP handlers and the Kafka handlers                     | 77                 | 109            | the holder of the token the developer's guard checks   | nvl-t773 to t775   |
 | NestJS, `@nestjs/observe` | 11 lines, 1 new file                                           | 404                           | no series; batches to a collector that name all six parts       | none               | none           | nobody: the agent pushes to its collector              | nvl-t776           |
-| Leyyo                     | 1 line (`import '@leyyo/app-infra'`) and `INFRA_METRICS_TOKEN` | `/infra/metrics`, 200 with it | 17: the server, the broker, the queue, SQL, the cache, the jobs | 187                | 84 to 93       | the holder of `INFRA_METRICS_TOKEN`; closed without it | nvl-t762 to t769   |
+| Leyyo                     | 1 line (`import '@leyyo/app-infra'`) and `INFRA_METRICS_TOKEN` | `/infra/metrics`, 200 with it | 17: the server, the broker, the queue, SQL, the cache, the jobs | 187                | 118            | the holder of `INFRA_METRICS_TOKEN`; closed without it | nvl-t762 to t769   |
 | Leyyo, without the import | none                                                           | 404                           | none                                                            | 0                  | 0              | nobody: no route                                       | nvl-t769           |
 
 The lines are counted against the row's plain entry (`nest` `main`, 4 lines; `leyyo` `bare.main`,
 3 lines), without blanks and comments; "Code counted" has the files. The process series are the
-default metrics of the Prometheus client (`process_*`, `nodejs_*`); their number moves with the
-kinds of garbage collection a process has seen, so the suite asserts a range for them and the
-exact number only for the shop's own series.
+default metrics of the Prometheus client (`process_*`, `nodejs_*`), the same client on both sides
+since `@leyyo/app-infra` 2.0.31; their number moves with the kinds of garbage collection a process
+has seen (9 series each: the NestJS process had seen two kinds, the Leyyo process three, in every
+run measured), so the suite asserts the same range for both (90 to 130) and the exact number only
+for the shop's own series. On `@leyyo/app-infra` 2.0.30 (prom-client 15.1.3) the Leyyo row had 84
+to 93.
 
 ## Part by part
 
@@ -101,7 +105,7 @@ What a scrape (or, for `@nestjs/observe`, a batch) holds for each part of the mi
 | Database connection | —                                                    | — (not written)                                                                                         | a span `pg SELECT {schema}.bikes` under its request or job  | `sql_queries_total{connection,result}`, `sql_query_duration_seconds{connection}`                                                                                                                                                                  |
 | Cache               | —                                                    | — (not written)                                                                                         | a span `Object.get` (the cache manager) under its request   | `cache_requests_total{connection,op,result}`, `cache_operation_duration_seconds{connection,op}`                                                                                                                                                   |
 | Cron job            | —                                                    | — (not written)                                                                                         | a job `cron BikesService.count`                             | `scheduler_runs_total{job,status}`, `scheduler_run_duration_seconds{job}`; `scheduler_run_errors_total` declared, no sample (no run failed)                                                                                                       |
-| The process         | — / 29 families of `@prometheus-io/client` 0.16.1    | the same 29                                                                                             | runtime samples, by its README (not asserted)               | 27 families of prom-client 15.1.3                                                                                                                                                                                                                 |
+| The process         | — / 29 families of `@prometheus-io/client` 0.16.1    | the same 29                                                                                             | runtime samples, by its README (not asserted)               | the same 29 (27 of prom-client 15.1.3 up to `@leyyo/app-infra` 2.0.30)                                                                                                                                                                            |
 
 No part of the mix is without metrics on both sides: Leyyo fills every one, and on NestJS every one
 is empty until code is written or `@nestjs/observe` is wired.
@@ -114,10 +118,13 @@ is empty until code is written or `@nestjs/observe` is wired.
   `@leyyo/scheduler`. The counters read what the mix did: 3 messages published and 3 consumed
   (`result="ok"`), 3 jobs added and 3 processed (`result="completed"`), 5 cache hits, 6 misses and
   5 sets, one query per miss and per run of the job, 10 answers `200` of `/bikes/:bikeId`.
-- **Names** (nvl-t763). Every counter ends in `_total`, every histogram in `_seconds`, no name
-  carries another unit. The only names off the practice are three gauges of the Prometheus client
-  itself that end in `_total` (`nodejs_active_handles_total`, `nodejs_active_requests_total`,
-  `nodejs_active_resources_total`); NestJS with the community module has the same three.
+- **Names** (nvl-t763). Every counter of the shop ends in `_total`, every histogram in `_seconds`,
+  no name carries another unit. The only names off the practice are four of the Prometheus client
+  itself: three gauges that end in `_total` (`nodejs_active_handles_total`,
+  `nodejs_active_requests_total`, `nodejs_active_resources_total`) and
+  `nodejs_eventloop_utilization_histogram`, a histogram of a ratio without a unit in its name.
+  NestJS with the community module has the same four (nvl-t772): since `@leyyo/app-infra` 2.0.31
+  both run on `@prometheus-io/client`. On 2.0.30 (prom-client) Leyyo had only the three gauges.
 - **Labels** (nvl-t764). Every series carries `service` (the name of the package,
   `nest-vs-leyyo-metrics-leyyo`) and `env` (`DEPLOY_ENV`). The `route` label is the template: after
   six bike ids, an id that is no number and three made-up paths its values are `/bikes/:bikeId`,
@@ -130,7 +137,9 @@ is empty until code is written or `@nestjs/observe` is wired.
   for the cache, 17 each for the broker and the queue, 15 each for SQL and the scheduler. A
   histogram is 14 series per label set (12 buckets, the sum, the count). The same mix a second
   time adds no series. Up to `@leyyo/broker` 2.0.59 and `@leyyo/queue` 2.0.64 the count was 185:
-  the two gauges below had no sample.
+  the two gauges below had no sample. Next to them the scrape holds the 29 process families of
+  `@prometheus-io/client`, `nodejs_eventloop_utilization_summary` and
+  `nodejs_eventloop_utilization_histogram` among them (118 series in the runs measured).
 - **Made-up requests** (nvl-t766). Twenty more made-up paths add no series; they are counted in
   the one series `route=""`, `status="404"`. A method outside the HTTP methods is counted as
   `_OTHER`: `PURGE`, `PROPFIND` and `REPORT` to a made-up path together made one series,
@@ -215,12 +224,13 @@ a producer of their own, a DTO for the path parameter). No line of either shop n
 
 ## Where NestJS is ahead or equal
 
-- **The process metrics are equal**, with two more families on the community module:
-  `@willsoto/nestjs-prometheus` 7.0.0 runs on `@prometheus-io/client` 0.16.1 (29 families, with
-  the two event-loop-utilization ones), `@leyyo/app-infra` 2.0.30 on prom-client 15.1.3 (27
-  families). They are two packages: 15.1.3 is the latest release of prom-client, which npm marks
-  deprecated ("prom-client has been replaced by @prometheus-io/client"); `@prometheus-io/client`
-  is the package of the Prometheus project (`prometheus/client_js`), first published in August 2026. The three gauges that end in `_total` are on both sides.
+- **The process metrics are equal**: `@willsoto/nestjs-prometheus` 7.0.0 and, since 2.0.31,
+  `@leyyo/app-infra` both run on `@prometheus-io/client` 0.16.1, the package of the Prometheus
+  project (`prometheus/client_js`): the same 29 families, with the two event-loop-utilization
+  ones, and the same four names off the practice (nvl-t763, nvl-t765, nvl-t771, nvl-t772). Up to
+  `@leyyo/app-infra` 2.0.30 Leyyo ran on prom-client 15.1.3 (27 families), which npm marks
+  deprecated ("prom-client has been replaced by @prometheus-io/client"); there NestJS with the
+  community module was ahead.
 - **Written by hand, the HTTP metrics come out the same**: the same names, the route template, no
   id in a label, a stable series count (nvl-t774, nvl-t775). The difference is the 114 lines, not
   the result.
@@ -251,15 +261,21 @@ a producer of their own, a DTO for the path parameter). No line of either shop n
    method as `_OTHER`, so a flood of made-up paths adds no series". On 2.0.69 `PURGE`, `PROPFIND`
    and `REPORT` to a made-up path gave one series each (`method="PURGE"`, …); now the three are
    `http_server_requests_total{method="_OTHER",route="",status="404",…} 3`.
-3. **Three gauges end in `_total`** (nvl-t763): `nodejs_active_handles_total`,
-   `nodejs_active_requests_total`, `nodejs_active_resources_total`, the default metrics of
-   prom-client that `@leyyo/app-infra` turns on (`INFRA_COLLECT_DEFAULT_METRICS`). The same on
-   NestJS with the community module (nvl-t772).
-4. **`@leyyo/app-infra` runs on a package npm marks deprecated**: prom-client 15.1.3, the latest
-   release of prom-client, carries the notice "prom-client has been replaced by
-   @prometheus-io/client" (`npm view prom-client deprecated`, 2026-12-04). `@prometheus-io/client`
-   is another package, of the Prometheus project (0.16.1 under `@willsoto/nestjs-prometheus`
-   7.0.0). Read from the installed packages and the registry, no test.
+3. **Three gauges end in `_total`, and one histogram has no unit** (nvl-t763):
+   `nodejs_active_handles_total`, `nodejs_active_requests_total`, `nodejs_active_resources_total`
+   and, since `@leyyo/app-infra` 2.0.31, `nodejs_eventloop_utilization_histogram`: the default
+   metrics of the Prometheus client that `@leyyo/app-infra` turns on
+   (`INFRA_COLLECT_DEFAULT_METRICS`). The same four on NestJS with the community module
+   (nvl-t772).
+4. **Fixed: `@leyyo/app-infra` no longer runs on a package npm marks deprecated**, since 2.0.31:
+   its dependency is `@prometheus-io/client` `^0.16.1` (0.16.1 installed, the same copy as under
+   `@willsoto/nestjs-prometheus` 7.0.0), and prom-client is no longer in the installed tree
+   (`npm ls prom-client`: empty). The scrape shows it: 29 process families with the two of the
+   event loop utilization, where prom-client 15.1.3 had 27 (nvl-t765). On 2.0.30 it ran on
+   prom-client 15.1.3, which carries the notice "prom-client has been replaced by
+   @prometheus-io/client" (`npm view prom-client deprecated`, 2026-12-04). The shop's own 17
+   families, their names, labels and the 187 series did not change with the client (nvl-t762,
+   nvl-t764, nvl-t765).
 5. **The quick setup of the scheduler warns at start**: with `CronerProvider.create().attach()` and
    the defaults, the application logs `a drain takes longer than the force exit allows`
    (`owner: scheduler`, `needMs: 60000`, `forceExitAfterMs: 10000`). Seen in the log while writing

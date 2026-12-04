@@ -7,10 +7,12 @@ import {
   folderOf,
   get,
   leyyoKeysOf,
+  leyyoStartErrorOf,
   linesOf,
   REQUIRED,
   rowOf,
   rowsOf,
+  runOf,
   SECRET,
   SUPPLIER_URL,
   TEST_TIMEOUT_MS,
@@ -18,9 +20,19 @@ import {
 
 const CONFIG = [get('/probe/config')];
 
+const LEYYO_KEYS = [
+  'SHOP_SUPPLIER_URL: Expected leyyo.core.PlainText at $.supplierUrl, got undefined',
+  'SHOP_DB_PASSWORD: Expected leyyo.core.PlainText at $.dbPassword, got undefined',
+  'SHOP_SUPPLIER_KEY: Expected leyyo.core.PlainText at $.supplierKey, got undefined',
+];
+const HELD_MEMBER =
+  'leyyo.core.Integer is part of number, so number | leyyo.core.Integer is number';
+const REQUIRES_CLASS =
+  '@leyyo.core.OnBootstrap can be used only in classes marked with @leyyo.core.Injectable: PriceList.warm';
+
 describe('config checked at the start', () => {
   test(
-    '[nvl-t446] the three required keys missing: without a schema the application starts and reads `undefined`; Joi, class-validator, zod and Leyyo stop with exit code 1 and name all three in one start',
+    '[nvl-t446] the three required keys missing: without a schema the application starts and reads `undefined`; Joi, class-validator, zod and Leyyo stop with exit code 1 and name all three in one start; on Leyyo that start also names a union mistake of a DTO, in one StartCheckError, and not a hook in a class without @Injectable, which the next start names',
     async () => {
       const runs = await rowsOf({ requests: CONFIG });
       assert.equal(runs.plain.isListening, true);
@@ -55,11 +67,10 @@ describe('config checked at the start', () => {
       for (const key of ['SHOP_SUPPLIER_URL', 'SHOP_DB_PASSWORD', 'SHOP_SUPPLIER_KEY']) {
         assert.match(zod, new RegExp(`"path": \\[\\s+"${key}"\\s+\\]`));
       }
-      assert.deepEqual(leyyoKeysOf(runs.leyyo), [
-        'SHOP_SUPPLIER_URL: Expected leyyo.core.PlainText at $.supplierUrl, got undefined',
-        'SHOP_DB_PASSWORD: Expected leyyo.core.PlainText at $.dbPassword, got undefined',
-        'SHOP_SUPPLIER_KEY: Expected leyyo.core.PlainText at $.supplierKey, got undefined',
-      ]);
+      // No class of `config.main` has a problem, so the error is the `ConfigLoadError` itself.
+      assert.equal(leyyoStartErrorOf(runs.leyyo)?.name, 'leyyo.core.ConfigLoadError');
+      assert.equal(leyyoStartErrorOf(runs.leyyo)?.params?.count, 3);
+      assert.deepEqual(leyyoKeysOf(runs.leyyo), LEYYO_KEYS);
       // What to do, per key: the three keys have no default, and no fix offers one.
       for (const key of ['SHOP_SUPPLIER_URL', 'SHOP_DB_PASSWORD', 'SHOP_SUPPLIER_KEY']) {
         assert.ok(
@@ -68,6 +79,50 @@ describe('config checked at the start', () => {
         );
       }
       assert.doesNotMatch(runs.leyyo.output, /unset (them )?for (their|the field's) default/);
+
+      // The same three keys missing in an application with two mistakes of another kind
+      // (`several.main`): a DTO field whose union names a type and the type it is part of, and
+      // a class with `@OnBootstrap()` and no `@Injectable()`. Since `@leyyo/core` 2.0.167 a
+      // start whose config fails runs the checks of the classes too.
+      const first = await runOf('leyyo', 'several.main');
+      assert.equal(first.code, 1);
+      const found = leyyoStartErrorOf(first);
+      assert.equal(found?.name, 'leyyo.core.StartCheckError');
+      assert.equal(found.message, 'The start found 2 problems');
+      assert.equal(found.params?.count, 2);
+      assert.deepEqual(
+        found.items?.map((i) => [i.name, i.code, i.message]),
+        [
+          ['leyyo.core.ConfigLoadError', undefined, 'Config could not be loaded'],
+          ['leyyo.core.DeveloperError', 'leyyo.core.type.held-member', HELD_MEMBER],
+        ],
+      );
+      assert.deepEqual((found.items[0]?.params?.fix ?? '').split('\n').slice(1), LEYYO_KEYS);
+      assert.equal(found.items[0]?.items?.length, 3);
+      assert.equal(
+        found.items[1]?.params?.fix,
+        'Write number alone, or drop number: leyyo.core.Integer.',
+      );
+      // The hook without `@Injectable()` is a constraint of a decorator (`requiresClass`) and is
+      // not in that start: the class has member decorators only and is not known yet.
+      assert.doesNotMatch(first.output, /requires-class|PriceList/);
+
+      // The second start, the keys given and the union left as it is: the hook alone, and the
+      // union is not named with it. The union stops a start on its own (`several.union.main`).
+      const second = await runOf('leyyo', 'several.main', { env: REQUIRED });
+      assert.equal(second.code, 1);
+      assert.deepEqual(
+        [leyyoStartErrorOf(second)?.name, leyyoStartErrorOf(second)?.code],
+        ['leyyo.core.DeveloperError', 'leyyo.core.decorator.requires-class'],
+      );
+      assert.equal(leyyoStartErrorOf(second)?.message, REQUIRES_CLASS);
+      assert.doesNotMatch(second.output, /held-member|StartCheckError/);
+      const union = await runOf('leyyo', 'several.union.main', { env: REQUIRED });
+      assert.equal(union.code, 1);
+      assert.deepEqual(
+        [leyyoStartErrorOf(union)?.code, leyyoStartErrorOf(union)?.message],
+        ['leyyo.core.type.held-member', HELD_MEMBER],
+      );
     },
     TEST_TIMEOUT_MS,
   );

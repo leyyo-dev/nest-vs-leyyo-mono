@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-lost-update",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "private": true,
   "description": "A lost update, NestJS next to Leyyo: two writers of one bike on a real PostgreSQL, and what TypeORM, @leyyo/sql and @leyyo/entity lose, refuse and answer",
   "keywords": [

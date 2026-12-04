@@ -74,8 +74,9 @@ npm start -w @leyyo/nest-vs-leyyo-signup-email-leyyo   # PRJ_PORT, 7261 by defau
 ```
 
 It reads `SQL_POSTGRES_*`, `QUEUE_PGBOSS_SCHEMA` and `EMAIL_SMTP_HOST`, `EMAIL_SMTP_PORT`,
-`EMAIL_SMTP_FROM`. Three entry files are three rows of the topic: `main.ts` (as the READMEs give
-it), `locale.main.ts` (with `@leyyo/i18n-locale`) and `set.main.ts` (a worker that sets the stored
-language without asking the policy).
+`EMAIL_SMTP_FROM`. Four entry files are four rows of the topic: `main.ts` (as the READMEs give
+it, the job written with the customer through the outbox of the queue), `locale.main.ts` (with
+`@leyyo/i18n-locale`), `set.main.ts` (a worker that sets the stored language without asking the
+policy) and `direct.main.ts` (the job added to the queue directly, as before the outbox).
 
 The suite of the topic, `../suite`, runs it next to the other framework's application.

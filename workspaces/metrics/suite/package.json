@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-metrics",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "private": true,
   "description": "Prometheus metrics out of the box, NestJS next to Leyyo (nvl-33): which metric families fill with no developer code, their names and labels, the series count, and what the developer writes for the rest",
   "keywords": [

@@ -15,16 +15,4 @@ export class BikeTables {
     );
     return rows.map((r) => r.sku);
   }
-
-  /** The bikes in the trash with who moved them there and when: the repository has no such list. */
-  async trash(): Promise<unknown[]> {
-    const { rows } = await this._db.execute<{ item: unknown }>(
-      `SELECT jsonb_build_object('id', b.value->'id', 'sku', b.value->'sku',
-              'deletedAt', t.value->'createdAt', 'deletedBy', t.value->'createdBy') AS item
-         FROM ${SCHEMA}.bikes b
-         JOIN ${SCHEMA}.trashes t ON t.value->>'id' = b.value->>'_trashId'
-        ORDER BY t.value->>'createdAt'`,
-    );
-    return rows.map((r) => r.item);
-  }
 }

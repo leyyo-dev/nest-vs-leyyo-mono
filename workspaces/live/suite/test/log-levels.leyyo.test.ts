@@ -173,18 +173,24 @@ describe('log levels changed through the hub: Leyyo', () => {
   );
 
   test(
-    '[nvl-t286] Leyyo: a process that starts after the change asks the hub for the levels at its start and has them with no new command',
+    '[nvl-t286] Leyyo: a process that starts after the change asks the hub for the levels at its start and has them with no new command, before its server listens',
     async () => {
       hook.setState('logger.levels', { version: 6, levels: QUIETER });
       let late: ShopApp | undefined;
       try {
         late = await startLeyyoPod(hook, text, 'pod-c');
-        // The state is asked for after the server listens, so the suite waits for its audit line.
-        const output = await late.outputMatching(/"kind":"the state at start","version":6/, 5_000);
-        assert.ok(
-          output.indexOf('"message":"http server listening"') <
-            output.indexOf('"kind":"the state at start"'),
-        );
+        // Since @leyyo/core 2.0.166 the server listens in the last stage of the start, so the
+        // state is asked for and applied before the port is open: no request meets the old levels.
+        const output = await late.outputMatching(/"message":"application started"/, 5_000);
+        assert.match(output, /"kind":"the state at start","version":6/);
+        const lines = output.trim().split('\n');
+        const indexOf = (part: string): number => lines.findIndex((l) => l.includes(part));
+        const asked = indexOf('"kind":"the state at start"');
+        const applied = indexOf('"logger":"leyyo.audit.LogLevels","message":"log levels changed"');
+        const listening = indexOf('"message":"http server listening"');
+        assert.ok(asked !== -1 && asked < applied, output);
+        assert.ok(applied < listening, output);
+        assert.ok(listening < indexOf('"message":"application started"'), output);
         assert.deepEqual(await written(late, 'late'), QUIET_LINES);
         const [hub] = recordsOf(late, 'leyyo.audit.hub');
         assert.deepEqual(hub?.fields, { kind: 'the state at start', version: 6, levels: QUIETER });

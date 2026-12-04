@@ -39,14 +39,6 @@ export class LaterController {
     return this._tables.skus();
   }
 
-  /** The trash, in SQL written by hand. */
-  @Get('/trash')
-  @NoInput()
-  @Output('unknown')
-  trash(): Promise<unknown> {
-    return this._tables.trash();
-  }
-
   /** Deletes a bike for good, in the trash or not. */
   @Delete('/bikes/:id')
   @Input(BikeIdDto)

@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-signup-email",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "private": true,
   "description": "An e-mail after sign-up, NestJS next to Leyyo: a template, the language, a queue on PostgreSQL and retries",
   "keywords": [

@@ -139,7 +139,7 @@ describe.skipIf(HOST === undefined)('a nightly job across pods', () => {
   );
 
   test(
-    '[nvl-t586] Leyyo without the shared store and a job that asks for a takeover: the start fails and says why',
+    '[nvl-t586] Leyyo without the shared store and a job that asks for a takeover: the start fails and names the store to plug in',
     async () => {
       const exit = await exitOf('leyyo', 'memory-recover.main', stage.env('0 2 * * *'));
       assert.notEqual(exit.code, 0);
@@ -148,17 +148,18 @@ describe.skipIf(HOST === undefined)('a nightly job across pods', () => {
         exit.output,
         /"message":"RecoveringReportScheduler is at least once, and the store is not shared"/,
       );
-      // Finding: the fix names a package the README of @leyyo/scheduler-records says it replaced.
+      // The fix names the store of the README; it named a replaced package on 2.0.42.
       assert.match(
         exit.output,
-        /Plug in a shared store \(SqlSchedulerStore of @leyyo\/scheduler-sql\)/,
+        /Plug in a shared store \(recordsSchedulerStore of @leyyo\/scheduler-records\)/,
       );
+      assert.doesNotMatch(exit.output, /scheduler-sql/);
     },
     TEST_TIMEOUT_MS,
   );
 
   test(
-    '[nvl-t587] the pod that runs the night dies, defaults: nobody runs it again on either side; Leyyo keeps the run as running',
+    '[nvl-t587] the pod that runs the night dies, defaults: nobody runs it again on either side; the Leyyo pod that lives closes the run as abandoned and warns',
     async () => {
       const night = Stage.nightIn(AHEAD_MS);
       const env = stage.env(night.pattern, { ...BEAT, SAMPLE_WORK_MS: '4000' });
@@ -182,19 +183,25 @@ describe.skipIf(HOST === undefined)('a nightly job across pods', () => {
       }
       // Nest: the claim of the dead pod stays, so the night stays taken.
       assert.equal((await stage.claims()).length, 1);
-      // Leyyo: the record of the run is still `running`; it is the trace of the lost night.
+      // Leyyo: the pod that lives closed the record of the run as `abandoned` once its lease ran
+      // out; the night is still lost, and the history says so.
       const records = await stage.records();
       assert.deepEqual(
         records.map((r) => [r.status, r.trigger]),
-        [['running', 'schedule']],
+        [['abandoned', 'schedule']],
       );
-      // The Leyyo pod that lives says nothing about the dead run.
+      // It says so once, in a warning that names the job, the run and the dead pod.
       const alive = pods.filter((p) => p.isRunning);
       assert.equal(alive.length, 1);
       const loud = (alive[0]?.output ?? '')
         .split('\n')
         .filter((line) => /"level":"(warn|error)"/.test(line) && !isOfTheEnvironment(line));
-      assert.deepEqual(loud, []);
+      assert.equal(loud.length, 1, JSON.stringify(loud));
+      assert.match(
+        loud[0] ?? '',
+        /"level":"warn".*"message":"run of a dead pod abandoned, its lease ran out","fields":\{"job":"NightlyReportScheduler","runId":"[^"]+","pod":"[^"]+","leaseEndedAt":"[^"]+"/,
+      );
+      assert.ok((loud[0] ?? '').includes(`"pod":"${records[0]?.pod ?? ''}"`), loud[0]);
     },
     TEST_TIMEOUT_MS,
   );
@@ -269,11 +276,16 @@ describe.skipIf(HOST === undefined)('a nightly job across pods', () => {
       ): Promise<{ trigger: string; night: Date }[]> => {
         await stage.clear();
         await stage.pods(framework, entry, 2, env);
-        await until(
+        const [ran] = await until(
           () => stage.rows(framework),
           (r) => r.length > 0,
           8_000,
         );
+        assert.ok(ran !== undefined, framework);
+        // The pods are stopped a second after the time they ran, clear of a run: a Leyyo pod
+        // stopped in the milliseconds its run ends may leave the lock of the job held for its
+        // lease (README, finding 3), which is not what this scenario measures.
+        await Stage.until(ran.night, 1_000);
         await stage.stop();
         const downAt = Date.now();
         await Stage.until(new Date(downAt), 7_000);
@@ -458,7 +470,7 @@ describe.skipIf(HOST === undefined)('a nightly job across pods', () => {
   );
 
   test(
-    '[nvl-t596] the night after a pod died in a run, defaults: both run it; on Leyyo the dead run is still recorded as running beside it',
+    '[nvl-t596] the night after a pod died in a run, defaults: both run it; on Leyyo the dead run is recorded as abandoned beside it',
     async () => {
       // A report every four seconds stands for the nights; the first one loses its pod.
       const env = stage.env('*/4 * * * * *', { ...BEAT, SAMPLE_WORK_MS: '1500' });
@@ -495,8 +507,27 @@ describe.skipIf(HOST === undefined)('a nightly job across pods', () => {
         assert.equal(rows[0]?.endedAt, null);
       }
       const records = await stage.records();
-      assert.equal(records[0]?.status, 'running');
+      assert.equal(records[0]?.status, 'abandoned');
       assert.ok(records.slice(1).some((r) => r.status === 'success'));
+      assert.ok(records.every((r) => r.status !== 'running'));
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  test(
+    '[nvl-t597] Leyyo with the shared store and the lock store forgotten: the start fails and names the two lock stores',
+    async () => {
+      const exit = await exitOf('leyyo', 'lockless.main', stage.env('0 2 * * *'));
+      assert.notEqual(exit.code, 0);
+      assert.match(exit.output, /"code":"leyyo\.scheduler\.overlap-without-lock-store"/);
+      assert.match(
+        exit.output,
+        /"message":"NightlyReportScheduler cannot overlap, and no lock store is attached"/,
+      );
+      assert.match(exit.output, /"fix":"Attach one in the setup[^"]*recordsLockStore/);
+      assert.match(exit.output, /"fix":"[^"]*cacheLockStore/);
+      // Nothing ran: the job never got a night.
+      assert.deepEqual(await stage.rows('leyyo'), []);
     },
     TEST_TIMEOUT_MS,
   );

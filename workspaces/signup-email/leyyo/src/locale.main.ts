@@ -16,7 +16,7 @@ import { SQL_POSTGRES_CONFIG, SqlPostgres } from '@leyyo/sql-postgres';
 locales.configure({ allowed: ['en', 'tr'] });
 locales.attach();
 SqlPostgres.configure(SQL_POSTGRES_CONFIG);
-QueuePgboss.configure(QUEUE_PGBOSS_CONFIG);
+QueuePgboss.configure(QUEUE_PGBOSS_CONFIG).outbox({ sql: 'main' });
 EmailSmtp.configure(EMAIL_SMTP_CONFIG);
 
 await lifecycle.start();

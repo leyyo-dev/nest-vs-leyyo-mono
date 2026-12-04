@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-testing",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Tests a team writes, NestJS next to Leyyo: a unit test with three mocked dependencies and an e2e test of a protected route",
   "keywords": [

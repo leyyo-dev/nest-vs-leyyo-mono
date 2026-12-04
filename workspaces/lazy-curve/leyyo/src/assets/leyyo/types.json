@@ -77,5 +77,67 @@
     "velo.shop.WebhooksController.accept": {
       "output": "string"
     }
+  },
+  "injects": {
+    "velo.shop.AdminController": [
+      "velo.shop.AdminService"
+    ],
+    "velo.shop.BackupsController": [
+      "velo.shop.BackupsService"
+    ],
+    "velo.shop.BillingController": [
+      "velo.shop.BillingService"
+    ],
+    "velo.shop.CatalogController": [
+      "velo.shop.CatalogService"
+    ],
+    "velo.shop.ConfigController": [
+      "velo.shop.ConfigService"
+    ],
+    "velo.shop.ContactsController": [
+      "velo.shop.ContactsService"
+    ],
+    "velo.shop.CouponsController": [
+      "velo.shop.CouponsService"
+    ],
+    "velo.shop.EventsController": [
+      "velo.shop.EventsService"
+    ],
+    "velo.shop.InventoryController": [
+      "velo.shop.InventoryService"
+    ],
+    "velo.shop.LedgerController": [
+      "velo.shop.LedgerService"
+    ],
+    "velo.shop.LiveController": [
+      "velo.shop.LiveService"
+    ],
+    "velo.shop.MaintenanceController": [
+      "velo.shop.MaintenanceService"
+    ],
+    "velo.shop.NotificationsController": [
+      "velo.shop.NotificationsService"
+    ],
+    "velo.shop.ProfilesController": [
+      "velo.shop.ProfilesService"
+    ],
+    "velo.shop.RentalsController": [
+      "velo.shop.RentalsService"
+    ],
+    "velo.shop.ReportsController": [
+      "velo.shop.ReportsService"
+    ],
+    "velo.shop.ReviewsController": [
+      "velo.shop.ReviewsService"
+    ],
+    "velo.shop.SettingsController": [
+      "velo.shop.SettingsService"
+    ],
+    "velo.shop.SignupController": [
+      "velo.shop.SignupService"
+    ],
+    "velo.shop.WebhooksController": [
+      "velo.shop.WebhooksService"
+    ]
   }
 }

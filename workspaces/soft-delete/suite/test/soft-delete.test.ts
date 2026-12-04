@@ -1,13 +1,14 @@
 // Soft delete and restore (nvl-54) on a real PostgreSQL (`ly-postgres`, `SQL_POSTGRES_*`; every
 // test is skipped without it). Three rows, each a built application in a process of its own:
-// Leyyo with the standard routes of `@leyyo/entity-http` over the entity store, NestJS with
+// Leyyo with the standard routes of `@leyyo/entity-http` over the entity store (and the same
+// application once more with a security provider, for the trash list), NestJS with
 // TypeORM's `@DeleteDateColumn`, `softDelete` and `restore` written into a service, and NestJS on
 // `@dataui/crud` with `query.softDelete`. The suite creates the schemas `nvl_soft_delete_leyyo`
 // and `nvl_soft_delete_nest` and drops them; each application makes its own tables at its start.
 import { afterAll, beforeAll, describe, test } from 'vitest';
 import { strict as assert } from 'node:assert';
 import pg from 'pg';
-import type { ShopReply } from '@leyyo/nest-vs-leyyo-shared/testing';
+import type { ShopApp, ShopReply } from '@leyyo/nest-vs-leyyo-shared/testing';
 import { apps } from './apps.ts';
 import {
   itemsOf,
@@ -33,6 +34,8 @@ const CLOCK_SLACK_MS = 120_000;
 
 let pool: pg.Pool;
 let rows = {} as Record<RowName, Row>;
+/** The Leyyo application with a security provider (`staff.main.ts`), on the schema of the Leyyo row. */
+let staffApp: ShopApp;
 let sequence = 0;
 
 /** A bike nobody stored yet: its SKU and its model are new. */
@@ -59,6 +62,20 @@ const deleted = async (row: Row, bike: NewBike = fresh()): Promise<string> => {
 
 const skusOf = (items: readonly Json[]): unknown[] => items.map((i) => i['sku']);
 const get = (row: Row, path: string): Promise<ShopReply> => row.app.send({ method: 'GET', path });
+/** `GET /bikes/trash` of `@leyyo/entity-http`, as the caller the `User-Id` header names. */
+const trashOf = (app: ShopApp, user?: string, query = ''): Promise<ShopReply> =>
+  app.send({
+    method: 'GET',
+    path: `/bikes/trash${query}`,
+    headers: user === undefined ? {} : { 'User-Id': user },
+  });
+/** Leyyo's answer to a caller without the permission of the trash list. */
+const TRASH_DENIED: Json = {
+  name: 'leyyo.entity.TrashDeniedError',
+  message: 'Listing the trash of velo.shop.Bike needs the permission velo.shop.Bike:trash',
+  params: { entity: 'velo.shop.Bike', permission: 'velo.shop.Bike:trash' },
+  status: 403,
+};
 
 /**
  * Leyyo's answer for a bike that is not there, in the trash or never stored. Since `@leyyo/core`
@@ -115,10 +132,11 @@ describe.skipIf(HOST === undefined)('soft delete and restore on PostgreSQL', () 
     const nest = await startRow('nest');
     const dataui = await startRow('dataui');
     rows = { leyyo, nest, dataui };
+    staffApp = await apps.start('leyyo', 'staff.main', { DEPLOY_ENV: 'development' });
   }, SETUP_TIMEOUT_MS);
 
   afterAll(async () => {
-    await Promise.all(Object.values(rows).map((r) => r.app.stop()));
+    await Promise.all([...Object.values(rows).map((r) => r.app), staffApp].map((a) => a.stop()));
     for (const schema of [LEYYO_SCHEMA, NEST_SCHEMA]) {
       await pool.query(`DROP SCHEMA IF EXISTS ${schema} CASCADE`);
     }
@@ -410,10 +428,67 @@ describe.skipIf(HOST === undefined)('soft delete and restore on PostgreSQL', () 
 
   describe('the trash', () => {
     test(
-      '[nvl-t632] listing the deleted bikes: the Leyyo repository and its routes have no such list, and a filter on `_trashId` is 422; TypeORM lists them with `withDeleted` and `Not(IsNull())`; @dataui/crud with `include_deleted=1`, live ones included',
+      '[nvl-t632] listing the deleted bikes: `GET /bikes/trash` of `@leyyo/entity-http` 2.0.46 lists them, the last deleted first, paged and cut by `fields`, without the live ones, to a caller with the permission `velo.shop.Bike:trash`; it is 403 TrashDeniedError without a security provider, without a caller and for a caller without the permission, and a filter on `_trashId` is still 422; TypeORM lists them with `withDeleted` and `Not(IsNull())`; @dataui/crud with `include_deleted=1`, live ones included',
       async () => {
         const bike = fresh();
+        const kept = fresh();
+        await stored(rows.leyyo, kept);
         const leyyo = await deleted(rows.leyyo, bike);
+        const later = fresh();
+        const leyyoLater = await deleted(rows.leyyo, later);
+
+        // The row without a security provider: nobody holds the permission, whatever the header.
+        for (const user of [undefined, 'staff']) {
+          const denied = await trashOf(rows.leyyo.app, user);
+          assert.equal(denied.status, 403);
+          assert.deepEqual(stable(denied), TRASH_DENIED);
+        }
+        // With the provider of `staff.main.ts`: no caller and a caller without the permission are 403.
+        for (const user of [undefined, 'bob']) {
+          const denied = await trashOf(staffApp, user);
+          assert.equal(denied.status, 403);
+          assert.deepEqual(stable(denied), TRASH_DENIED);
+        }
+        const page = await trashOf(staffApp, 'staff', '?limit=100');
+        assert.equal(page.status, 200);
+        const items = itemsOf(page.body);
+        const records = items.map((i) => i['record'] as Json);
+        const ids = records.map((r) => r['id']);
+        // The last deleted first, and no live bike.
+        assert.ok(ids.includes(leyyo) && ids.indexOf(leyyoLater) < ids.indexOf(leyyo));
+        assert.ok(!skusOf(records).includes(kept.sku));
+        const item = items[ids.indexOf(leyyo)];
+        assert.deepEqual(Object.keys(item ?? {}).sort(), [
+          'deletedAt',
+          'deletedBy',
+          'isCascaded',
+          'record',
+          'trashId',
+        ]);
+        assert.equal(item?.['isCascaded'], false);
+        assert.equal(item['trashId'], (await leyyoStored(leyyo))?.['_trashId']);
+        const record = item['record'] as Json;
+        assert.deepEqual([record['sku'], record['_revision']], [bike.sku, 2]);
+        const pagination = (page.body as Json)['pagination'] as Json;
+        assert.deepEqual([pagination['limit'], pagination['offset']], [100, 0]);
+        assert.equal(pagination['total'], items.length);
+        // A page of one, cut to the SKU: the newest of the trash, `id` and `sku` only.
+        const cut = await trashOf(staffApp, 'staff', '?limit=1&offset=0&fields=sku');
+        assert.deepEqual(
+          itemsOf(cut.body).map((i) => i['record']),
+          [{ id: leyyoLater, sku: later.sku }],
+        );
+        assert.deepEqual((cut.body as Json)['pagination'], {
+          limit: 1,
+          offset: 0,
+          total: items.length,
+        });
+        // A recovered bike leaves the list.
+        assert.equal((await rows.leyyo.restore(leyyoLater)).status, 204);
+        const after = itemsOf((await trashOf(staffApp, 'staff', '?limit=100')).body);
+        assert.ok(!after.some((i) => (i['record'] as Json)['id'] === leyyoLater));
+
+        // The filter of the live list still refuses the field of the trash.
         const refused = await rows.leyyo.app.send({
           method: 'POST',
           path: '/bikes/filter',
@@ -426,9 +501,6 @@ describe.skipIf(HOST === undefined)('soft delete and restore on PostgreSQL', () 
           params: { entity: 'velo.shop.Bike', field: '_trashId', use: 'filter' },
           status: 422,
         });
-        // By hand, in SQL on the tables of the entity store (`src/later/bike-tables.ts`).
-        const byHand = itemsOf((await get(rows.leyyo, '/later/trash')).body);
-        assert.ok(byHand.some((i) => i['id'] === leyyo && i['sku'] === bike.sku));
 
         const live = fresh();
         await stored(rows.nest, live);
@@ -448,17 +520,17 @@ describe.skipIf(HOST === undefined)('soft delete and restore on PostgreSQL', () 
     );
 
     test(
-      '[nvl-t633] who deleted and when: the trash record of Leyyo holds the user, the route and the time; TypeORM holds the time only, and its default column reads it back shifted by the offset of the machine from UTC',
+      '[nvl-t633] who deleted and when: an item of `GET /bikes/trash` of Leyyo names the user, the route and the time; TypeORM holds the time only, and its default column reads it back shifted by the offset of the machine from UTC',
       async () => {
         const leyyo = await stored(rows.leyyo, fresh());
         const at = Date.now();
         await rows.leyyo.remove(leyyo, 'bob');
-        const item = itemsOf((await get(rows.leyyo, '/later/trash')).body).find(
-          (i) => i['id'] === leyyo,
+        const item = itemsOf((await trashOf(staffApp, 'staff', '?limit=100')).body).find(
+          (i) => (i['record'] as Json)['id'] === leyyo,
         );
         assert.deepEqual(item?.['deletedBy'], {
           kind: 'http',
-          user: 'bob',
+          user: { id: 'bob', name: 'bob' },
           source: 'DELETE /bikes/:id',
         });
         assert.ok(Math.abs(Date.parse(String(item['deletedAt'])) - at) < CLOCK_SLACK_MS);
@@ -721,9 +793,11 @@ describe.skipIf(HOST === undefined)('soft delete and restore on PostgreSQL', () 
       // The start: the store, the server and the caller's user; no security provider.
       assert.deepEqual(sizeOf('leyyo', ['main.ts', 'shop']), { files: 9, lines: 67 });
       // The routes added later: the permanent delete, the reads, the SQL by hand.
-      assert.deepEqual(sizeOf('leyyo', ['later']), { files: 3, lines: 79 });
-      // The lines that are there for the soft delete: the two route names of `bike.api.ts`.
-      assert.equal(linesMatching('leyyo', 'bikes/bike.api.ts', /'remove', 'recover'/), 1);
+      assert.deepEqual(sizeOf('leyyo', ['later']), { files: 3, lines: 63 });
+      // The entry point with a security provider, for the permission of the trash list.
+      assert.deepEqual(sizeOf('leyyo', ['staff', 'staff.main.ts']), { files: 2, lines: 27 });
+      // The lines that are there for the soft delete: the three route names of `bike.api.ts`.
+      assert.equal(linesMatching('leyyo', 'bikes/bike.api.ts', /'trash'.*'remove', 'recover'/), 1);
 
       assert.deepEqual(sizeOf('nest', ['bikes']), { files: 6, lines: 150 });
       assert.deepEqual(sizeOf('nest', ['rentals']), { files: 5, lines: 67 });

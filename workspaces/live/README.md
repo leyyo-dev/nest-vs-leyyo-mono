@@ -15,13 +15,13 @@ Leyyo it is a fake central application that speaks the HTTP form of the hub
 (`test/hook-server.ts`) and a fake text server (`test/text-server.ts`); for NestJS it is whatever
 the row has: a route of the team, a file on the disk, the env file.
 
-Tested (2026-12-03): Node.js 26.12.1, TypeScript 6.0.3; `@nestjs/core` and `@nestjs/common` 12.6.3
+Tested (2026-12-04): Node.js 24.22.1, TypeScript 6.0.3; `@nestjs/core` and `@nestjs/common` 12.6.3
 on Express, `@nestjs/config` 12.1.1, nestjs-i18n 10.8.5, class-validator 0.15.1, nestjs-pino 5.3.2
-on pino 10.4.0 and pino-http 11.0.0; `@leyyo/core` 2.0.159, `@leyyo/app-hub` 2.0.21,
-`@leyyo/app-config` 2.0.21, `@leyyo/log-levels` 2.0.13, `@leyyo/http` 2.0.49 on
+on pino 10.4.0 and pino-http 11.0.0; `@leyyo/core` 2.0.167, `@leyyo/app-hub` 2.0.21,
+`@leyyo/app-config` 2.0.21, `@leyyo/log-levels` 2.0.13, `@leyyo/http` 2.0.50 on
 `@leyyo/http-fetch` 2.0.27, `@leyyo/i18n-client` 2.0.18, `@leyyo/i18n-http` 2.0.14,
 `@leyyo/i18n-webhook` 2.0.15, `@leyyo/webhook-receiver` 0.1.8, `@leyyo/webhook-signature` 0.1.12,
-`@leyyo/caller-language` 2.0.12, `@leyyo/server` 2.0.68 on `@leyyo/server-node` 2.0.22.
+`@leyyo/caller-language` 2.0.12, `@leyyo/server` 2.0.77 on `@leyyo/server-node` 2.0.22.
 
 ## How each side is reached
 
@@ -62,9 +62,10 @@ What else the Leyyo rows showed:
   `"message":"a hub message without a valid signature is dropped"` and the reason `unsigned`; no
   level changes (nvl-t285).
 - A process that starts later asks `logger.levels` at its start and has the levels with no new
-  command (nvl-t286). It asks after `http server listening` is written, so the suite waits for the
-  audit line `"kind":"the state at start"` before its first request; what a request answered
-  between the two lines would log was not measured.
+  command (nvl-t286). Since `@leyyo/core` 2.0.166 it asks before its server listens: the audit
+  line `"kind":"the state at start"` and the `leyyo.audit.LogLevels` line come before
+  `http server listening`, so no request meets the levels of before. On 2.0.159 it asked after
+  that line, and the suite had to wait for the audit line before its first request.
 
 NestJS: `Logger.overrideLogger` and `app.useLogger` set the levels of the whole process. NestJS
 12 has no documented path to change the level of one context while running; the hand-written row
@@ -187,7 +188,7 @@ instance of class `OrderDto` is expected"). The handlers of this application ret
 - The hub or the text notices over a broker (`textHub`, the broker topics), which is how the
   READMEs reach every process with a text change.
 - The rotation of the Ed25519 key, the gate that asks for a key in production, settings changes
-  (`settingsChanges`), and what a request logs between the listen line and the state at start.
+  (`settingsChanges`).
 - On NestJS: any hand-written fan-out, audit, signature or config reload; `@nestjs/config` with a
   custom loader.
 - Timings.

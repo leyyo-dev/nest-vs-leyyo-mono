@@ -162,7 +162,7 @@ describe('an e2e test of a protected route', () => {
     async () => {
       const runs = await Promise.all(
         (['leyyo', 'nest'] as const).flatMap((side) =>
-          ['renamed', 'fourth'].map((change) => runTests(changed(side, change), E2E)),
+          ['renamed', 'fourth'].map((change) => runTests(changed(side, change, 'e2e'), E2E)),
         ),
       );
       for (const sideRun of runs) {

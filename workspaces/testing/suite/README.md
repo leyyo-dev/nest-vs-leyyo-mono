@@ -50,7 +50,7 @@ Tests a team writes, NestJS next to Leyyo: a unit test with three mocked depende
 The scenarios of the topic. Here the tests of `../leyyo/test` and `../nest/test` are the subject:
 the suite runs each side's own Vitest as a process and asserts which of its tests pass, which fail
 and with what message; it lays a change (`src/assets/changes/`) over a copy of each application
-(`../.run-*`, removed when the run ends) and runs the unchanged tests and `tsc --noEmit` there; and
+(`../.run-*`, one per test file, removed when the run ends) and runs the unchanged tests and `tsc --noEmit` there; and
 it builds both applications and starts them from `dist/` to see what the e2e tests should find.
 
 ```sh
