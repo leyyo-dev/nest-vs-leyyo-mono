@@ -29,12 +29,18 @@ export interface Pair {
 /**
  * Starts the stock service of a row in a state and the desk of the row, built once against the
  * first state and pointed at that service; `deskOptions` are Node.js options of the desk (the
- * condition that names another installed contract).
+ * condition that names another installed contract), `env` variables both processes get.
  */
-const startPair = async (row: Row, state: ServerState, deskOptions = ''): Promise<Pair> => {
-  const stock = await apps.start(frameworkOf(row), entryOf(row, `server.${state}.main`));
+const startPair = async (
+  row: Row,
+  state: ServerState,
+  deskOptions = '',
+  env: Readonly<Record<string, string>> = {},
+): Promise<Pair> => {
+  const stock = await apps.start(frameworkOf(row), entryOf(row, `server.${state}.main`), env);
   try {
     const desk = await apps.start(frameworkOf(row), entryOf(row, 'client.main'), {
+      ...env,
       STOCK_REMOTE_BASE_URL: stock.url,
       ...(deskOptions === '' ? {} : { NODE_OPTIONS: deskOptions }),
     });
@@ -51,8 +57,9 @@ export const withPair = async <T>(
   state: ServerState,
   scenario: (pair: Pair) => Promise<T>,
   deskOptions = '',
+  env: Readonly<Record<string, string>> = {},
 ): Promise<T> => {
-  const pair = await startPair(row, state, deskOptions);
+  const pair = await startPair(row, state, deskOptions, env);
   try {
     return await scenario(pair);
   } finally {

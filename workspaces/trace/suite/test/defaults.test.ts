@@ -67,42 +67,62 @@ describe('a 500 in production, the documented defaults', () => {
     TEST_TIMEOUT_MS,
   );
 
-  test('[nvl-t483] what the caller of the 500 gets: nothing of the failure on either side; NestJS answers two fields, Leyyo adds the id, the time and the name of the service', () => {
-    const n = nest.step('given').reply;
-    assert.equal(n.status, 500);
-    assert.equal(n.statusText, 'Internal Server Error');
-    assert.deepEqual(n.body, { statusCode: 500, message: 'Internal server error' });
-    assert.deepEqual(internalsIn(n.text), []);
-    assert.equal(n.headers['x-powered-by'], 'Express');
+  test(
+    '[nvl-t483] what the caller of the 500 gets: nothing of the failure on either side; NestJS answers two fields, Leyyo adds the id and the time, and the name of the service only for a caller the service is told to trust (`SERVER_IS_BAGGAGE_TRUSTED=true`)',
+    async () => {
+      const n = nest.step('given').reply;
+      assert.equal(n.status, 500);
+      assert.equal(n.statusText, 'Internal Server Error');
+      assert.deepEqual(n.body, { statusCode: 500, message: 'Internal server error' });
+      assert.deepEqual(internalsIn(n.text), []);
+      assert.equal(n.headers['x-powered-by'], 'Express');
 
-    const l = leyyo.step('given').reply;
-    assert.equal(l.status, 500);
-    assert.equal(l.statusText, 'leyyo.core.InternalError');
-    const body = l.body as Record<string, unknown>;
-    assert.deepEqual(Object.keys(body).sort(), [
-      'correlation',
-      'message',
-      'name',
-      'params',
-      'services',
-      'status',
-      'time',
-    ]);
-    assert.deepEqual(
-      { ...body, time: 0 },
-      {
-        name: 'leyyo.core.InternalError',
-        message: 'Internal error',
-        params: {},
-        status: 500,
-        time: 0,
-        correlation: GIVEN_ID,
-        services: ['nest-vs-leyyo-trace-leyyo'],
-      },
-    );
-    assert.deepEqual(internalsIn(l.text), []);
-    assert.equal(l.headers['x-powered-by'], undefined);
-  });
+      const l = leyyo.step('given').reply;
+      assert.equal(l.status, 500);
+      assert.equal(l.statusText, 'leyyo.core.InternalError');
+      const body = l.body as Record<string, unknown>;
+      assert.deepEqual(Object.keys(body).sort(), [
+        'correlation',
+        'message',
+        'name',
+        'params',
+        'status',
+        'time',
+      ]);
+      assert.deepEqual(
+        { ...body, time: 0 },
+        {
+          name: 'leyyo.core.InternalError',
+          message: 'Internal error',
+          params: {},
+          status: 500,
+          time: 0,
+          correlation: GIVEN_ID,
+        },
+      );
+      assert.deepEqual(internalsIn(l.text), []);
+      assert.equal(l.headers['x-powered-by'], undefined);
+
+      // The same request to a service that trusts its HTTP callers: the body names the service.
+      const trusted = await traceOf('leyyo', 'main', { SERVER_IS_BAGGAGE_TRUSTED: 'true' });
+      const t = trusted.step('given').reply;
+      assert.equal(t.status, 500);
+      assert.deepEqual(
+        { ...(t.body as Record<string, unknown>), time: 0 },
+        {
+          name: 'leyyo.core.InternalError',
+          message: 'Internal error',
+          params: {},
+          status: 500,
+          time: 0,
+          correlation: GIVEN_ID,
+          services: ['nest-vs-leyyo-trace-leyyo'],
+        },
+      );
+      assert.deepEqual(internalsIn(t.text), []);
+    },
+    TEST_TIMEOUT_MS,
+  );
 
   test('[nvl-t484] one failing request in the log: NestJS writes one record of 34 text lines, Leyyo one JSON line; each also has the line of the service', () => {
     const n = linesOf(nest.step('given').log);
@@ -262,7 +282,7 @@ describe('a 500 in production, the documented defaults', () => {
     assert.equal(leyyo.step('bare').reply.status, 500);
   });
 
-  test('[nvl-t492] the failure thrown as an HTTP error of status 500 or 503 with its cause: NestJS logs nothing and answers the message of the exception; Leyyo logs the chain and answers `leyyo.core.InternalError` with no message of the application', () => {
+  test('[nvl-t492] the failure thrown as an HTTP error of status 500 or 503 with its cause: NestJS logs nothing and answers the message of the exception; Leyyo logs the chain and answers by the status, `leyyo.core.InternalError` for the 500 and `leyyo.core.ServiceUnavailableError` for the 503, with no message of the application', () => {
     const nBroken = nest.step('broken');
     assert.equal(nBroken.log, '');
     assert.deepEqual(nBroken.reply.body, {
@@ -278,9 +298,21 @@ describe('a 500 in production, the documented defaults', () => {
       statusCode: 503,
     });
 
-    for (const [name, status, error] of [
-      ['broken', 500, 'velo.shop.CheckoutBrokenError'],
-      ['paused', 503, 'velo.shop.CheckoutPausedError'],
+    for (const [name, status, error, hidden, message] of [
+      [
+        'broken',
+        500,
+        'velo.shop.CheckoutBrokenError',
+        'leyyo.core.InternalError',
+        'Internal error',
+      ],
+      [
+        'paused',
+        503,
+        'velo.shop.CheckoutPausedError',
+        'leyyo.core.ServiceUnavailableError',
+        'Service unavailable',
+      ],
     ] as const) {
       const line = failed(name);
       assert.equal(line['level'], 'error');
@@ -292,11 +324,10 @@ describe('a 500 in production, the documented defaults', () => {
       );
       const reply = leyyo.step(name).reply;
       assert.equal(reply.status, status);
-      assert.equal(reply.statusText, 'leyyo.core.InternalError');
-      const body = reply.body as Record<string, unknown>;
-      assert.equal(body['name'], 'leyyo.core.InternalError');
-      assert.equal(body['message'], 'Internal error');
-      assert.deepEqual(body['params'], {});
+      assert.equal(reply.statusText, hidden);
+      const { time, ...body } = reply.body as Record<string, unknown>;
+      assert.equal(typeof time, 'number');
+      assert.deepEqual(body, { name: hidden, message, params: {}, status, correlation: GIVEN_ID });
       assert.deepEqual(internalsIn(reply.text), []);
     }
   });

@@ -28,7 +28,6 @@ const TEST_TIMEOUT_MS = 30_000;
 const LEYYO_SCHEMA = 'nvl_soft_delete_leyyo';
 const NEST_SCHEMA = 'nvl_soft_delete_nest';
 const NEST_500 = { statusCode: 500, message: 'Internal server error' };
-const SERVICES = ['nest-vs-leyyo-soft-delete-leyyo'];
 /** How far the clock of the database may be from the clock of the suite. */
 const CLOCK_SLACK_MS = 120_000;
 
@@ -61,13 +60,15 @@ const deleted = async (row: Row, bike: NewBike = fresh()): Promise<string> => {
 const skusOf = (items: readonly Json[]): unknown[] => items.map((i) => i['sku']);
 const get = (row: Row, path: string): Promise<ShopReply> => row.app.send({ method: 'GET', path });
 
-/** Leyyo's answer for a bike that is not there, in the trash or never stored. */
+/**
+ * Leyyo's answer for a bike that is not there, in the trash or never stored. Since `@leyyo/core`
+ * 2.0.165 an error body has no `services` for a plain HTTP caller; the deep comparisons say so.
+ */
 const notFound = (id: string): Json => ({
   name: 'leyyo.entity.RecordNotFoundError',
   message: `velo.shop.Bike ${id} was not found`,
   params: { entity: 'velo.shop.Bike', id },
   status: 404,
-  services: SERVICES,
 });
 const nestNotFound = (id: string): Json => ({
   message: `Bike ${id} not found`,
@@ -252,7 +253,6 @@ describe.skipIf(HOST === undefined)('soft delete and restore on PostgreSQL', () 
           message: `velo.shop.Rental.bike refers to a missing record ${leyyo}`,
           params: { entity: 'velo.shop.Rental', field: 'bike', id: leyyo },
           status: 422,
-          services: SERVICES,
         });
 
         const nest = await deleted(rows.nest);
@@ -396,7 +396,6 @@ describe.skipIf(HOST === undefined)('soft delete and restore on PostgreSQL', () 
           message: 'Another velo.shop.Bike has the same sku',
           params: { entity: 'velo.shop.Bike', field: 'sku' },
           status: 409,
-          services: SERVICES,
         });
         assert.equal((await rows.leyyo.one(first)).status, 404);
         assert.equal((await rows.leyyo.one(second)).status, 200);
@@ -426,7 +425,6 @@ describe.skipIf(HOST === undefined)('soft delete and restore on PostgreSQL', () 
           message: 'velo.shop.Bike cannot filter by _trashId',
           params: { entity: 'velo.shop.Bike', field: '_trashId', use: 'filter' },
           status: 422,
-          services: SERVICES,
         });
         // By hand, in SQL on the tables of the entity store (`src/later/bike-tables.ts`).
         const byHand = itemsOf((await get(rows.leyyo, '/later/trash')).body);

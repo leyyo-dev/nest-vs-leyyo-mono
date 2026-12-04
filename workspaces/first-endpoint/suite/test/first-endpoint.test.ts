@@ -117,7 +117,7 @@ describe.skipIf(!IS_ENABLED)('zero to the first endpoint', () => {
     assert.equal(nest.before.status, 404);
   });
 
-  test('[nvl-t509] Leyyo: `leyyo generate resource Bike` writes 6 files, imports the controller in `src/main.ts` and warns that its routes are closed in production; `npm run check` passes right after it, under `npm run dev` and without it: the command writes the type records itself', () => {
+  test('[nvl-t509] Leyyo: `leyyo generate resource Bike` writes 6 files, imports the controller in `src/main.ts`, warns that its routes are closed in production and leaves a TODO line above the class that says so; `npm run check` passes right after it, under `npm run dev` and without it: the command writes the type records itself', () => {
     assert.equal(leyyo.generate.code, 0, leyyo.generate.output);
     assert.deepEqual(leyyo.generated, [
       'src/bike.api.ts',
@@ -137,6 +137,13 @@ describe.skipIf(!IS_ENABLED)('zero to the first endpoint', () => {
       leyyo.generate.output,
       /WARN {3}leyyo\.cli\.Cli {2}the routes of BikeController are closed in production until something says who may call them: .* or @Public\(\) for routes open to everyone \(--public\)/,
     );
+    // Since `@leyyo/cli` 2.0.112 the warning is in the file too, as a comment above the class; up
+    // to 2.0.111 it was only in the output of the command.
+    assert.match(
+      leyyo.generatedController,
+      /\n\n\/\/ TODO\(leyyo\): say who may call these routes: @Public\(\) or a security rule\n\/\*\* Serves `BikeApi`\. \*\/\n@Controller\(\)\n/,
+    );
+    assert.equal(leyyo.generatedController.match(/TODO/g)?.length, 1);
     // The route is there with nothing written by hand: no 404 (its answer is nvl-t511).
     assert.notEqual(leyyo.stub.status, 404);
     // `npm run dev` (`leyyo gen --watch`) had written the generated files again.
@@ -188,7 +195,7 @@ describe.skipIf(!IS_ENABLED)('zero to the first endpoint', () => {
     assert.equal(leyyo.handWritten.removed.length, 4);
   });
 
-  test('[nvl-t513] the built Leyyo application closes the route that says nothing of who may call it: 500 and a warning until `list` is `@Public()`', () => {
+  test('[nvl-t513] the built Leyyo application closes the route that says nothing of who may call it: 500 and a warning until `list` is `@Public()`, 2 lines by hand at the place the TODO line of the generator marks; that line stays in the file', () => {
     assert.equal(leyyo.build.code, 0, leyyo.build.output);
     assert.equal(leyyo.builtHello.status, 200);
     assert.equal(leyyo.builtBikes.status, 500);
@@ -203,6 +210,12 @@ describe.skipIf(!IS_ENABLED)('zero to the first endpoint', () => {
       '@Public()',
     ]);
     assert.equal(leyyo.publicBikes.status, 200);
+    // Nothing takes the TODO line out: `@Public()` on `list` leaves it above the class, whose
+    // other four routes still say nothing, and `npm run check` passes with it (nvl-t515).
+    assert.match(
+      leyyo.finalController,
+      /\/\/ TODO\(leyyo\): say who may call these routes: @Public\(\) or a security rule\n/,
+    );
   });
 
   test('[nvl-t514] the built NestJS application serves the five generated routes to everyone and says nothing', () => {
@@ -270,7 +283,7 @@ describe.skipIf(!IS_ENABLED)('zero to the first endpoint', () => {
       steps.every((ms) => Number.isInteger(ms) && ms > 0),
       true,
     );
-    assert.equal(LEYYO_CREATE_VERSION, '2.0.51');
+    assert.equal(LEYYO_CREATE_VERSION, '2.0.52');
     assert.equal(NEST_CLI_VERSION, '12.0.15');
   });
 });

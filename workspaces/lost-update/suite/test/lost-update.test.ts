@@ -50,7 +50,6 @@ const SCHEMA = `
     version integer NOT NULL DEFAULT 1
   )`;
 
-const SERVICES = ['nest-vs-leyyo-lost-update-leyyo'];
 const NEST_500 = { statusCode: 500, message: 'Internal server error' };
 
 let pool: pg.Pool;
@@ -101,7 +100,10 @@ const withStatus = (replies: readonly Reply[], status: number): Reply => {
   return reply;
 };
 
-/** The body of a Leyyo error without what differs per call. */
+/**
+ * The body of a Leyyo error without what differs per call. Since `@leyyo/core` 2.0.165 it has no
+ * `services` for a plain HTTP caller, so every comparison below also says the field is absent.
+ */
 const stable = (reply: Reply): Json => {
   const body = { ...(reply.body as Json) };
   delete body['time'];
@@ -155,21 +157,18 @@ const revisionPrecondition = (id: string): Json => ({
   message: `velo.shop.Bike ${id} is not at the revision If-Match names`,
   params: { entity: 'velo.shop.Bike', id },
   status: 412,
-  services: SERVICES,
 });
 const revisionConflict = (id: string): Json => ({
   name: 'leyyo.entity.RevisionConflictError',
   message: `velo.shop.Bike ${id} changed since it was read`,
   params: { entity: 'velo.shop.Bike', id },
   status: 409,
-  services: SERVICES,
 });
 const staleBike = (id: number, version: number, current: number | null): Json => ({
   name: 'velo.shop.StaleBikeError',
   message: `The bike ${String(id)} is at version ${String(current)}, not ${String(version)}`,
   params: { id, version, current },
   status: 409,
-  services: SERVICES,
 });
 const nestStale = (id: number, version: number, current: number | null): Json => ({
   statusCode: 409,
@@ -774,7 +773,7 @@ describe.skipIf(HOST === undefined)('a lost update on PostgreSQL', () => {
     );
 
     test(
-      '[nvl-t721] with a statement timeout of 1 s on both sides (SQL_POSTGRES_STATEMENT_TIMEOUT_MS; statement_timeout in extra of TypeORM): Leyyo answers 504 with the name leyyo.core.InternalError, NestJS 500, nothing is written, and the next write after the lock passes',
+      '[nvl-t721] with a statement timeout of 1 s on both sides (SQL_POSTGRES_STATEMENT_TIMEOUT_MS; statement_timeout in extra of TypeORM): Leyyo answers 504 with the name leyyo.core.GatewayTimeoutError, NestJS 500, nothing is written, and the next write after the lock passes',
       async () => {
         const id = await seed();
         const entity = await seedEntity(5, leyyoTimed);
@@ -796,11 +795,10 @@ describe.skipIf(HOST === undefined)('a lost update on PostgreSQL', () => {
           for (const reply of [plain, viaEntity]) {
             assert.equal(reply.status, 504);
             assert.deepEqual(stable(reply), {
-              name: 'leyyo.core.InternalError',
-              message: 'Internal error',
+              name: 'leyyo.core.GatewayTimeoutError',
+              message: 'Gateway timeout',
               params: {},
               status: 504,
-              services: SERVICES,
             });
           }
           assert.equal(saved.status, 500);

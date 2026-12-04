@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-soft-delete",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "private": true,
   "description": "Soft delete and restore, NestJS next to Leyyo: delete, read, list, relations, unique values, trash and restore on a real PostgreSQL, and what shows a deleted row when a step is forgotten",
   "keywords": [

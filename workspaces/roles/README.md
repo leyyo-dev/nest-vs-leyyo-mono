@@ -16,11 +16,11 @@ npm test -w @leyyo/nest-vs-leyyo-roles
 
 It needs no container.
 
-Tested (2026-12-03): Node.js 26.12.1, TypeScript 6.0.3; `@nestjs/core` and `@nestjs/common` 12.6.3
+Tested (2026-12-04): Node.js 26.12.1, TypeScript 6.0.3; `@nestjs/core` and `@nestjs/common` 12.6.3
 on Express, `@nestjs/jwt` 12.0.5 (jsonwebtoken 9.0.3), `@nestjs/event-emitter` 12.0.3,
-`@nestjs/schedule` 12.0.4, `nestjs-cls` 7.1.0; `@leyyo/core` 2.0.163, `@leyyo/security` 2.0.31,
+`@nestjs/schedule` 12.0.4, `nestjs-cls` 7.1.0; `@leyyo/core` 2.0.165, `@leyyo/security` 2.0.31,
 `@leyyo/security-jwt` 2.0.19 (jose 6.2.19), `@leyyo/caller` 2.0.16, `@leyyo/app-events` 2.0.9,
-`@leyyo/scheduler` 2.0.42 with `@leyyo/scheduler-croner` 2.0.17, `@leyyo/server` 2.0.73 on
+`@leyyo/scheduler` 2.0.42 with `@leyyo/scheduler-croner` 2.0.17, `@leyyo/server` 2.0.75 on
 `@leyyo/server-node` 2.0.22.
 
 ## The rows
@@ -130,10 +130,14 @@ Leyyo, no token (nvl-t402), status 401 with `WWW-Authenticate: Bearer`:
   "name": "leyyo.core.UnauthorizedError",
   "message": "Unauthorized",
   "params": { "middleware": "leyyo.security.Authenticate" },
-  "status": 401,
-  "services": ["nest-vs-leyyo-roles-leyyo"]
+  "status": 401
 }
 ```
+
+and `time` and `correlation`. Up to `@leyyo/core` 2.0.164 the body also carried
+`"services": ["nest-vs-leyyo-roles-leyyo"]`; since 2.0.165 a caller outside the platform, which a
+plain HTTP caller is by default, no longer gets it, on any error body of the topic (nvl-t402 to
+nvl-t405, nvl-t408).
 
 Leyyo, a role without authentication (nvl-t409), the process ends with code 1:
 

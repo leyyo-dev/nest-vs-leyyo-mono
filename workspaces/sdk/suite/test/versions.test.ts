@@ -14,8 +14,6 @@ import {
   withShop,
 } from './rows.ts';
 
-const INVENTORY = 'nest-vs-leyyo-sdk-leyyo-inventory';
-const ORDERS = 'nest-vs-leyyo-sdk-leyyo-orders';
 const RETIRED_BODY =
   '{"statusCode":410,"error":"Gone","message":"Article retired-fixie is retired, city-e replaces it","sku":"retired-fixie","replacedBy":"city-e"}';
 
@@ -100,7 +98,7 @@ describe('the inventory changes, orders keeps the old SDK', () => {
   );
 
   test(
-    '[nvl-t376] an answer field is renamed: with the old SDK Leyyo answers a 502 and names the field in its log, NestJS answers a 200 without the number, nestia a 500 that names the field',
+    '[nvl-t376] an answer field is renamed: with the old SDK Leyyo answers a 502 named `leyyo.core.InternalError` and names the field in its log, NestJS answers a 200 without the number, nestia a 500 that names the field',
     async () => {
       const results = await each((row) =>
         withShop(row, 'renamed', async ({ orders }) => ({
@@ -115,7 +113,6 @@ describe('the inventory changes, orders keeps the old SDK', () => {
           message: 'Internal error',
           params: {},
           status: 502,
-          services: [ORDERS],
         },
       });
       assert.match(results.leyyo.log, /"keys":\["inStock"\]/);
@@ -154,7 +151,7 @@ describe('the inventory changes, orders keeps the old SDK', () => {
   );
 
   test(
-    '[nvl-t378] a route gains an error class: with the old SDK the catch of Leyyo holds the class of the status with the name and the params of the new error; the NestJS rows hold their HTTP error',
+    '[nvl-t378] a route gains an error class: with the old SDK the catch of Leyyo holds the class of the status with the name and the params of the new error, and the caller of orders gets that error without the services it went through; the NestJS rows hold their HTTP error',
     async () => {
       const results = await each((row) =>
         withShop(row, 'new-error', async ({ orders }) => ({
@@ -177,7 +174,6 @@ describe('the inventory changes, orders keeps the old SDK', () => {
           message: 'Article retired-fixie is retired, city-e replaces it',
           params: { sku: 'retired-fixie', replacedBy: 'city-e' },
           status: 410,
-          services: [INVENTORY, ORDERS],
         },
       });
       assert.deepEqual(results.nest, {

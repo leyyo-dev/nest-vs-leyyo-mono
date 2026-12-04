@@ -17,10 +17,10 @@ applications; without `SQL_POSTGRES_HOST` every test is skipped. The suite creat
 `nvl_lost_update` and drops it at its end; it touches nothing else of the database. No credential
 is in the repository.
 
-Tested (2026-12-03, macOS): Node.js 26.12.1, TypeScript 6.0.3, PostgreSQL 16.15, pg 8.23.1;
+Tested (2026-12-04, macOS): Node.js 26.12.1, TypeScript 6.0.3, PostgreSQL 16.15, pg 8.23.1;
 `@nestjs/core` and `@nestjs/common` 12.6.3 on Express, `@nestjs/typeorm` 12.0.3 with TypeORM 1.1.4,
-`@nestjs/mapped-types` 12.0.1, class-validator 0.15.1; `@leyyo/core` 2.0.163, `@leyyo/server`
-2.0.73 on `@leyyo/server-node` 2.0.22, `@leyyo/sql` 2.0.37 with `@leyyo/sql-postgres` 2.0.31,
+`@nestjs/mapped-types` 12.0.1, class-validator 0.15.1; `@leyyo/core` 2.0.165, `@leyyo/server`
+2.0.75 on `@leyyo/server-node` 2.0.22, `@leyyo/sql` 2.0.37 with `@leyyo/sql-postgres` 2.0.31,
 `@leyyo/entity` 2.0.72 with `@leyyo/entity-http` 2.0.44, `@leyyo/entity-postgres` 2.0.28 and
 `@leyyo/entity-sql` 2.0.26, `@leyyo/security` 2.0.31.
 
@@ -72,7 +72,9 @@ price and saves `{ stock: 5, price: 950 }`.
 | Leyyo, check by hand                 | 200 | 409 `velo.shop.StaleBikeError`                    | A's sale stays, `version` 2            | nvl-t708 |
 | NestJS, check by hand                | 200 | 409 `Conflict`                                    | A's sale stays, `version` 2            | nvl-t708 |
 
-The bodies of the refused write (`...` of a Leyyo body is `time`, `correlation` and `services`):
+The bodies of the refused write (`...` of a Leyyo body is `time` and `correlation`; since
+`@leyyo/core` 2.0.165 it has no `services` for a plain HTTP caller, with 2.0.163 it had
+`"services":["nest-vs-leyyo-lost-update-leyyo"]`):
 
 | Row                             | Body                                                                                                                                                                                                                               | Names the current revision |
 | ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
@@ -205,22 +207,22 @@ The stock is 100; 20 requests sell one bike each.
 
 The suite holds `SELECT ... FOR UPDATE` on the row in a transaction of its own.
 
-| Scenario                                    | Leyyo                                                                                             | NestJS                                                                                                                           | Test     |
-| ------------------------------------------- | ------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| a write while the lock is held (1.5 s here) | no answer: statements, the row-lock sale and the entity route all wait                            | no answer: `update` and the row-lock sale wait                                                                                   | nvl-t720 |
-| a read meanwhile                            | 200                                                                                               | 200                                                                                                                              | nvl-t720 |
-| the writes once the lock is gone            | all succeed                                                                                       | all succeed                                                                                                                      | nvl-t720 |
-| with a statement timeout of 1 s             | 504 `{"name":"leyyo.core.InternalError","message":"Internal error","params":{},"status":504,...}` | 500 `{"statusCode":500,"message":"Internal server error"}`                                                                       | nvl-t721 |
-| the log of that timeout                     | an error line naming `leyyo.sql.SqlTimeoutError`                                                  | `ERROR [ExceptionsHandler] QueryFailedError: canceling statement due to statement timeout`, with the `UPDATE` and its parameters | nvl-t721 |
-| the next write after the lock               | 200                                                                                               | 200                                                                                                                              | nvl-t721 |
+| Scenario                                    | Leyyo                                                                                                    | NestJS                                                                                                                           | Test     |
+| ------------------------------------------- | -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| a write while the lock is held (1.5 s here) | no answer: statements, the row-lock sale and the entity route all wait                                   | no answer: `update` and the row-lock sale wait                                                                                   | nvl-t720 |
+| a read meanwhile                            | 200                                                                                                      | 200                                                                                                                              | nvl-t720 |
+| the writes once the lock is gone            | all succeed                                                                                              | all succeed                                                                                                                      | nvl-t720 |
+| with a statement timeout of 1 s             | 504 `{"name":"leyyo.core.GatewayTimeoutError","message":"Gateway timeout","params":{},"status":504,...}` | 500 `{"statusCode":500,"message":"Internal server error"}`                                                                       | nvl-t721 |
+| the log of that timeout                     | an error line naming `leyyo.sql.SqlTimeoutError`                                                         | `ERROR [ExceptionsHandler] QueryFailedError: canceling statement due to statement timeout`, with the `UPDATE` and its parameters | nvl-t721 |
+| the next write after the lock               | 200                                                                                                      | 200                                                                                                                              | nvl-t721 |
 
 - Both sides wait for a locked row as long as the database lets them. Leyyo's default
   `statementTimeoutMs` is 5 minutes (read from the README of `@leyyo/sql`, not run); TypeORM sets
   none. The timeout is one environment key on Leyyo (`SQL_POSTGRES_STATEMENT_TIMEOUT_MS`) and
   `extra: { statement_timeout }` in the options of TypeORM.
-- With it, Leyyo's status says what happened (504, a dependency did not answer in time) and the
-  body hides the class: the name is `leyyo.core.InternalError`, not `SqlTimeoutError`. NestJS
-  answers its default 500.
+- With it, Leyyo's status and name say what happened (504 `leyyo.core.GatewayTimeoutError`, a
+  dependency did not answer in time) and the body still hides the class: not `SqlTimeoutError`.
+  With `@leyyo/core` 2.0.163 the name was `leyyo.core.InternalError`. NestJS answers its default 500.
 
 ## What Leyyo has for this, and what it has not
 
@@ -331,10 +333,12 @@ only when they are served. With 2.0.41 the start asked for a provider with a sch
    @Injectable({ eager: true }) or create it at import (export const bikeRepo = new BikeRepo())".
    The application creates it at import (`export const entityBikes = new EntityBikeRepo()`).
    `workspaces/soft-delete` asserts the message (nvl-t641); no test of this topic does.
-8. **A statement timeout is answered with the right status and a masked name** (nvl-t721): 504
-   with `"name":"leyyo.core.InternalError","message":"Internal error"`. A caller cannot tell a
-   database timeout from any other masked error except by the status; the log names
-   `leyyo.sql.SqlTimeoutError`.
+8. **Changed in `@leyyo/core` 2.0.165: a statement timeout is answered with the right status and
+   a name that says it** (nvl-t721): 504 with
+   `"name":"leyyo.core.GatewayTimeoutError","message":"Gateway timeout"`. With 2.0.163 the name
+   was `leyyo.core.InternalError` ("Internal error") and only the status told a timeout from any
+   other masked error. The class stays masked: the caller does not learn that it was the
+   database; the log names `leyyo.sql.SqlTimeoutError`.
 9. **A `PUT` of a missing bike on a hand-written route answers 204** (nvl-t712): the handler
    returns `undefined` for `@Output('velo.shop.BikeRow | undefined')` and Leyyo answers 204 with
    no body, so the client of a deleted bike is told nothing. It is this topic's own handler (the

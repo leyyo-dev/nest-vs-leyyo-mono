@@ -147,14 +147,12 @@ const sqlDuplicate = (constraint: string, fields: readonly string[]): Json => ({
   message: 'SQL database main rejected the statement: the key is taken (execute)',
   params: { database: 'main', op: 'execute', constraint, table: 'customers', fields },
   status: 409,
-  services: ['nest-vs-leyyo-conflict-leyyo'],
 });
 const fieldTaken = (field: string): Json => ({
   name: 'velo.shop.FieldTakenError',
   message: `The ${field} of the customer is taken`,
   params: { entity: 'customer', field },
   status: 409,
-  services: ['nest-vs-leyyo-conflict-leyyo'],
 });
 const nestConflict = (field: string): Json => ({ statusCode: 409, error: 'Conflict', field });
 

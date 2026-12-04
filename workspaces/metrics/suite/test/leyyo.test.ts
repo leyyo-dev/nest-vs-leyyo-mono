@@ -279,7 +279,6 @@ describe.skipIf(IS_SERVER_MISSING)('leyyo', () => {
           status: 401,
           time: 0,
           correlation: '',
-          services: [SERVICE],
         },
       );
       const wrong = await scrape(app, METRICS, 'Foobar123');

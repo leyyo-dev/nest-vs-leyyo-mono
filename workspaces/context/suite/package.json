@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-context",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "private": true,
   "description": "The context of a call, NestJS next to Leyyo: the correlation id, the caller and the language without passing the request, followed across two services and every transport",
   "keywords": [

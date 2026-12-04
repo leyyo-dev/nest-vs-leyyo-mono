@@ -24,8 +24,8 @@ Apache Kafka in `ly-kafka-test`; `@nestjs/core` and `@nestjs/common` 12.6.3 on E
 `@nestjs/axios` 12.0.2 (axios 1.22.0), `@nestjs/jwt` 12.0.5, `@nestjs/microservices` 12.6.3
 (kafkajs 2.2.4), `@nestjs/schedule` 12.0.4, nestjs-pino 5.3.2 (pino 10.4.0, pino-http 11.0.0),
 `@elastic/ecs-pino-format` 1.5.0, `@opentelemetry/auto-instrumentations-node` 0.83.1
-(`@opentelemetry/instrumentation` 0.301.2, `instrumentation-pino` 0.71.0); `@leyyo/core` 2.0.164,
-`@leyyo/log-ecs` 2.0.11, `@leyyo/app-otel` 2.0.18, `@leyyo/server` 2.0.74 on `@leyyo/server-node`
+(`@opentelemetry/instrumentation` 0.301.2, `instrumentation-pino` 0.71.0); `@leyyo/core` 2.0.165,
+`@leyyo/log-ecs` 2.0.11, `@leyyo/app-otel` 2.0.18, `@leyyo/server` 2.0.75 on `@leyyo/server-node`
 2.0.22, `@leyyo/http` 2.0.50 on `@leyyo/http-fetch` 2.0.27, `@leyyo/broker` 2.0.66 on
 `@leyyo/broker-kafka` 2.0.35, `@leyyo/scheduler` 2.0.42 on `@leyyo/scheduler-croner` 2.0.17,
 `@leyyo/security` 2.0.31 with `@leyyo/security-jwt` 2.0.19, `@leyyo/caller` 2.0.16,
@@ -316,6 +316,15 @@ a file each.
   sent `traceparent` with two values joined by a comma (the same trace id, two span ids), so the
   called service started a new trace. It sends one value now and the called service continues
   the trace (nvl-t800, nvl-t786).
+- Since `@leyyo/core` 2.0.165 the 422 the caller gets has `name`, `message`, `params`, `status`,
+  `time` and `correlation` and no `services` (nvl-t782); up to 2.0.164 it carried
+  `"services":["stock-service","orders-service"]`, the two services the error went through. A
+  caller outside the platform no longer gets the field, and an HTTP hop between two services is
+  not trusted by default either, so the orders service does not get it from the stock service.
+  The README of `@leyyo/core` names `SERVER_IS_BAGGAGE_TRUSTED` (on the services behind the
+  gateway) and `PROPAGATION_TRUSTED_KINDS` as the way to keep it between services; the sample runs
+  with the defaults and neither was run here. The chain is found in the log by the correlation id
+  (nvl-t785).
 - No status field in the log: the status of a failure is in the JSON text `ctx.fields`
   (nvl-t788), and a 422 leaves no line (nvl-t791).
 - `user.id` mapped from `caller.tokens.userId` arrives as `[Redacted]` (nvl-t793).

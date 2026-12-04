@@ -191,7 +191,7 @@ describe('one base, three entities', () => {
       }
       assert.deepEqual(
         [...new Set(shapes.leyyo)],
-        ['correlation,items,message,name,params,services,status,time'],
+        ['correlation,items,message,name,params,status,time'],
       );
       assert.deepEqual([...new Set(shapes.nest)], ['error,message,statusCode']);
     },
@@ -244,7 +244,6 @@ describe('one base, three entities', () => {
             message: 'Not Found',
             params: { entity: entity.name, id: 'nope' },
             status: 404,
-            services: ['nest-vs-leyyo-rules-leyyo'],
           });
           assert.equal(fromNest.status, 404);
           assert.deepEqual(jsonOf(fromNest), {

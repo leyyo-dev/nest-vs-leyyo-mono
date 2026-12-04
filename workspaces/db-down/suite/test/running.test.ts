@@ -96,8 +96,8 @@ const errorOf = (p: Probe): unknown => {
 
 const LEYYO_UNAVAILABLE = {
   http: 503,
-  name: 'leyyo.core.InternalError',
-  message: 'Internal error',
+  name: 'leyyo.core.ServiceUnavailableError',
+  message: 'Service unavailable',
   status: 503,
 };
 const NEST_ERROR = { status: 500, body: { statusCode: 500, message: 'Internal server error' } };
@@ -140,7 +140,7 @@ describe.skipIf(HOST === undefined)('db-down: while running', () => {
   );
 
   test(
-    '[nvl-t693] Leyyo, the defaults, the database goes away and comes back: the statement in flight and the next are 503, readiness DEGRADED with 200 and nothing but the status, liveness UP; back, readiness turns UP on its own probe, with no statement and no restart',
+    '[nvl-t693] Leyyo, the defaults, the database goes away and comes back: the statement in flight and the next are 503 leyyo.core.ServiceUnavailableError, readiness DEGRADED with 200 and nothing but the status, liveness UP; back, readiness turns UP on its own probe, with no statement and no restart',
     async () => {
       const away = await awayAndBack('leyyo', {}, 'DEGRADED', 'UP');
       assert.deepEqual(errorOf(away.inFlight), LEYYO_UNAVAILABLE);

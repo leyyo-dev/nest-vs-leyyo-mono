@@ -191,7 +191,7 @@ describe('errors in the log', () => {
   // NODE_ENV=test, so Apollo leaves out its stack traces; without NODE_ENV (`npm start`) every
   // error of Nest's answer carries `extensions.stacktrace`.
   test(
-    '[nvl-t5] A27 a not-found and an outage in a resolver: Nest logs neither and answers both as INTERNAL_SERVER_ERROR, Leyyo logs the 404 at debug and the 503 at error',
+    '[nvl-t5] A27 a not-found and an outage in a resolver: Nest logs neither and answers both as INTERNAL_SERVER_ERROR, Leyyo logs the 404 at debug and the 503 at error and answers the 503 as leyyo.core.ServiceUnavailableError with its params hidden',
     async () => {
       const missing = '{ order(id: "order-999999") { id } }';
       const outage = '{ stockReport }';
@@ -216,8 +216,17 @@ describe('errors in the log', () => {
         'leyyo.core.NotFoundError',
       );
       const leyyoOutage = await query(leyyo, outage);
-      assert.equal(errorsOf(leyyoOutage)[0]?.['message'], 'Internal error');
-      assert.deepEqual((errorsOf(leyyoOutage)[0]?.['extensions'] as Json)['status'], 503);
+      // Since `@leyyo/core` 2.0.165 the masked 503 has its own name and message (up to 2.0.164
+      // `leyyo.core.InternalError`, "Internal error"); its params stay hidden (the log has
+      // `"service":"warehouse"`).
+      assert.equal(errorsOf(leyyoOutage)[0]?.['message'], 'Service unavailable');
+      const { correlation, ...extensions } = errorsOf(leyyoOutage)[0]?.['extensions'] as Json;
+      assert.equal(typeof correlation, 'string');
+      assert.deepEqual(extensions, {
+        name: 'leyyo.core.ServiceUnavailableError',
+        status: 503,
+        params: {},
+      });
       const refused =
         /"level":"debug","logger":"OrderResolver","message":"handler refused the call","fields":\{"context":"graphql","target":"OrderResolver.order","status":404\}/;
       const failed =

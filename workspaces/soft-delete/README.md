@@ -17,10 +17,10 @@ is skipped. The suite creates the schemas `nvl_soft_delete_leyyo` and `nvl_soft_
 each application makes its own tables in its schema at its start, and the suite drops both
 schemas at its end; it touches nothing else of the database. No credential is in the repository.
 
-Tested (2026-12-03, macOS, UTC+3): Node.js 26.12.1, TypeScript 6.0.3, PostgreSQL 16.15, pg 8.23.1;
+Tested (2026-12-04, macOS, UTC+3): Node.js 26.12.1, TypeScript 6.0.3, PostgreSQL 16.15, pg 8.23.1;
 `@nestjs/core` and `@nestjs/common` 12.6.3 on Express, `@nestjs/typeorm` 12.0.3 with TypeORM 1.1.4,
 `@nestjs/mapped-types` 12.0.1, class-validator 0.15.1, `@dataui/crud` and `@dataui/crud-typeorm`
-5.3.4; `@leyyo/core` 2.0.163, `@leyyo/server` 2.0.73 on `@leyyo/server-node` 2.0.22,
+5.3.4; `@leyyo/core` 2.0.165, `@leyyo/server` 2.0.75 on `@leyyo/server-node` 2.0.22,
 `@leyyo/common-http` 2.0.67, `@leyyo/entity` 2.0.72, `@leyyo/entity-http` 2.0.44,
 `@leyyo/entity-postgres` 2.0.28 on `@leyyo/entity-sql` 2.0.26, `@leyyo/sql` 2.0.37 with
 `@leyyo/sql-postgres` 2.0.31, `@leyyo/security` 2.0.31.
@@ -75,10 +75,13 @@ from the id (nvl-t622, nvl-t628, nvl-t629):
   "name": "leyyo.entity.RecordNotFoundError",
   "message": "velo.shop.Bike 01a23d2a-824c-7113-a0de-497fbaefb101 was not found",
   "params": { "entity": "velo.shop.Bike", "id": "01a23d2a-824c-7113-a0de-497fbaefb101" },
-  "status": 404,
-  "services": ["nest-vs-leyyo-soft-delete-leyyo"]
+  "status": 404
 }
 ```
+
+The body also has `time` and `correlation`. Since `@leyyo/core` 2.0.165 it has no `services` for
+a plain HTTP caller (with 2.0.163: `"services": ["nest-vs-leyyo-soft-delete-leyyo"]`); the 422 and
+the 409 of this page lost the field the same way (nvl-t626, nvl-t631, nvl-t632).
 
 ## A unique value of a deleted bike
 

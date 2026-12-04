@@ -28,8 +28,8 @@ Redis; `@nestjs/core`, `@nestjs/common` and `@nestjs/microservices` 12.6.3 on Ex
 2.2.4, `@nestjs/bullmq` 12.0.2 with bullmq 6.7.12, `@nestjs/cache-manager` 12.0.5 with
 cache-manager 7.2.9, keyv 5.6.0 and `@keyv/redis` 5.1.6, `@nestjs/schedule` 12.0.4,
 `@nestjs/typeorm` 12.0.3 with TypeORM 1.1.4 and pg 8.23.1, `@willsoto/nestjs-prometheus` 7.0.0
-with `@prometheus-io/client` 0.16.1, `@nestjs/observe` 0.3.30; `@leyyo/core` 2.0.164,
-`@leyyo/server` 2.0.74 on `@leyyo/server-node` 2.0.22, `@leyyo/app-infra` 2.0.30 (prom-client
+with `@prometheus-io/client` 0.16.1, `@nestjs/observe` 0.3.30; `@leyyo/core` 2.0.165,
+`@leyyo/server` 2.0.75 on `@leyyo/server-node` 2.0.22, `@leyyo/app-infra` 2.0.30 (prom-client
 15.1.3), `@leyyo/broker` 2.0.66 with `@leyyo/broker-kafka` 2.0.35, `@leyyo/queue` 2.0.66 with
 `@leyyo/queue-bullmq` 2.0.40 on `@leyyo/cache-ioredis` 2.0.21, `@leyyo/cache` 2.0.29 with
 `@leyyo/cache-redis` 2.0.20, `@leyyo/sql` 2.0.37 with `@leyyo/sql-postgres` 2.0.31,
@@ -145,6 +145,9 @@ is empty until code is written or `@nestjs/observe` is wired.
 - **The token** (nvl-t768, nvl-t769). Without the token, and with another one, `/infra/metrics`
   answers `401 leyyo.infra.MetricsUnauthorizedError` with `WWW-Authenticate: Bearer` and
   `{"name":"leyyo.infra.MetricsUnauthorizedError","message":"The metrics require valid credentials","params":{},"status":401,…}`;
+  (`time` and `correlation` after it; up to `@leyyo/core` 2.0.164 also
+  `"services":["nest-vs-leyyo-metrics-leyyo"]`, which a caller outside the platform no longer
+  gets);
   with it, `200` and `text/plain; version=0.0.4; charset=utf-8`. With no `INFRA_METRICS_TOKEN` the
   endpoint is closed for every caller under `DEPLOY_ENV=production` and open under
   `DEPLOY_ENV=development`. The refused scrapes are counted like any request

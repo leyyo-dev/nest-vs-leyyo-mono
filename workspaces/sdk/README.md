@@ -13,11 +13,11 @@ npm test -w @leyyo/nest-vs-leyyo-sdk
 
 It needs no container.
 
-Tested (2026-12-03): Node.js 26.12.1, TypeScript 6.0.3; `@nestjs/core` and `@nestjs/common` 12.6.3
+Tested (2026-12-04): Node.js 26.12.1, TypeScript 6.0.3; `@nestjs/core` and `@nestjs/common` 12.6.3
 on Express, `@nestjs/axios` 12.0.2 (axios 1.22.0, rxjs 7.8.2), class-validator 0.15.1,
 class-transformer 0.5.1; `@nestia/core`, `@nestia/sdk` and `@nestia/fetcher` 14.4.0 with typia
-15.5.0, built by ttsc 0.39.1 on TypeScript 7.0.2; `@leyyo/core` 2.0.160, `@leyyo/common-http`
-2.0.65, `@leyyo/server` 2.0.69 on `@leyyo/server-node` 2.0.22, `@leyyo/http` 2.0.50 on
+15.5.0, built by ttsc 0.39.1 on TypeScript 7.0.2; `@leyyo/core` 2.0.165, `@leyyo/common-http`
+2.0.67, `@leyyo/server` 2.0.75 on `@leyyo/server-node` 2.0.22, `@leyyo/http` 2.0.50 on
 `@leyyo/http-fetch` 2.0.27, `@leyyo/caller-language` 2.0.12, `@leyyo/security` 2.0.31.
 
 `workspaces/contract` (nvl-15, nvl-18) measured one API and its client inside one workspace: a
@@ -198,13 +198,28 @@ answers:
 
 | Row    | The caller of `orders` gets                                                                                                                        |
 | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Leyyo  | the same 404: `velo.inventory.SkuNotFoundError`, `Article ghost is not sold here`, `sku` in its params, both services in `services`                |
+| Leyyo  | the same 404: `velo.inventory.SkuNotFoundError`, `Article ghost is not sold here`, `sku` in its params; no `services` (see below)                  |
 | NestJS | a 500 `{"statusCode":500,"message":"Internal server error"}`; an `AxiosError` is no `HttpException`                                                |
 | nestia | a 404 `{"path":"/inventory/reservations","message":"{\"message\":\"Article ghost is not sold here\",\"error\":\"Not Found\",\"statusCode\":404}"}` |
 
+Until `@leyyo/core` 2.0.165 the Leyyo body also named the services the error went through,
+`"services":["nest-vs-leyyo-sdk-leyyo-inventory","nest-vs-leyyo-sdk-leyyo-orders"]`. Now that list
+is only for a caller inside the platform, and nothing is trusted by default: the caller of
+`orders` is outside, and so is `orders` for `inventory`, because a hop over HTTP is untrusted too.
+Each service has to be told to trust its HTTP callers, with `SERVER_IS_BAGGAGE_TRUSTED=true` or
+with `http` among `PROPAGATION_TRUSTED_KINDS` (nvl-t366):
+
+| Set on                        | `services` in the 404 the caller of `orders` gets |
+| ----------------------------- | ------------------------------------------------- |
+| neither service (the default) | none                                              |
+| `inventory` only              | none                                              |
+| `orders` only                 | `orders`                                          |
+| both                          | `inventory`, `orders`                             |
+
 When `inventory` does not answer in time or is not there, `orders` on Leyyo answers its caller
-a 504 or a 502 with the hidden body `leyyo.core.InternalError`; both NestJS rows answer a 500
-(nvl-t369, nvl-t370). Every `orders` starts without `inventory` (nvl-t370) and next to every
+a 504 or a 502 with a hidden body: `leyyo.core.GatewayTimeoutError`, `Gateway timeout` for the 504
+since `@leyyo/core` 2.0.165 (`leyyo.core.InternalError` before) and `leyyo.core.InternalError` for
+the 502; both NestJS rows answer a 500 (nvl-t369, nvl-t370). Every `orders` starts without `inventory` (nvl-t370) and next to every
 version of it (nvl-t374, nvl-t376, nvl-t378): no row compares the package with the service at
 start, as `workspaces/contract` found (nvl-t159).
 
@@ -228,7 +243,7 @@ detail and the log of `inventory` has the cause, `ENOENT: no such file or direct
 
 | Row    | `inventory` answers                                                                  | `orders` answers its caller                                                                                    |
 | ------ | ------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
-| Leyyo  | `500 {"name":"leyyo.core.InternalError","message":"Internal error","params":{},...}` | the same body, with `orders` in `services`                                                                     |
+| Leyyo  | `500 {"name":"leyyo.core.InternalError","message":"Internal error","params":{},...}` | the same body                                                                                                  |
 | NestJS | `500 {"statusCode":500,"message":"Internal server error"}`                           | the same body                                                                                                  |
 | nestia | the same as NestJS                                                                   | `500 {"path":"/inventory/ledger-lost","message":"{\"statusCode\":500,\"message\":\"Internal server error\"}"}` |
 
@@ -281,11 +296,11 @@ The Leyyo warning for the new field is written once for three calls (nvl-t374).
 
 With the old package, the reservation of the retired article (nvl-t378):
 
-| Row    | The `catch` of `orders`                                                                                               | The caller of `orders`, the error not caught                                                         |
-| ------ | --------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| Leyyo  | `GoneError`; its public name `velo.inventory.SkuRetiredError`, its message, 410, `sku` and `replacedBy` in its params | the 410 as `velo.inventory.SkuRetiredError` with its message and params, both services in `services` |
-| NestJS | `AxiosError`, `Request failed with status code 410`; the body under `e.response.data`                                 | a 500 `Internal server error`                                                                        |
-| nestia | `HttpError` 410; the body as JSON text in `message`                                                                   | a 410 around the body of `inventory` as a string                                                     |
+| Row    | The `catch` of `orders`                                                                                               | The caller of `orders`, the error not caught                                           |
+| ------ | --------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| Leyyo  | `GoneError`; its public name `velo.inventory.SkuRetiredError`, its message, 410, `sku` and `replacedBy` in its params | the 410 as `velo.inventory.SkuRetiredError` with its message and params; no `services` |
+| NestJS | `AxiosError`, `Request failed with status code 410`; the body under `e.response.data`                                 | a 500 `Internal server error`                                                          |
+| nestia | `HttpError` 410; the body as JSON text in `message`                                                                   | a 410 around the body of `inventory` as a string                                       |
 
 On no row is it taken for `OutOfStockError` (`isOutOfStock` is false on all three), and on no row
 does the compiler tell the caller that the route has a new error (nvl-t377): TypeScript has no
@@ -350,6 +365,13 @@ nvl-t154, nvl-t155).
   limit from the config goes on the provider, for every client of the service, or into
   `HTTP_CLIENT_TIMEOUT_MS`.
 - **The renamed field** costs the caller of `orders` a 502 without a detail (nvl-t376).
+- **The services an error went through do not pass as started** (nvl-t366), since `@leyyo/core`
+  2.0.165. Before it every error body listed them, to every caller; now a body has `services` only
+  for a caller the service trusts, and a service does not trust the service that calls it over
+  HTTP either. The chain `inventory`, `orders` is back with `SERVER_IS_BAGGAGE_TRUSTED=true` (or
+  `http` among `PROPAGATION_TRUSTED_KINDS`) on both services: the same key as for the language,
+  on every internal service. The correlation id still passes (nvl-t372), and the chain is in the
+  logs under it.
 
 ## Where Leyyo is ahead
 
@@ -362,7 +384,9 @@ nvl-t154, nvl-t155).
   params under the class of its status (nvl-t378), and installing the new package is enough for
   its own class (nvl-t379).
 - A timeout and an unreachable service are classes of their own with a 504 and a 502
-  (nvl-t369, nvl-t370); the NestJS rows answer a 500 for both.
+  (nvl-t369, nvl-t370); the NestJS rows answer a 500 for both. Since `@leyyo/core` 2.0.165 the
+  504 that `orders` passes on is named `leyyo.core.GatewayTimeoutError`, so its caller can tell a
+  timeout from a failure by name; the 502 stays `leyyo.core.InternalError`.
 - The correlation id, the language, the time left and the hops are sent without code
   (nvl-t371, nvl-t372).
 - A renamed field is not silent (nvl-t376), and a new field is said once in the log (nvl-t374).

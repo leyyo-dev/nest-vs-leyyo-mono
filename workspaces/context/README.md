@@ -24,13 +24,13 @@ PostgreSQL 16 (`postgres:16-alpine`); `@nestjs/core`, `@nestjs/common`, `@nestjs
 and `@nestjs/websockets` 12.6.3 on Express and `ws` 8.23.0, `@nestjs/axios` 12.0.2 (axios
 1.22.0), `@grpc/grpc-js` 1.14.7, kafkajs 2.2.4, `@nestjs/outbox` 0.1.4 on `@nestjs/typeorm`
 12.0.3 (typeorm 1.1.4), `@nestjs/schedule` 12.0.4, `@nestjs/graphql` and `@nestjs/apollo` 14.2.2
-(`@apollo/server` 5.5.4), `@nestjs/jwt` 12.0.5, and nestjs-cls 7.1.0; `@leyyo/core` 2.0.164,
-`@leyyo/server` 2.0.74 on `@leyyo/server-node` 2.0.22, `@leyyo/http` 2.0.50 with
-`@leyyo/http-fetch` 2.0.27, `@leyyo/common-http` 2.0.67, `@leyyo/grpc` 2.0.44 with
+(`@apollo/server` 5.5.4), `@nestjs/jwt` 12.0.5, and nestjs-cls 7.1.0; `@leyyo/core` 2.0.165,
+`@leyyo/server` 2.0.75 on `@leyyo/server-node` 2.0.22, `@leyyo/http` 2.0.50 with
+`@leyyo/http-fetch` 2.0.27, `@leyyo/common-http` 2.0.67, `@leyyo/grpc` 2.0.45 with
 `@leyyo/grpc-grpcjs` 2.0.19, `@leyyo/broker` 2.0.66 with `@leyyo/broker-kafka` 2.0.35,
 `@leyyo/queue` 2.0.66 with `@leyyo/queue-pgboss` 2.0.41 (pg-boss 12.40.1), `@leyyo/scheduler`
 2.0.42 with `@leyyo/scheduler-croner` 2.0.17, `@leyyo/websocket` 2.0.39 with
-`@leyyo/websocket-ws` 2.0.25, `@leyyo/graphql` 2.0.43 with `@leyyo/graphql-http` 2.0.26,
+`@leyyo/websocket-ws` 2.0.25, `@leyyo/graphql` 2.0.44 with `@leyyo/graphql-http` 2.0.27,
 `@leyyo/caller` 2.0.16, `@leyyo/caller-language` 2.0.12, `@leyyo/security` 2.0.31 with
 `@leyyo/security-jwt` 2.0.19.
 
@@ -193,14 +193,19 @@ of the three runs has the caller or the language of the call (nvl-t752, nvl-t754
 
 B does not sell the bike `ghost`; A lets B's error through.
 
-| Side                          | Status line                               | Body                                                                                                                                                                                                                                                | Test     |
-| ----------------------------- | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| Leyyo                         | `HTTP/1.1 404 velo.shop.SkuNotFoundError` | `{"name":"velo.shop.SkuNotFoundError","message":"Bike ghost is not sold here","params":{"sku":"ghost"},"status":404,"time":1796328844912,"correlation":"nvl-ghost-leyyo","services":["nest-vs-leyyo-context-leyyo","nest-vs-leyyo-context-leyyo"]}` | nvl-t744 |
-| NestJS, as documented and cls | `HTTP/1.1 404 Not Found`                  | `{"message":"Bike ghost is not sold here","error":"Not Found","statusCode":404,"correlation":"nvl-ghost-hand"}`                                                                                                                                     | nvl-t745 |
+| Side                          | Status line                               | Body                                                                                                                                                                       | Test     |
+| ----------------------------- | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| Leyyo                         | `HTTP/1.1 404 velo.shop.SkuNotFoundError` | `{"name":"velo.shop.SkuNotFoundError","message":"Bike ghost is not sold here","params":{"sku":"ghost"},"status":404,"time":1796328844912,"correlation":"nvl-ghost-leyyo"}` | nvl-t744 |
+| NestJS, as documented and cls | `HTTP/1.1 404 Not Found`                  | `{"message":"Bike ghost is not sold here","error":"Not Found","statusCode":404,"correlation":"nvl-ghost-hand"}`                                                            | nvl-t745 |
 
 Both answers carry the `Correlation-Id` header. On Leyyo the application writes
-`@Throws(SkuNotFoundError)` on the contract and nothing else; `services` lists the two services
-the error passed (both entry points live in one package, so they share a name). On NestJS the
+`@Throws(SkuNotFoundError)` on the contract and nothing else. Until `@leyyo/core` 2.0.165 the body
+also ended with `services`, the two services the error passed; now that list is only for a caller
+inside the platform, and an HTTP hop is untrusted by default, between A and B too. On the pair
+started with `SERVER_IS_BAGGAGE_TRUSTED=true` on both services (`http` among
+`PROPAGATION_TRUSTED_KINDS` does the same) the body ends with
+`"services":["nest-vs-leyyo-context-leyyo","nest-vs-leyyo-context-leyyo"]` again (both entry
+points live in one package, so they share a name; nvl-t744). On NestJS the
 `correlation` field is the filter of the row (26 and 27 lines), and B's status and body reach A's
 caller because the service catches the Axios error and throws an `HttpException` from it.
 
@@ -351,6 +356,13 @@ reader.
 5. With the environment of the suite, the orders service warns at its start:
    `leyyo.core.config.unmatched`, "QUEUE_BULLMQ_URL (env) matches no config field". The key
    belongs to another queue provider that the application does not load.
+
+6. Since `@leyyo/core` 2.0.165 the error body of B that A lets through no longer lists the
+   services it passed (nvl-t744): the caller of A gets the name, the message, the params and the
+   id, and finds the chain in the logs by the id. Like the language (finding 3), the list crosses
+   an HTTP hop only when the receiving service trusts its callers
+   (`SERVER_IS_BAGGAGE_TRUSTED=true` or `http` among `PROPAGATION_TRUSTED_KINDS`), on both
+   services; the README of `@leyyo/core` says so.
 
 Not a defect, but it shaped the suite: the group of a Leyyo listener is `{service}.{purpose}`
 (`nest-vs-leyyo-context-leyyo.orders`), so the three Leyyo pairs of the suite share it and run one

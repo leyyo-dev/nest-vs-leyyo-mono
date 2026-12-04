@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-logs",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "private": true,
   "description": "Log fields in Elasticsearch and Kibana, NestJS next to Leyyo: which fields of a request arrive as filterable keywords with the same names on every hop",
   "keywords": [

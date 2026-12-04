@@ -18,7 +18,7 @@ git) and removes it when a test file ends. The files are 10 kB to 48 MiB; upload
 Tested (2026-12-04): Node.js 26.12.1, TypeScript 6.0.3; `@nestjs/core`, `@nestjs/common` and
 `@nestjs/platform-express` 12.6.3 (Express 5.3.0) with multer 2.5.0 on busboy 1.6.0, file-type
 22.3.0, `@types/multer` 2.3.0, class-validator 0.15.1, class-transformer 0.5.1; `@leyyo/core`
-2.0.164, `@leyyo/server` 2.0.74 on `@leyyo/server-node` 2.0.22, `@leyyo/common-http` 2.0.67,
+2.0.165, `@leyyo/server` 2.0.75 on `@leyyo/server-node` 2.0.22, `@leyyo/common-http` 2.0.67,
 `@leyyo/security` 2.0.31.
 
 ## What each side writes
@@ -147,8 +147,15 @@ file.name))` failed with `The uploaded file could not be moved` (`EISDIR`), and 
    answered `file.name` through a `PlainText` field failed on its answer
    (`leyyo.core.handler.invalid-output`) after the file was moved. Now a name that is only dots
    (`..`, `.`, `...`, `../..`) or ends in a separator (`a/`) is the name of the field, `photo`,
-   with no extension; `filename=""` is still no file (422). A route that keeps files under the
-   client's name writes every such upload over the one file `photo`.
+   with no extension; `filename=""` is still no file (422).
+6. By design, not a defect: **the substituted name is not unique** (nvl-t811). A route that
+   keeps files under the client's name writes every upload with such a name over the one file
+   `photo`. The Leyyo side's answer: a client's file name is data, never a storage key; two
+   clients that both send `photo.jpg` overwrite each other the same way. It was
+   to be documented, and the README of `@leyyo/server` 2.0.75 says it: the name "is never
+   unique" and "never safe as a path", an upload is stored under a name of the application's
+   own (an id) and the client's name is kept only as data. The sample's main route does that
+   (a UUID, nvl-t803); the row above stays as measured.
 
 ## Not measured
 

@@ -16,11 +16,11 @@ It needs a PostgreSQL: the five `NVL_CONFLICT_PG_*` variables say where; without
 table and drops it at its end; it touches nothing else of the database. No credential is in the
 repository.
 
-Tested (2026-12-03, macOS): Node.js 26.12.1, TypeScript 6.0.3, PostgreSQL 16.15, pg 8.23.1;
+Tested (2026-12-04, macOS): Node.js 26.12.1, TypeScript 6.0.3, PostgreSQL 16.15, pg 8.23.1;
 `@nestjs/core` and `@nestjs/common` 12.6.3 on Express, `@nestjs/typeorm` 12.0.3 with TypeORM 1.1.4,
 Prisma 7.10.1 (`prisma`, `@prisma/client`, `@prisma/adapter-pg`), class-validator 0.15.1;
-`@leyyo/core` 2.0.159, `@leyyo/server` 2.0.68 on `@leyyo/server-node` 2.0.22, `@leyyo/sql` 2.0.33
-with `@leyyo/sql-postgres` 2.0.23.
+`@leyyo/core` 2.0.165, `@leyyo/server` 2.0.75 on `@leyyo/server-node` 2.0.22, `@leyyo/sql` 2.0.37
+with `@leyyo/sql-postgres` 2.0.31.
 
 ## The table and the rows
 
@@ -62,8 +62,10 @@ documentation and a row of its own.
 | NestJS, Prisma         | 500    | `{"statusCode":500,"message":"Internal server error"}`                                                                                                                                                                                                          | nvl-t307 |
 | NestJS, Prisma filter  | 409    | `{"statusCode":409,"error":"Conflict","field":"email"}`                                                                                                                                                                                                         | nvl-t308 |
 
-`...` of a Leyyo body is `time`, `correlation` and `services`, which every error answer of Leyyo
-has.
+`...` of a Leyyo body is `time` and `correlation`, which every error answer of Leyyo has. Until
+`@leyyo/core` 2.0.164 it also had `services` (`["nest-vs-leyyo-conflict-leyyo"]`); since 2.0.165 a
+caller outside the platform, which a plain HTTP caller is by default, no longer gets that field
+(nvl-t302 to nvl-t304 compare the whole body).
 
 What of the database reaches the caller:
 

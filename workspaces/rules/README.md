@@ -18,10 +18,10 @@ npm test -w @leyyo/nest-vs-leyyo-rules
 
 It needs no container.
 
-Tested (2026-12-03): Node.js 26.12.1; `@nestjs/core` and `@nestjs/common` 12.6.3 on Express,
+Tested (2026-12-04): Node.js 26.12.1; `@nestjs/core` and `@nestjs/common` 12.6.3 on Express,
 `@nestjs/mapped-types` 12.0.1, `@nestjs/swagger` 12.1.3, class-validator 0.15.1, class-transformer
-0.5.1, `@nestjsx/crud` 5.0.0-alpha.3, `@dataui/crud` 5.3.4; `@leyyo/core` 2.0.160, `@leyyo/server`
-2.0.69 on `@leyyo/server-node` 2.0.22, `@leyyo/common-http` 2.0.65, `@leyyo/security` 2.0.31,
+0.5.1, `@nestjsx/crud` 5.0.0-alpha.3, `@dataui/crud` 5.3.4; `@leyyo/core` 2.0.165, `@leyyo/server`
+2.0.75 on `@leyyo/server-node` 2.0.22, `@leyyo/common-http` 2.0.67, `@leyyo/security` 2.0.31,
 `@leyyo/doc-openapi` 2.0.30.
 
 `defineRule`, `rules` and `IgnoreRules` are exports of `@leyyo/core` with JSDoc; the README of
@@ -116,8 +116,7 @@ Leyyo, 422:
   ],
   "status": 422,
   "time": 1796310034963,
-  "correlation": "4486a017-3f1a-4e90-a6db-dcff6ce1e789",
-  "services": ["nest-vs-leyyo-rules-leyyo"]
+  "correlation": "4486a017-3f1a-4e90-a6db-dcff6ce1e789"
 }
 ```
 
@@ -149,8 +148,7 @@ same wrong field names only that field (nvl-t126).
   "params": { "entity": "rental", "id": "nope" },
   "status": 404,
   "time": 1796309660329,
-  "correlation": "63cb7316-4d19-46ec-9be0-7d52dd56ba53",
-  "services": ["nest-vs-leyyo-rules-leyyo"]
+  "correlation": "63cb7316-4d19-46ec-9be0-7d52dd56ba53"
 }
 ```
 
@@ -158,7 +156,10 @@ same wrong field names only that field (nvl-t126).
 { "message": "rental nope not found", "error": "Not Found", "statusCode": 404 }
 ```
 
-Both bases throw one error from one place, so the three entities cannot differ.
+Both bases throw one error from one place, so the three entities cannot differ. Up to
+`@leyyo/core` 2.0.164 the two Leyyo bodies above also carried
+`"services": ["nest-vs-leyyo-rules-leyyo"]`; since 2.0.165 a plain HTTP caller, who is outside the
+platform by default, does not get the field (nvl-t126, nvl-t128).
 
 ### Output (nvl-t127)
 

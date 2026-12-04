@@ -38,6 +38,8 @@ export interface ShopOptions {
   readonly timeoutMs?: number;
   /** Environment of the inventory service. */
   readonly inventoryEnv?: Readonly<Record<string, string>>;
+  /** Environment of the orders service. */
+  readonly ordersEnv?: Readonly<Record<string, string>>;
   /** Node.js options of the orders service: the condition that names another installed SDK. */
   readonly ordersOptions?: string;
 }
@@ -57,6 +59,7 @@ export const startOrders = (
   options: ShopOptions = {},
 ): Promise<ShopApp> =>
   start(sideOf(row), 'orders', entryOf(row, 'main'), {
+    ...options.ordersEnv,
     INVENTORY_REMOTE_BASE_URL: inventoryUrl,
     ...(options.timeoutMs === undefined
       ? {}

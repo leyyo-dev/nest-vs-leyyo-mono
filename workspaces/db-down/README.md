@@ -25,8 +25,8 @@ repository.
 Tested (2026-12-04, macOS): Node.js 26.12.1, TypeScript 6.0.3, PostgreSQL 16.15, pg 8.23.1;
 `@nestjs/core` and `@nestjs/common` 12.6.3 on Express, `@nestjs/typeorm` 12.0.3 with TypeORM 1.1.4,
 `@nestjs/terminus` 12.2.0, Prisma 7.10.1 (`prisma`, `@prisma/client`, `@prisma/adapter-pg`);
-`@leyyo/core` 2.0.163, `@leyyo/server` 2.0.73 on `@leyyo/server-node` 2.0.22, `@leyyo/sql` 2.0.37
-with `@leyyo/sql-postgres` 2.0.31, `@leyyo/app-infra` 2.0.29.
+`@leyyo/core` 2.0.165, `@leyyo/server` 2.0.75 on `@leyyo/server-node` 2.0.22, `@leyyo/sql` 2.0.37
+with `@leyyo/sql-postgres` 2.0.31, `@leyyo/app-infra` 2.0.30.
 
 ## The rows
 
@@ -89,7 +89,8 @@ Retrying (1)...` to `(10)`, each with `Error: connect ECONNREFUSED 127.0.0.1:{po
   touches the database: the process starts, logs `connection left for its first use`, and
   `/infra/ready` answers `{"status":"UP"}` while the database is down, since the check of a
   connection that has not opened does not run (nvl-t687). `GET /bikes` is 503 with
-  `{"name":"leyyo.core.InternalError","message":"Internal error","params":{},"status":503,…}`; the
+  `{"name":"leyyo.core.ServiceUnavailableError","message":"Service unavailable","params":{},"status":503,…}`
+  (since `@leyyo/core` 2.0.165; `leyyo.core.InternalError`, "Internal error" up to 2.0.164); the
   log has `handler failed` with `leyyo.sql.SqlUnavailableError`, `SQL database main is unavailable
 (connect)` and `Caused by: Error: connect ECONNREFUSED 127.0.0.1:{port}`. After that failed
   statement the readiness is `{"status":"DEGRADED"}` with 200 (nvl-t687), or
@@ -131,21 +132,24 @@ nobody probes still opens the connection on its next statement only.
 The application has answered `GET /bikes` once; then the proxy closes half a second into
 `GET /bikes/count`, and opens again later.
 
-| Step                            | NestJS, TypeORM (nvl-t692)                                                                                                                | Leyyo, defaults (nvl-t693)                                                              | Leyyo, critical (nvl-t694) |
-| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | -------------------------- |
-| the statement in flight         | 500 `{"statusCode":500,"message":"Internal server error"}`; log `QueryFailedError: Connection terminated unexpectedly`                    | 503 `leyyo.core.InternalError`; log `A PostgreSQL connection failed`, `connection down` | 503                        |
-| the next `GET /bikes`           | 500                                                                                                                                       | 503                                                                                     | 503                        |
-| readiness                       | 503 `{"status":"error","error":{"database":{"status":"down","message":"connect ECONNREFUSED 127.0.0.1:{port}","code":"ECONNREFUSED"}},…}` | 200 `{"status":"DEGRADED"}`                                                             | 503 `{"status":"DOWN"}`    |
-| liveness                        | 200                                                                                                                                       | 200 `{"status":"UP"}`                                                                   | 200 `{"status":"UP"}`      |
-| `GET /about`                    | 200                                                                                                                                       | 200                                                                                     | 200                        |
-| the database back: readiness    | 200, on the next probe                                                                                                                    | 200 `UP` on its own probe, no statement sent; log `connection back`                     | 200 `UP` on its own probe  |
-| the database back: `GET /bikes` | 200                                                                                                                                       | 200                                                                                     | 200                        |
+| Step                            | NestJS, TypeORM (nvl-t692)                                                                                                                | Leyyo, defaults (nvl-t693)                                                                        | Leyyo, critical (nvl-t694) |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- | -------------------------- |
+| the statement in flight         | 500 `{"statusCode":500,"message":"Internal server error"}`; log `QueryFailedError: Connection terminated unexpectedly`                    | 503 `leyyo.core.ServiceUnavailableError`; log `A PostgreSQL connection failed`, `connection down` | 503                        |
+| the next `GET /bikes`           | 500                                                                                                                                       | 503                                                                                               | 503                        |
+| readiness                       | 503 `{"status":"error","error":{"database":{"status":"down","message":"connect ECONNREFUSED 127.0.0.1:{port}","code":"ECONNREFUSED"}},…}` | 200 `{"status":"DEGRADED"}`                                                                       | 503 `{"status":"DOWN"}`    |
+| liveness                        | 200                                                                                                                                       | 200 `{"status":"UP"}`                                                                             | 200 `{"status":"UP"}`      |
+| `GET /about`                    | 200                                                                                                                                       | 200                                                                                               | 200                        |
+| the database back: readiness    | 200, on the next probe                                                                                                                    | 200 `UP` on its own probe, no statement sent; log `connection back`                               | 200 `UP` on its own probe  |
+| the database back: `GET /bikes` | 200                                                                                                                                       | 200                                                                                               | 200                        |
 
 - Both pools recover without a restart: each opens new connections for the next statement
   (nvl-t692, nvl-t693).
 - A caller of NestJS cannot tell a database that is down from a bug: 500 for both. Leyyo answers
-  503; the name in its body is `leyyo.core.InternalError`, so the class `SqlUnavailableError` is in
-  the log only (nvl-t693).
+  503, and since `@leyyo/core` 2.0.165 the name in its body is
+  `leyyo.core.ServiceUnavailableError` ("Service unavailable"; up to 2.0.164 it was
+  `leyyo.core.InternalError`, the name of a bug), so a client can decide about a retry by the name
+  as well as by the status. Which dependency is down is not in the body: the class
+  `SqlUnavailableError` is in the log only (nvl-t687, nvl-t693).
 - The 503 of `@nestjs/terminus` carries the message of the driver, with the host and the port of
   the database, to every caller of `/health` (nvl-t692). Leyyo's probe answers the status and
   nothing else, and writes the error of the check to the log (`a health check failed`, `check:
@@ -243,7 +247,8 @@ Leyyo its driver package registers the check.
 
 Where Leyyo is ahead: the process comes up without its database with no code (nvl-t687, nvl-t691)
 where the TypeORM row has no listener for 27 s and then exits (nvl-t682); liveness answers during
-that time; a database that is down is a 503 to the caller, not a 500 (nvl-t693); the probe's
+that time; a database that is down is a 503 named `leyyo.core.ServiceUnavailableError` to the caller, not a
+500 (nvl-t687, nvl-t693); the probe's
 answer names no host (nvl-t693); and health is one import against 37 lines.
 
 ## Findings against Leyyo
@@ -262,9 +267,12 @@ answer names no host (nvl-t693); and health is one import against 37 lines.
    documented and `INFRA_CRITICAL_REQUIRED=true` changes it.
 4. **An eager connection has no retry at start** (nvl-t690): one refused connection is exit
    code 1.
-5. **The 503 of a database that is down is named `leyyo.core.InternalError`, `Internal error`**
-   (nvl-t687, nvl-t693), also under `DEPLOY_ENV=development` (seen by hand): the status tells the
-   caller, the body does not.
+5. **Fixed in `@leyyo/core` 2.0.165: the 503 of a database that is down is named
+   `leyyo.core.ServiceUnavailableError`, "Service unavailable"** (nvl-t687, nvl-t693, nvl-t698,
+   nvl-t699), also under `DEPLOY_ENV=development` (seen by hand). Up to 2.0.164 it was
+   `leyyo.core.InternalError`, "Internal error": the status told the caller, the body did not.
+   The body still does not say which dependency is down; `leyyo.sql.SqlUnavailableError` is in the
+   log only.
 
 ## Not measured
 

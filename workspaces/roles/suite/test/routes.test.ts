@@ -68,7 +68,6 @@ describe('roles: a route by role', () => {
         message: 'Unauthorized',
         params: { middleware: 'leyyo.security.Authenticate' },
         status: 401,
-        services: ['nest-vs-leyyo-roles-leyyo'],
       });
       assert.equal(onLeyyo.challenge, 'Bearer');
       assert.equal(onNest.status, 401);
@@ -98,7 +97,6 @@ describe('roles: a route by role', () => {
         message: 'Forbidden',
         params: { middleware: 'leyyo.security.HasRole' },
         status: 403,
-        services: ['nest-vs-leyyo-roles-leyyo'],
       });
       assert.equal(onLeyyo.challenge, null);
       assert.deepEqual(onNest.body, {
@@ -123,7 +121,6 @@ describe('roles: a route by role', () => {
         message: 'Token expired',
         params: {},
         status: 401,
-        services: ['nest-vs-leyyo-roles-leyyo'],
       });
       assert.equal(onLeyyo.challenge, 'Bearer');
       assert.equal(onNest.status, 401);
@@ -144,7 +141,6 @@ describe('roles: a route by role', () => {
         message: 'Token invalid',
         params: {},
         status: 401,
-        services: ['nest-vs-leyyo-roles-leyyo'],
       });
     },
     TEST_TIMEOUT_MS,
@@ -200,7 +196,6 @@ describe('roles: a route by role', () => {
         message: 'Internal error',
         params: {},
         status: 500,
-        services: ['nest-vs-leyyo-roles-leyyo'],
       });
       // Since `@leyyo/server` 2.0.73 the 500 of a closed route is answered in a call context of
       // its own: an id per call, not the id of the application's start (as up to 2.0.72), and the

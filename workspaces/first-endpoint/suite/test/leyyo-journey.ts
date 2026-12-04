@@ -19,7 +19,7 @@ import {
 } from './shell.ts';
 
 /** The release of `@leyyo/create` the journey runs; the counts of the scenarios belong to it. */
-export const LEYYO_CREATE_VERSION = '2.0.51';
+export const LEYYO_CREATE_VERSION = '2.0.52';
 
 /** What the names `create-leyyo` resolve to, read from the registries without running them. */
 interface CreateName {
@@ -62,6 +62,8 @@ export interface LeyyoJourney {
   readonly generated: readonly string[];
   readonly generatedSource: CodeSize;
   readonly generatedTests: CodeSize;
+  /** `src/bike.controller.ts` as the generator wrote it. */
+  readonly generatedController: string;
   /** Whether the generator changed `src/main.ts`, and the lines of code it added there. */
   readonly isEntryChanged: boolean;
   readonly entryAdded: readonly string[];
@@ -88,6 +90,8 @@ export interface LeyyoJourney {
   /** The built application once `list` is `@Public()`. */
   readonly publicBikes: Reply;
   readonly publicHandWritten: HandWritten;
+  /** `src/bike.controller.ts` at the end, with everything written by hand in it. */
+  readonly finalController: string;
   /** `npm run check` of the project at the end, with everything written by hand in it. */
   readonly finalCheck: Ran;
   /** `PORT=abc npm start`. */
@@ -276,6 +280,7 @@ export const runLeyyoJourney = async (work: string): Promise<LeyyoJourney> => {
       await open.stop();
     }
     const finalCheck = await run(project, 'npm', ['run', 'check']);
+    const controllerAtEnd = readFileSync(controller, 'utf8');
 
     const badPort = await start(project, 'npm', ['start'], { PORT: 'abc' });
     const badPortCode = await badPort.ended(START_TIMEOUT_MS);
@@ -303,6 +308,7 @@ export const runLeyyoJourney = async (work: string): Promise<LeyyoJourney> => {
       generated,
       generatedSource: sizeOf(project, generated.filter(isSource)),
       generatedTests: sizeOf(project, generated.filter(isTest)),
+      generatedController: controllerBefore,
       isEntryChanged,
       entryAdded: differenceOf(entryBefore, entryAfter).added,
       stub,
@@ -317,7 +323,8 @@ export const runLeyyoJourney = async (work: string): Promise<LeyyoJourney> => {
       builtBikes,
       builtLog,
       publicBikes,
-      publicHandWritten: differenceOf(controllerAt200, readFileSync(controller, 'utf8')),
+      publicHandWritten: differenceOf(controllerAt200, controllerAtEnd),
+      finalController: controllerAtEnd,
       finalCheck,
       badPortCode,
       badPortLog: badPort.output,

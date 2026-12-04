@@ -48,24 +48,45 @@ describe('errors across two services', () => {
   );
 
   // `GET /desk/bikes/:bikeId` catches nothing. Leyyo revives the error of the stock service and
-  // answers it again: its name, message, params and status, and both services in `services`.
+  // answers it again: its name, message, params and status. Since `@leyyo/core` 2.0.165 the answer
+  // has no `services`: the caller of the desk is a plain HTTP caller, and so is the desk for the
+  // stock service, and nothing is trusted by default. With `SERVER_IS_BAGGAGE_TRUSTED=true` on
+  // both processes the field is back, with both services in it.
   // An `AxiosError` is no `HttpException`, so NestJS answers a 500; nestia's `HttpError` has a
   // `status`, which Nest answers with, the body of the stock service as a string in `message`.
   test(
-    '[nvl-t151] an error the caller does not catch: Leyyo answers the same 404 by name, NestJS a 500, nestia a 404 around the body as a string',
+    '[nvl-t151] an error the caller does not catch: Leyyo answers the same 404 by name, without the services it went through unless the hops are marked trusted, NestJS a 500, nestia a 404 around the body as a string',
     async () => {
-      const replies = await each((row) =>
-        withPair(row, 'v1', async ({ desk }) => ({
-          reply: await bikeAt(desk, 'ghost'),
-          output: await desk.outputMatching(/AxiosError/, row === 'nest' ? 2_000 : 0),
-        })),
-      );
-      assert.equal(replies.leyyo.reply.status, 404);
-      assert.partialDeepStrictEqual(replies.leyyo.reply.body, {
+      const [replies, trusted] = await Promise.all([
+        each((row) =>
+          withPair(row, 'v1', async ({ desk }) => ({
+            reply: await bikeAt(desk, 'ghost'),
+            output: await desk.outputMatching(/AxiosError/, row === 'nest' ? 2_000 : 0),
+          })),
+        ),
+        withPair('leyyo', 'v1', ({ desk }) => bikeAt(desk, 'ghost'), '', {
+          SERVER_IS_BAGGAGE_TRUSTED: 'true',
+        }),
+      ]);
+      const answered = {
         name: 'velo.shop.BikeNotFoundError',
         message: 'Bike ghost is not sold here',
         params: { bikeId: 'ghost' },
         status: 404,
+      };
+      assert.equal(replies.leyyo.reply.status, 404);
+      assert.deepEqual(Object.keys(bodyOf(replies.leyyo.reply)).sort(), [
+        'correlation',
+        'message',
+        'name',
+        'params',
+        'status',
+        'time',
+      ]);
+      assert.partialDeepStrictEqual(replies.leyyo.reply.body, answered);
+      assert.equal(trusted.status, 404);
+      assert.partialDeepStrictEqual(trusted.body, {
+        ...answered,
         services: ['nest-vs-leyyo-contract-leyyo', 'nest-vs-leyyo-contract-leyyo'],
       });
       // The params are the ones the stock service sent: the time the outgoing call took is not

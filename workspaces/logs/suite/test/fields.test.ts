@@ -138,7 +138,7 @@ describe.skipIf(ELASTIC === undefined || BROKERS === undefined || KIBANA === und
       await elastic('DELETE', `/_component_template/${LEYYO_COMPONENT}`);
     });
 
-    test('[nvl-t782] the three checkouts answer 201, 422 and 500 on every row; Leyyo and the pino row send the id back', () => {
+    test('[nvl-t782] the three checkouts answer 201, 422 and 500 on every row; Leyyo and the pino row send the id back; the 422 of Leyyo does not name the services it went through', () => {
       for (const row of ROWS) {
         const { ok, outOfStock, broken } = runs[row].replies;
         assert.deepEqual([ok.status, outOfStock.status, broken.status], [201, 422, 500], row);
@@ -151,7 +151,17 @@ describe.skipIf(ELASTIC === undefined || BROKERS === undefined || KIBANA === und
       const leyyo = runs.leyyo.replies.outOfStock.body as Line;
       assert.equal(leyyo['name'], 'velo.shop.OutOfStockError');
       assert.equal(leyyo['message'], 'Only 5 of bike-7 left');
-      assert.deepEqual(leyyo['services'], ['stock-service', 'orders-service']);
+      // Up to `@leyyo/core` 2.0.164 the body also named the two services the error went through
+      // (`services`); a plain HTTP caller is outside the platform, and so is the hop between the
+      // two services by default, so the field is gone.
+      assert.deepEqual(Object.keys(leyyo).sort(), [
+        'correlation',
+        'message',
+        'name',
+        'params',
+        'status',
+        'time',
+      ]);
       assert.deepEqual(runs['nest-pino'].replies.outOfStock.body, {
         statusCode: 422,
         error: 'OutOfStock',

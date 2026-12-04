@@ -12,11 +12,11 @@ npm test -w @leyyo/nest-vs-leyyo-contract
 
 It needs no container.
 
-Tested (2026-12-03): Node.js 26.12.1, TypeScript 6.0.3; `@nestjs/core` and `@nestjs/common` 12.6.3
+Tested (2026-12-04): Node.js 26.12.1, TypeScript 6.0.3; `@nestjs/core` and `@nestjs/common` 12.6.3
 on Express, `@nestjs/axios` 12.0.2 (axios 1.22.0, rxjs 7.8.2), class-validator 0.15.1,
 class-transformer 0.5.1; `@nestia/core`, `@nestia/sdk` and `@nestia/fetcher` 14.4.0 with typia
-15.5.0, built by ttsc 0.39.1 on TypeScript 7.0.2; `@leyyo/core` 2.0.160, `@leyyo/common-http`
-2.0.65, `@leyyo/server` 2.0.69 on `@leyyo/server-node` 2.0.22, `@leyyo/http` 2.0.50 on
+15.5.0, built by ttsc 0.39.1 on TypeScript 7.0.2; `@leyyo/core` 2.0.165, `@leyyo/common-http`
+2.0.67, `@leyyo/server` 2.0.75 on `@leyyo/server-node` 2.0.22, `@leyyo/http` 2.0.50 on
 `@leyyo/http-fetch` 2.0.27.
 
 ## The rows
@@ -268,9 +268,17 @@ An error the desk does not catch (nvl-t151):
 
 | Row    | The caller of the desk gets                                                                                                          |
 | ------ | ------------------------------------------------------------------------------------------------------------------------------------ |
-| Leyyo  | the same 404: `velo.shop.BikeNotFoundError`, its message, `bikeId` in its params, both services in `services`                        |
+| Leyyo  | the same 404: `velo.shop.BikeNotFoundError`, its message, `bikeId` in its params, `time` and `correlation`; no `services`            |
 | NestJS | a 500 `{"statusCode":500,"message":"Internal server error"}`; an `AxiosError` is no `HttpException`. The log has the 404             |
 | nestia | a 404 `{"path":"/stock/ghost","message":"{\"message\":\"Bike ghost is not sold here\",\"error\":\"Not Found\",\"statusCode\":404}"}` |
+
+Since `@leyyo/core` 2.0.165 the Leyyo answer no longer lists the services the error went through
+(`services`, both services until 2.0.164): the caller of the desk is a plain HTTP caller, the desk
+is one for the stock service, and nothing is trusted by default. The caller keeps the correlation
+id and finds the chain in the logs with it. With `SERVER_IS_BAGGAGE_TRUSTED=true` on both
+processes the same answer carries `"services":["nest-vs-leyyo-contract-leyyo","nest-vs-leyyo-contract-leyyo"]`
+again (asserted in nvl-t151; `PROPAGATION_TRUSTED_KINDS=http` gives the same, tried by hand); the
+variable then trusts every HTTP caller of that server, so it belongs on services behind a gateway.
 
 An error class the Leyyo desk does not have (the 423 and the second 409 of `new-error`) still
 reaches the caller with its name, message and params (nvl-t157, nvl-t158).

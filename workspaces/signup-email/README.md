@@ -25,8 +25,8 @@ answering.
 Tested (2026-12-04, macOS): Node.js 26.12.1, TypeScript 6.0.3, PostgreSQL 16 (`postgres:16-alpine`),
 pg 8.23.1; `@nestjs/core` and `@nestjs/common` 12.6.3 on Express, `@nestjs/outbox` 0.1.4,
 `@nestjs/mail` 0.0.2, `@nestjs/i18n` 0.0.3, `@nestjs/typeorm` 12.0.3 with TypeORM 1.1.4,
-class-validator 0.14.4 (see "Installing"); `@leyyo/core` 2.0.163, `@leyyo/server` 2.0.73 on
-`@leyyo/server-node` 2.0.22, `@leyyo/queue` 2.0.65 with `@leyyo/queue-pgboss` 2.0.41 (pg-boss
+class-validator 0.14.4 (see "Installing"); `@leyyo/core` 2.0.165, `@leyyo/server` 2.0.75 on
+`@leyyo/server-node` 2.0.22, `@leyyo/queue` 2.0.66 with `@leyyo/queue-pgboss` 2.0.41 (pg-boss
 12.40.1), `@leyyo/email` 0.1.24 with `@leyyo/email-smtp` 0.1.19 (nodemailer 10.6.1),
 `@leyyo/template` 2.0.17 with `@leyyo/template-mustache` 2.0.14 (mustache 4.2.0),
 `@leyyo/common-i18n` 2.0.55, `@leyyo/i18n-locale` 2.0.18, `@leyyo/sql` 2.0.37 with
@@ -128,7 +128,7 @@ new `Message-ID` on each try.
 | --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
 | the web process is killed after its 201, no worker ran yet (nvl-t611) | a worker started later sends the mail, one copy                                                     | the same                                                                    |
 | the worker is killed while it sends (nvl-t612)                        | another worker sends it after the heartbeat is missed; run with `QUEUE_PGBOSS_HEARTBEAT_SECONDS=10` | another process sends it when the lease of 30 seconds ends; on its defaults |
-| the add of the mail fails at sign-up (nvl-t617)                       | 503 `leyyo.core.InternalError`; the customer is saved, no mail follows                              | 500; nothing is saved                                                       |
+| the add of the mail fails at sign-up (nvl-t617)                       | 503 `leyyo.core.ServiceUnavailableError`; the customer is saved, no mail follows                    | 500; nothing is saved                                                       |
 
 On its defaults Leyyo's queue has no heartbeat; a job whose worker died is handed out again when
 `QUEUE_PGBOSS_JOB_TIMEOUT_MS` (15 minutes) and its grace have passed, as the README of
@@ -139,7 +139,8 @@ The Leyyo controller writes the customer and then adds the job, two statements o
 NestJS's `outbox.add(manager, …)` writes the message in the transaction of the customer, so the two
 are saved together or not at all. In nvl-t617 the queue of the Leyyo rows points to a closed port,
 and the outbox table of the NestJS row is dropped before the request. The caller of the Leyyo rows
-reads `Internal error`; their log says `leyyo.sql.SqlUnavailableError`, "SQL database main is
+reads `leyyo.core.ServiceUnavailableError`, "Service unavailable" (since `@leyyo/core` 2.0.165;
+`leyyo.core.InternalError`, "Internal error" up to 2.0.164); their log says `leyyo.sql.SqlUnavailableError`, "SQL database main is
 unavailable (connect)", although it is the queue's connection that is down.
 
 Neither side warns that a mail waits while no worker runs. Leyyo's web process logs `workers held
@@ -234,7 +235,8 @@ again` with `"attempt":4,"isFinal":true` (nvl-t609, nvl-t610, nvl-t616). Up to 2
    `Promise<void>`) did not start: `leyyo.core.handler.untyped-output`, "The output of
    WelcomeMailWorker.send is unknown; nothing would whitelist it".
 8. The customer and the job are not saved together: with the queue's database unreachable the
-   request answers 503 `leyyo.core.InternalError` and the customer exists without a mail
+   request answers 503 `leyyo.core.ServiceUnavailableError` (`leyyo.core.InternalError` up to
+   `@leyyo/core` 2.0.164) and the customer exists without a mail
    (nvl-t617). The logged error names the wrong area: `leyyo.sql.SqlUnavailableError`, "SQL
    database main is unavailable (connect)", for the
    queue's connection.

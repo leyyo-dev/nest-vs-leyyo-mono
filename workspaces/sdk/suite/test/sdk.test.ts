@@ -193,20 +193,43 @@ describe('one service calls another through its SDK', () => {
   );
 
   test(
-    '[nvl-t366] an error of the inventory that orders does not catch: what the caller of orders gets',
+    '[nvl-t366] an error of the inventory that orders does not catch: what the caller of orders gets; on Leyyo the error itself without the services it went through, which only two services told to trust their HTTP callers add',
     async () => {
       const replies = await each((row) =>
         withShop(row, 'v1', async ({ orders }) => place(orders, 'ghost')),
       );
-      assert.deepEqual(stable(replies.leyyo), {
+      const passed = {
+        name: 'velo.inventory.SkuNotFoundError',
+        message: 'Article ghost is not sold here',
+        params: { sku: 'ghost' },
         status: 404,
-        body: {
-          name: 'velo.inventory.SkuNotFoundError',
-          message: 'Article ghost is not sold here',
-          params: { sku: 'ghost' },
-          status: 404,
-          services: [INVENTORY, ORDERS],
-        },
+      };
+      assert.deepEqual(stable(replies.leyyo), { status: 404, body: passed });
+      // The chain of services is for callers inside the platform, and a hop over HTTP is not one
+      // by default: the inventory has to trust orders, and orders its own caller.
+      const trusting = { SERVER_IS_BAGGAGE_TRUSTED: 'true' };
+      const chains = await Promise.all(
+        (
+          [
+            [trusting, {}],
+            [{}, trusting],
+            [trusting, trusting],
+            [{ PROPAGATION_TRUSTED_KINDS: 'http' }, { PROPAGATION_TRUSTED_KINDS: 'http' }],
+          ] as const
+        ).map(([inventoryEnv, ordersEnv]) =>
+          withShop('leyyo', 'v1', async ({ orders }) => stable(await place(orders, 'ghost')), {
+            inventoryEnv,
+            ordersEnv,
+          }),
+        ),
+      );
+      assert.deepEqual(
+        chains.map((reply) => (reply.body as { services?: string[] }).services),
+        [undefined, [ORDERS], [INVENTORY, ORDERS], [INVENTORY, ORDERS]],
+      );
+      assert.deepEqual(chains[2], {
+        status: 404,
+        body: { ...passed, services: [INVENTORY, ORDERS] },
       });
       assert.deepEqual(replies.nest, {
         status: 500,
@@ -270,7 +293,7 @@ describe('one service calls another through its SDK', () => {
   );
 
   test(
-    '[nvl-t368] a failure inside the inventory is a bare 500 on the wire on every row and keeps its cause in the log of the inventory',
+    '[nvl-t368] a failure inside the inventory is a bare 500 on the wire on every row and keeps its cause in the log of the inventory; neither 500 of Leyyo names a service',
     async () => {
       const results = await each((row) =>
         withShop(row, 'v1', async ({ orders, inventory }) => ({
@@ -295,14 +318,12 @@ describe('one service calls another through its SDK', () => {
         message: 'Internal error',
         params: {},
         status: 500,
-        services: [INVENTORY],
       });
       assert.deepEqual(stable(results.leyyo.caller).body, {
         name: 'leyyo.core.InternalError',
         message: 'Internal error',
         params: {},
         status: 500,
-        services: [ORDERS],
       });
       const nestBody = { statusCode: 500, message: 'Internal server error' };
       assert.deepEqual(results.nest.wire.body, nestBody);
@@ -321,7 +342,7 @@ describe('one service calls another through its SDK', () => {
   );
 
   test(
-    '[nvl-t369] an inventory that does not answer in time: what the catch holds and what the caller of orders gets',
+    '[nvl-t369] an inventory that does not answer in time: what the catch holds and what the caller of orders gets, a 504 named `leyyo.core.GatewayTimeoutError` on Leyyo and a 500 on the NestJS rows',
     async () => {
       const results = await each((row) =>
         withShop(
@@ -342,11 +363,15 @@ describe('one service calls another through its SDK', () => {
         message: `POST ${results.leyyo.address}/inventory/reservations did not answer within 400 ms`,
         status: 504,
       });
-      assert.equal(results.leyyo.caller.status, 504);
-      assert.equal(
-        (results.leyyo.caller.body as { name: string }).name,
-        'leyyo.core.InternalError',
-      );
+      assert.deepEqual(stable(results.leyyo.caller), {
+        status: 504,
+        body: {
+          name: 'leyyo.core.GatewayTimeoutError',
+          message: 'Gateway timeout',
+          params: {},
+          status: 504,
+        },
+      });
       assert.deepEqual(results.nest.finding, {
         caught: 'AxiosError',
         isOutOfStock: false,

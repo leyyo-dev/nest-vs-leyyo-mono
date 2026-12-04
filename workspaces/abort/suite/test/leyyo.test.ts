@@ -1,7 +1,7 @@
 // Leyyo: the client leaves after 100 ms, or the call runs past its time; what stops.
 import { strict as assert } from 'node:assert';
 import { afterAll, beforeAll, describe, test } from 'vitest';
-import { runName, type ShopApp } from '@leyyo/nest-vs-leyyo-shared/testing';
+import { runName, type ShopApp, type ShopReply } from '@leyyo/nest-vs-leyyo-shared/testing';
 import {
   ALL_STEPS,
   leave,
@@ -28,6 +28,20 @@ interface LogLine {
 
 /** What the warehouse saw, without the header it may have got. */
 const cut = ({ isCanceled, isFinished }: Seen): object => ({ isCanceled, isFinished });
+
+/** The body of a masked 504 since `@leyyo/core` 2.0.165, without its time and correlation. */
+const GATEWAY_TIMEOUT = {
+  name: 'leyyo.core.GatewayTimeoutError',
+  message: 'Gateway timeout',
+  params: {},
+  status: 504,
+};
+
+/** The error body of an answer, the four parts that are the same on every call. */
+const named = (reply: ShopReply): object => {
+  const { name, message, params, status } = reply.body as Record<string, unknown>;
+  return { name, message, params, status };
+};
 
 describe('Leyyo: the client leaves mid-request', () => {
   let warehouse: Warehouse;
@@ -98,7 +112,7 @@ describe('Leyyo: the client leaves mid-request', () => {
     assert.ok(steps <= 3, `stopped after ${String(steps)} steps`);
   });
 
-  test('[nvl-t547] Leyyo: @Timeout(300) answers 504 and aborts ctx.signal: the outgoing call and the step work that got it stop, the call without it goes on', async () => {
+  test('[nvl-t547] Leyyo: @Timeout(300) answers 504 as leyyo.core.GatewayTimeoutError and aborts ctx.signal: the outgoing call and the step work that got it stop, the call without it goes on', async () => {
     const [withSignal, forgotten, counted] = [runName(), runName(), runName()];
     const replies = await Promise.all([
       app.send({ method: 'GET', path: `/deadline/${withSignal}/warehouse` }),
@@ -109,6 +123,8 @@ describe('Leyyo: the client leaves mid-request', () => {
       replies.map((r) => r.status),
       [504, 504, 504],
     );
+    // Since `@leyyo/core` 2.0.165 the masked 504 has its own name (up to 2.0.164 `InternalError`).
+    assert.deepEqual(replies.map(named), [GATEWAY_TIMEOUT, GATEWAY_TIMEOUT, GATEWAY_TIMEOUT]);
     assert.deepEqual(cut(await warehouse.settled(withSignal)), {
       isCanceled: true,
       isFinished: false,
@@ -133,7 +149,7 @@ describe('Leyyo: the client leaves mid-request', () => {
     }
   });
 
-  test('[nvl-t548] Leyyo: Request-Timeout of the caller cancels the outgoing call that got no signal and goes on to the warehouse; step work that ignores the signal still answers 200', async () => {
+  test('[nvl-t548] Leyyo: Request-Timeout of the caller cancels the outgoing call that got no signal and goes on to the warehouse, the 504 is leyyo.core.GatewayTimeoutError; step work that ignores the signal still answers 200', async () => {
     const headers = { 'Request-Timeout': '0.3' };
     const [called, counted, ignored] = [runName(), runName(), runName()];
     const replies = await Promise.all([
@@ -145,6 +161,7 @@ describe('Leyyo: the client leaves mid-request', () => {
       replies.map((r) => r.status),
       [504, 504, 200],
     );
+    assert.deepEqual(replies.slice(0, 2).map(named), [GATEWAY_TIMEOUT, GATEWAY_TIMEOUT]);
     const seen = await warehouse.settled(called);
     assert.deepEqual(cut(seen), { isCanceled: true, isFinished: false });
     // The warehouse was told how long its caller still waits: at most the 0.3 seconds.
@@ -167,7 +184,7 @@ describe('Leyyo: the client leaves mid-request', () => {
     }
   });
 
-  test('[nvl-t549] Leyyo: a client that left writes no line, for stopped step work and for a canceled outgoing call alike; with LOG_LEVEL=debug each is one debug line, handler refused the call with status 400 and ClientGoneError as error.type; the line of the canceled call keeps that call (its message, its cause, its stack) and says recordedAs ClientGoneError; the process goes on', async () => {
+  test('[nvl-t549] Leyyo: a client that left writes no line, for stopped step work and for a canceled outgoing call alike; with LOG_LEVEL=debug each is one debug line, handler refused the call with status 400 and ClientGoneError as error.type; the line of the canceled call keeps that call (its message, its cause, its stack) and says recordedAs leyyo.http.ClientGoneError, the full name; the process goes on', async () => {
     const before = app.output.length;
     // The same two requests to the application as it is and to one with the debug lines on.
     const [counted, called, steps, call] = [runName(), runName(), runName(), runName()];
@@ -216,9 +233,10 @@ describe('Leyyo: the client leaves mid-request', () => {
             type: 'leyyo.http.ClientGoneError',
           },
           // Since 2.0.164 the line keeps the canceled call as its error and says what it was
-          // recorded as; the status and `error.type` are those of the client that left. In 2.0.163
-          // the error of this line was the ClientGoneError itself and the call was in no line; up
-          // to 2.0.162 it was the canceled call with status 500.
+          // recorded as (the full name since 2.0.165, the bare class name in 2.0.164); the status
+          // and `error.type` are those of the client that left. In 2.0.163 the error of this line
+          // was the ClientGoneError itself and the call was in no line; up to 2.0.162 it was the
+          // canceled call with status 500.
           {
             level: 'debug',
             message: 'handler refused the call',
@@ -226,7 +244,7 @@ describe('Leyyo: the client leaves mid-request', () => {
               context: 'http',
               target: 'QuotesController.warehouse',
               status: 400,
-              recordedAs: 'ClientGoneError',
+              recordedAs: 'leyyo.http.ClientGoneError',
             },
             error: {
               name: 'leyyo.http.HttpClientCanceledError',

@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-contract",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "private": true,
   "description": "An HTTP API contract and its client, NestJS next to Leyyo: what each side writes for three routes, and what an unchanged client sees after the server changed",
   "keywords": [

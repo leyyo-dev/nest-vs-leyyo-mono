@@ -55,7 +55,7 @@ const assertUnavailable = (p: Probe): void => {
   const body = p.body as { name: string; message: string; status: number };
   assert.deepEqual(
     { name: body.name, message: body.message, status: body.status },
-    { name: 'leyyo.core.InternalError', message: 'Internal error', status: 503 },
+    { name: 'leyyo.core.ServiceUnavailableError', message: 'Service unavailable', status: 503 },
   );
 };
 
@@ -203,7 +203,7 @@ describe.skipIf(HOST === undefined)('db-down: at start', () => {
   );
 
   test(
-    '[nvl-t687] Leyyo, the defaults: the process starts and serves; liveness, startup and readiness say UP though the database is down, the database route is a 503, and readiness is DEGRADED (200) only after that failed statement',
+    '[nvl-t687] Leyyo, the defaults: the process starts and serves; liveness, startup and readiness say UP though the database is down, the database route is a 503 named leyyo.core.ServiceUnavailableError, and readiness is DEGRADED (200) only after that failed statement',
     async () => {
       const proxy = await newProxy();
       const app = await spawnApp('leyyo', 'main', through(SCHEMA, proxy));

@@ -46,6 +46,8 @@ const FULL_NEST_ROWS: readonly Row[] = ['hand', 'cls'];
 const run = runName();
 const shown = new Map<string, Shown>();
 let trusted: Step | undefined;
+/** The order of the bike nobody sells, on the Leyyo pair that trusts its HTTP callers. */
+let trustedGhost: Step | undefined;
 /** The Leyyo pair started with `LOG_LEVEL=debug`: the two calls whose id is not taken. */
 let debugged:
   | {
@@ -201,7 +203,11 @@ describe.skipIf(BROKERS === undefined || HOST === undefined)('context', () => {
             SERVER_IS_BAGGAGE_TRUSTED: 'true',
             PROPAGATION_TRUSTED_KINDS: 'event;grpc',
           }),
-          (pair) => order(pair, 'nvl-corr-trusted'),
+          async (pair) => {
+            const placed = await order(pair, 'nvl-corr-trusted');
+            trustedGhost = await order(pair, 'nvl-ghost-trusted', 'ghost');
+            return placed;
+          },
         );
         debugged = await withPair(
           startPair('leyyo', run, 'leyyo-debug', { LOG_LEVEL: 'debug' }),
@@ -439,7 +445,7 @@ describe.skipIf(BROKERS === undefined || HOST === undefined)('context', () => {
       }
     });
 
-    test('[nvl-t744] Leyyo: the error of the stock service reaches the caller of the orders service with its name, the id and both services', () => {
+    test('[nvl-t744] Leyyo: the error of the stock service reaches the caller of the orders service with its name and the id; the services it passed are in the body only when both services trust their HTTP callers', () => {
       const { reply } = stepOf(of('leyyo').ghost);
       assert.equal(reply.status, 404);
       assert.equal(reply.statusText, 'velo.shop.SkuNotFoundError');
@@ -452,8 +458,19 @@ describe.skipIf(BROKERS === undefined || HOST === undefined)('context', () => {
         params: { sku: 'ghost' },
         status: 404,
         correlation: 'nvl-ghost-leyyo',
-        services: ['nest-vs-leyyo-context-leyyo', 'nest-vs-leyyo-context-leyyo'],
       });
+
+      // The pair started with `SERVER_IS_BAGGAGE_TRUSTED=true`: both entry points live in one
+      // package, so the two services of the chain share a name.
+      const trustedReply = stepOf(trustedGhost).reply;
+      assert.equal(trustedReply.status, 404);
+      const trustedBody = trustedReply.body as Record<string, unknown>;
+      assert.equal(trustedBody['name'], 'velo.shop.SkuNotFoundError');
+      assert.equal(trustedBody['correlation'], 'nvl-ghost-trusted');
+      assert.deepEqual(trustedBody['services'], [
+        'nest-vs-leyyo-context-leyyo',
+        'nest-vs-leyyo-context-leyyo',
+      ]);
     });
 
     test('[nvl-t745] NestJS: the error body has the id where an exception filter adds it and the service maps the error of the call', () => {

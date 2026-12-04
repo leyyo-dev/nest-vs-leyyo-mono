@@ -689,7 +689,7 @@ describe.skipIf(HOST === undefined)('signup-email', () => {
   );
 
   test(
-    '[nvl-t617] the add of the mail fails at sign-up: Leyyo (the port of its queue is closed) has saved the customer and answers 503, NestJS (the outbox table is gone) answers 500 and has saved nothing',
+    '[nvl-t617] the add of the mail fails at sign-up: Leyyo (the port of its queue is closed) has saved the customer and answers 503 leyyo.core.ServiceUnavailableError, NestJS (the outbox table is gone) answers 500 and has saved nothing',
     async () => {
       const seen = await onRows(ROWS, async (stage, row) => {
         const app = await stage.start(
@@ -710,7 +710,7 @@ describe.skipIf(HOST === undefined)('signup-email', () => {
         assert.equal(seen[row].reply.status, 503, `${row}\n${seen[row].output}`);
         assert.equal(
           (seen[row].reply.body as { name: string }).name,
-          'leyyo.core.InternalError',
+          'leyyo.core.ServiceUnavailableError',
           row,
         );
         assert.match(

@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-db-down",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "private": true,
   "description": "The database down, NestJS next to Leyyo: down at start, readiness, recovery, a slow database, shutdown (nvl-57)",
   "keywords": [
