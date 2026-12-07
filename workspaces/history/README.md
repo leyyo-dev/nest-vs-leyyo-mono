@@ -22,6 +22,9 @@ Tested (2026-12-03, macOS): Node.js 26.12.1, TypeScript 6.0.3, PostgreSQL 16.15,
 2.0.163, `@leyyo/server` 2.0.73 on `@leyyo/server-node` 2.0.22, `@leyyo/entity` 2.0.72 with
 `@leyyo/entity-postgres` 2.0.28, `@leyyo/protect` 2.0.18 with `@leyyo/protect-entity` 2.0.8,
 `@leyyo/security-jwt` 2.0.19, `@leyyo/sql` 2.0.37 with `@leyyo/sql-postgres` 2.0.31.
+Re-run (2026-12-07) after the record stores moved out of `@leyyo/entity`: `@leyyo/record-postgres` 0.1.0
+in place of `@leyyo/entity-postgres`, `@leyyo/entity` 2.0.75, `@leyyo/protect-entity` 2.0.9; every
+test passed as before.
 
 ## The rows
 
@@ -30,7 +33,7 @@ Tested (2026-12-03, macOS): Node.js 26.12.1, TypeScript 6.0.3, PostgreSQL 16.15,
 | NestJS, documented | `nest/dist/main.js`                                | `@nestjs/typeorm` with `@CreateDateColumn`, `@UpdateDateColumn`, `@VersionColumn`. The navigation of docs.nestjs.com has no page on a history or an audit log; there is no such feature to switch on                                            |
 | NestJS, subscriber | `nest/dist/subscriber.main.js`                     | a hand-written TypeORM subscriber (`afterInsert`, `afterUpdate`, `afterRemove`) that writes a row of `nest_bike_history` with the manager of the event; the user comes from `nestjs-cls`                                                        |
 | NestJS, package    | `nest/dist/audit.main.js`, `audit-patched.main.js` | the community package `@nest-toolbox/typeorm-audit-log` 1.8.3 (published 2026-11-15, peers NestJS 12, TypeORM 1.1): `@Auditable()`, `@AuditMask()`, `AuditLogService.findByEntity`                                                              |
-| Leyyo              | `leyyo/dist/main.js`                               | `@leyyo/entity` on `@leyyo/entity-postgres`: system fields on every record, `@InHistory` and `@Pii` on fields, record events in the transactional outbox. A hand-written outbox handler keeps them as rows, and a hand-written route reads them |
+| Leyyo              | `leyyo/dist/main.js`                               | `@leyyo/entity` on `@leyyo/record-postgres`: system fields on every record, `@InHistory` and `@Pii` on fields, record events in the transactional outbox. A hand-written outbox handler keeps them as rows, and a hand-written route reads them |
 
 What Leyyo does not have here, said plainly: the store and the reader of the history.
 `@leyyo/history-service` of history-mono is an application (private, 0.1.19, not on the registry)

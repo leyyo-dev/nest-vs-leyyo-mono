@@ -6,13 +6,13 @@ import './bikes.controller.ts';
 import { lifecycle, pipeline } from '@leyyo/core';
 import { CacheMemory } from '@leyyo/cache/testing';
 import { entityContext } from '@leyyo/entity';
-import { MemoryEntityStore } from '@leyyo/entity/testing';
+import { MemoryRecordStore } from '@leyyo/record/testing';
 import { shopCtx } from './shop-ctx.ts';
 import { tenantEnricher } from './tenant.enricher.ts';
 
-// The stores of the sample run in the process: the memory entity store and the memory cache of
+// The stores of the sample run in the process: the memory record store and the memory cache of
 // the packages' testing entries stand in for a database and a cache server.
-MemoryEntityStore.create().attach();
+MemoryRecordStore.create().attach();
 CacheMemory.create('main').configure({ prefix: 'velo' }).attach();
 
 entityContext.use({ isolation: { tenant: () => shopCtx.tenantId } });

@@ -61,7 +61,7 @@
 # @leyyo/nest-vs-leyyo-soft-delete-leyyo
 
 Soft delete and restore: the Leyyo application of the topic: Leyyo on the `node:http` server, the
-bikes and rentals as entities of `@leyyo/entity` in PostgreSQL (`@leyyo/entity-postgres`), served
+bikes and rentals as entities of `@leyyo/entity` in PostgreSQL (`@leyyo/record-postgres`), served
 by the standard routes of `@leyyo/entity-http`.
 
 ```sh

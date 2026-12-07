@@ -11,10 +11,10 @@ import './entity/bike.repo.ts';
 import './entity/bike.controller.ts';
 import './entity/strict-bike.controller.ts';
 import { lifecycle } from '@leyyo/core';
-import { PostgresEntityStore } from '@leyyo/entity-postgres';
+import { PostgresRecordStore } from '@leyyo/record-postgres';
 import { SQL_POSTGRES_CONFIG, SqlPostgres } from '@leyyo/sql-postgres';
 
 SqlPostgres.create().configure(SQL_POSTGRES_CONFIG).attach();
-PostgresEntityStore.create().database('main').schema('nvl_lost_update').attach();
+PostgresRecordStore.create().database('main').schema('nvl_lost_update').attach();
 
 await lifecycle.start();

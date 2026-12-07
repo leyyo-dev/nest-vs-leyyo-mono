@@ -24,6 +24,8 @@ pg 8.23.1; `@nestjs/core` and `@nestjs/common` 12.6.3 on Express, `@nestjs/typeo
 TypeORM 1.1.4 and its CLI; `@leyyo/core` 2.0.163, `@leyyo/server` 2.0.73 on `@leyyo/server-node`
 2.0.22, `@leyyo/sql` 2.0.37 with `@leyyo/sql-postgres` 2.0.31, `@leyyo/sql-migrate` 2.0.18 on
 `@leyyo/migrate` 2.0.23, the `leyyo` CLI of `@leyyo/cli-runner` 2.0.66.
+Re-run (2026-12-07) with `@leyyo/lock` 2.0.1: `@leyyo/sql-migrate` 2.0.19 on `@leyyo/migrate` 2.0.24;
+every test passed as before.
 
 ## The two ways
 

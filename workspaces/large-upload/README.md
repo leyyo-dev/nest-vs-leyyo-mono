@@ -280,7 +280,7 @@ log (nvl-t809 of the upload topic against nvl-t883); the same handler for every 
   whether the peak RSS stayed under 512 MiB.
 - **Leyyo's chunked upload on the store of a database** (`@leyyo/file-chunked-records` on
   PostgreSQL, the successor of `file-chunked-sql` the task names): it needs a database server.
-  What it takes: an entity store (`@leyyo/entity-postgres`), `recordsChunkStore({ store })` and
+  What it takes: a record store (`@leyyo/record-postgres`), `recordsChunkStore({ store })` and
   its schema; a chunk is then a row of the database, as base64.
 - A chunked upload sent as one `PATCH` (tus-js-client without `chunkSize`, which Leyyo refuses
   with 413 and tus takes), chunk sizes other than 8 MiB, parallel chunks (the `concatenation`

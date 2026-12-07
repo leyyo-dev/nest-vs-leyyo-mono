@@ -117,7 +117,7 @@ export class Stage {
       SAMPLE_TABLE: `${this._prefix}runs`,
       CLAIMS_TABLE: `${this._prefix}claims`,
       BOSS_SCHEMA: `${this._prefix}boss`,
-      LEYYO_TABLE_PREFIX: this._prefix,
+      RECORD_TABLE_PREFIX: this._prefix,
       ...extra,
     };
   }

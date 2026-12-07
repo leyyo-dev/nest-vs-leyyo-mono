@@ -18,7 +18,7 @@ SQL_POSTGRES_HOST=127.0.0.1 SQL_POSTGRES_PORT=35432 SQL_POSTGRES_DATABASE=... SQ
 
 It needs the container `ly-postgres` of the leyyo catalog; without `SQL_POSTGRES_HOST` every test
 is skipped. Every table and schema of a run is named `nightly_job_{run}_…` (the rows of the report,
-the claims of Nest's lock, the records of Leyyo's scheduler through `LEYYO_TABLE_PREFIX`, the
+the claims of Nest's lock, the records of Leyyo's scheduler through `RECORD_TABLE_PREFIX`, the
 schema of pg-boss) and dropped at the end. No credential is in the repository.
 
 Tested (2026-12-04, macOS): Node.js 24.22.1, TypeScript 6.0.3, PostgreSQL 16.15, pg 8.23.1;
@@ -30,6 +30,10 @@ Tested (2026-12-04, macOS): Node.js 24.22.1, TypeScript 6.0.3, PostgreSQL 16.15,
 `@leyyo/entity` 2.0.73, `@leyyo/entity-records` 2.0.9, `@leyyo/entity-postgres` 2.0.28,
 `@leyyo/sql` 2.0.37 with `@leyyo/sql-postgres` 2.0.31. The rows that changed since the first
 measurement (`@leyyo/scheduler` 2.0.42 with `@leyyo/scheduler-records` 2.0.0, 2026-12-03) say so.
+Re-run (2026-12-07) after the record stores moved out of `@leyyo/entity`: `@leyyo/record` 0.1.2 with `@leyyo/record-postgres` 0.1.0 in place of `@leyyo/entity-records`
+and `@leyyo/entity-postgres`, `@leyyo/entity` 2.0.75, `@leyyo/scheduler` 2.0.58,
+`@leyyo/scheduler-croner` 2.0.22, `@leyyo/scheduler-records` 2.0.13, `@leyyo/lock` 2.0.1 with
+`@leyyo/lock-records` 0.1.10; every test passed as before.
 
 ## How a night is measured
 
@@ -73,7 +77,7 @@ The set-up of the Leyyo job for more than one pod, `leyyo/src/main.ts`, as the R
 
 ```ts
 const database = SqlPostgres.create().configure(SQL_POSTGRES_CONFIG).attach();
-PostgresEntityStore.create('main').database(database).attach();
+PostgresRecordStore.create('main').database(database).attach();
 locks.use(recordsLockStore({ store: 'main' }));
 CronerProvider.create()
   .scheduler({ store: recordsSchedulerStore({ store: 'main', shouldCreateCollections: true }) })
@@ -214,8 +218,8 @@ Lines without blanks and comments. Not counted on either side: the work of the r
 Packages: NestJS `@nestjs/schedule` (and `@nestjs/typeorm`, `typeorm`, `pg` for the database it
 has anyway); Leyyo `@leyyo/scheduler`, `@leyyo/scheduler-croner`, `@leyyo/scheduler-records`, for
 the lock `@leyyo/lock` and `@leyyo/lock-records` (new with `@leyyo/scheduler-records` 2.0.6) and,
-for the store, `@leyyo/entity`, `@leyyo/entity-records`, `@leyyo/entity-postgres` on `@leyyo/sql`
-and `@leyyo/sql-postgres`.
+for the store, `@leyyo/record` and `@leyyo/record-postgres` on `@leyyo/sql` and
+`@leyyo/sql-postgres` (`@leyyo/entity-records` and `@leyyo/entity-postgres` until 2026-12-07).
 
 ## Where NestJS is ahead or equal
 

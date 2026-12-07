@@ -23,6 +23,9 @@ Tested (2026-12-04, macOS): Node.js 24.22.1, TypeScript 6.0.3, PostgreSQL 16.15,
 2.0.77 on `@leyyo/server-node` 2.0.22, `@leyyo/sql` 2.0.37 with `@leyyo/sql-postgres` 2.0.31,
 `@leyyo/entity` 2.0.73 with `@leyyo/entity-http` 2.0.46, `@leyyo/entity-postgres` 2.0.28 and
 `@leyyo/entity-sql` 2.0.26, `@leyyo/security` 2.0.31.
+Re-run (2026-12-07) after the record stores moved out of `@leyyo/entity`: `@leyyo/record-postgres` 0.1.0
+on `@leyyo/record-sql` 0.1.0 in place of `@leyyo/entity-postgres` and `@leyyo/entity-sql`,
+`@leyyo/entity` 2.0.75; every test passed as before.
 
 The unique conflict on the same database is `workspaces/conflict` (nvl-t302 to nvl-t318): what a
 taken email answers, the race of 8 inserts (nvl-t316) and an update to a taken value (nvl-t317).
@@ -51,7 +54,7 @@ CREATE TABLE nvl_lost_update.bikes (
 | NestJS, row lock                     | `/locked/bikes`                  | `dataSource.transaction` with `lock: { mode: 'pessimistic_write' }` and `save`                                                 |
 
 The rows on statements and on TypeORM share the table above. The entity row keeps its bikes in the
-entity store of `@leyyo/entity-postgres` (`entity_bikes (key, value jsonb, cas)` in the same
+record store of `@leyyo/record-postgres` (`entity_bikes (key, value jsonb, cas)` in the same
 schema, made by the entity layer at the start), with `_revision` in the record.
 
 ## Two clients save the whole record (PUT)
@@ -393,7 +396,7 @@ only when they are served. With 2.0.41 the start asked for a provider with a sch
 - **The `If-Match` inputs of a Leyyo remote** (`ifMatch`, `ifNoneMatch` of `@leyyo/entity-http`)
   and the entity routes over GraphQL.
 - **The entity store on other databases** (MongoDB, Couchbase, MySQL, ...) and the memory store:
-  only `@leyyo/entity-postgres` ran.
+  only `@leyyo/record-postgres` ran.
 - **`etag: true` of `@leyyo/server`** and the 304 of Express for its weak tag: caching, not this
   topic.
 - **leyyo/orm-mono**: read, not run.

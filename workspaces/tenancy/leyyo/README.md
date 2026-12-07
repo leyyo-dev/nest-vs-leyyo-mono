@@ -69,7 +69,7 @@ npm start -w @leyyo/nest-vs-leyyo-tenancy-leyyo   # dist/main.js; PRJ_PORT, 7261
 | `src/stock.job.ts`                          | the work of the start outside a request: the seed and the two jobs            |
 | `src/bikes.controller.ts`                   | `/bikes`, written with care, and `/later/*`, the methods added later          |
 
-The records and the cache stay in the process: `MemoryEntityStore` of `@leyyo/entity/testing`
+The records and the cache stay in the process: `MemoryRecordStore` of `@leyyo/record/testing`
 and `CacheMemory` of `@leyyo/cache/testing`.
 
 The suite of the topic, `../suite`, runs it next to the other framework's applications; the

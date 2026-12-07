@@ -9,7 +9,7 @@ import './later.controller.ts';
 import { caller } from '@leyyo/caller';
 import { container, lifecycle, pipeline, registry } from '@leyyo/core';
 import { entityContext, entityLoops, OutboxRelay } from '@leyyo/entity';
-import { PostgresEntityStore } from '@leyyo/entity-postgres';
+import { PostgresRecordStore } from '@leyyo/record-postgres';
 import { dataProtection } from '@leyyo/protect';
 import { EntityKeyStore } from '@leyyo/protect-entity';
 import { Authenticate } from '@leyyo/security';
@@ -18,7 +18,7 @@ import { SQL_POSTGRES_CONFIG, SqlPostgres } from '@leyyo/sql-postgres';
 import { HistoryKeeper } from './history-keeper.ts';
 
 const database = SqlPostgres.create().configure(SQL_POSTGRES_CONFIG).attach();
-PostgresEntityStore.create('main').database(database).schema('nvl_history').attach();
+PostgresRecordStore.create('main').database(database).schema('nvl_history').attach();
 // The values of `@Pii` fields go into the events protected; the key ring lives in the entity store
 // and is wrapped by `PROTECT_MASTER_KEYS` of the environment.
 dataProtection.configure({ store: new EntityKeyStore() });

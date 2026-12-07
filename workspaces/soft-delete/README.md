@@ -24,12 +24,15 @@ Tested (2026-12-04, macOS, UTC+3): Node.js 24.22.1, TypeScript 6.0.3, PostgreSQL
 `@leyyo/common-http` 2.0.67, `@leyyo/entity` 2.0.73, `@leyyo/entity-http` 2.0.46,
 `@leyyo/entity-postgres` 2.0.28 on `@leyyo/entity-sql` 2.0.26, `@leyyo/sql` 2.0.37 with
 `@leyyo/sql-postgres` 2.0.31, `@leyyo/security` 2.0.31.
+Re-run (2026-12-07) after the record stores moved out of `@leyyo/entity`: `@leyyo/record-postgres` 0.1.0
+on `@leyyo/record-sql` 0.1.0 in place of `@leyyo/entity-postgres` and `@leyyo/entity-sql`,
+`@leyyo/entity` 2.0.75; every test passed as before.
 
 ## The rows
 
 | Row                    | What it is                                                                                                                                                                                                                        |
 | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Leyyo                  | `@Entity` classes in the entity store on PostgreSQL (`@leyyo/entity-postgres`: one table per collection, `key`, `value jsonb`, `cas`), served by the standard routes of `@leyyo/entity-http`. An entity has a trash by default.   |
+| Leyyo                  | `@Entity` classes in the record store on PostgreSQL (`@leyyo/record-postgres`: one table per collection, `key`, `value jsonb`, `cas`), served by the standard routes of `@leyyo/entity-http`. An entity has a trash by default.   |
 | NestJS                 | `@nestjs/typeorm` as the "Database" page sets it up, a `@DeleteDateColumn` on the entity as TypeORM documents it, and a service and a controller written by hand around `softDelete`, `restore` and `find({ withDeleted })`.      |
 | NestJS, `@dataui/crud` | the community row: the routes of `@dataui/crud` over `TypeOrmCrudService` of `@dataui/crud-typeorm` with `query: { softDelete: true }`, on the same entity and table. The last release of the package is 5.3.4 of April 2024.     |
 | NestJS, partial index  | the NestJS row after the migration a team would write for the unique SKU: the unique constraint replaced by a unique index `WHERE deleted_at IS NULL` (in the entity: `@Index(['sku'], { unique: true, where: ... })`). One test. |

@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-soft-delete-leyyo",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "private": true,
   "description": "Soft delete and restore: the Leyyo application of the topic",
   "keywords": [
@@ -38,10 +38,12 @@
   "dependencies": {
     "@leyyo/common-http": "^2.0.65",
     "@leyyo/core": "^2.0.160",
-    "@leyyo/entity": "^2.0.63",
+    "@leyyo/entity": "^2.0.75",
     "@leyyo/entity-http": "^2.0.41",
-    "@leyyo/entity-postgres": "^2.0.24",
     "@leyyo/entity-types": "^2.0.25",
+    "@leyyo/record": "^0.1.2",
+    "@leyyo/record-postgres": "^0.1.0",
+    "@leyyo/record-sql": "^0.1.0",
     "@leyyo/security": "^2.0.31",
     "@leyyo/server": "^2.0.69",
     "@leyyo/server-node": "^2.0.22",

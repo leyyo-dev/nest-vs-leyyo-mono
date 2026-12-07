@@ -41,7 +41,7 @@ body as it came (`/later/imports`) and a cached price list (`/later/quick-prices
 careful `/later/prices`). Each start seeds both shops and runs two jobs outside any request.
 
 The Leyyo stores are the in-process ones of the packages' testing entries
-(`MemoryEntityStore` of `@leyyo/entity/testing`, `CacheMemory` of `@leyyo/cache/testing`): every
+(`MemoryRecordStore` of `@leyyo/record/testing`, `CacheMemory` of `@leyyo/cache/testing`): every
 other entity store of Leyyo needs a database server, and `@leyyo/entity` has no SQLite adapter
 (`@leyyo/sql-sqlite` exists, an entity store on it does not). The isolation, the keys and the
 record cache are the code of `@leyyo/entity` itself; the memory store only keeps the records.

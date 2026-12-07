@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-idempotency-leyyo",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "private": true,
   "description": "Idempotency: the Leyyo application of the topic",
   "keywords": [
@@ -36,12 +36,12 @@
   },
   "dependencies": {
     "@leyyo/caller": "^2.0.16",
-    "@leyyo/caller-idempotency": "^0.1.11",
+    "@leyyo/caller-idempotency": "^0.1.14",
     "@leyyo/caller-testing": "^0.1.5",
     "@leyyo/common-http": "^2.0.65",
     "@leyyo/core": "^2.0.160",
-    "@leyyo/lock": "^0.1.7",
-    "@leyyo/lock-testing": "^0.1.4",
+    "@leyyo/lock": "^2.0.1",
+    "@leyyo/lock-testing": "^2.0.0",
     "@leyyo/security": "^2.0.31",
     "@leyyo/security-jwt": "^2.0.19",
     "@leyyo/server": "^2.0.69",

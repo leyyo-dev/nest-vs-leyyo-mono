@@ -80,7 +80,7 @@ npm start -w @leyyo/nest-vs-leyyo-lost-update-leyyo   # dist/main.js; PRJ_PORT, 
 | `/strict/bikes`  | `src/entity`  | `EntityController(StrictBikeApi, Bike)`: `PUT`, `PATCH`, `DELETE` of the same bikes with `requireRevision: true`, 428 without a revision |
 
 The connection is `SqlPostgres.create().configure(SQL_POSTGRES_CONFIG).attach()` and the entity
-store `PostgresEntityStore.create().database('main').schema('nvl_lost_update').attach()`. The
+store `PostgresRecordStore.create().database('main').schema('nvl_lost_update').attach()`. The
 table `nvl_lost_update.bikes` is created by the suite; the tables of the entity store
 (`entity_bikes`, `outbox`) by the entity layer at the start, with `DEPLOY_ENV=development`.
 `SALE_PAUSE_MS` makes the two sales of the entity row wait between their read and their write, so
