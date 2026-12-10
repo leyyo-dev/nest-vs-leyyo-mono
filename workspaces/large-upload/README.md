@@ -400,6 +400,10 @@ set up here; neither expiry was run to its end).
 
 ## Findings against Leyyo
 
+Findings 1 and 7 (its consequence) are a defect, not a design trait: reported to the Leyyo side on
+2026-12-10 and set to be fixed before anything else. The numbers on this page are those of the versions
+named with each table; they are measured again when the fix is released.
+
 1. **A chunk of a chunked upload costs the server seconds of processor time and hundreds of
    mebibytes** (nvl-t873). Six chunks of 8 MiB take more than ten times the processor time of a
    whole form of 64 MiB, and the process is more than 128 MiB larger afterwards; on NestJS with

@@ -1295,7 +1295,7 @@ The twenty-area application of `workspaces/lazy-curve`, as a function platform l
 
 The waking request and the first minute (times, p50/p99, modules, heap, RSS; plain and bundled; developer machine and one vCPU with 512 MB and 1024 MB):
 
-RESULTS-PENDING
+Not measured yet: `node workspaces/first-minute/commands/measure.cjs` has not run alone on the machine; the numbers come with that run. <!-- RESULTS-PENDING -->
 
 ## Large uploads
 
@@ -1504,7 +1504,7 @@ A client of the shop's catalog that is slow on purpose, against each server on 1
 | a socket timeout for the non-readers | no option: `native.setTimeout` by hand (nvl-t922)                                        | no option: `server.setTimeout` by hand (nvl-t927)                        | `connectionTimeout` (nvl-t932)                                |
 | what a cut client gets               | Node's bare `408 Request Timeout`, `Connection: close`; nothing logged (nvl-t921)        | the same (nvl-t926)                                                      | 408 with a JSON body; nothing logged (nvl-t931)               |
 
-RESULTS-PENDING
+Not measured yet: `node workspaces/slow-client/commands/measure.cjs` has not run alone on the machine; the numbers come with that run. <!-- RESULTS-PENDING -->
 
 ## Server-sent events with a slow reader (nvl-65)
 
@@ -1527,13 +1527,13 @@ The stock feed of the shop as an event stream; the reader is a `node:http` clien
 
 Numbers (memory per reader, the time to a cut, a reader slower than its feed): `node workspaces/sse/commands/measure.cjs`, about 20 minutes, alone on the machine; `workspaces/sse/README.md` has the method.
 
-RESULTS-PENDING
+Not measured yet: `node workspaces/sse/commands/measure.cjs` has not run alone on the machine; the numbers come with that run. <!-- RESULTS-PENDING -->
 
 ## A soak test: an hour of steady load
 
 Does the memory of the process grow when a service answers the same requests for an hour (nvl-66)? The same small shop API on both sides (a list, a read, a validated write, a 404, a refused write; the bikes on a bounded shelf), a steady mix at 250 requests a second from `workspaces/soak/commands/measure.cjs`, one application at a time, the RSS (`ps`) and the heap (`/probe/memory`, no forced collection) sampled every 5 s. Details, the method and what the numbers do not say: `workspaces/soak/README.md`.
 
-RESULTS-PENDING (the table "Does the RSS grow?" that `measure.cjs` prints)
+Not measured yet: `node workspaces/soak/commands/measure.cjs` has not run alone on the machine; the numbers come with that run. <!-- RESULTS-PENDING -->
 
 What the suite asserts without the clock:
 
@@ -1934,8 +1934,8 @@ Method, every row, the findings and what was not measured: `workspaces/build-cos
 - **Bundling without `keepNames`: NestJS ahead.** Its bundles work as esbuild makes them by default; Leyyo's lazy rows build, start and then answer every area with 500 (nvl-t865, nvl-t866).
 - **Application code of the twenty areas: NestJS ahead** on lines (514 eager and 614 lazy against 659, 660 and 722), with more files on its lazy row (63 against 43).
 - **A missing banner: NestJS fails at its start**, Leyyo at the first request that needs a CommonJS package (nvl-t868); NestJS's message names the wrong cause.
-- The times and the memory of the first minute: RESULTS-PENDING.
-- **Large uploads, what a chunk costs** (`workspaces/large-upload`): `@tus/server` writes a chunk to its file as it arrives; `@leyyo/server` 2.0.78 (2.0.77 in the measurement) spends more than ten times the processor time of a whole form of 64 MiB on six chunks of 8 MiB, the process grows by more than 128 MiB and answers nothing else meanwhile (nvl-t881 against nvl-t873). Measured with 500 MB and 1000 MB (2026-12-06): tus 411 ms and 926 ms with 873 ms and 1.9 s of processor time and a peak RSS of 352 MiB and 364 MiB; Leyyo 111.9 s and 220.6 s with 114.0 s and 224.6 s of processor time and a peak RSS of 2073 MiB and 2228 MiB, about 1.9 s of processor time per chunk against about 15 ms, and a small request waits 1.8 s to 1.9 s against 2 ms. Three of 500 MB at once: 1.0 s against 500.6 s (one run).
+- The times and the memory of the first minute: not measured yet (the command of `workspaces/first-minute` has not run alone on the machine). <!-- RESULTS-PENDING -->
+- **Large uploads, what a chunk costs** (`workspaces/large-upload`): a defect reported to the Leyyo side on 2026-12-10 and set to be fixed before anything else, measured again when the fix is released; `@tus/server` writes a chunk to its file as it arrives; `@leyyo/server` 2.0.78 (2.0.77 in the measurement) spends more than ten times the processor time of a whole form of 64 MiB on six chunks of 8 MiB, the process grows by more than 128 MiB and answers nothing else meanwhile (nvl-t881 against nvl-t873). Measured with 500 MB and 1000 MB (2026-12-06): tus 411 ms and 926 ms with 873 ms and 1.9 s of processor time and a peak RSS of 352 MiB and 364 MiB; Leyyo 111.9 s and 220.6 s with 114.0 s and 224.6 s of processor time and a peak RSS of 2073 MiB and 2228 MiB, about 1.9 s of processor time per chunk against about 15 ms, and a small request waits 1.8 s to 1.9 s against 2 ms. Three of 500 MB at once: 1.0 s against 500.6 s (one run).
 - **Large uploads, where a cut upload goes on** (`workspaces/large-upload`): tus keeps what arrived of the cut chunk and goes on from that byte; Leyyo drops the cut chunk and takes it again whole, up to one chunk sent twice (nvl-t884 against nvl-t876).
 - **Large uploads, the store of chunked uploads** (`workspaces/large-upload`): `@tus/file-store` is a folder; Leyyo's stores are a database (`@leyyo/file-chunked-records`) or the memory store of the tests.
 - **Large uploads, the content on the memory storage** (`workspaces/large-upload`): `FileTypeValidator` refuses a program sent as `image/png` with two lines; Leyyo's `types` keeps it and the check is a call of `@leyyo/file-probe` in the handler (nvl-t886 against nvl-t878).
@@ -1956,7 +1956,7 @@ Method, every row, the findings and what was not measured: `workspaces/build-cos
 - **Server-sent events, ahead: a reader that leaves stops an operator pipeline with nothing written** (nvl-t946); Leyyo's generator takes `ctx.signal` in its waits (nvl-t939) and is left in its wait without it (nvl-t940). The forgotten forms differ the other way: Leyyo's stops at the end of its wait and is warned of, an observable without a teardown runs on with no line (nvl-t946).
 - **Server-sent events, ahead and behind by the same rule: a reader that reads nothing is dropped as soon as 4M characters wait** (nvl-t945), where Leyyo holds the connection and the paused producer for `streamWriteStallMs` (nvl-t938); a reader that only pauses or is slow is dropped too and loses the rest (nvl-t945), where Leyyo delivers every event at the reader's pace (nvl-t937).
 - **Server-sent events, equal**: readers that keep up, one or 100 (nvl-t935, nvl-t943, nvl-t941, nvl-t947); one warning per cut reader, neither naming the route (nvl-t938, nvl-t945); the Fastify adapter as Express (nvl-t949).
-- **Soak (nvl-66).** Ahead: the plain shop is 148 lines in 8 files on NestJS against 183 in 11 on Leyyo; and the throttler holds no geo data, where Leyyo's limit by address loads about 104 MiB of geoip-lite through `@leyyo/caller-ip` (nvl-t963). Equal: the collected heap does not grow over 20,000 requests on any row (nvl-t952, nvl-t956, nvl-t959), no line is logged for a request (nvl-t954, nvl-t957, nvl-t960), the counters of both limits end with their window and neither counts a path no route takes (nvl-t962, nvl-t965), and with the route template as the label the metric series stay as they are (nvl-t961, nvl-t964). The RSS over the hour: RESULTS-PENDING.
+- **Soak (nvl-66).** Ahead: the plain shop is 148 lines in 8 files on NestJS against 183 in 11 on Leyyo; and the throttler holds no geo data, where Leyyo's limit by address loads about 104 MiB of geoip-lite through `@leyyo/caller-ip` (nvl-t963). Equal: the collected heap does not grow over 20,000 requests on any row (nvl-t952, nvl-t956, nvl-t959), no line is logged for a request (nvl-t954, nvl-t957, nvl-t960), the counters of both limits end with their window and neither counts a path no route takes (nvl-t962, nvl-t965), and with the route template as the label the metric series stay as they are (nvl-t961, nvl-t964). The RSS over the hour: not measured yet (the command of `workspaces/slow-client` has not run alone on the machine). <!-- RESULTS-PENDING -->
 - **The cost of building, a decorator on the wrong target: NestJS is ahead** on tsc and on SWC
   with `--type-check`: `nest build` fails with the file and the line, every step of the Leyyo
   build passes and the process stops at the import (nvl-t978, nvl-t979; `workspaces/build-cost`).

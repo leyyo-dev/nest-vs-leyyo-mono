@@ -74,7 +74,7 @@ What the suite asserts, without the clock: after 8 s every slow client is still 
 three, and a normal request is answered meanwhile; only the idle connection of the Express
 adapter is closed by then (nvl-t919, nvl-t924, nvl-t929). The times, from the command:
 
-RESULTS-PENDING
+Not measured yet: `node workspaces/slow-client/commands/measure.cjs` has not run alone on the machine; the numbers come with that run. <!-- RESULTS-PENDING -->
 
 ## How many connections a process holds, and what they cost
 
@@ -84,7 +84,7 @@ logged at `warn` or above, and the count is back at 0 once the clients leave (nv
 nvl-t930). No server refuses a connection: none has a `maxConnections`. The numbers for 5000
 connections and for 20 clients that do not read, from the command:
 
-RESULTS-PENDING
+Not measured yet: `node workspaces/slow-client/commands/measure.cjs` has not run alone on the machine; the numbers come with that run. <!-- RESULTS-PENDING -->
 
 ## Tightening it
 
@@ -105,7 +105,7 @@ Limits of 2 s for the headers, 4 s for the whole request and 1 s for an idle con
 
 The times of the tightened limits, from the command:
 
-RESULTS-PENDING
+Not measured yet: `node workspaces/slow-client/commands/measure.cjs` has not run alone on the machine; the numbers come with that run. <!-- RESULTS-PENDING -->
 
 Lines without blanks and comments. The three limits: Leyyo 3 lines inside the `.http({ ... })`
 call it has anyway (4 with `streamWriteStallMs`); NestJS on Express 4 lines (the server, cast

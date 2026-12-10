@@ -198,19 +198,19 @@ The tables below are printed by `commands/measure.cjs`; the suite does not asser
 
 ### On the developer machine
 
-RESULTS-PENDING
+Not measured yet: `node workspaces/first-minute/commands/measure.cjs` has not run alone on the machine; the numbers come with that run. <!-- RESULTS-PENDING -->
 
 ### One vCPU, 512 MB
 
-RESULTS-PENDING
+Not measured yet: `node workspaces/first-minute/commands/measure.cjs` has not run alone on the machine; the numbers come with that run. <!-- RESULTS-PENDING -->
 
 ### One vCPU, 1024 MB
 
-RESULTS-PENDING
+Not measured yet: `node workspaces/first-minute/commands/measure.cjs` has not run alone on the machine; the numbers come with that run. <!-- RESULTS-PENDING -->
 
 ### What the numbers say
 
-RESULTS-PENDING
+Not measured yet: `node workspaces/first-minute/commands/measure.cjs` has not run alone on the machine; the numbers come with that run. <!-- RESULTS-PENDING -->
 
 ### What the numbers do not say
 

@@ -116,19 +116,19 @@ platform, the processor, the package versions, the parameters, and every sample 
 
 ### Does the RSS grow?
 
-RESULTS-PENDING
+Not measured yet: `node workspaces/soak/commands/measure.cjs` has not run alone on the machine; the numbers come with that run. <!-- RESULTS-PENDING -->
 
 ### The heap
 
-RESULTS-PENDING
+Not measured yet: `node workspaces/soak/commands/measure.cjs` has not run alone on the machine; the numbers come with that run. <!-- RESULTS-PENDING -->
 
 ### The load each row took
 
-RESULTS-PENDING
+Not measured yet: `node workspaces/soak/commands/measure.cjs` has not run alone on the machine; the numbers come with that run. <!-- RESULTS-PENDING -->
 
 ### What a scrape holds, first to last
 
-RESULTS-PENDING
+Not measured yet: `node workspaces/soak/commands/measure.cjs` has not run alone on the machine; the numbers come with that run. <!-- RESULTS-PENDING -->
 
 ## What each side keeps per request, and where it shows
 

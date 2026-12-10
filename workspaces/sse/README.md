@@ -155,7 +155,7 @@ take 60 seconds per run); the `--quick` form took 49 seconds on a busy machine.
 
 ### Results
 
-RESULTS-PENDING
+Not measured yet: `node workspaces/sse/commands/measure.cjs` has not run alone on the machine; the numbers come with that run. <!-- RESULTS-PENDING -->
 
 ### What the numbers do not say
 
