@@ -240,6 +240,9 @@ describe.concurrent('Leyyo: slow clients', () => {
       });
       await withApp('main', { SHOP_MAX_CONNECTIONS: 'on' }, async (app) => {
         assert.equal((await stateOf(app)).limits.maxConnections, 100);
+        // The connection of that question has to be gone on the server's side before the count
+        // starts; on a busy machine it can still be open for a moment.
+        await sleep(500);
         // The request that asks the server is a connection too: 99 slow ones and it make 100.
         const clients = await SlowClient.openMany(app, 'slow-headers', 99);
         assert.equal((await stateOf(app)).held, 99);

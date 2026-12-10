@@ -1,5 +1,6 @@
 // NestJS: the client leaves after 100 ms, or the call runs past its time; what stops.
 import { strict as assert } from 'node:assert';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { afterAll, beforeAll, describe, test } from 'vitest';
 import { runName, type ShopApp } from '@leyyo/nest-vs-leyyo-shared/testing';
 import {
@@ -160,7 +161,12 @@ describe('NestJS: the client leaves mid-request', () => {
     const called = runName();
     assert.equal(await leave(app, { path: `/quotes/${called}/warehouse` }), 'left');
     await warehouse.settled(called);
-    await app.outputMatching(/__CANCEL__: true\n\s*\}/);
+    // The dump of this call, not an earlier one: wait until it is whole after the mark.
+    const dumpEnd = /__CANCEL__: true\n\s*\}/;
+    const deadline = Date.now() + 10_000;
+    while (!dumpEnd.test(app.output.slice(mark)) && Date.now() < deadline) {
+      await sleep(20);
+    }
     const dump = app.output.slice(mark);
     assert.match(dump, /ERROR \[ExceptionsHandler\] <ref \*1> CanceledError: canceled/);
     assert.match(dump, /code: 'ERR_CANCELED'/);

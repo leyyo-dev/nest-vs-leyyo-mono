@@ -22,7 +22,7 @@ It needs no container. Every file is under the temp folder of the system in a fo
 suite stops before it starts when that folder has less than 2 GiB free, the command when it has
 less than it needs (about 4.1 GiB for the default sizes). The suite holds about 0.6 GiB there at
 its peak (three videos of 64 MiB at once, and the objects of Leyyo's bucket until its file ends);
-the command prints the peak of its run: 2803.9 MiB in the run of 2026-12-10. The client never holds a video: it makes it a
+the command prints the peak of its run: 2828.2 MiB in the run of 2026-12-10. The client never holds a video: it makes it a
 mebibyte at a time as it sends it.
 
 The small uploads, the limits and the storage of `@leyyo/server` and multer are measured in
@@ -31,11 +31,11 @@ its results and does not repeat them.
 
 Tested (2026-12-10, the suite): Node.js 24.22.1, TypeScript 6.0.3; `@nestjs/core`,
 `@nestjs/common` and `@nestjs/platform-express` 12.6.3 (Express 5.3.0) with multer 2.5.0 on busboy
-1.6.0, file-type 22.3.0, `@tus/server` 2.4.7 with `@tus/file-store` 2.1.2; `@leyyo/core` 2.0.170,
-`@leyyo/server` 2.0.82 on `@leyyo/server-node` 2.0.25, `@leyyo/common-http` 2.0.67,
+1.6.0, file-type 22.3.0, `@tus/server` 2.4.7 with `@tus/file-store` 2.1.2; `@leyyo/core` 2.0.175,
+`@leyyo/server` 2.0.86 on `@leyyo/server-node` 2.0.25, `@leyyo/common-http` 2.0.67,
 `@leyyo/security` 2.0.34, `@leyyo/file-chunked` 0.2.14, `@leyyo/file-probe` 0.1.8,
 `@leyyo/file-upload` 0.1.6, `@leyyo/bucket` 2.0.42 with `@leyyo/bucket-fs` 2.0.29. The measured
-tables below are of 2026-12-10, with the versions the command printed: the same packages.
+tables below are of the same day and the same packages.
 
 ## The rows
 
@@ -87,7 +87,7 @@ through a route of the sample.
 
 | Row            | Leyyo                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | NestJS                                                                                                                                                                                                                                                                                      |
 | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| memory         | the buffers hold 48 MiB or more of the 56 sent, no file anywhere; at their peak, when the file is made of what was read, they hold less than 2.5 times the video (twice: 124 MiB to 128 MiB over the start in the runs of 2026-12-10; four times before `@leyyo/server` 2.0.79); the handler writes the video, kept whole by its SHA-256 (nvl-t871)                                                                                                                                                                                                                           | the buffers hold 48 MiB or more of the 56 sent, no file anywhere; the handler writes the video, kept whole (nvl-t879). The peak is not asserted; by hand it is twice the video, as on Leyyo                                                                                                 |
+| memory         | the buffers hold 48 MiB or more of the 56 sent, no file anywhere; at their peak, when the file is made of what was read, they hold less than 2.5 times the video (twice: 124 MiB to 128 MiB over the start in the runs of 2026-12-10; four times before `@leyyo/server` 2.0.79; once in the measurement on 2.0.86, see "One upload"); the handler writes the video, kept whole by its SHA-256 (nvl-t871)                                                                                                                                                                      | the buffers hold 48 MiB or more of the 56 sent, no file anywhere; the handler writes the video, kept whole (nvl-t879). The peak is not asserted; by hand it is twice the video                                                                                                              |
 | disk           | `temp` and `spill`: a temp file that grows with the upload, the buffers under 16 MiB over their start; the handler moves it, kept whole, the temp folder empty afterwards (nvl-t872)                                                                                                                                                                                                                                                                                                                                                                                          | `diskStorage`: the file grows in the video folder itself, the buffers under 16 MiB over their start; kept whole (nvl-t880)                                                                                                                                                                  |
 | chunked        | the creation answers 201 with `Location` and `Tus-Max-Size`; every chunk 204 with `Upload-Offset`. After 48 MiB the buffers are under 24 MiB over their start and the bytes are on disk as parts of 5 MiB in `.leyyo-tmp` of the bucket's root; the last chunk answers the handler's receipt (200), the object is whole and the parts are gone (nvl-t873)                                                                                                                                                                                                                     | the creation answers 201 with `Location`; every chunk 204. After 48 MiB the buffers are under 24 MiB over their start and the file of the upload in the store is 48 MiB; the last chunk answers what `onUploadFinish` returns (200), the file is whole, its `.json` record stays (nvl-t881) |
 | chunked, costs | the six chunks of 48 MiB take less than ten times the processor time of a whole form of 64 MiB on the temp storage and less than 1 s in all (574 ms to 643 ms in sixteen runs of 2026-12-10, 96 ms to 107 ms a chunk; about 1.9 s a chunk before `@leyyo/server` 2.0.79). The process is less than 128 MiB larger after any of them, the bound of the tus row (53 MiB to 57 MiB in six runs on `@leyyo/server` 2.0.82; 58 MiB to 114 MiB on 2.0.80, 253 MiB to 330 MiB before `@leyyo/core` 2.0.170), with the buffers and the heap where they were (nvl-t873); see finding 1 | the six chunks take less than ten times the processor time of a form of 64 MiB on the disk storage (325 ms to 386 ms in the same sixteen runs, 54 ms to 64 ms a chunk) and the process is never 128 MiB larger after one of them (10 MiB to 33 MiB; nvl-t881)                               |
@@ -171,7 +171,7 @@ node workspaces/large-upload/commands/measure.cjs --quick    # 48 MB, one run: p
 ```
 
 Flags: `--sizes 500,1000` (MB of 10^6 bytes), `--runs 3`, `--rows nest-memory,leyyo-temp,...`,
-`--only upload,limit,cut,three,content`, `--no-build`. The real run took 159 s on the machine of
+`--only upload,limit,cut,three,content`, `--no-build`. The real run took 151 s on the machine of
 "The run" below; nothing else should run beside it, the other suites of this repository least of
 all. It writes
 `results/large-upload-<date>.json` (the Node.js version, the platform, the processor, the package
@@ -211,91 +211,98 @@ What the numbers do not say:
 
 ### The run
 
-Measured 2026-12-10 on Node.js 24.22.1, darwin 24.2.0 arm64, Apple M3 Max (16 cores, 64 GiB), in 159 s. 3 run(s) per row and size: the median, with the lowest and the highest in brackets. The folder of the run under the temp folder of the system held at most 2803.9 MiB at once (read about once a second).
+Measured 2026-12-10 on Node.js 24.22.1, darwin 24.2.0 arm64, Apple M3 Max (16 cores, 64 GiB), in 151 s. 3 run(s) per row and size: the median, with the lowest and the highest in brackets. The folder of the run under the temp folder of the system held at most 2828.2 MiB at once (read about once a second).
 
 The packages are those the "Tested" line names for the measurement; the JSON of the run lists
-them. The command ran alone, and the machine was not idle: its load average was about 7 on 16
-cores when the command started and about 9 when it ended. What that does to the rows is said
-under "One upload".
+them. The command ran alone, and the machine was not idle: its load average was about 6 on 16
+cores when the command started (about 9 over the fifteen minutes before) and about 5 when it
+ended. What that does to the rows is said under "One upload".
 
 ### One upload
 
 | Row                                                                         | Size    | Kept whole | Time                      | Peak RSS                        | RSS before                   | Peak heap used            | Peak buffers                    | Processor time            | Longest wait of a small request | Peak RSS under 512 MiB |
 | --------------------------------------------------------------------------- | ------- | ---------- | ------------------------- | ------------------------------- | ---------------------------- | ------------------------- | ------------------------------- | ------------------------- | ------------------------------- | ---------------------- |
-| NestJS `FileInterceptor`, memory storage (the default)                      | 500 MB  | 3 of 3     | 419 ms (404 ms to 574 ms) | 1085 MiB (1081 MiB to 1085 MiB) | 125 MiB (123 MiB to 128 MiB) | 31 MiB (30 MiB to 31 MiB) | 954 MiB (954 MiB to 954 MiB)    | 600 ms (570 ms to 606 ms) | 5 ms (4 ms to 5 ms)             | no                     |
-| NestJS `FileInterceptor`, `diskStorage`                                     | 500 MB  | 3 of 3     | 355 ms (347 ms to 387 ms) | 307 MiB (301 MiB to 323 MiB)    | 123 MiB (121 MiB to 124 MiB) | 29 MiB (28 MiB to 29 MiB) | 32 MiB (9 MiB to 48 MiB)        | 700 ms (687 ms to 703 ms) | 2 ms (1 ms to 3 ms)             | yes                    |
-| NestJS with `@tus/server` and `@tus/file-store`                             | 500 MB  | 3 of 3     | 483 ms (461 ms to 2.4 s)  | 349 MiB (261 MiB to 358 MiB)    | 125 MiB (124 MiB to 125 MiB) | 29 MiB (29 MiB to 29 MiB) | 27 MiB (18 MiB to 53 MiB)       | 973 ms (960 ms to 1.9 s)  | 2 ms (2 ms to 6 ms)             | yes                    |
-| Leyyo form, memory storage (the default)                                    | 500 MB  | 3 of 3     | 636 ms (602 ms to 657 ms) | 1145 MiB (1120 MiB to 1148 MiB) | 135 MiB (132 MiB to 139 MiB) | 28 MiB (27 MiB to 34 MiB) | 523 MiB (512 MiB to 530 MiB)    | 1.0 s (984 ms to 1.1 s)   | 4 ms (3 ms to 5 ms)             | no                     |
-| Leyyo form, `@UploadStorage('temp')`                                        | 500 MB  | 3 of 3     | 358 ms (355 ms to 370 ms) | 355 MiB (303 MiB to 369 MiB)    | 132 MiB (128 MiB to 133 MiB) | 32 MiB (30 MiB to 33 MiB) | 39 MiB (20 MiB to 61 MiB)       | 675 ms (663 ms to 686 ms) | 1 ms (1 ms to 2 ms)             | yes                    |
-| Leyyo form, `@UploadStorage({ spillBytes: 1 MiB })`                         | 500 MB  | 3 of 3     | 358 ms (355 ms to 370 ms) | 323 MiB (300 MiB to 355 MiB)    | 132 MiB (131 MiB to 132 MiB) | 32 MiB (32 MiB to 33 MiB) | 40 MiB (38 MiB to 42 MiB)       | 677 ms (673 ms to 705 ms) | 2 ms (2 ms to 2 ms)             | yes                    |
-| Leyyo `@ChunkedUpload` (tus), file chunk store of the sample, folder bucket | 500 MB  | 3 of 3     | 2.6 s (2.6 s to 2.7 s)    | 478 MiB (463 MiB to 504 MiB)    | 138 MiB (138 MiB to 138 MiB) | 28 MiB (27 MiB to 33 MiB) | 41 MiB (40 MiB to 41 MiB)       | 4.8 s (4.8 s to 4.9 s)    | 8 ms (8 ms to 8 ms)             | yes                    |
-| NestJS `FileInterceptor`, memory storage (the default)                      | 1000 MB | 3 of 3     | 871 ms (868 ms to 1.0 s)  | 2041 MiB (2041 MiB to 2042 MiB) | 127 MiB (123 MiB to 128 MiB) | 30 MiB (30 MiB to 31 MiB) | 1908 MiB (1908 MiB to 1908 MiB) | 1.2 s (1.2 s to 1.4 s)    | 5 ms (5 ms to 6 ms)             | no                     |
-| NestJS `FileInterceptor`, `diskStorage`                                     | 1000 MB | 3 of 3     | 700 ms (683 ms to 748 ms) | 324 MiB (297 MiB to 345 MiB)    | 125 MiB (125 MiB to 125 MiB) | 28 MiB (28 MiB to 29 MiB) | 46 MiB (44 MiB to 57 MiB)       | 1.3 s (1.3 s to 1.4 s)    | 3 ms (3 ms to 3 ms)             | yes                    |
-| NestJS with `@tus/server` and `@tus/file-store`                             | 1000 MB | 3 of 3     | 942 ms (903 ms to 950 ms) | 384 MiB (365 MiB to 403 MiB)    | 125 MiB (125 MiB to 126 MiB) | 29 MiB (29 MiB to 29 MiB) | 57 MiB (27 MiB to 68 MiB)       | 1.9 s (1.8 s to 2.0 s)    | 2 ms (2 ms to 2 ms)             | yes                    |
-| Leyyo form, memory storage (the default)                                    | 1000 MB | 3 of 3     | 1.3 s (1.3 s to 1.4 s)    | 2121 MiB (2111 MiB to 2121 MiB) | 133 MiB (132 MiB to 138 MiB) | 33 MiB (29 MiB to 34 MiB) | 1908 MiB (1908 MiB to 1909 MiB) | 2.3 s (2.3 s to 2.3 s)    | 6 ms (6 ms to 11 ms)            | no                     |
-| Leyyo form, `@UploadStorage('temp')`                                        | 1000 MB | 3 of 3     | 710 ms (708 ms to 851 ms) | 336 MiB (308 MiB to 351 MiB)    | 133 MiB (128 MiB to 138 MiB) | 32 MiB (29 MiB to 32 MiB) | 37 MiB (35 MiB to 50 MiB)       | 1.4 s (1.3 s to 1.5 s)    | 4 ms (4 ms to 5 ms)             | yes                    |
-| Leyyo form, `@UploadStorage({ spillBytes: 1 MiB })`                         | 1000 MB | 3 of 3     | 741 ms (711 ms to 767 ms) | 343 MiB (312 MiB to 355 MiB)    | 131 MiB (129 MiB to 134 MiB) | 32 MiB (32 MiB to 33 MiB) | 46 MiB (35 MiB to 68 MiB)       | 1.4 s (1.3 s to 1.4 s)    | 4 ms (4 ms to 5 ms)             | yes                    |
-| Leyyo `@ChunkedUpload` (tus), file chunk store of the sample, folder bucket | 1000 MB | 3 of 3     | 5.3 s (5.3 s to 5.4 s)    | 501 MiB (498 MiB to 505 MiB)    | 134 MiB (131 MiB to 134 MiB) | 33 MiB (32 MiB to 33 MiB) | 53 MiB (51 MiB to 61 MiB)       | 9.9 s (9.5 s to 9.9 s)    | 6 ms (6 ms to 8 ms)             | yes                    |
+| NestJS `FileInterceptor`, memory storage (the default)                      | 500 MB  | 3 of 3     | 416 ms (409 ms to 422 ms) | 1080 MiB (1078 MiB to 1083 MiB) | 123 MiB (122 MiB to 125 MiB) | 30 MiB (30 MiB to 30 MiB) | 954 MiB (954 MiB to 954 MiB)    | 587 ms (583 ms to 603 ms) | 5 ms (5 ms to 5 ms)             | no                     |
+| NestJS `FileInterceptor`, `diskStorage`                                     | 500 MB  | 3 of 3     | 339 ms (337 ms to 346 ms) | 309 MiB (294 MiB to 328 MiB)    | 121 MiB (120 MiB to 122 MiB) | 28 MiB (28 MiB to 28 MiB) | 65 MiB (17 MiB to 67 MiB)       | 660 ms (658 ms to 679 ms) | 1 ms (1 ms to 5 ms)             | yes                    |
+| NestJS with `@tus/server` and `@tus/file-store`                             | 500 MB  | 3 of 3     | 474 ms (429 ms to 514 ms) | 334 MiB (317 MiB to 435 MiB)    | 122 MiB (122 MiB to 123 MiB) | 28 MiB (28 MiB to 29 MiB) | 28 MiB (21 MiB to 77 MiB)       | 925 ms (873 ms to 1.0 s)  | 2 ms (2 ms to 2 ms)             | yes                    |
+| Leyyo form, memory storage (the default)                                    | 500 MB  | 3 of 3     | 357 ms (351 ms to 383 ms) | 613 MiB (610 MiB to 614 MiB)    | 130 MiB (126 MiB to 131 MiB) | 32 MiB (32 MiB to 32 MiB) | 478 MiB (478 MiB to 478 MiB)    | 501 ms (498 ms to 515 ms) | 4 ms (4 ms to 7 ms)             | no                     |
+| Leyyo form, `@UploadStorage('temp')`                                        | 500 MB  | 3 of 3     | 345 ms (342 ms to 348 ms) | 337 MiB (310 MiB to 348 MiB)    | 128 MiB (127 MiB to 132 MiB) | 32 MiB (32 MiB to 32 MiB) | 38 MiB (37 MiB to 45 MiB)       | 644 ms (642 ms to 668 ms) | 2 ms (2 ms to 2 ms)             | yes                    |
+| Leyyo form, `@UploadStorage({ spillBytes: 1 MiB })`                         | 500 MB  | 3 of 3     | 349 ms (348 ms to 352 ms) | 314 MiB (298 MiB to 331 MiB)    | 131 MiB (127 MiB to 132 MiB) | 31 MiB (27 MiB to 32 MiB) | 24 MiB (11 MiB to 49 MiB)       | 664 ms (634 ms to 665 ms) | 2 ms (1 ms to 2 ms)             | yes                    |
+| Leyyo `@ChunkedUpload` (tus), file chunk store of the sample, folder bucket | 500 MB  | 3 of 3     | 2.6 s (2.6 s to 2.7 s)    | 433 MiB (421 MiB to 459 MiB)    | 132 MiB (131 MiB to 135 MiB) | 33 MiB (32 MiB to 33 MiB) | 40 MiB (36 MiB to 41 MiB)       | 4.8 s (4.8 s to 4.8 s)    | 8 ms (7 ms to 9 ms)             | yes                    |
+| NestJS `FileInterceptor`, memory storage (the default)                      | 1000 MB | 3 of 3     | 817 ms (813 ms to 849 ms) | 2040 MiB (2039 MiB to 2041 MiB) | 123 MiB (123 MiB to 124 MiB) | 30 MiB (30 MiB to 31 MiB) | 1908 MiB (1908 MiB to 1908 MiB) | 1.2 s (1.1 s to 1.2 s)    | 5 ms (5 ms to 5 ms)             | no                     |
+| NestJS `FileInterceptor`, `diskStorage`                                     | 1000 MB | 3 of 3     | 699 ms (661 ms to 710 ms) | 348 MiB (335 MiB to 349 MiB)    | 121 MiB (121 MiB to 125 MiB) | 28 MiB (28 MiB to 28 MiB) | 43 MiB (13 MiB to 73 MiB)       | 1.3 s (1.3 s to 1.3 s)    | 3 ms (3 ms to 3 ms)             | yes                    |
+| NestJS with `@tus/server` and `@tus/file-store`                             | 1000 MB | 3 of 3     | 923 ms (873 ms to 936 ms) | 370 MiB (345 MiB to 390 MiB)    | 122 MiB (121 MiB to 125 MiB) | 29 MiB (28 MiB to 29 MiB) | 60 MiB (47 MiB to 80 MiB)       | 1.9 s (1.8 s to 1.9 s)    | 2 ms (1 ms to 2 ms)             | yes                    |
+| Leyyo form, memory storage (the default)                                    | 1000 MB | 3 of 3     | 713 ms (711 ms to 720 ms) | 1095 MiB (1094 MiB to 1096 MiB) | 133 MiB (127 MiB to 135 MiB) | 32 MiB (27 MiB to 32 MiB) | 954 MiB (954 MiB to 954 MiB)    | 1.0 s (992 ms to 1.1 s)   | 7 ms (7 ms to 8 ms)             | no                     |
+| Leyyo form, `@UploadStorage('temp')`                                        | 1000 MB | 3 of 3     | 721 ms (688 ms to 721 ms) | 342 MiB (309 MiB to 359 MiB)    | 129 MiB (128 MiB to 136 MiB) | 32 MiB (30 MiB to 32 MiB) | 44 MiB (41 MiB to 59 MiB)       | 1.3 s (1.3 s to 1.4 s)    | 5 ms (4 ms to 6 ms)             | yes                    |
+| Leyyo form, `@UploadStorage({ spillBytes: 1 MiB })`                         | 1000 MB | 3 of 3     | 719 ms (698 ms to 720 ms) | 337 MiB (334 MiB to 339 MiB)    | 131 MiB (130 MiB to 133 MiB) | 32 MiB (32 MiB to 33 MiB) | 33 MiB (18 MiB to 35 MiB)       | 1.3 s (1.3 s to 1.4 s)    | 5 ms (5 ms to 5 ms)             | yes                    |
+| Leyyo `@ChunkedUpload` (tus), file chunk store of the sample, folder bucket | 1000 MB | 3 of 3     | 5.4 s (5.4 s to 5.5 s)    | 488 MiB (478 MiB to 493 MiB)    | 139 MiB (137 MiB to 141 MiB) | 29 MiB (29 MiB to 30 MiB) | 53 MiB (53 MiB to 71 MiB)       | 10.0 s (9.8 s to 10.2 s)  | 7 ms (5 ms to 9 ms)             | yes                    |
 
 What the rows say, like with like. A file of 500 MB is 477 MiB, one of 1000 MB is 954 MiB; a
 chunked upload of them is 60 and 120 chunks of 8 MiB.
 
-- **A form on disk: equal.** `diskStorage`, `temp` and `spill` take 355 ms to 358 ms for 500 MB
-  and 700 ms to 741 ms for 1000 MB, and 675 ms to 700 ms and 1.3 s to 1.4 s of processor time;
-  the ranges overlap. The peak RSS is 307 MiB to 355 MiB at 500 MB and 324 MiB to 343 MiB at
-  1000 MB, with ranges that overlap at both sizes (301 MiB to 323 MiB on `diskStorage`, 303 MiB
-  to 369 MiB on `temp`, 300 MiB to 355 MiB on `spill` at 500 MB): it does not grow with the
-  file, and every row stays under 512 MiB. Leyyo's process starts about 8 MiB larger (131 MiB
-  to 133 MiB against 123 MiB to 125 MiB). A small request waits 1 ms to 4 ms.
-- **A form on the default (memory) storage: equal in memory, NestJS ahead in time.** Both hold
-  the file twice at their peak: the peak RSS is 1085 MiB on NestJS and 1145 MiB on Leyyo at
-  500 MB, 2041 MiB and 2121 MiB at 1000 MB, so Leyyo's is 60 MiB and 80 MiB higher (6 % and
-  4 %; its process starts 8 MiB to 10 MiB larger). The peak of the buffers is 1908 MiB on both
-  at 1000 MB; at 500 MB it reads 954 MiB on multer and 523 MiB on Leyyo, which is a reading
-  taken every 250 ms of an upload of about 0.6 s and not what Leyyo held: its RSS says twice
-  the file there too. NestJS takes 419 ms (404 ms to 574 ms) against 636 ms (602 ms to 657 ms)
-  for 500 MB and 871 ms (868 ms to 1.0 s) against 1.3 s (1.3 s to 1.4 s) for 1000 MB, with
-  600 ms against 1.0 s and 1.2 s against 2.3 s of processor time; the ranges do not overlap.
-  A small request waits 4 ms to 6 ms on both. No memory row stays under 512 MiB on either side.
-- **Chunked, tus against tus: NestJS is ahead by about five times in time and processor time.**
-  `@tus/server` takes 483 ms (461 ms to 2.4 s) for 500 MB and 942 ms (903 ms to 950 ms) for
-  1000 MB, with 973 ms and 1.9 s of processor time, a peak RSS of 349 MiB and 384 MiB, and a
-  small request waits 2 ms. Leyyo's `@ChunkedUpload` takes 2.6 s (2.6 s to 2.7 s) and 5.3 s
-  (5.3 s to 5.4 s), with 4.8 s and 9.9 s of processor time, a peak RSS of 478 MiB (463 MiB to
-  504 MiB) and 501 MiB (498 MiB to 505 MiB), and a small request waits 8 ms and 6 ms. That is
-  5.4 and 5.6 times the time, 4.9 and 5.2 times the processor time and 129 MiB and 117 MiB more
-  at the peak. The peak heap is 28 MiB to 33 MiB on both.
-- **What a chunk costs.** Per chunk of 8 MiB Leyyo takes about 44 ms and about 80 ms of
-  processor time at both sizes (4.8 s for 60 chunks, 9.9 s for 120), tus about 8 ms and about
-  16 ms (973 ms, 1.9 s). Leyyo's time and processor time double with the file; its peak RSS
-  does not (478 MiB and 501 MiB), and neither does that of tus (349 MiB and 384 MiB). The same
-  500 MB as a form on the temp storage take Leyyo 358 ms and 355 MiB. Leyyo's row writes more
+- **A form on disk: equal.** `diskStorage`, `temp` and `spill` take 339 ms, 345 ms and 349 ms
+  for 500 MB and 699 ms, 721 ms and 719 ms for 1000 MB. The ranges overlap, but for `spill`
+  against `diskStorage` at 500 MB (348 ms to 352 ms against 337 ms to 346 ms), where the
+  medians are 10 ms apart, 3 %. The processor time is 644 ms to 664 ms and 1.3 s, with
+  overlapping ranges. The peak RSS is 309 MiB to 337 MiB at 500 MB and 337 MiB to 348 MiB at
+  1000 MB, with ranges that overlap at both sizes (294 MiB to 328 MiB on `diskStorage`, 310 MiB
+  to 348 MiB on `temp`, 298 MiB to 331 MiB on `spill` at 500 MB): it does not grow with the
+  file, and every row stays under 512 MiB. Leyyo's process starts 7 MiB to 10 MiB larger
+  (128 MiB to 131 MiB against 121 MiB). A small request waits 1 ms to 2 ms at 500 MB; at
+  1000 MB it waits 3 ms on `diskStorage` and 5 ms on `temp` and `spill`.
+- **A form on the default (memory) storage: Leyyo is ahead, in memory and in time.** NestJS
+  holds the file twice at its peak and Leyyo once: the peak RSS is 1080 MiB on NestJS and
+  613 MiB on Leyyo at 500 MB, 2040 MiB and 1095 MiB at 1000 MB, and the peak of the buffers
+  954 MiB against 478 MiB and 1908 MiB against 954 MiB. Leyyo takes 357 ms (351 ms to 383 ms)
+  against 416 ms (409 ms to 422 ms) for 500 MB and 713 ms (711 ms to 720 ms) against 817 ms
+  (813 ms to 849 ms) for 1000 MB, with 501 ms against 587 ms and 1.0 s against 1.2 s of
+  processor time; the ranges do not overlap. In time that is 59 ms and 104 ms, 14 % and 13 %.
+  A small request waits 5 ms on NestJS at both sizes and 4 ms (4 ms to 7 ms) and 7 ms (7 ms to
+  8 ms) on Leyyo. No memory row stays under 512 MiB on either side. This row changed since
+  the run on `@leyyo/server` 2.0.82, where Leyyo held the file twice as well (a peak RSS of
+  1145 MiB and 2121 MiB) and took 636 ms and 1.3 s with 1.0 s and 2.3 s of processor time:
+  since 2.0.83 a file in memory keeps the chunks it was read in and `moveTo` writes them with
+  `writev`, where a `File` was made of them before (read in its `dist/server/upload-files.js`).
+- **Chunked, tus against tus: NestJS is ahead by five to six times in time and processor
+  time.** `@tus/server` takes 474 ms (429 ms to 514 ms) for 500 MB and 923 ms (873 ms to
+  936 ms) for 1000 MB, with 925 ms and 1.9 s of processor time, a peak RSS of 334 MiB (317 MiB
+  to 435 MiB) and 370 MiB (345 MiB to 390 MiB), and a small request waits 2 ms. Leyyo's
+  `@ChunkedUpload` takes 2.6 s (2.6 s to 2.7 s) and 5.4 s (5.4 s to 5.5 s), with 4.8 s and
+  10.0 s of processor time, a peak RSS of 433 MiB (421 MiB to 459 MiB) and 488 MiB (478 MiB to
+  493 MiB), and a small request waits 8 ms and 7 ms. That is 5.5 and 5.8 times the time, 5.2
+  times the processor time at both sizes and 99 MiB and 118 MiB more at the peak; the ranges
+  of the peak RSS overlap at 500 MB (one run of tus reached 435 MiB) and not at 1000 MB. The
+  peak heap is 28 MiB to 33 MiB on both.
+- **What a chunk costs.** Per chunk of 8 MiB Leyyo takes about 43 ms to 45 ms and about 81 ms
+  to 84 ms of processor time (4.8 s for 60 chunks, 10.0 s for 120), tus about 8 ms and about
+  16 ms (925 ms, 1.9 s). Leyyo's time and processor time double with the file; its peak RSS
+  does not (433 MiB and 488 MiB), and neither does that of tus (334 MiB and 370 MiB). The same
+  500 MB as a form on the temp storage take Leyyo 345 ms and 337 MiB. Leyyo's row writes more
   than the row of tus does: every chunk into a file of the sample's chunk store, then parts of
   5 MiB into the bucket, then the object from the parts, where `@tus/file-store` appends to
   one file; the table does not say how much of the difference that is.
 - **Under 512 MiB**: the disk rows of both sides and both chunked rows, at both sizes; Leyyo's
-  chunked row by 8 MiB to 49 MiB over its six runs. Not the memory rows of either side.
+  chunked row by 19 MiB to 91 MiB over its six runs. Not the memory rows of either side.
 
-The load of the machine: one run of tus at 500 MB took 2.4 s with 1.9 s of processor time where
-the other two took 461 ms and 483 ms with 960 ms and 973 ms; a few form rows have one run above
-the others (574 ms over a median of 419 ms, 851 ms over 710 ms). No reading above rests on such
-a run: the medians are of the other two. The ranges of Leyyo's chunked row are within 2 % of
-its median in time. `temp` and `spill` show the same time at 500 MB, 358 ms (355 ms to 370 ms):
-their three runs took the same three values in another order.
+The load of the machine: no run of this table stands far from the other two of its row. The
+widest ranges are those of tus at 500 MB, 429 ms to 514 ms in time and 317 MiB to 435 MiB in
+peak RSS, and of the peak buffers of the disk rows (17 MiB to 67 MiB on `diskStorage` at
+500 MB), a reading taken every 250 ms. The ranges of Leyyo's chunked row are within 3 % of its
+median in time.
 
 ### 1000 MB against a limit of 16 MiB
 
 | Row                                                                         | Answer                                                                                        | Refused                                    | The client had sent | Time to the answer | Left on disk 1 s later |
 | --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------ | ------------------- | ------------------ | ---------------------- |
-| NestJS `FileInterceptor`, memory storage (the default)                      | 413 `File too large`                                                                          | after all was received                     | 953.7 MiB           | 529 ms             | nothing                |
-| NestJS `FileInterceptor`, `diskStorage`                                     | 413 `File too large`                                                                          | after all was received                     | 953.7 MiB           | 531 ms             | nothing                |
-| NestJS with `@tus/server` and `@tus/file-store`                             | 413 `Maximum size exceeded`                                                                   | at the creation, before a byte of the file | 0 MiB               | 7 ms               | nothing                |
-| Leyyo form, `@UploadStorage('temp')`                                        | 413 leyyo.http.UploadTooLargeError `The file of video is larger than 16777216 bytes`          | while the client still sends               | 28 MiB              | 26 ms              | nothing                |
+| NestJS `FileInterceptor`, memory storage (the default)                      | 413 `File too large`                                                                          | after all was received                     | 953.7 MiB           | 515 ms             | nothing                |
+| NestJS `FileInterceptor`, `diskStorage`                                     | 413 `File too large`                                                                          | after all was received                     | 953.7 MiB           | 533 ms             | nothing                |
+| NestJS with `@tus/server` and `@tus/file-store`                             | 413 `Maximum size exceeded`                                                                   | at the creation, before a byte of the file | 0 MiB               | 6 ms               | nothing                |
+| Leyyo form, `@UploadStorage('temp')`                                        | 413 leyyo.http.UploadTooLargeError `The file of video is larger than 16777216 bytes`          | while the client still sends               | 29 MiB              | 27 ms              | nothing                |
 | Leyyo `@ChunkedUpload` (tus), file chunk store of the sample, folder bucket | 413 leyyo.file.chunked.ChunkedUploadTooLargeError `An upload may have at most 16777216 bytes` | at the creation, before a byte of the file | 0 MiB               | 7 ms               | nothing                |
 
-One run per row. A form: Leyyo answers after 26 ms, when the client has sent 28 MiB; multer
-answers after 529 ms and 531 ms, when all 953.7 MiB have arrived. Chunked: both refuse at the
-creation in 7 ms, before a byte of the file. Nothing is left on disk on any row.
+One run per row. A form: Leyyo answers after 27 ms, when the client has sent 29 MiB; multer
+answers after 515 ms and 533 ms, when all 953.7 MiB have arrived. Chunked: both refuse at the
+creation, in 6 ms and 7 ms, before a byte of the file. Nothing is left on disk on any row.
 
 ### 500 MB, the connection cut at 60 %
 
@@ -321,35 +328,39 @@ while its first 5 MiB are in a part already.
 
 | Row                                                                         | Kept whole | Time for all three | Each                      | Peak RSS | Peak buffers | Processor time | Longest wait of a small request |
 | --------------------------------------------------------------------------- | ---------- | ------------------ | ------------------------- | -------- | ------------ | -------------- | ------------------------------- |
-| NestJS `FileInterceptor`, memory storage (the default)                      | 3 of 3     | 1.5 s              | 1.3 s (1.3 s to 1.3 s)    | 2985 MiB | 2144 MiB     | 1.9 s          | 9 ms                            |
-| NestJS `FileInterceptor`, `diskStorage`                                     | 3 of 3     | 1.0 s              | 971 ms (969 ms to 972 ms) | 378 MiB  | 63 MiB       | 2.0 s          | 3 ms                            |
-| NestJS with `@tus/server` and `@tus/file-store`                             | 3 of 3     | 1.0 s              | 877 ms (874 ms to 879 ms) | 639 MiB  | 81 MiB       | 2.3 s          | 2 ms                            |
-| Leyyo form, memory storage (the default)                                    | 3 of 3     | 1.7 s              | 1.6 s (1.6 s to 1.6 s)    | 2755 MiB | 1908 MiB     | 3.3 s          | 151 ms                          |
-| Leyyo form, `@UploadStorage('temp')`                                        | 3 of 3     | 1.0 s              | 998 ms (998 ms to 999 ms) | 408 MiB  | 66 MiB       | 2.0 s          | 5 ms                            |
-| Leyyo form, `@UploadStorage({ spillBytes: 1 MiB })`                         | 3 of 3     | 1.3 s              | 1.0 s (1.0 s to 1.0 s)    | 479 MiB  | 53 MiB       | 2.1 s          | 5 ms                            |
-| Leyyo `@ChunkedUpload` (tus), file chunk store of the sample, folder bucket | 3 of 3     | 6.9 s              | 6.6 s (6.6 s to 6.6 s)    | 771 MiB  | 108 MiB      | 12.2 s         | 10 ms                           |
+| NestJS `FileInterceptor`, memory storage (the default)                      | 3 of 3     | 1.3 s              | 1.2 s (1.2 s to 1.2 s)    | 2992 MiB | 2324 MiB     | 1.9 s          | 9 ms                            |
+| NestJS `FileInterceptor`, `diskStorage`                                     | 3 of 3     | 1.0 s              | 950 ms (948 ms to 950 ms) | 484 MiB  | 63 MiB       | 2.0 s          | 2 ms                            |
+| NestJS with `@tus/server` and `@tus/file-store`                             | 3 of 3     | 1.0 s              | 851 ms (843 ms to 852 ms) | 817 MiB  | 100 MiB      | 2.2 s          | 2 ms                            |
+| Leyyo form, memory storage (the default)                                    | 3 of 3     | 1.3 s              | 1.1 s (1.0 s to 1.1 s)    | 1577 MiB | 1431 MiB     | 1.6 s          | 9 ms                            |
+| Leyyo form, `@UploadStorage('temp')`                                        | 3 of 3     | 1.1 s              | 1.0 s (1.0 s to 1.0 s)    | 509 MiB  | 74 MiB       | 2.0 s          | 4 ms                            |
+| Leyyo form, `@UploadStorage({ spillBytes: 1 MiB })`                         | 3 of 3     | 1.1 s              | 998 ms (997 ms to 999 ms) | 457 MiB  | 52 MiB       | 2.0 s          | 5 ms                            |
+| Leyyo `@ChunkedUpload` (tus), file chunk store of the sample, folder bucket | 3 of 3     | 6.6 s              | 6.6 s (6.6 s to 6.6 s)    | 723 MiB  | 99 MiB       | 11.9 s         | 13 ms                           |
 
 One run per row, so there are no ranges; the bracket of "Each" is the lowest and the highest of
 the three uploads of that run.
 
-- **Forms on disk: equal.** 1.0 s for all three on `diskStorage` and `temp` and 1.3 s on `spill`
-  (each of its uploads 1.0 s), 2.0 s to 2.1 s of processor time, a small request waits 3 ms to
-  5 ms. The peak RSS is 378 MiB on `diskStorage`, 408 MiB on `temp` and 479 MiB on `spill`: all
-  three under 512 MiB in this run. In the two earlier runs of these rows (2026-12-06 and the
-  run of 2026-12-10 this one replaced) they were 493 MiB, 670 MiB and 568 MiB, and 424 MiB,
-  435 MiB and 456 MiB: the peak RSS of these rows varies between runs by more than the rows
-  differ.
-- **Forms in memory**: 1.5 s on NestJS and 1.7 s on Leyyo, with 1.9 s and 3.3 s of processor
-  time; the peak RSS is 2985 MiB on NestJS and 2755 MiB on Leyyo (4451 MiB on Leyyo before
-  `@leyyo/server` 2.0.79). The peak of the buffers, read every 250 ms, is under what the RSS
-  says on both. A small request waits 9 ms on NestJS and 151 ms on Leyyo.
-- **Chunked**: tus takes 1.0 s for all three with 2.3 s of processor time and a peak RSS of
-  639 MiB; a small request waits 2 ms. Leyyo takes 6.9 s (each upload 6.6 s) with 12.2 s of
-  processor time and a peak RSS of 771 MiB, and a small request waits 10 ms. That is 6.8 times
-  the time, 5.3 times the processor time and 132 MiB more at the peak; neither side stays under
-  512 MiB. Three at once take Leyyo 2.6 times its one upload (2.6 s) and tus 2.1 times its one
-  (483 ms). Before `@leyyo/server` 2.0.79 the row took 342.8 s with a peak RSS of
-  2715 MiB and a small request waited 5.5 s (`@leyyo/server` 2.0.78, the memory chunk store).
+- **Forms on disk: equal.** 1.0 s for all three on `diskStorage` and 1.1 s on `temp` and
+  `spill` (1016 ms, 1060 ms and 1059 ms in the JSON), 2.0 s of processor time on each, a small
+  request waits 2 ms on `diskStorage`, 4 ms on `temp` and 5 ms on `spill`. The peak RSS is
+  484 MiB on `diskStorage`, 509 MiB on `temp` and 457 MiB on `spill`: all three under 512 MiB
+  in this run, `temp` by 3 MiB. In the three earlier runs of these rows (2026-12-06 and two of
+  2026-12-10) it was 378 MiB to 493 MiB on `diskStorage`, 408 MiB to 670 MiB on `temp` and
+  456 MiB to 568 MiB on `spill`: the peak RSS of these rows varies between runs by more than
+  the rows differ.
+- **Forms in memory**: 1.3 s on both, with 1.9 s of processor time on NestJS and 1.6 s on
+  Leyyo; the peak RSS is 2992 MiB on NestJS, six times the file, and 1577 MiB on Leyyo, three
+  times. A small request waits 9 ms on both. In the run on `@leyyo/server` 2.0.82 Leyyo took
+  1.7 s with 3.3 s of processor time and a peak RSS of 2755 MiB, and a small request waited
+  151 ms (4451 MiB before `@leyyo/server` 2.0.79).
+- **Chunked**: tus takes 1.0 s for all three with 2.2 s of processor time; a small request
+  waits 2 ms. Leyyo takes 6.6 s (each upload 6.6 s) with 11.9 s of processor time, and a small
+  request waits 13 ms. That is 6.5 times the time and 5.5 times the processor time. The peak
+  RSS is 817 MiB on tus and 723 MiB on Leyyo in this run and was 639 MiB and 771 MiB in the
+  run before it: one run each, and the order turned, so the table does not say which side
+  holds more; neither stays under 512 MiB. Three at once take Leyyo 2.6 times its one upload
+  (2.6 s) and tus 2.1 times its one (474 ms). Before `@leyyo/server` 2.0.79 the row took
+  342.8 s with a peak RSS of 2715 MiB and a small request waited 5.5 s (`@leyyo/server`
+  2.0.78, the memory chunk store).
 
 ### A program of 2 MiB sent as `image/png`
 
@@ -373,27 +384,22 @@ The numbers of the measurement in this section are those of the tables above; wh
 asserts is of the packages of the "Tested" line.
 
 - **Equal, a form on disk** (nvl-t872, nvl-t880; "One upload"): both write the file to disk as it
-  arrives. 500 MB take 355 ms on `diskStorage`, 358 ms on `temp` and 358 ms on `spill`, 1000 MB
-  700 ms, 710 ms and 741 ms, with overlapping ranges and the same processor time; the peak RSS is
-  307 MiB to 355 MiB on every row and size, with overlapping ranges, under 512 MiB. Three at
-  once: 1.0 s on `diskStorage` and `temp`, 1.3 s on `spill`.
-- **Equal now, the memory of a form on the default storage; ahead, its time** (nvl-t871,
-  nvl-t879; "One upload"): both hold the whole file in buffers, twice at their peak. The peak
-  RSS is 1085 MiB on NestJS and 1145 MiB on Leyyo for 500 MB and 2041 MiB and 2121 MiB for
-  1000 MB: 60 MiB and 80 MiB more on Leyyo, 6 % and 4 % (2051 MiB and 3699 MiB on Leyyo before
-  `@leyyo/server` 2.0.79, which held the file four times). NestJS is ahead in time: 419 ms
-  against 636 ms and 871 ms against 1.3 s, with 600 ms against 1.0 s and 1.2 s against 2.3 s
-  of processor time, and the ranges do not overlap. A small request waits 4 ms to 6 ms on both
-  with one upload; with three at once 9 ms on NestJS and 151 ms on Leyyo (one run).
-- **Ahead, what a chunk costs: about five times, where it was more than a hundred** (nvl-t881
+  arrives. 500 MB take 339 ms on `diskStorage`, 345 ms on `temp` and 349 ms on `spill`, 1000 MB
+  699 ms, 721 ms and 719 ms, with the same processor time and ranges that overlap but for
+  `spill` against `diskStorage` at 500 MB (10 ms, 3 %); the peak RSS is 309 MiB to 348 MiB on
+  every row and size, with overlapping ranges, under 512 MiB. A small request waits 3 ms on
+  `diskStorage` and 5 ms on `temp` and `spill` at 1000 MB. Three at once: 1.0 s on
+  `diskStorage`, 1.1 s on `temp` and `spill`.
+- **Ahead, what a chunk costs: five to six times, where it was more than a hundred** (nvl-t881
   against nvl-t873; "One upload"): `@tus/server` writes a chunk to its file as it arrives.
-  Measured, `@tus/server` takes 483 ms for 500 MB and 942 ms for 1000 MB with 973 ms and 1.9 s
-  of processor time; Leyyo's `@ChunkedUpload` takes 2.6 s and 5.3 s with 4.8 s and 9.9 s: per
-  chunk of 8 MiB about 44 ms and about 80 ms of processor time against about 8 ms and about
-  16 ms. The peak RSS is 349 MiB and 384 MiB on tus and 478 MiB and 501 MiB on Leyyo; both stay
-  under 512 MiB with one upload and neither with three at once (639 MiB, 771 MiB). A small
-  request waits 2 ms on tus and 6 ms to 10 ms on Leyyo. Three of 500 MB at once: 1.0 s against
-  6.9 s. Before `@leyyo/server` 2.0.79 Leyyo took 111.9 s and 220.6 s with a peak RSS of
+  Measured, `@tus/server` takes 474 ms for 500 MB and 923 ms for 1000 MB with 925 ms and 1.9 s
+  of processor time; Leyyo's `@ChunkedUpload` takes 2.6 s and 5.4 s with 4.8 s and 10.0 s: per
+  chunk of 8 MiB about 43 ms to 45 ms and about 81 ms to 84 ms of processor time against about
+  8 ms and about 16 ms. The peak RSS is 334 MiB and 370 MiB on tus and 433 MiB and 488 MiB on
+  Leyyo with one upload (the ranges overlap at 500 MB); both stay under 512 MiB there and
+  neither with three at once, where tus is the higher one in this run (817 MiB, 723 MiB) and
+  was the lower one in the run before (639 MiB, 771 MiB). A small request waits 2 ms on tus
+  and 7 ms to 13 ms on Leyyo. Three of 500 MB at once: 1.0 s against 6.6 s. Before `@leyyo/server` 2.0.79 Leyyo took 111.9 s and 220.6 s with a peak RSS of
   2073 MiB and 2228 MiB, about 1.9 s of processor time a chunk, and a small request waited
   1.8 s to 1.9 s (2026-12-06, `results/large-upload-2026-12-06.json`). In the suite both sides
   pass the same yardstick (six chunks in less than ten times the processor time of a whole
@@ -405,7 +411,7 @@ asserts is of the packages of the "Tested" line.
   368 ms and 14 MiB to 43 MiB on tus, and both tests now assert less than 128 MiB. The growth is
   not memory the process holds (finding 1).
 - **Equal, three forms on disk at once under 512 MiB** ("Three uploads of 500 MB at once"): the
-  peak RSS is 378 MiB on `diskStorage`, 408 MiB on `temp` and 479 MiB on `spill`, one run each.
+  peak RSS is 484 MiB on `diskStorage`, 509 MiB on `temp` and 457 MiB on `spill`, one run each.
   On 2026-12-06 only `diskStorage` stayed under it (493 MiB against 568 MiB and 670 MiB); the
   runs differ by more than the rows do.
 - **Equal now, where a cut upload goes on** (nvl-t884, nvl-t876): both keep what arrived of the
@@ -437,9 +443,14 @@ asserts is of the packages of the "Tested" line.
 - **Equal, the cleanup** (nvl-t875, nvl-t883; nvl-t876, nvl-t884): a cut form and a terminated
   chunked upload leave nothing.
 
-Where Leyyo is ahead: a form past its limit is refused while the client still sends, not after
-all of it arrived (nvl-t874 against nvl-t882; with 1000 MB against 16 MiB, after 26 ms and
-28 MiB where multer answers after about 0.5 s and all 953.7 MiB); the content of a file is
+Where Leyyo is ahead: a form on the default (memory) storage is held once where multer holds it
+twice, and takes less time ("One upload": a peak RSS of 613 MiB against 1080 MiB for 500 MB and
+1095 MiB against 2040 MiB for 1000 MB, 357 ms against 416 ms and 713 ms against 817 ms, the
+ranges not overlapping; with three at once 1577 MiB against 2992 MiB, 1.3 s on both; a small
+request waits 4 ms to 9 ms on both; since `@leyyo/server` 2.0.83, and NestJS was ahead in time
+and by 60 MiB and 80 MiB in the run on 2.0.82); a form past its limit is refused while the client still sends, not after
+all of it arrived (nvl-t874 against nvl-t882; with 1000 MB against 16 MiB, after 27 ms and
+29 MiB where multer answers after about 0.5 s and all 953.7 MiB); the content of a file is
 checked against its declared type on every storage and in the chunked upload, with one import and
 no line in a route (nvl-t878), where `FileTypeValidator` works on the memory storage only and the
 disk storage and tus keep a program as a PNG (nvl-t886); an MP4 declared as a PNG is refused as a
@@ -456,7 +467,7 @@ it, not set up here; neither expiry was run to its end).
 
 Findings 1, 7, 8 and 9 were reported to the Leyyo side as defects on 2026-12-10 and fixed the same
 day; what the suite asserts is the released behaviour, and the measurement of 2026-12-10 ran on
-it (`@leyyo/server` 2.0.82, `@leyyo/file-chunked` 0.2.14).
+it (`@leyyo/server` 2.0.86, `@leyyo/file-chunked` 0.2.14).
 
 1. **A chunk of a chunked upload cost the server seconds of processor time and hundreds of
    mebibytes** (nvl-t873). Fixed in `@leyyo/server` 2.0.79 and `@leyyo/core` 2.0.170. Six chunks
@@ -465,8 +476,8 @@ it (`@leyyo/server` 2.0.82, `@leyyo/file-chunked` 0.2.14).
    64 MiB, 166 ms to 244 ms), and the process was 58 MiB to 114 MiB larger after one of them on
    `@leyyo/server` 2.0.80 and is 53 MiB to 57 MiB larger on 2.0.82 (six runs; the test allows
    128 MiB, as the test of the tus row does, and allowed 192 MiB before). In the measurement of 2026-12-10 a chunk takes about 80 ms of
-   processor time and a small request waits 6 ms to 8 ms: 500 MB take 2.6 s with 4.8 s of
-   processor time and a peak RSS of 478 MiB, 1000 MB 5.3 s with 9.9 s and 501 MiB (was 111.9 s
+   processor time and a small request waits 7 ms to 8 ms: 500 MB take 2.6 s with 4.8 s of
+   processor time and a peak RSS of 433 MiB, 1000 MB 5.4 s with 10.0 s and 488 MiB (was 111.9 s
    with 114.0 s and 2073 MiB, and 220.6 s with 224.6 s and 2228 MiB). Was, first: `inputOf` of `dist/server/server.js` of `@leyyo/server`
    2.0.77 built `{ ...body, ...request.params }` for a route with a path parameter, and its test
    `isRecord` was true for the `Uint8Array` of a chunk, so the 8 MiB were copied into an object
@@ -477,11 +488,12 @@ it (`@leyyo/server` 2.0.82, `@leyyo/file-chunked` 0.2.14).
    `PATCH` is such a value: 8 MiB became an array of 8 388 608 numbers (about 64 MiB of heap), a
    chunk; the six chunks took 876 ms to 972 ms and the process was 253 MiB to 330 MiB larger.
    Since 2.0.170 a typed array, a `Buffer`, an `ArrayBuffer`, a `Blob` and a stream are leaves.
-   What is left: a chunk is still about five times as dear as on tus, in time and in
+   What is left: a chunk is still five to six times as dear as on tus, in time and in
    processor time ("One upload"; the row also writes each chunk to the sample's chunk store
-   before the bucket), and the resident memory grows more than on tus: a peak RSS of 478 MiB
-   and 501 MiB against 349 MiB and 384 MiB with one upload, 771 MiB against 639 MiB with three
-   at once. By hand on `@leyyo/server` 2.0.80, in a fresh process, it grew by 158 MiB to
+   before the bucket), and with one upload the resident memory grows more than on tus: a peak
+   RSS of 433 MiB and 488 MiB against 334 MiB and 370 MiB. With three at once it does not in
+   this run (723 MiB against 817 MiB; 771 MiB against 639 MiB in the run before, one run
+   each). By hand on `@leyyo/server` 2.0.80, in a fresh process, it grew by 158 MiB to
    173 MiB against 39 MiB to 71 MiB over six chunks and by 320 MiB to 359 MiB against 119 MiB
    over thirty, and it was not memory the process holds: after twenty chunks `vmmap --summary`
    of the two processes showed a physical footprint of 89 MiB on Leyyo and 91 MiB on tus, and

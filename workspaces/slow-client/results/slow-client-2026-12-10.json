@@ -7,8 +7,8 @@
   "cpus": 16,
   "memoryGb": 64,
   "versions": {
-    "@leyyo/core": "2.0.170",
-    "@leyyo/server": "2.0.82",
+    "@leyyo/core": "2.0.175",
+    "@leyyo/server": "2.0.86",
     "@leyyo/server-node": "2.0.25",
     "@leyyo/common-http": "2.0.67",
     "@leyyo/security": "2.0.34",
@@ -51,7 +51,7 @@
         "hold": {
           "silent": [
             {
-              "closedAfterS": 75,
+              "closedAfterS": 74.9,
               "answer": {
                 "statusLine": "HTTP/1.1 408 leyyo.http.RequestTooSlowError",
                 "connection": "close",
@@ -59,7 +59,7 @@
               }
             },
             {
-              "closedAfterS": 75,
+              "closedAfterS": 74.9,
               "answer": {
                 "statusLine": "HTTP/1.1 408 leyyo.http.RequestTooSlowError",
                 "connection": "close",
@@ -67,7 +67,7 @@
               }
             },
             {
-              "closedAfterS": 75,
+              "closedAfterS": 74.9,
               "answer": {
                 "statusLine": "HTTP/1.1 408 leyyo.http.RequestTooSlowError",
                 "connection": "close",
@@ -77,7 +77,7 @@
           ],
           "slow-headers": [
             {
-              "closedAfterS": 75,
+              "closedAfterS": 74.9,
               "answer": {
                 "statusLine": "HTTP/1.1 408 leyyo.http.RequestTooSlowError",
                 "connection": "close",
@@ -85,7 +85,7 @@
               }
             },
             {
-              "closedAfterS": 75,
+              "closedAfterS": 74.9,
               "answer": {
                 "statusLine": "HTTP/1.1 408 leyyo.http.RequestTooSlowError",
                 "connection": "close",
@@ -93,7 +93,7 @@
               }
             },
             {
-              "closedAfterS": 75,
+              "closedAfterS": 74.9,
               "answer": {
                 "statusLine": "HTTP/1.1 408 leyyo.http.RequestTooSlowError",
                 "connection": "close",
@@ -159,17 +159,17 @@
             "kind": "stream-reader",
             "readers": 3,
             "cutAfterS": [
-              60.5,
-              60.5,
-              60.5
+              60.4,
+              60.4,
+              60.4
             ],
             "stillHeld": 0,
-            "watchedS": 61,
-            "rssWithMb": 123.5,
+            "watchedS": 60.9,
+            "rssWithMb": 192,
             "bytesAfterwards": [
-              824769,
-              824769,
-              824769
+              816559,
+              816559,
+              816559
             ]
           },
           {
@@ -178,40 +178,40 @@
             "cutAfterS": [
               60.5,
               60.5,
-              61.5
+              60.5
             ],
             "stillHeld": 0,
-            "watchedS": 62,
-            "rssWithMb": 385.4,
+            "watchedS": 61,
+            "rssWithMb": 401.7,
             "bytesAfterwards": [
-              2614160,
-              2614368,
-              2377432
+              2605992,
+              2802616,
+              1805968
             ]
           }
         ],
         "alarms": [
-          "{\"time\":\"2026-12-10T12:13:22.203Z\",\"level\":\"warn\",\"logger\":\"leyyo.http.ReplyStream\",\"message\":\"a stream was stopped, its client read nothing\",\"fields\":{\"streamWriteStallMs\":60000,\"bufferedBytes\":65560},\"context\":{\"kind\":\"http\",\"contextId\":12,\"correlationId\":\"9f43cac6-b791-4f8f-97c1-9f7f44fccd59\"},\"attributes\":{\"code.function.name\":\"PartsController.feed\",\"http.request.method\":\"GET\",\"http.route\":\"/parts/feed\",\"url.path\":\"/parts/feed\"}}",
-          "{\"time\":\"2026-12-10T12:13:22.250Z\",\"level\":\"warn\",\"logger\":\"leyyo.http.ReplyStream\",\"message\":\"a stream was stopped, its client read nothing\",\"fields\":{\"streamWriteStallMs\":60000,\"bufferedBytes\":65560},\"context\":{\"kind\":\"http\",\"contextId\":13,\"correlationId\":\"b238687e-518f-47bf-a9fd-5b4160e8ceed\"},\"attributes\":{\"code.function.name\":\"PartsController.feed\",\"http.request.method\":\"GET\",\"http.route\":\"/parts/feed\",\"url.path\":\"/parts/feed\"}}",
-          "{\"time\":\"2026-12-10T12:13:22.291Z\",\"level\":\"warn\",\"logger\":\"leyyo.http.ReplyStream\",\"message\":\"a stream was stopped, its client read nothing\",\"fields\":{\"streamWriteStallMs\":60000,\"bufferedBytes\":65560},\"context\":{\"kind\":\"http\",\"contextId\":14,\"correlationId\":\"23c2f44a-782f-44d4-8837-cc9b45ee543f\"},\"attributes\":{\"code.function.name\":\"PartsController.feed\",\"http.request.method\":\"GET\",\"http.route\":\"/parts/feed\",\"url.path\":\"/parts/feed\"}}",
-          "{\"time\":\"2026-12-10T12:13:37.078Z\",\"level\":\"warn\",\"logger\":\"leyyo.http.NodeHttpServerProvider\",\"message\":\"a request did not arrive within its limit; answered 408 and closed\",\"fields\":{\"provider\":\"node\",\"limitMs\":60000,\"part\":\"headers\",\"remoteAddress\":\"127.0.0.1\"},\"context\":{\"kind\":\"app\",\"contextId\":1,\"correlationId\":\"b7d554b0-a114-4de3-a74b-d8f5286f6738\"}}",
-          "{\"time\":\"2026-12-10T12:13:37.079Z\",\"level\":\"warn\",\"logger\":\"leyyo.http.NodeHttpServerProvider\",\"message\":\"a request did not arrive within its limit; answered 408 and closed\",\"fields\":{\"provider\":\"node\",\"limitMs\":60000,\"part\":\"headers\",\"remoteAddress\":\"127.0.0.1\"},\"context\":{\"kind\":\"app\",\"contextId\":1,\"correlationId\":\"b7d554b0-a114-4de3-a74b-d8f5286f6738\"}}",
-          "{\"time\":\"2026-12-10T12:13:37.080Z\",\"level\":\"warn\",\"logger\":\"leyyo.http.NodeHttpServerProvider\",\"message\":\"a request did not arrive within its limit; answered 408 and closed\",\"fields\":{\"provider\":\"node\",\"limitMs\":60000,\"part\":\"headers\",\"remoteAddress\":\"127.0.0.1\"},\"context\":{\"kind\":\"app\",\"contextId\":1,\"correlationId\":\"b7d554b0-a114-4de3-a74b-d8f5286f6738\"}}",
-          "{\"time\":\"2026-12-10T12:13:37.081Z\",\"level\":\"warn\",\"logger\":\"leyyo.http.NodeHttpServerProvider\",\"message\":\"a request did not arrive within its limit; answered 408 and closed\",\"fields\":{\"provider\":\"node\",\"limitMs\":60000,\"part\":\"headers\",\"remoteAddress\":\"127.0.0.1\"},\"context\":{\"kind\":\"app\",\"contextId\":1,\"correlationId\":\"b7d554b0-a114-4de3-a74b-d8f5286f6738\"}}",
-          "{\"time\":\"2026-12-10T12:13:37.081Z\",\"level\":\"warn\",\"logger\":\"leyyo.http.NodeHttpServerProvider\",\"message\":\"a request did not arrive within its limit; answered 408 and closed\",\"fields\":{\"provider\":\"node\",\"limitMs\":60000,\"part\":\"headers\",\"remoteAddress\":\"127.0.0.1\"},\"context\":{\"kind\":\"app\",\"contextId\":1,\"correlationId\":\"b7d554b0-a114-4de3-a74b-d8f5286f6738\"}}",
-          "{\"time\":\"2026-12-10T12:13:37.081Z\",\"level\":\"warn\",\"logger\":\"leyyo.http.NodeHttpServerProvider\",\"message\":\"a request did not arrive within its limit; answered 408 and closed\",\"fields\":{\"provider\":\"node\",\"limitMs\":60000,\"part\":\"headers\",\"remoteAddress\":\"127.0.0.1\"},\"context\":{\"kind\":\"app\",\"contextId\":1,\"correlationId\":\"b7d554b0-a114-4de3-a74b-d8f5286f6738\"}}",
-          "{\"time\":\"2026-12-10T12:14:26.513Z\",\"level\":\"warn\",\"logger\":\"leyyo.http.NodeHttpServerProvider\",\"message\":\"an answer was cut, its client read nothing\",\"fields\":{\"provider\":\"node\",\"streamWriteStallMs\":60000,\"status\":200,\"bufferedBytes\":11183522},\"context\":{\"kind\":\"http\",\"contextId\":258,\"correlationId\":\"3da96893-00f0-497e-a11e-f6daef4765cc\"},\"attributes\":{\"http.request.method\":\"GET\",\"url.path\":\"/parts\"}}",
-          "{\"time\":\"2026-12-10T12:14:26.859Z\",\"level\":\"warn\",\"logger\":\"leyyo.http.NodeHttpServerProvider\",\"message\":\"an answer was cut, its client read nothing\",\"fields\":{\"provider\":\"node\",\"streamWriteStallMs\":60000,\"status\":200,\"bufferedBytes\":11183522},\"context\":{\"kind\":\"http\",\"contextId\":260,\"correlationId\":\"166f547f-98f4-46c5-b7f6-1a92dca33ca9\"},\"attributes\":{\"http.request.method\":\"GET\",\"url.path\":\"/parts\"}}",
-          "{\"time\":\"2026-12-10T12:14:27.204Z\",\"level\":\"warn\",\"logger\":\"leyyo.http.NodeHttpServerProvider\",\"message\":\"an answer was cut, its client read nothing\",\"fields\":{\"provider\":\"node\",\"streamWriteStallMs\":60000,\"status\":200,\"bufferedBytes\":11183522},\"context\":{\"kind\":\"http\",\"contextId\":262,\"correlationId\":\"6580e0e3-89a2-48e8-a5d5-c6af63cf98f4\"},\"attributes\":{\"http.request.method\":\"GET\",\"url.path\":\"/parts\"}}",
-          "{\"time\":\"2026-12-10T12:17:37.105Z\",\"level\":\"warn\",\"logger\":\"leyyo.http.NodeHttpServerProvider\",\"message\":\"a request did not arrive within its limit; answered 408 and closed\",\"fields\":{\"provider\":\"node\",\"limitMs\":300000,\"part\":\"body\",\"remoteAddress\":\"127.0.0.1\"},\"context\":{\"kind\":\"http\",\"contextId\":265,\"correlationId\":\"e0a3f74e-6210-49c7-a687-48e1e8bf1786\"},\"attributes\":{\"http.request.method\":\"POST\",\"url.path\":\"/orders\"}}",
-          "{\"time\":\"2026-12-10T12:17:37.106Z\",\"level\":\"warn\",\"logger\":\"leyyo.http.NodeHttpServerProvider\",\"message\":\"a request did not arrive within its limit; answered 408 and closed\",\"fields\":{\"provider\":\"node\",\"limitMs\":300000,\"part\":\"body\",\"remoteAddress\":\"127.0.0.1\"},\"context\":{\"kind\":\"http\",\"contextId\":266,\"correlationId\":\"1b07d370-c9d1-4911-b590-ef7faa228b28\"},\"attributes\":{\"http.request.method\":\"POST\",\"url.path\":\"/orders\"}}",
-          "{\"time\":\"2026-12-10T12:17:37.106Z\",\"level\":\"warn\",\"logger\":\"leyyo.http.NodeHttpServerProvider\",\"message\":\"a request did not arrive within its limit; answered 408 and closed\",\"fields\":{\"provider\":\"node\",\"limitMs\":300000,\"part\":\"body\",\"remoteAddress\":\"127.0.0.1\"},\"context\":{\"kind\":\"http\",\"contextId\":267,\"correlationId\":\"eaa16150-8816-4fae-bd67-315b69d8be72\"},\"attributes\":{\"http.request.method\":\"POST\",\"url.path\":\"/orders\"}}"
+          "{\"time\":\"2026-12-10T16:22:46.309Z\",\"level\":\"warn\",\"logger\":\"leyyo.http.ReplyStream\",\"message\":\"a stream was stopped, its client read nothing\",\"fields\":{\"streamWriteStallMs\":60000,\"bufferedBytes\":65560},\"context\":{\"kind\":\"http\",\"contextId\":12,\"correlationId\":\"bd5bbc17-b6de-4e18-8c53-915d4c7e896f\"},\"attributes\":{\"code.function.name\":\"PartsController.feed\",\"http.request.method\":\"GET\",\"http.route\":\"/parts/feed\",\"url.path\":\"/parts/feed\"}}",
+          "{\"time\":\"2026-12-10T16:22:46.337Z\",\"level\":\"warn\",\"logger\":\"leyyo.http.ReplyStream\",\"message\":\"a stream was stopped, its client read nothing\",\"fields\":{\"streamWriteStallMs\":60000,\"bufferedBytes\":65560},\"context\":{\"kind\":\"http\",\"contextId\":13,\"correlationId\":\"51259cd5-d8b9-4300-8e48-7f5eb198eedb\"},\"attributes\":{\"code.function.name\":\"PartsController.feed\",\"http.request.method\":\"GET\",\"http.route\":\"/parts/feed\",\"url.path\":\"/parts/feed\"}}",
+          "{\"time\":\"2026-12-10T16:22:46.365Z\",\"level\":\"warn\",\"logger\":\"leyyo.http.ReplyStream\",\"message\":\"a stream was stopped, its client read nothing\",\"fields\":{\"streamWriteStallMs\":60000,\"bufferedBytes\":65560},\"context\":{\"kind\":\"http\",\"contextId\":14,\"correlationId\":\"5768f2c9-c071-4f32-9aa3-d74126739c82\"},\"attributes\":{\"code.function.name\":\"PartsController.feed\",\"http.request.method\":\"GET\",\"http.route\":\"/parts/feed\",\"url.path\":\"/parts/feed\"}}",
+          "{\"time\":\"2026-12-10T16:23:01.184Z\",\"level\":\"warn\",\"logger\":\"leyyo.http.NodeHttpServerProvider\",\"message\":\"a request did not arrive within its limit; answered 408 and closed\",\"fields\":{\"provider\":\"node\",\"limitMs\":60000,\"part\":\"headers\",\"remoteAddress\":\"127.0.0.1\"},\"context\":{\"kind\":\"app\",\"contextId\":1,\"correlationId\":\"19b96f71-a363-4410-825b-375baa72f9d4\"}}",
+          "{\"time\":\"2026-12-10T16:23:01.187Z\",\"level\":\"warn\",\"logger\":\"leyyo.http.NodeHttpServerProvider\",\"message\":\"a request did not arrive within its limit; answered 408 and closed\",\"fields\":{\"provider\":\"node\",\"limitMs\":60000,\"part\":\"headers\",\"remoteAddress\":\"127.0.0.1\"},\"context\":{\"kind\":\"app\",\"contextId\":1,\"correlationId\":\"19b96f71-a363-4410-825b-375baa72f9d4\"}}",
+          "{\"time\":\"2026-12-10T16:23:01.188Z\",\"level\":\"warn\",\"logger\":\"leyyo.http.NodeHttpServerProvider\",\"message\":\"a request did not arrive within its limit; answered 408 and closed\",\"fields\":{\"provider\":\"node\",\"limitMs\":60000,\"part\":\"headers\",\"remoteAddress\":\"127.0.0.1\"},\"context\":{\"kind\":\"app\",\"contextId\":1,\"correlationId\":\"19b96f71-a363-4410-825b-375baa72f9d4\"}}",
+          "{\"time\":\"2026-12-10T16:23:01.189Z\",\"level\":\"warn\",\"logger\":\"leyyo.http.NodeHttpServerProvider\",\"message\":\"a request did not arrive within its limit; answered 408 and closed\",\"fields\":{\"provider\":\"node\",\"limitMs\":60000,\"part\":\"headers\",\"remoteAddress\":\"127.0.0.1\"},\"context\":{\"kind\":\"app\",\"contextId\":1,\"correlationId\":\"19b96f71-a363-4410-825b-375baa72f9d4\"}}",
+          "{\"time\":\"2026-12-10T16:23:01.189Z\",\"level\":\"warn\",\"logger\":\"leyyo.http.NodeHttpServerProvider\",\"message\":\"a request did not arrive within its limit; answered 408 and closed\",\"fields\":{\"provider\":\"node\",\"limitMs\":60000,\"part\":\"headers\",\"remoteAddress\":\"127.0.0.1\"},\"context\":{\"kind\":\"app\",\"contextId\":1,\"correlationId\":\"19b96f71-a363-4410-825b-375baa72f9d4\"}}",
+          "{\"time\":\"2026-12-10T16:23:01.190Z\",\"level\":\"warn\",\"logger\":\"leyyo.http.NodeHttpServerProvider\",\"message\":\"a request did not arrive within its limit; answered 408 and closed\",\"fields\":{\"provider\":\"node\",\"limitMs\":60000,\"part\":\"headers\",\"remoteAddress\":\"127.0.0.1\"},\"context\":{\"kind\":\"app\",\"contextId\":1,\"correlationId\":\"19b96f71-a363-4410-825b-375baa72f9d4\"}}",
+          "{\"time\":\"2026-12-10T16:23:50.391Z\",\"level\":\"warn\",\"logger\":\"leyyo.http.NodeHttpServerProvider\",\"message\":\"an answer was cut, its client read nothing\",\"fields\":{\"provider\":\"node\",\"streamWriteStallMs\":60000,\"status\":200,\"bufferedBytes\":11183522},\"context\":{\"kind\":\"http\",\"contextId\":259,\"correlationId\":\"a2be62ea-b2c0-4c68-920f-8ea69826f64f\"},\"attributes\":{\"http.request.method\":\"GET\",\"url.path\":\"/parts\"}}",
+          "{\"time\":\"2026-12-10T16:23:50.506Z\",\"level\":\"warn\",\"logger\":\"leyyo.http.NodeHttpServerProvider\",\"message\":\"an answer was cut, its client read nothing\",\"fields\":{\"provider\":\"node\",\"streamWriteStallMs\":60000,\"status\":200,\"bufferedBytes\":11183522},\"context\":{\"kind\":\"http\",\"contextId\":260,\"correlationId\":\"5ea8abaf-3247-4943-9394-5939f76f710b\"},\"attributes\":{\"http.request.method\":\"GET\",\"url.path\":\"/parts\"}}",
+          "{\"time\":\"2026-12-10T16:23:50.625Z\",\"level\":\"warn\",\"logger\":\"leyyo.http.NodeHttpServerProvider\",\"message\":\"an answer was cut, its client read nothing\",\"fields\":{\"provider\":\"node\",\"streamWriteStallMs\":60000,\"status\":200,\"bufferedBytes\":11183522},\"context\":{\"kind\":\"http\",\"contextId\":261,\"correlationId\":\"f6c537d6-f6d3-4f9a-89a3-920e2a26ce2e\"},\"attributes\":{\"http.request.method\":\"GET\",\"url.path\":\"/parts\"}}",
+          "{\"time\":\"2026-12-10T16:27:01.201Z\",\"level\":\"warn\",\"logger\":\"leyyo.http.NodeHttpServerProvider\",\"message\":\"a request did not arrive within its limit; answered 408 and closed\",\"fields\":{\"provider\":\"node\",\"limitMs\":300000,\"part\":\"body\",\"remoteAddress\":\"127.0.0.1\"},\"context\":{\"kind\":\"http\",\"contextId\":264,\"correlationId\":\"47a4469d-6cdd-484d-bbd3-53534de18100\"},\"attributes\":{\"http.request.method\":\"POST\",\"url.path\":\"/orders\"}}",
+          "{\"time\":\"2026-12-10T16:27:01.202Z\",\"level\":\"warn\",\"logger\":\"leyyo.http.NodeHttpServerProvider\",\"message\":\"a request did not arrive within its limit; answered 408 and closed\",\"fields\":{\"provider\":\"node\",\"limitMs\":300000,\"part\":\"body\",\"remoteAddress\":\"127.0.0.1\"},\"context\":{\"kind\":\"http\",\"contextId\":265,\"correlationId\":\"6ccf610e-a383-4b4d-95a7-8e7f830baa7c\"},\"attributes\":{\"http.request.method\":\"POST\",\"url.path\":\"/orders\"}}",
+          "{\"time\":\"2026-12-10T16:27:01.203Z\",\"level\":\"warn\",\"logger\":\"leyyo.http.NodeHttpServerProvider\",\"message\":\"a request did not arrive within its limit; answered 408 and closed\",\"fields\":{\"provider\":\"node\",\"limitMs\":300000,\"part\":\"body\",\"remoteAddress\":\"127.0.0.1\"},\"context\":{\"kind\":\"http\",\"contextId\":266,\"correlationId\":\"18160160-f235-4c04-877b-88fa942e8f2e\"},\"attributes\":{\"http.request.method\":\"POST\",\"url.path\":\"/orders\"}}"
         ]
       },
       "tight": {
         "limits": {
           "silent": {
-            "closedAfterS": 2.4,
+            "closedAfterS": 2.5,
             "answer": {
               "statusLine": "HTTP/1.1 408 leyyo.http.RequestTooSlowError",
               "connection": "close",
@@ -219,7 +219,7 @@
             }
           },
           "slow-headers": {
-            "closedAfterS": 2.4,
+            "closedAfterS": 2.5,
             "answer": {
               "statusLine": "HTTP/1.1 408 leyyo.http.RequestTooSlowError",
               "connection": "close",
@@ -227,7 +227,7 @@
             }
           },
           "slow-body": {
-            "closedAfterS": 4.4,
+            "closedAfterS": 4.5,
             "answer": {
               "statusLine": "HTTP/1.1 408 leyyo.http.RequestTooSlowError",
               "connection": "close",
@@ -286,9 +286,9 @@
             ],
             "stillHeld": 0,
             "watchedS": 3,
-            "rssWithMb": 184,
+            "rssWithMb": 180.5,
             "bytesAfterwards": [
-              811875
+              802630
             ]
           },
           {
@@ -299,15 +299,15 @@
             ],
             "stillHeld": 0,
             "watchedS": 3,
-            "rssWithMb": 312.8,
+            "rssWithMb": 225.4,
             "bytesAfterwards": [
-              2747988
+              1750644
             ]
           }
         ],
         "readersAlarms": [
-          "{\"time\":\"2026-12-10T12:17:49.627Z\",\"level\":\"warn\",\"logger\":\"leyyo.http.ReplyStream\",\"message\":\"a stream was stopped, its client read nothing\",\"fields\":{\"streamWriteStallMs\":2000,\"bufferedBytes\":65560},\"context\":{\"kind\":\"http\",\"contextId\":4,\"correlationId\":\"c4a8971c-c6d3-4d36-9b4b-392e57449687\"},\"attributes\":{\"code.function.name\":\"PartsController.feed\",\"http.request.method\":\"GET\",\"http.route\":\"/parts/feed\",\"url.path\":\"/parts/feed\"}}",
-          "{\"time\":\"2026-12-10T12:17:55.957Z\",\"level\":\"warn\",\"logger\":\"leyyo.http.NodeHttpServerProvider\",\"message\":\"an answer was cut, its client read nothing\",\"fields\":{\"provider\":\"node\",\"streamWriteStallMs\":2000,\"status\":200,\"bufferedBytes\":11183521},\"context\":{\"kind\":\"http\",\"contextId\":17,\"correlationId\":\"f53950d7-6c6e-4df2-a027-ede29a5192c1\"},\"attributes\":{\"http.request.method\":\"GET\",\"url.path\":\"/parts\"}}"
+          "{\"time\":\"2026-12-10T16:27:13.764Z\",\"level\":\"warn\",\"logger\":\"leyyo.http.ReplyStream\",\"message\":\"a stream was stopped, its client read nothing\",\"fields\":{\"streamWriteStallMs\":2000,\"bufferedBytes\":65560},\"context\":{\"kind\":\"http\",\"contextId\":4,\"correlationId\":\"5b99b4ca-0299-4200-8bce-b2a58932bdcb\"},\"attributes\":{\"code.function.name\":\"PartsController.feed\",\"http.request.method\":\"GET\",\"http.route\":\"/parts/feed\",\"url.path\":\"/parts/feed\"}}",
+          "{\"time\":\"2026-12-10T16:27:19.907Z\",\"level\":\"warn\",\"logger\":\"leyyo.http.NodeHttpServerProvider\",\"message\":\"an answer was cut, its client read nothing\",\"fields\":{\"provider\":\"node\",\"streamWriteStallMs\":2000,\"status\":200,\"bufferedBytes\":11183521},\"context\":{\"kind\":\"http\",\"contextId\":17,\"correlationId\":\"bfaef98f-ca87-4479-bc34-935c683c7c12\"},\"attributes\":{\"http.request.method\":\"GET\",\"url.path\":\"/parts\"}}"
         ],
         "readersSocketIdle": [
           {
@@ -318,9 +318,9 @@
             ],
             "stillHeld": 0,
             "watchedS": 3,
-            "rssWithMb": 187.3,
+            "rssWithMb": 180.7,
             "bytesAfterwards": [
-              811875
+              802630
             ]
           },
           {
@@ -331,15 +331,15 @@
             ],
             "stillHeld": 0,
             "watchedS": 3,
-            "rssWithMb": 308.5,
+            "rssWithMb": 227,
             "bytesAfterwards": [
-              2519860
+              1799224
             ]
           }
         ],
         "readersSocketIdleAlarms": [
-          "{\"time\":\"2026-12-10T12:18:01.929Z\",\"level\":\"warn\",\"logger\":\"leyyo.http.ReplyStream\",\"message\":\"a stream was stopped, its client read nothing\",\"fields\":{\"streamWriteStallMs\":2000,\"bufferedBytes\":65560},\"context\":{\"kind\":\"http\",\"contextId\":4,\"correlationId\":\"641b3586-b5ee-47d1-a2d0-19dfa1f5f16a\"},\"attributes\":{\"code.function.name\":\"PartsController.feed\",\"http.request.method\":\"GET\",\"http.route\":\"/parts/feed\",\"url.path\":\"/parts/feed\"}}",
-          "{\"time\":\"2026-12-10T12:18:08.262Z\",\"level\":\"warn\",\"logger\":\"leyyo.http.NodeHttpServerProvider\",\"message\":\"an answer was cut, its client read nothing\",\"fields\":{\"provider\":\"node\",\"streamWriteStallMs\":2000,\"status\":200,\"bufferedBytes\":11183521},\"context\":{\"kind\":\"http\",\"contextId\":17,\"correlationId\":\"5da2314c-60e1-437e-9b6e-7606999fdec9\"},\"attributes\":{\"http.request.method\":\"GET\",\"url.path\":\"/parts\"}}"
+          "{\"time\":\"2026-12-10T16:27:26.075Z\",\"level\":\"warn\",\"logger\":\"leyyo.http.ReplyStream\",\"message\":\"a stream was stopped, its client read nothing\",\"fields\":{\"streamWriteStallMs\":2000,\"bufferedBytes\":65560},\"context\":{\"kind\":\"http\",\"contextId\":4,\"correlationId\":\"9ff53332-9788-4ed6-8334-a03890dafd97\"},\"attributes\":{\"code.function.name\":\"PartsController.feed\",\"http.request.method\":\"GET\",\"http.route\":\"/parts/feed\",\"url.path\":\"/parts/feed\"}}",
+          "{\"time\":\"2026-12-10T16:27:32.191Z\",\"level\":\"warn\",\"logger\":\"leyyo.http.NodeHttpServerProvider\",\"message\":\"an answer was cut, its client read nothing\",\"fields\":{\"provider\":\"node\",\"streamWriteStallMs\":2000,\"status\":200,\"bufferedBytes\":11183521},\"context\":{\"kind\":\"http\",\"contextId\":17,\"correlationId\":\"6b744fdc-e1f7-43b1-b622-a5d06d4b7d38\"},\"attributes\":{\"http.request.method\":\"GET\",\"url.path\":\"/parts\"}}"
         ]
       },
       "counts": [
@@ -351,68 +351,68 @@
               "opened": 5000,
               "openForClient": 5000,
               "heldByServer": 5000,
-              "rssAtStartMb": 106.8,
-              "rssBeforeMb": 301.6,
-              "rssWithMb": 337.9,
-              "rssAfterMb": 347,
-              "heapUsedWithMb": 58.2,
+              "rssAtStartMb": 112.4,
+              "rssBeforeMb": 293.1,
+              "rssWithMb": 334.2,
+              "rssAfterMb": 339.8,
+              "heapUsedWithMb": 58.5,
               "arrayBuffersWithMb": 10.9,
               "before": {
-                "medianMs": 0.44,
-                "maxMs": 2.12,
+                "medianMs": 0.39,
+                "maxMs": 1.5,
+                "failed": 0
+              },
+              "during": {
+                "medianMs": 0.32,
+                "maxMs": 2.18,
+                "failed": 0
+              },
+              "alarms": 0,
+              "alarmLines": []
+            },
+            {
+              "wanted": 5000,
+              "opened": 5000,
+              "openForClient": 5000,
+              "heldByServer": 5000,
+              "rssAtStartMb": 108.4,
+              "rssBeforeMb": 357.6,
+              "rssWithMb": 403.6,
+              "rssAfterMb": 418.3,
+              "heapUsedWithMb": 156.1,
+              "arrayBuffersWithMb": 10.9,
+              "before": {
+                "medianMs": 0.41,
+                "maxMs": 3.58,
+                "failed": 0
+              },
+              "during": {
+                "medianMs": 0.49,
+                "maxMs": 3.49,
+                "failed": 0
+              },
+              "alarms": 0,
+              "alarmLines": []
+            },
+            {
+              "wanted": 5000,
+              "opened": 5000,
+              "openForClient": 5000,
+              "heldByServer": 5000,
+              "rssAtStartMb": 108.9,
+              "rssBeforeMb": 357.6,
+              "rssWithMb": 406.9,
+              "rssAfterMb": 418,
+              "heapUsedWithMb": 156.1,
+              "arrayBuffersWithMb": 10.9,
+              "before": {
+                "medianMs": 0.4,
+                "maxMs": 6.07,
                 "failed": 0
               },
               "during": {
                 "medianMs": 0.43,
-                "maxMs": 3.08,
-                "failed": 0
-              },
-              "alarms": 0,
-              "alarmLines": []
-            },
-            {
-              "wanted": 5000,
-              "opened": 5000,
-              "openForClient": 5000,
-              "heldByServer": 5000,
-              "rssAtStartMb": 108.1,
-              "rssBeforeMb": 296.9,
-              "rssWithMb": 336.3,
-              "rssAfterMb": 345.3,
-              "heapUsedWithMb": 58,
-              "arrayBuffersWithMb": 10.9,
-              "before": {
-                "medianMs": 0.49,
-                "maxMs": 1.76,
-                "failed": 0
-              },
-              "during": {
-                "medianMs": 0.41,
-                "maxMs": 1.38,
-                "failed": 0
-              },
-              "alarms": 0,
-              "alarmLines": []
-            },
-            {
-              "wanted": 5000,
-              "opened": 5000,
-              "openForClient": 5000,
-              "heldByServer": 5000,
-              "rssAtStartMb": 111.2,
-              "rssBeforeMb": 301.5,
-              "rssWithMb": 342.6,
-              "rssAfterMb": 350.2,
-              "heapUsedWithMb": 58.1,
-              "arrayBuffersWithMb": 10.9,
-              "before": {
-                "medianMs": 0.45,
-                "maxMs": 3.32,
-                "failed": 0
-              },
-              "during": {
-                "medianMs": 0.38,
-                "maxMs": 1.26,
+                "maxMs": 1.68,
                 "failed": 0
               },
               "alarms": 0,
@@ -428,20 +428,20 @@
               "opened": 5000,
               "openForClient": 5000,
               "heldByServer": 5000,
-              "rssAtStartMb": 110.3,
-              "rssBeforeMb": 300,
-              "rssWithMb": 336.7,
-              "rssAfterMb": 343.7,
-              "heapUsedWithMb": 57.8,
+              "rssAtStartMb": 109.6,
+              "rssBeforeMb": 289.8,
+              "rssWithMb": 335.3,
+              "rssAfterMb": 339.6,
+              "heapUsedWithMb": 57.6,
               "arrayBuffersWithMb": 10.9,
               "before": {
-                "medianMs": 0.57,
-                "maxMs": 3.14,
-                "failed": 0
-              },
-              "during": {
                 "medianMs": 0.38,
-                "maxMs": 2.25,
+                "maxMs": 2.48,
+                "failed": 0
+              },
+              "during": {
+                "medianMs": 0.47,
+                "maxMs": 3.11,
                 "failed": 0
               },
               "alarms": 0,
@@ -452,20 +452,20 @@
               "opened": 5000,
               "openForClient": 5000,
               "heldByServer": 5000,
-              "rssAtStartMb": 108.2,
-              "rssBeforeMb": 301.8,
-              "rssWithMb": 336.6,
-              "rssAfterMb": 344,
-              "heapUsedWithMb": 57.8,
+              "rssAtStartMb": 106.6,
+              "rssBeforeMb": 359.2,
+              "rssWithMb": 413.3,
+              "rssAfterMb": 416.5,
+              "heapUsedWithMb": 156,
               "arrayBuffersWithMb": 10.9,
               "before": {
+                "medianMs": 0.43,
+                "maxMs": 5.9,
+                "failed": 0
+              },
+              "during": {
                 "medianMs": 0.51,
-                "maxMs": 1.54,
-                "failed": 0
-              },
-              "during": {
-                "medianMs": 0.33,
-                "maxMs": 1.37,
+                "maxMs": 2.38,
                 "failed": 0
               },
               "alarms": 0,
@@ -476,20 +476,20 @@
               "opened": 5000,
               "openForClient": 5000,
               "heldByServer": 5000,
-              "rssAtStartMb": 112.9,
-              "rssBeforeMb": 302.2,
-              "rssWithMb": 342.9,
-              "rssAfterMb": 346.3,
-              "heapUsedWithMb": 61.7,
+              "rssAtStartMb": 107.3,
+              "rssBeforeMb": 361.7,
+              "rssWithMb": 409.4,
+              "rssAfterMb": 415.3,
+              "heapUsedWithMb": 157.3,
               "arrayBuffersWithMb": 10.9,
               "before": {
-                "medianMs": 0.34,
-                "maxMs": 1.51,
+                "medianMs": 0.41,
+                "maxMs": 3.82,
                 "failed": 0
               },
               "during": {
-                "medianMs": 0.3,
-                "maxMs": 1.19,
+                "medianMs": 0.23,
+                "maxMs": 1.21,
                 "failed": 0
               },
               "alarms": 0,
@@ -505,20 +505,20 @@
               "opened": 20,
               "openForClient": 20,
               "heldByServer": 20,
-              "rssAtStartMb": 111.3,
-              "rssBeforeMb": 301.9,
-              "rssWithMb": 306.7,
-              "rssAfterMb": 307,
-              "heapUsedWithMb": 51.5,
-              "arrayBuffersWithMb": 13.4,
+              "rssAtStartMb": 106.2,
+              "rssBeforeMb": 284,
+              "rssWithMb": 289.6,
+              "rssAfterMb": 290,
+              "heapUsedWithMb": 70.4,
+              "arrayBuffersWithMb": 14.7,
               "before": {
-                "medianMs": 0.47,
-                "maxMs": 1.46,
+                "medianMs": 0.45,
+                "maxMs": 2.64,
                 "failed": 0
               },
               "during": {
                 "medianMs": 0.37,
-                "maxMs": 1.93,
+                "maxMs": 2.15,
                 "failed": 0
               },
               "alarms": 0,
@@ -529,20 +529,20 @@
               "opened": 20,
               "openForClient": 20,
               "heldByServer": 20,
-              "rssAtStartMb": 107,
-              "rssBeforeMb": 298,
-              "rssWithMb": 304.3,
-              "rssAfterMb": 304.6,
-              "heapUsedWithMb": 52.2,
-              "arrayBuffersWithMb": 13.4,
+              "rssAtStartMb": 107.6,
+              "rssBeforeMb": 356.8,
+              "rssWithMb": 461.6,
+              "rssAfterMb": 462.3,
+              "heapUsedWithMb": 239.2,
+              "arrayBuffersWithMb": 14.7,
               "before": {
-                "medianMs": 0.48,
-                "maxMs": 2.35,
+                "medianMs": 0.33,
+                "maxMs": 2.8,
                 "failed": 0
               },
               "during": {
-                "medianMs": 0.32,
-                "maxMs": 1.99,
+                "medianMs": 0.56,
+                "maxMs": 2.28,
                 "failed": 0
               },
               "alarms": 0,
@@ -553,20 +553,20 @@
               "opened": 20,
               "openForClient": 20,
               "heldByServer": 20,
-              "rssAtStartMb": 112.3,
-              "rssBeforeMb": 302.7,
-              "rssWithMb": 305.5,
-              "rssAfterMb": 305.8,
-              "heapUsedWithMb": 52.5,
-              "arrayBuffersWithMb": 13.4,
+              "rssAtStartMb": 105.3,
+              "rssBeforeMb": 285.3,
+              "rssWithMb": 288.4,
+              "rssAfterMb": 288.6,
+              "heapUsedWithMb": 48.9,
+              "arrayBuffersWithMb": 14.7,
               "before": {
-                "medianMs": 0.53,
-                "maxMs": 3.99,
+                "medianMs": 0.37,
+                "maxMs": 3.01,
                 "failed": 0
               },
               "during": {
-                "medianMs": 0.45,
-                "maxMs": 2.44,
+                "medianMs": 0.35,
+                "maxMs": 2.27,
                 "failed": 0
               },
               "alarms": 0,
@@ -582,78 +582,72 @@
               "opened": 20,
               "openForClient": 20,
               "heldByServer": 20,
-              "rssAtStartMb": 108.6,
-              "rssBeforeMb": 298.3,
-              "rssWithMb": 787.4,
-              "rssAfterMb": 787.4,
-              "heapUsedWithMb": 147,
+              "rssAtStartMb": 106.8,
+              "rssBeforeMb": 283.5,
+              "rssWithMb": 714.6,
+              "rssAfterMb": 714.9,
+              "heapUsedWithMb": 43.2,
               "arrayBuffersWithMb": 213.5,
               "before": {
-                "medianMs": 0.44,
-                "maxMs": 1.8,
-                "failed": 0
-              },
-              "during": {
-                "medianMs": 0.35,
-                "maxMs": 0.75,
-                "failed": 0
-              },
-              "alarms": 1,
-              "alarmLines": [
-                "{\"time\":\"2026-12-10T12:19:26.031Z\",\"level\":\"warn\",\"logger\":\"leyyo.http.LoopWatch\",\"message\":\"the event loop was held\",\"fields\":{\"heldMs\":6367,\"thresholdMs\":1000,\"routes\":[\"GET /parts\"],\"hint\":\"One synchronous piece of work (a large copy, a parse, a hash, a sync file call) held the process; every other call, health probes too, waited that long.\",\"fix\":\"Find the work in the routes listed (a profile:"
-              ]
-            },
-            {
-              "wanted": 20,
-              "opened": 20,
-              "openForClient": 20,
-              "heldByServer": 20,
-              "rssAtStartMb": 109.1,
-              "rssBeforeMb": 301.3,
-              "rssWithMb": 775.6,
-              "rssAfterMb": 775.7,
-              "heapUsedWithMb": 116.2,
-              "arrayBuffersWithMb": 213.5,
-              "before": {
-                "medianMs": 0.44,
-                "maxMs": 2.13,
+                "medianMs": 0.48,
+                "maxMs": 2.07,
                 "failed": 0
               },
               "during": {
                 "medianMs": 0.27,
-                "maxMs": 0.62,
+                "maxMs": 1.56,
                 "failed": 0
               },
-              "alarms": 1,
-              "alarmLines": [
-                "{\"time\":\"2026-12-10T12:19:31.037Z\",\"level\":\"warn\",\"logger\":\"leyyo.http.LoopWatch\",\"message\":\"the event loop was held\",\"fields\":{\"heldMs\":1687,\"thresholdMs\":1000,\"routes\":[\"GET /parts/top\",\"GET /probe/server\",\"GET /parts\"],\"hint\":\"One synchronous piece of work (a large copy, a parse, a hash, a sync file call) held the process; every other call, health probes too, waited that long.\",\"fix\":\"Find the "
-              ]
+              "alarms": 0,
+              "alarmLines": []
             },
             {
               "wanted": 20,
               "opened": 20,
               "openForClient": 20,
               "heldByServer": 20,
-              "rssAtStartMb": 107.4,
-              "rssBeforeMb": 302.1,
-              "rssWithMb": 774.3,
-              "rssAfterMb": 774.4,
-              "heapUsedWithMb": 115.8,
+              "rssAtStartMb": 108.5,
+              "rssBeforeMb": 360.8,
+              "rssWithMb": 773.6,
+              "rssAfterMb": 773.7,
+              "heapUsedWithMb": 43.2,
               "arrayBuffersWithMb": 213.5,
               "before": {
-                "medianMs": 0.41,
-                "maxMs": 2.01,
+                "medianMs": 0.3,
+                "maxMs": 1.37,
                 "failed": 0
               },
               "during": {
-                "medianMs": 0.39,
-                "maxMs": 0.84,
+                "medianMs": 0.28,
+                "maxMs": 1.24,
                 "failed": 0
               },
-              "alarms": 1,
-              "alarmLines": [
-                "{\"time\":\"2026-12-10T12:19:42.176Z\",\"level\":\"warn\",\"logger\":\"leyyo.http.LoopWatch\",\"message\":\"the event loop was held\",\"fields\":{\"heldMs\":1968,\"thresholdMs\":1000,\"routes\":[\"GET /parts\"],\"hint\":\"One synchronous piece of work (a large copy, a parse, a hash, a sync file call) held the process; every other call, health probes too, waited that long.\",\"fix\":\"Find the work in the routes listed (a profile:"
-              ]
+              "alarms": 0,
+              "alarmLines": []
+            },
+            {
+              "wanted": 20,
+              "opened": 20,
+              "openForClient": 20,
+              "heldByServer": 20,
+              "rssAtStartMb": 109.3,
+              "rssBeforeMb": 367.5,
+              "rssWithMb": 798.3,
+              "rssAfterMb": 798.3,
+              "heapUsedWithMb": 43.2,
+              "arrayBuffersWithMb": 213.5,
+              "before": {
+                "medianMs": 0.29,
+                "maxMs": 1.32,
+                "failed": 0
+              },
+              "during": {
+                "medianMs": 0.3,
+                "maxMs": 1.65,
+                "failed": 0
+              },
+              "alarms": 0,
+              "alarmLines": []
             }
           ]
         }
@@ -674,7 +668,7 @@
         "hold": {
           "silent": [
             {
-              "closedAfterS": 90,
+              "closedAfterS": 89.9,
               "answer": {
                 "statusLine": "HTTP/1.1 408 Request Timeout",
                 "connection": "close",
@@ -682,7 +676,7 @@
               }
             },
             {
-              "closedAfterS": 90,
+              "closedAfterS": 89.9,
               "answer": {
                 "statusLine": "HTTP/1.1 408 Request Timeout",
                 "connection": "close",
@@ -690,7 +684,7 @@
               }
             },
             {
-              "closedAfterS": 90,
+              "closedAfterS": 89.9,
               "answer": {
                 "statusLine": "HTTP/1.1 408 Request Timeout",
                 "connection": "close",
@@ -700,7 +694,7 @@
           ],
           "slow-headers": [
             {
-              "closedAfterS": 90,
+              "closedAfterS": 89.9,
               "answer": {
                 "statusLine": "HTTP/1.1 408 Request Timeout",
                 "connection": "close",
@@ -708,7 +702,7 @@
               }
             },
             {
-              "closedAfterS": 90,
+              "closedAfterS": 89.9,
               "answer": {
                 "statusLine": "HTTP/1.1 408 Request Timeout",
                 "connection": "close",
@@ -716,7 +710,7 @@
               }
             },
             {
-              "closedAfterS": 90,
+              "closedAfterS": 89.9,
               "answer": {
                 "statusLine": "HTTP/1.1 408 Request Timeout",
                 "connection": "close",
@@ -726,7 +720,7 @@
           ],
           "slow-body": [
             {
-              "closedAfterS": 330,
+              "closedAfterS": 329.9,
               "answer": {
                 "statusLine": "HTTP/1.1 408 Request Timeout",
                 "connection": "close",
@@ -734,7 +728,7 @@
               }
             },
             {
-              "closedAfterS": 330,
+              "closedAfterS": 329.9,
               "answer": {
                 "statusLine": "HTTP/1.1 408 Request Timeout",
                 "connection": "close",
@@ -742,7 +736,7 @@
               }
             },
             {
-              "closedAfterS": 330,
+              "closedAfterS": 329.9,
               "answer": {
                 "statusLine": "HTTP/1.1 408 Request Timeout",
                 "connection": "close",
@@ -783,8 +777,8 @@
             "readers": 3,
             "cutAfterS": [],
             "stillHeld": 3,
-            "watchedS": 150.5,
-            "rssWithMb": 132.2,
+            "watchedS": 150.2,
+            "rssWithMb": 114.3,
             "bytesAfterwards": [
               11185022,
               11185022,
@@ -796,8 +790,8 @@
             "readers": 3,
             "cutAfterS": [],
             "stillHeld": 3,
-            "watchedS": 150.4,
-            "rssWithMb": 216,
+            "watchedS": 150.2,
+            "rssWithMb": 161.5,
             "bytesAfterwards": [
               11183536,
               11183536,
@@ -844,7 +838,7 @@
         },
         "fastCheck": {
           "silent": {
-            "closedAfterS": 3,
+            "closedAfterS": 2.9,
             "answer": {
               "statusLine": "HTTP/1.1 408 Request Timeout",
               "connection": "close",
@@ -852,7 +846,7 @@
             }
           },
           "slow-headers": {
-            "closedAfterS": 3,
+            "closedAfterS": 2.9,
             "answer": {
               "statusLine": "HTTP/1.1 408 Request Timeout",
               "connection": "close",
@@ -860,7 +854,7 @@
             }
           },
           "slow-body": {
-            "closedAfterS": 5,
+            "closedAfterS": 4.9,
             "answer": {
               "statusLine": "HTTP/1.1 408 Request Timeout",
               "connection": "close",
@@ -883,7 +877,7 @@
             "cutAfterS": [],
             "stillHeld": 1,
             "watchedS": 20.1,
-            "rssWithMb": 152.8,
+            "rssWithMb": 151,
             "bytesAfterwards": [
               11185022
             ]
@@ -894,7 +888,7 @@
             "cutAfterS": [],
             "stillHeld": 1,
             "watchedS": 20.1,
-            "rssWithMb": 224.1,
+            "rssWithMb": 224.6,
             "bytesAfterwards": [
               11183536
             ]
@@ -910,7 +904,7 @@
             ],
             "stillHeld": 0,
             "watchedS": 9.6,
-            "rssWithMb": 153.1,
+            "rssWithMb": 151.1,
             "bytesAfterwards": [
               816576
             ]
@@ -919,11 +913,11 @@
             "kind": "buffered-reader",
             "readers": 1,
             "cutAfterS": [
-              9.1
+              9
             ],
             "stillHeld": 0,
-            "watchedS": 9.6,
-            "rssWithMb": 196.2,
+            "watchedS": 9.5,
+            "rssWithMb": 194.5,
             "bytesAfterwards": [
               1904316
             ]
@@ -940,20 +934,20 @@
               "opened": 5000,
               "openForClient": 5000,
               "heldByServer": 5000,
-              "rssAtStartMb": 121.9,
-              "rssBeforeMb": 219.6,
-              "rssWithMb": 259.2,
-              "rssAfterMb": 267.6,
-              "heapUsedWithMb": 64,
+              "rssAtStartMb": 117.9,
+              "rssBeforeMb": 233.6,
+              "rssWithMb": 286.4,
+              "rssAfterMb": 313.6,
+              "heapUsedWithMb": 98.7,
               "arrayBuffersWithMb": 11,
               "before": {
-                "medianMs": 0.31,
-                "maxMs": 1.5,
+                "medianMs": 0.27,
+                "maxMs": 1.37,
                 "failed": 0
               },
               "during": {
-                "medianMs": 0.32,
-                "maxMs": 2.24,
+                "medianMs": 0.29,
+                "maxMs": 1.72,
                 "failed": 0
               },
               "alarms": 0,
@@ -964,20 +958,20 @@
               "opened": 5000,
               "openForClient": 5000,
               "heldByServer": 5000,
-              "rssAtStartMb": 118.7,
-              "rssBeforeMb": 242.1,
-              "rssWithMb": 285.8,
-              "rssAfterMb": 306.8,
-              "heapUsedWithMb": 91.2,
+              "rssAtStartMb": 114.8,
+              "rssBeforeMb": 240.1,
+              "rssWithMb": 283.5,
+              "rssAfterMb": 304.3,
+              "heapUsedWithMb": 91.8,
               "arrayBuffersWithMb": 11,
               "before": {
-                "medianMs": 0.26,
-                "maxMs": 1.15,
+                "medianMs": 0.17,
+                "maxMs": 0.72,
                 "failed": 0
               },
               "during": {
-                "medianMs": 0.33,
-                "maxMs": 2.9,
+                "medianMs": 0.29,
+                "maxMs": 0.89,
                 "failed": 0
               },
               "alarms": 0,
@@ -988,20 +982,20 @@
               "opened": 5000,
               "openForClient": 5000,
               "heldByServer": 5000,
-              "rssAtStartMb": 120.6,
-              "rssBeforeMb": 238.4,
-              "rssWithMb": 289.8,
-              "rssAfterMb": 315.6,
-              "heapUsedWithMb": 98.3,
+              "rssAtStartMb": 119.3,
+              "rssBeforeMb": 234.6,
+              "rssWithMb": 285.9,
+              "rssAfterMb": 313.1,
+              "heapUsedWithMb": 98.5,
               "arrayBuffersWithMb": 11,
               "before": {
-                "medianMs": 0.32,
-                "maxMs": 1.69,
+                "medianMs": 0.25,
+                "maxMs": 1.27,
                 "failed": 0
               },
               "during": {
-                "medianMs": 0.3,
-                "maxMs": 2.75,
+                "medianMs": 0.28,
+                "maxMs": 3.24,
                 "failed": 0
               },
               "alarms": 0,
@@ -1017,68 +1011,68 @@
               "opened": 5000,
               "openForClient": 5000,
               "heldByServer": 5000,
-              "rssAtStartMb": 121,
-              "rssBeforeMb": 215.2,
-              "rssWithMb": 258.3,
-              "rssAfterMb": 267.5,
-              "heapUsedWithMb": 63.9,
-              "arrayBuffersWithMb": 11,
-              "before": {
-                "medianMs": 0.29,
-                "maxMs": 1.13,
-                "failed": 0
-              },
-              "during": {
-                "medianMs": 0.29,
-                "maxMs": 1.62,
-                "failed": 0
-              },
-              "alarms": 0,
-              "alarmLines": []
-            },
-            {
-              "wanted": 5000,
-              "opened": 5000,
-              "openForClient": 5000,
-              "heldByServer": 5000,
               "rssAtStartMb": 117.6,
-              "rssBeforeMb": 212,
-              "rssWithMb": 258.2,
-              "rssAfterMb": 266.4,
-              "heapUsedWithMb": 63.9,
-              "arrayBuffersWithMb": 11,
-              "before": {
-                "medianMs": 0.25,
-                "maxMs": 1.64,
-                "failed": 0
-              },
-              "during": {
-                "medianMs": 0.29,
-                "maxMs": 2.83,
-                "failed": 0
-              },
-              "alarms": 0,
-              "alarmLines": []
-            },
-            {
-              "wanted": 5000,
-              "opened": 5000,
-              "openForClient": 5000,
-              "heldByServer": 5000,
-              "rssAtStartMb": 118.4,
-              "rssBeforeMb": 243.1,
-              "rssWithMb": 289.9,
-              "rssAfterMb": 303.2,
-              "heapUsedWithMb": 91.6,
+              "rssBeforeMb": 233.2,
+              "rssWithMb": 288,
+              "rssAfterMb": 304.3,
+              "heapUsedWithMb": 98.5,
               "arrayBuffersWithMb": 11,
               "before": {
                 "medianMs": 0.27,
-                "maxMs": 1.69,
+                "maxMs": 1.56,
                 "failed": 0
               },
               "during": {
-                "medianMs": 0.23,
-                "maxMs": 1.05,
+                "medianMs": 0.21,
+                "maxMs": 1.48,
+                "failed": 0
+              },
+              "alarms": 0,
+              "alarmLines": []
+            },
+            {
+              "wanted": 5000,
+              "opened": 5000,
+              "openForClient": 5000,
+              "heldByServer": 5000,
+              "rssAtStartMb": 119.3,
+              "rssBeforeMb": 234.5,
+              "rssWithMb": 286.3,
+              "rssAfterMb": 301.2,
+              "heapUsedWithMb": 98.4,
+              "arrayBuffersWithMb": 11,
+              "before": {
+                "medianMs": 0.33,
+                "maxMs": 0.96,
+                "failed": 0
+              },
+              "during": {
+                "medianMs": 0.2,
+                "maxMs": 0.92,
+                "failed": 0
+              },
+              "alarms": 0,
+              "alarmLines": []
+            },
+            {
+              "wanted": 5000,
+              "opened": 5000,
+              "openForClient": 5000,
+              "heldByServer": 5000,
+              "rssAtStartMb": 116.4,
+              "rssBeforeMb": 240,
+              "rssWithMb": 285.8,
+              "rssAfterMb": 297,
+              "heapUsedWithMb": 91,
+              "arrayBuffersWithMb": 11,
+              "before": {
+                "medianMs": 0.27,
+                "maxMs": 1.41,
+                "failed": 0
+              },
+              "during": {
+                "medianMs": 0.24,
+                "maxMs": 1.63,
                 "failed": 0
               },
               "alarms": 0,
@@ -1094,20 +1088,20 @@
               "opened": 20,
               "openForClient": 20,
               "heldByServer": 20,
-              "rssAtStartMb": 120.6,
-              "rssBeforeMb": 236.6,
-              "rssWithMb": 317.1,
-              "rssAfterMb": 317.5,
-              "heapUsedWithMb": 126.4,
+              "rssAtStartMb": 117.2,
+              "rssBeforeMb": 217.5,
+              "rssWithMb": 223.7,
+              "rssAfterMb": 223.9,
+              "heapUsedWithMb": 58,
               "arrayBuffersWithMb": 14.7,
               "before": {
-                "medianMs": 0.3,
-                "maxMs": 1.13,
+                "medianMs": 0.24,
+                "maxMs": 2.52,
                 "failed": 0
               },
               "during": {
-                "medianMs": 0.32,
-                "maxMs": 2.54,
+                "medianMs": 0.24,
+                "maxMs": 1.02,
                 "failed": 0
               },
               "alarms": 0,
@@ -1118,20 +1112,20 @@
               "opened": 20,
               "openForClient": 20,
               "heldByServer": 20,
-              "rssAtStartMb": 122.5,
-              "rssBeforeMb": 237.4,
-              "rssWithMb": 317.2,
-              "rssAfterMb": 317.6,
-              "heapUsedWithMb": 126.9,
+              "rssAtStartMb": 117.8,
+              "rssBeforeMb": 234.8,
+              "rssWithMb": 313.8,
+              "rssAfterMb": 314.3,
+              "heapUsedWithMb": 126.7,
               "arrayBuffersWithMb": 14.7,
               "before": {
-                "medianMs": 0.32,
-                "maxMs": 1.1,
+                "medianMs": 0.34,
+                "maxMs": 3.04,
                 "failed": 0
               },
               "during": {
-                "medianMs": 0.3,
-                "maxMs": 2.75,
+                "medianMs": 0.24,
+                "maxMs": 1.04,
                 "failed": 0
               },
               "alarms": 0,
@@ -1142,20 +1136,20 @@
               "opened": 20,
               "openForClient": 20,
               "heldByServer": 20,
-              "rssAtStartMb": 118.8,
-              "rssBeforeMb": 233.5,
-              "rssWithMb": 314.4,
-              "rssAfterMb": 314.7,
-              "heapUsedWithMb": 126.8,
+              "rssAtStartMb": 117.2,
+              "rssBeforeMb": 213.5,
+              "rssWithMb": 218.9,
+              "rssAfterMb": 219.4,
+              "heapUsedWithMb": 59.2,
               "arrayBuffersWithMb": 14.7,
               "before": {
-                "medianMs": 0.32,
-                "maxMs": 1.81,
+                "medianMs": 0.27,
+                "maxMs": 0.89,
                 "failed": 0
               },
               "during": {
-                "medianMs": 0.23,
-                "maxMs": 0.85,
+                "medianMs": 0.27,
+                "maxMs": 0.87,
                 "failed": 0
               },
               "alarms": 0,
@@ -1171,44 +1165,20 @@
               "opened": 20,
               "openForClient": 20,
               "heldByServer": 20,
-              "rssAtStartMb": 122.7,
-              "rssBeforeMb": 238.4,
-              "rssWithMb": 642,
-              "rssAfterMb": 599.4,
+              "rssAtStartMb": 117.7,
+              "rssBeforeMb": 234.5,
+              "rssWithMb": 608.1,
+              "rssAfterMb": 608.3,
               "heapUsedWithMb": 106.5,
               "arrayBuffersWithMb": 213.6,
               "before": {
-                "medianMs": 0.31,
-                "maxMs": 1.64,
-                "failed": 0
-              },
-              "during": {
-                "medianMs": 0.22,
-                "maxMs": 1.63,
-                "failed": 0
-              },
-              "alarms": 0,
-              "alarmLines": []
-            },
-            {
-              "wanted": 20,
-              "opened": 20,
-              "openForClient": 20,
-              "heldByServer": 20,
-              "rssAtStartMb": 120.3,
-              "rssBeforeMb": 217.1,
-              "rssWithMb": 602.9,
-              "rssAfterMb": 560.3,
-              "heapUsedWithMb": 85.1,
-              "arrayBuffersWithMb": 213.6,
-              "before": {
                 "medianMs": 0.35,
-                "maxMs": 1.17,
+                "maxMs": 2.35,
                 "failed": 0
               },
               "during": {
-                "medianMs": 0.29,
-                "maxMs": 3.47,
+                "medianMs": 0.28,
+                "maxMs": 1.92,
                 "failed": 0
               },
               "alarms": 0,
@@ -1219,20 +1189,44 @@
               "opened": 20,
               "openForClient": 20,
               "heldByServer": 20,
-              "rssAtStartMb": 117.7,
-              "rssBeforeMb": 243.5,
-              "rssWithMb": 580.2,
-              "rssAfterMb": 516.3,
-              "heapUsedWithMb": 105.4,
+              "rssAtStartMb": 116.8,
+              "rssBeforeMb": 231.8,
+              "rssWithMb": 546.1,
+              "rssAfterMb": 546.2,
+              "heapUsedWithMb": 42.4,
               "arrayBuffersWithMb": 213.6,
               "before": {
-                "medianMs": 0.3,
-                "maxMs": 1.95,
+                "medianMs": 0.32,
+                "maxMs": 1.09,
+                "failed": 0
+              },
+              "during": {
+                "medianMs": 0.28,
+                "maxMs": 2.07,
+                "failed": 0
+              },
+              "alarms": 0,
+              "alarmLines": []
+            },
+            {
+              "wanted": 20,
+              "opened": 20,
+              "openForClient": 20,
+              "heldByServer": 20,
+              "rssAtStartMb": 118.8,
+              "rssBeforeMb": 233.2,
+              "rssWithMb": 583,
+              "rssAfterMb": 519.5,
+              "heapUsedWithMb": 106.5,
+              "arrayBuffersWithMb": 213.6,
+              "before": {
+                "medianMs": 0.26,
+                "maxMs": 2.37,
                 "failed": 0
               },
               "during": {
                 "medianMs": 0.27,
-                "maxMs": 6.42,
+                "maxMs": 6.02,
                 "failed": 0
               },
               "alarms": 0,
@@ -1357,8 +1351,8 @@
             "readers": 3,
             "cutAfterS": [],
             "stillHeld": 3,
-            "watchedS": 150.2,
-            "rssWithMb": 136.5,
+            "watchedS": 150.3,
+            "rssWithMb": 135.1,
             "bytesAfterwards": [
               11185000,
               11185000,
@@ -1370,8 +1364,8 @@
             "readers": 3,
             "cutAfterS": [],
             "stillHeld": 3,
-            "watchedS": 150,
-            "rssWithMb": 235.4,
+            "watchedS": 150.3,
+            "rssWithMb": 235.2,
             "bytesAfterwards": [
               11183468,
               11183468,
@@ -1384,7 +1378,7 @@
       "tight": {
         "limits": {
           "silent": {
-            "closedAfterS": 30,
+            "closedAfterS": 29.9,
             "answer": {
               "statusLine": "HTTP/1.1 408 Request Timeout",
               "connection": "",
@@ -1392,7 +1386,7 @@
             }
           },
           "slow-headers": {
-            "closedAfterS": 30,
+            "closedAfterS": 29.9,
             "answer": {
               "statusLine": "HTTP/1.1 408 Request Timeout",
               "connection": "",
@@ -1400,7 +1394,7 @@
             }
           },
           "slow-body": {
-            "closedAfterS": 30,
+            "closedAfterS": 29.9,
             "answer": {
               "statusLine": "HTTP/1.1 408 Request Timeout",
               "connection": "",
@@ -1457,7 +1451,7 @@
             "cutAfterS": [],
             "stillHeld": 1,
             "watchedS": 20.1,
-            "rssWithMb": 158.3,
+            "rssWithMb": 156,
             "bytesAfterwards": [
               11184999
             ]
@@ -1468,7 +1462,7 @@
             "cutAfterS": [],
             "stillHeld": 1,
             "watchedS": 20.1,
-            "rssWithMb": 261.5,
+            "rssWithMb": 236.8,
             "bytesAfterwards": [
               11183467
             ]
@@ -1484,7 +1478,7 @@
             ],
             "stillHeld": 0,
             "watchedS": 9.5,
-            "rssWithMb": 153.5,
+            "rssWithMb": 153.3,
             "bytesAfterwards": [
               816553
             ]
@@ -1493,13 +1487,13 @@
             "kind": "buffered-reader",
             "readers": 1,
             "cutAfterS": [
-              9.1
+              9
             ],
             "stillHeld": 0,
-            "watchedS": 9.6,
-            "rssWithMb": 218.9,
+            "watchedS": 9.5,
+            "rssWithMb": 219.3,
             "bytesAfterwards": [
-              1896124
+              1781428
             ]
           }
         ],
@@ -1514,68 +1508,68 @@
               "opened": 5000,
               "openForClient": 5000,
               "heldByServer": 5000,
-              "rssAtStartMb": 122.3,
-              "rssBeforeMb": 249,
-              "rssWithMb": 297.3,
-              "rssAfterMb": 326.3,
-              "heapUsedWithMb": 99,
-              "arrayBuffersWithMb": 0.3,
-              "before": {
-                "medianMs": 0.22,
-                "maxMs": 1.05,
-                "failed": 0
-              },
-              "during": {
-                "medianMs": 0.22,
-                "maxMs": 0.61,
-                "failed": 0
-              },
-              "alarms": 0,
-              "alarmLines": []
-            },
-            {
-              "wanted": 5000,
-              "opened": 5000,
-              "openForClient": 5000,
-              "heldByServer": 5000,
-              "rssAtStartMb": 124.6,
-              "rssBeforeMb": 230.8,
-              "rssWithMb": 272.3,
-              "rssAfterMb": 279.1,
-              "heapUsedWithMb": 66.2,
-              "arrayBuffersWithMb": 0.3,
-              "before": {
-                "medianMs": 0.29,
-                "maxMs": 0.9,
-                "failed": 0
-              },
-              "during": {
-                "medianMs": 0.27,
-                "maxMs": 3.22,
-                "failed": 0
-              },
-              "alarms": 0,
-              "alarmLines": []
-            },
-            {
-              "wanted": 5000,
-              "opened": 5000,
-              "openForClient": 5000,
-              "heldByServer": 5000,
-              "rssAtStartMb": 124.9,
-              "rssBeforeMb": 252.3,
-              "rssWithMb": 297.7,
-              "rssAfterMb": 328.5,
+              "rssAtStartMb": 124.3,
+              "rssBeforeMb": 251.9,
+              "rssWithMb": 298.6,
+              "rssAfterMb": 329.1,
               "heapUsedWithMb": 98.7,
               "arrayBuffersWithMb": 0.3,
               "before": {
-                "medianMs": 0.23,
-                "maxMs": 0.97,
+                "medianMs": 0.22,
+                "maxMs": 0.62,
+                "failed": 0
+              },
+              "during": {
+                "medianMs": 0.2,
+                "maxMs": 0.9,
+                "failed": 0
+              },
+              "alarms": 0,
+              "alarmLines": []
+            },
+            {
+              "wanted": 5000,
+              "opened": 5000,
+              "openForClient": 5000,
+              "heldByServer": 5000,
+              "rssAtStartMb": 123.1,
+              "rssBeforeMb": 250.5,
+              "rssWithMb": 297,
+              "rssAfterMb": 328,
+              "heapUsedWithMb": 98.7,
+              "arrayBuffersWithMb": 0.3,
+              "before": {
+                "medianMs": 0.24,
+                "maxMs": 0.68,
+                "failed": 0
+              },
+              "during": {
+                "medianMs": 0.19,
+                "maxMs": 0.77,
+                "failed": 0
+              },
+              "alarms": 0,
+              "alarmLines": []
+            },
+            {
+              "wanted": 5000,
+              "opened": 5000,
+              "openForClient": 5000,
+              "heldByServer": 5000,
+              "rssAtStartMb": 122,
+              "rssBeforeMb": 248.7,
+              "rssWithMb": 296.6,
+              "rssAfterMb": 325,
+              "heapUsedWithMb": 98.9,
+              "arrayBuffersWithMb": 0.3,
+              "before": {
+                "medianMs": 0.25,
+                "maxMs": 3.61,
                 "failed": 0
               },
               "during": {
                 "medianMs": 0.27,
-                "maxMs": 2.8,
+                "maxMs": 3.24,
                 "failed": 0
               },
               "alarms": 0,
@@ -1591,20 +1585,20 @@
               "opened": 5000,
               "openForClient": 5000,
               "heldByServer": 5000,
-              "rssAtStartMb": 121.5,
-              "rssBeforeMb": 249.9,
-              "rssWithMb": 297.5,
-              "rssAfterMb": 312.6,
-              "heapUsedWithMb": 98.5,
+              "rssAtStartMb": 122.6,
+              "rssBeforeMb": 250.6,
+              "rssWithMb": 299,
+              "rssAfterMb": 316,
+              "heapUsedWithMb": 98.4,
               "arrayBuffersWithMb": 0.3,
               "before": {
                 "medianMs": 0.24,
-                "maxMs": 1.58,
+                "maxMs": 2.14,
                 "failed": 0
               },
               "during": {
-                "medianMs": 0.23,
-                "maxMs": 0.61,
+                "medianMs": 0.31,
+                "maxMs": 1.52,
                 "failed": 0
               },
               "alarms": 0,
@@ -1615,44 +1609,44 @@
               "opened": 5000,
               "openForClient": 5000,
               "heldByServer": 5000,
-              "rssAtStartMb": 124.7,
-              "rssBeforeMb": 252.7,
-              "rssWithMb": 301.6,
-              "rssAfterMb": 314.8,
-              "heapUsedWithMb": 98.5,
-              "arrayBuffersWithMb": 0.3,
-              "before": {
-                "medianMs": 0.29,
-                "maxMs": 1.54,
-                "failed": 0
-              },
-              "during": {
-                "medianMs": 0.27,
-                "maxMs": 1.74,
-                "failed": 0
-              },
-              "alarms": 0,
-              "alarmLines": []
-            },
-            {
-              "wanted": 5000,
-              "opened": 5000,
-              "openForClient": 5000,
-              "heldByServer": 5000,
-              "rssAtStartMb": 123.9,
-              "rssBeforeMb": 231.8,
-              "rssWithMb": 275.8,
-              "rssAfterMb": 283,
+              "rssAtStartMb": 122,
+              "rssBeforeMb": 227.8,
+              "rssWithMb": 272.7,
+              "rssAfterMb": 279.2,
               "heapUsedWithMb": 66.1,
               "arrayBuffersWithMb": 0.3,
               "before": {
-                "medianMs": 0.31,
-                "maxMs": 1.18,
+                "medianMs": 0.27,
+                "maxMs": 2.27,
                 "failed": 0
               },
               "during": {
                 "medianMs": 0.22,
-                "maxMs": 0.69,
+                "maxMs": 0.57,
+                "failed": 0
+              },
+              "alarms": 0,
+              "alarmLines": []
+            },
+            {
+              "wanted": 5000,
+              "opened": 5000,
+              "openForClient": 5000,
+              "heldByServer": 5000,
+              "rssAtStartMb": 122.6,
+              "rssBeforeMb": 250.8,
+              "rssWithMb": 301.6,
+              "rssAfterMb": 316.9,
+              "heapUsedWithMb": 98.6,
+              "arrayBuffersWithMb": 0.3,
+              "before": {
+                "medianMs": 0.31,
+                "maxMs": 1.11,
+                "failed": 0
+              },
+              "during": {
+                "medianMs": 0.25,
+                "maxMs": 2.38,
                 "failed": 0
               },
               "alarms": 0,
@@ -1668,20 +1662,44 @@
               "opened": 20,
               "openForClient": 20,
               "heldByServer": 20,
+              "rssAtStartMb": 122.1,
+              "rssBeforeMb": 248.6,
+              "rssWithMb": 324.5,
+              "rssAfterMb": 325.4,
+              "heapUsedWithMb": 131.1,
+              "arrayBuffersWithMb": 4,
+              "before": {
+                "medianMs": 0.26,
+                "maxMs": 1.17,
+                "failed": 0
+              },
+              "during": {
+                "medianMs": 0.34,
+                "maxMs": 2.24,
+                "failed": 0
+              },
+              "alarms": 0,
+              "alarmLines": []
+            },
+            {
+              "wanted": 20,
+              "opened": 20,
+              "openForClient": 20,
+              "heldByServer": 20,
               "rssAtStartMb": 123.9,
-              "rssBeforeMb": 253.3,
-              "rssWithMb": 324.8,
-              "rssAfterMb": 325.7,
-              "heapUsedWithMb": 131.2,
+              "rssBeforeMb": 251,
+              "rssWithMb": 331.3,
+              "rssAfterMb": 332.4,
+              "heapUsedWithMb": 125.8,
               "arrayBuffersWithMb": 4,
               "before": {
-                "medianMs": 0.23,
-                "maxMs": 0.94,
+                "medianMs": 0.36,
+                "maxMs": 1.95,
                 "failed": 0
               },
               "during": {
-                "medianMs": 0.22,
-                "maxMs": 0.98,
+                "medianMs": 0.27,
+                "maxMs": 1.18,
                 "failed": 0
               },
               "alarms": 0,
@@ -1692,44 +1710,20 @@
               "opened": 20,
               "openForClient": 20,
               "heldByServer": 20,
-              "rssAtStartMb": 124.6,
-              "rssBeforeMb": 251.6,
-              "rssWithMb": 331.4,
-              "rssAfterMb": 332.1,
-              "heapUsedWithMb": 125.9,
+              "rssAtStartMb": 122.8,
+              "rssBeforeMb": 249.1,
+              "rssWithMb": 328.5,
+              "rssAfterMb": 329.5,
+              "heapUsedWithMb": 126,
               "arrayBuffersWithMb": 4,
               "before": {
-                "medianMs": 0.22,
-                "maxMs": 1.19,
+                "medianMs": 0.28,
+                "maxMs": 2.08,
                 "failed": 0
               },
               "during": {
-                "medianMs": 0.23,
+                "medianMs": 0.27,
                 "maxMs": 0.81,
-                "failed": 0
-              },
-              "alarms": 0,
-              "alarmLines": []
-            },
-            {
-              "wanted": 20,
-              "opened": 20,
-              "openForClient": 20,
-              "heldByServer": 20,
-              "rssAtStartMb": 123.3,
-              "rssBeforeMb": 228.3,
-              "rssWithMb": 232.9,
-              "rssAfterMb": 233.8,
-              "heapUsedWithMb": 62.7,
-              "arrayBuffersWithMb": 4,
-              "before": {
-                "medianMs": 0.29,
-                "maxMs": 1.64,
-                "failed": 0
-              },
-              "during": {
-                "medianMs": 0.24,
-                "maxMs": 1.92,
                 "failed": 0
               },
               "alarms": 0,
@@ -1745,44 +1739,20 @@
               "opened": 20,
               "openForClient": 20,
               "heldByServer": 20,
-              "rssAtStartMb": 122.1,
-              "rssBeforeMb": 246.8,
-              "rssWithMb": 715.2,
-              "rssAfterMb": 715.5,
-              "heapUsedWithMb": 173.8,
+              "rssAtStartMb": 126.4,
+              "rssBeforeMb": 255.3,
+              "rssWithMb": 688.4,
+              "rssAfterMb": 688.6,
+              "heapUsedWithMb": 109.8,
               "arrayBuffersWithMb": 640.2,
               "before": {
-                "medianMs": 0.4,
-                "maxMs": 0.95,
-                "failed": 0
-              },
-              "during": {
-                "medianMs": 0.22,
-                "maxMs": 1.02,
-                "failed": 0
-              },
-              "alarms": 0,
-              "alarmLines": []
-            },
-            {
-              "wanted": 20,
-              "opened": 20,
-              "openForClient": 20,
-              "heldByServer": 20,
-              "rssAtStartMb": 123.1,
-              "rssBeforeMb": 250.2,
-              "rssWithMb": 679.3,
-              "rssAfterMb": 679.7,
-              "heapUsedWithMb": 173.8,
-              "arrayBuffersWithMb": 640.2,
-              "before": {
-                "medianMs": 0.24,
-                "maxMs": 1.4,
-                "failed": 0
-              },
-              "during": {
                 "medianMs": 0.2,
-                "maxMs": 0.57,
+                "maxMs": 0.83,
+                "failed": 0
+              },
+              "during": {
+                "medianMs": 0.23,
+                "maxMs": 0.69,
                 "failed": 0
               },
               "alarms": 0,
@@ -1793,20 +1763,44 @@
               "opened": 20,
               "openForClient": 20,
               "heldByServer": 20,
-              "rssAtStartMb": 120.6,
-              "rssBeforeMb": 249.9,
-              "rssWithMb": 666.1,
-              "rssAfterMb": 666.8,
-              "heapUsedWithMb": 131.1,
+              "rssAtStartMb": 124.4,
+              "rssBeforeMb": 251,
+              "rssWithMb": 747.4,
+              "rssAfterMb": 748,
+              "heapUsedWithMb": 216.5,
               "arrayBuffersWithMb": 640.2,
               "before": {
-                "medianMs": 0.24,
-                "maxMs": 1.93,
+                "medianMs": 0.23,
+                "maxMs": 0.66,
                 "failed": 0
               },
               "during": {
-                "medianMs": 0.21,
-                "maxMs": 0.5,
+                "medianMs": 0.19,
+                "maxMs": 1.21,
+                "failed": 0
+              },
+              "alarms": 0,
+              "alarmLines": []
+            },
+            {
+              "wanted": 20,
+              "opened": 20,
+              "openForClient": 20,
+              "heldByServer": 20,
+              "rssAtStartMb": 125.6,
+              "rssBeforeMb": 254.8,
+              "rssWithMb": 677.5,
+              "rssAfterMb": 677.6,
+              "heapUsedWithMb": 152.5,
+              "arrayBuffersWithMb": 640.2,
+              "before": {
+                "medianMs": 0.19,
+                "maxMs": 0.62,
+                "failed": 0
+              },
+              "during": {
+                "medianMs": 0.18,
+                "maxMs": 0.58,
                 "failed": 0
               },
               "alarms": 0,
@@ -1817,5 +1811,5 @@
       ]
     }
   ],
-  "durationSeconds": 1556
+  "durationSeconds": 1545
 }
