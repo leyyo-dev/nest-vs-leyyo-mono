@@ -31,11 +31,6 @@ const TEST_TIMEOUT_MS = 120_000;
 const DAY_MS = 24 * 3_600_000;
 const PNG = { filename: 'poster.png', type: 'image/png' };
 
-const sleep = (ms: number): Promise<void> =>
-  new Promise((resolve) => {
-    setTimeout(resolve, ms);
-  });
-
 /** The answer to an uploaded video. */
 interface Receipt {
   readonly storedName: string;
@@ -177,7 +172,7 @@ describe('Leyyo: a large upload', () => {
   );
 
   test(
-    '[nvl-t873] Leyyo: a chunked upload (tus) of 64 MiB goes into the bucket part by part; the buffers do not grow with what was sent, six chunks take less than a second of processor time and the process grows by less than 192 MiB',
+    '[nvl-t873] Leyyo: a chunked upload (tus) of 64 MiB goes into the bucket part by part; the buffers do not grow with what was sent, six chunks take less than a second of processor time and the process grows by less than 128 MiB',
     async () => {
       const known = await filesOf(dir.objects);
       const before = await buffersOf(app);
@@ -229,10 +224,11 @@ describe('Leyyo: a large upload', () => {
       assert.ok(chunks.cpuMs < 1_000, `the six chunks took ${String(chunks.cpuMs)} ms`);
       // Fixed in `@leyyo/core` 2.0.170: the input check no longer walks the bytes of a chunk as the
       // values of an object (an array of 8 388 608 numbers a chunk, about 64 MiB of heap). The
-      // process was 253 MiB to 330 MiB larger after one of the six chunks; it is 58 MiB to
-      // 114 MiB larger now. That is still more than on tus (10 MiB to 33 MiB, nvl-t881 asserts
-      // less than 128 MiB): the server holds a chunk whole, twice, before the store gets it.
-      assert.ok(chunks.rssBytes < 192 * MIB, `the process grew by ${String(chunks.rssBytes)}`);
+      // process was 253 MiB to 330 MiB larger after one of the six chunks, and 58 MiB to 114 MiB
+      // with that fix. Since `@leyyo/server` 2.0.82 a binary body is the bytes read, with no second
+      // copy of a chunk: 53 MiB to 57 MiB in six runs, and the bound is the one of tus (nvl-t881
+      // asserts less than 128 MiB, and saw 14 MiB to 43 MiB in the same runs).
+      assert.ok(chunks.rssBytes < 128 * MIB, `the process grew by ${String(chunks.rssBytes)}`);
       // Finding: the content class of the package's README is warned about on its first use.
       const output = await app.outputMatching(/undeclared input fields were dropped/);
       const dropped = logLines(output, 'warn').filter((l) =>
@@ -291,7 +287,7 @@ describe('Leyyo: a large upload', () => {
   );
 
   test(
-    '[nvl-t876] Leyyo: a chunked upload cut at 60 % goes on from the byte of the cut; one left alone keeps its part for 24 hours, a terminated one leaves none behind',
+    '[nvl-t876] Leyyo: a chunked upload cut at 60 % goes on from the byte of the cut, which the first HEAD after it answers; one left alone keeps its part for 24 hours, a terminated one leaves none behind',
     async () => {
       // 48 MiB: 60 % are 28.8 MiB.
       const ride = new Video(48 * MIB);
@@ -302,14 +298,11 @@ describe('Leyyo: a large upload', () => {
       await upload.sendTo(3 * CHUNK_BYTES);
       // 24 MiB are in; the fourth chunk is cut after 4.8 MiB, at 60 % of the video.
       await upload.cutAfter(cutAt - 3 * CHUNK_BYTES);
-      let head = await upload.resume();
-      // The server appends what arrived of a cut chunk once it saw the cut, and the store of the
-      // sample writes it to a file: a `HEAD` in the same instant still answers the offset before
-      // the chunk (for about 10 ms to 20 ms by hand), so the client asks until it moved.
-      for (const until = Date.now() + 5_000; upload.offset < cutAt && Date.now() < until;) {
-        await sleep(20);
-        head = await upload.resume();
-      }
+      // One `HEAD`, right after the cut: it waits for the chunk of its upload that is being
+      // written (`@leyyo/file-chunked` 0.2.14) and answers the offset of the cut byte, in 6 ms to
+      // 11 ms here. Before, a `HEAD` in the same instant still answered the offset before the
+      // chunk for 10 ms to 20 ms, and the client had to ask until it moved.
+      const head = await upload.resume();
       assert.equal(head.status, 200);
       assert.equal(head.headers?.['upload-length'], String(ride.size));
       // What arrived of the cut chunk is kept (`@leyyo/server` 2.0.79 with `@leyyo/file-chunked`
@@ -517,6 +510,127 @@ describe('Leyyo: a large upload', () => {
         (refused.body as Refusal).items?.[0]?.message,
         'Must be one of the media types video/mp4, image/png',
       );
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // The two scenarios below stop the application and start it again on the same folders: they are
+  // the last ones, so every scenario above runs in the process `beforeAll` started.
+  test(
+    '[nvl-t983] Leyyo: a chunked upload goes on after the process was stopped (SIGTERM) and started again on the same folders: HEAD answers the 24 MiB it had, the client sends the rest and the object is the video byte for byte',
+    async () => {
+      const ride = new Video(48 * MIB);
+      const known = await filesOf(dir.objects);
+      const upload = tus(ride);
+      await upload.create();
+      await upload.sendTo(3 * CHUNK_BYTES);
+      const id = upload.location.split('/').pop() ?? '';
+      // Of the 24 MiB, four parts of 5 MiB are in the bucket's folder; the last 4 MiB wait in the
+      // chunk store of the sample, in the file of the third chunk, next to the record.
+      const waiting = [
+        { name: `${String(2 * CHUNK_BYTES)}.chunk`, size: CHUNK_BYTES },
+        { name: 'upload.json' },
+      ];
+      const stateOf = async (): Promise<{ name: string; size?: number }[]> =>
+        (await filesOf(join(dir.chunks, id))).map((f) =>
+          f.name === 'upload.json' ? { name: f.name } : f,
+        );
+      const partSizes = async (): Promise<number[]> =>
+        (await partsNow()).filter((p) => !p.name.endsWith('.json')).map((p) => p.size);
+      assert.deepEqual(await stateOf(), waiting);
+      assert.deepEqual(await partSizes(), [5 * MIB, 5 * MIB, 5 * MIB, 5 * MIB]);
+      // SIGTERM, as Kubernetes stops a pod: the lifecycle runs its stop hooks and the process
+      // ends by itself, with the exit code 0.
+      const stopping = app;
+      stopping.signal('SIGTERM');
+      assert.deepEqual(await stopping.exited(), { code: 0, signal: null });
+      const stopped = logLines(stopping.output, 'info');
+      assert.ok(
+        stopped.some((l) => l.includes('"message":"shutting down"') && l.includes('SIGTERM')),
+        stopping.output.slice(-600),
+      );
+      assert.ok(
+        stopped.some(
+          (l) => l.includes('"message":"application stopped"') && l.includes('"failed":0'),
+        ),
+        stopping.output.slice(-600),
+      );
+      // The stop changed nothing on disk: the upload is what its two folders hold.
+      assert.deepEqual(await stateOf(), waiting);
+      assert.deepEqual(await partSizes(), [5 * MIB, 5 * MIB, 5 * MIB, 5 * MIB]);
+      // A new process on the same folders, at another port: it knows the upload from the files.
+      app = await dir.start('leyyo');
+      upload.moveTo(app);
+      const head = await upload.resume();
+      assert.equal(head.status, 200);
+      assert.equal(head.headers?.['upload-length'], String(ride.size));
+      assert.equal(upload.offset, 3 * CHUNK_BYTES);
+      // The expiry of the upload is the one its last chunk set, not one of the new process.
+      const expiresInMs = Date.parse(String(head.headers['upload-expires'])) - Date.now();
+      assert.ok(
+        expiresInMs > DAY_MS - 600_000 && expiresInMs <= DAY_MS,
+        `expires in ${String(expiresInMs)} ms`,
+      );
+      // The client sends the other 24 MiB; the new process cuts the 4 MiB that waited and the new
+      // chunks into parts and makes the object of all ten.
+      const last = await upload.sendTo();
+      assert.equal(last.status, 200);
+      assert.equal((last.body as Receipt).size, ride.size);
+      const objects = await newObjects(known);
+      assert.deepEqual(
+        objects.map((o) => o.size),
+        [ride.size],
+      );
+      assert.equal(await hashOfFile(join(dir.objects, objects[0]?.name ?? '')), ride.hash());
+      assert.deepEqual(await partsNow(), []);
+      assert.deepEqual(await stateOf(), [{ name: 'upload.json' }]);
+      assert.deepEqual(logLines(app.output, 'error'), []);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  test(
+    '[nvl-t984] Leyyo: killed (SIGKILL) in the middle of a chunk, a chunked upload goes on from its last whole chunk after the restart: the 4.8 MiB of the open chunk are lost and sent again, and the object is the video byte for byte',
+    async () => {
+      // The same 48 MiB and the same byte as the cut of nvl-t876: 60 % are 28.8 MiB.
+      const ride = new Video(48 * MIB);
+      const cutAt = Math.floor(ride.size * 0.6);
+      const known = await filesOf(dir.objects);
+      const upload = tus(ride);
+      await upload.create();
+      await upload.sendTo(3 * CHUNK_BYTES);
+      const id = upload.location.split('/').pop() ?? '';
+      const stateOf = async (): Promise<string[]> =>
+        (await filesOf(join(dir.chunks, id))).map((f) => f.name);
+      // 24 MiB are in; the fourth chunk stands at 4.8 MiB with its connection open when the
+      // process is killed: no stop hook runs, nothing is flushed.
+      await upload.stallAfter(cutAt - 3 * CHUNK_BYTES);
+      const killed = app;
+      killed.signal('SIGKILL');
+      assert.deepEqual(await killed.exited(), { code: null, signal: 'SIGKILL' });
+      // The server held the open chunk in memory (a chunk reaches the store whole, or as what
+      // arrived of it once the connection was cut): no file of it is on disk, no temp file either.
+      assert.deepEqual(await stateOf(), [`${String(2 * CHUNK_BYTES)}.chunk`, 'upload.json']);
+      app = await dir.start('leyyo');
+      upload.moveTo(app);
+      const head = await upload.resume();
+      assert.equal(head.status, 200);
+      assert.equal(head.headers?.['upload-length'], String(ride.size));
+      // The upload stands at its last whole chunk: the 4.8 MiB the client had sent of the fourth
+      // are gone with the process (tus keeps them, nvl-t986), and the client sends them again.
+      assert.equal(upload.offset, 3 * CHUNK_BYTES);
+      const last = await upload.sendTo();
+      assert.equal(last.status, 200);
+      assert.equal((last.body as Receipt).size, ride.size);
+      const objects = await newObjects(known);
+      assert.deepEqual(
+        objects.map((o) => o.size),
+        [ride.size],
+      );
+      assert.equal(await hashOfFile(join(dir.objects, objects[0]?.name ?? '')), ride.hash());
+      assert.deepEqual(await partsNow(), []);
+      assert.deepEqual(await stateOf(), ['upload.json']);
+      assert.deepEqual(logLines(app.output, 'error'), []);
     },
     TEST_TIMEOUT_MS,
   );

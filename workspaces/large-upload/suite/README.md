@@ -68,5 +68,6 @@ starts when the temp folder has less than 2 GiB free.
 npm test -w @leyyo/nest-vs-leyyo-large-upload
 ```
 
-Test ids nvl-t871 to nvl-t886. The 500 MB and 1 GB rows are the measurement command's,
+Test ids nvl-t871 to nvl-t886, and nvl-t983 to nvl-t986 for the restart of the process (the
+range of the topic was full). The 500 MB and 1 GB rows are the measurement command's,
 `../commands/measure.cjs`. The results are in `../README.md`.

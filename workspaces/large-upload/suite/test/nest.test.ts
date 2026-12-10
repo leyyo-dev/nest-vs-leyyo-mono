@@ -182,7 +182,7 @@ describe('NestJS: a large upload', () => {
       );
       // The 48 MiB of the six chunks take less than ten times the processor time of a form of
       // 64 MiB on the disk storage and the process is never 128 MiB larger after one: the two
-      // facts Leyyo's chunks miss (nvl-t873).
+      // bounds Leyyo's chunks are held to as well (nvl-t873).
       const whole = await costOf(app, () => postForm(app, '/videos/disk', video));
       assert.ok(
         chunks.cpuMs < 10 * Math.max(whole.cpuMs, 20),
@@ -359,6 +359,88 @@ describe('NestJS: a large upload', () => {
       assert.equal(refused.status, 415);
       assert.equal(refused.body, 'Only MP4 videos and PNG posters are taken');
       assert.equal((await tusFiles()).length, 1);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // The two scenarios below stop the application and start it again on the same folder: they are
+  // the last ones, so every scenario above runs in the process `beforeAll` started.
+  test(
+    '[nvl-t985] NestJS: a chunked upload goes on after the process was stopped (SIGTERM) and started again on the same folder: HEAD answers the 24 MiB it had, the client sends the rest and the file is the video byte for byte',
+    async () => {
+      // The same 48 MiB as on the Leyyo side (nvl-t983).
+      const ride = new Video(48 * MIB);
+      const upload = tus(ride);
+      await upload.create();
+      await upload.sendTo(3 * CHUNK_BYTES);
+      const id = upload.location.split('/').pop() ?? '';
+      const onDisk = [
+        { name: id, size: 3 * CHUNK_BYTES },
+        { name: `${id}.json`, size: 0 },
+      ];
+      const stateOf = async (): Promise<Kept[]> =>
+        (await filesOf(dir.tus)).map((f) => (f.name.endsWith('.json') ? { ...f, size: 0 } : f));
+      assert.deepEqual(await stateOf(), onDisk);
+      // SIGTERM, as Kubernetes stops a pod: NestJS runs its shutdown hooks
+      // (`enableShutdownHooks()`) and then sends itself the signal again, so the process ends by
+      // the signal and not with an exit code.
+      const stopping = app;
+      stopping.signal('SIGTERM');
+      assert.deepEqual(await stopping.exited(), { code: null, signal: 'SIGTERM' });
+      assert.deepEqual(await stateOf(), onDisk);
+      // A new process on the same folder, at another port: it knows the upload from its file and
+      // its record.
+      app = await dir.start('nest');
+      upload.moveTo(app);
+      const head = await upload.resume();
+      assert.equal(head.status, 200);
+      assert.equal(head.headers?.['upload-length'], String(ride.size));
+      assert.equal(upload.offset, 3 * CHUNK_BYTES);
+      const last = await upload.sendTo();
+      assert.equal(last.status, 200);
+      assert.equal((last.body as Receipt).size, ride.size);
+      assert.deepEqual(await tusFiles(), [{ name: id, size: ride.size }]);
+      assert.equal(await hashOfFile(join(dir.tus, id)), ride.hash());
+      assert.doesNotMatch(app.output, /ERROR/);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  test(
+    '[nvl-t986] NestJS: killed (SIGKILL) in the middle of a chunk, a chunked upload goes on after the restart from the byte its file got last, past its last whole chunk, and the file is the video byte for byte',
+    async () => {
+      // The same 48 MiB and the same byte as on the Leyyo side (nvl-t984): 60 % are 28.8 MiB.
+      const ride = new Video(48 * MIB);
+      const cutAt = Math.floor(ride.size * 0.6);
+      const upload = tus(ride);
+      await upload.create();
+      await upload.sendTo(3 * CHUNK_BYTES);
+      const id = upload.location.split('/').pop() ?? '';
+      // 24 MiB are in; the fourth chunk stands at 4.8 MiB with its connection open when the
+      // process is killed.
+      await upload.stallAfter(cutAt - 3 * CHUNK_BYTES);
+      const killed = app;
+      killed.signal('SIGKILL');
+      assert.deepEqual(await killed.exited(), { code: null, signal: 'SIGKILL' });
+      // The file store wrote the open chunk into the file of the upload as it arrived: what the
+      // process had written is on disk (all 4.8 MiB in every run here), with no stop hook.
+      const [file] = await tusFiles();
+      assert.equal(file?.name, id);
+      const written = file.size;
+      assert.ok(written > 3 * CHUNK_BYTES && written <= cutAt, `the file holds ${String(written)}`);
+      app = await dir.start('nest');
+      upload.moveTo(app);
+      const head = await upload.resume();
+      assert.equal(head.status, 200);
+      assert.equal(head.headers?.['upload-length'], String(ride.size));
+      // The offset is the size of the file: the client sends only what the file misses.
+      assert.equal(upload.offset, written);
+      const last = await upload.sendTo();
+      assert.equal(last.status, 200);
+      assert.equal((last.body as Receipt).size, ride.size);
+      assert.deepEqual(await tusFiles(), [{ name: id, size: ride.size }]);
+      assert.equal(await hashOfFile(join(dir.tus, id)), ride.hash());
+      assert.doesNotMatch(app.output, /ERROR/);
     },
     TEST_TIMEOUT_MS,
   );

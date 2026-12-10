@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-large-upload",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "private": true,
   "description": "Large uploads, NestJS next to Leyyo: 64 MB in the suite, 500 MB and 1 GB in the measurement command; memory and disk storage, tus, limits, a cut connection, three at once, content against the declared type",
   "keywords": [

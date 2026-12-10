@@ -413,11 +413,20 @@ export class TusUpload {
   private _open: ClientRequest | undefined;
 
   constructor(
-    private readonly _app: ShopApp,
+    private _app: ShopApp,
     private readonly _path: string,
     private readonly _video: Video,
     private readonly _file: FormFile = {},
   ) {}
+
+  /**
+   * Goes on at another process of the application, as after a restart: the same upload under
+   * the same path, at the address of that process.
+   */
+  moveTo(app: ShopApp): void {
+    this._app = app;
+    this.location = new URL(new URL(this.location).pathname, app.url).href;
+  }
 
   /** The offset the client stands at. */
   get offset(): number {
@@ -490,11 +499,8 @@ export class TusUpload {
     }
   }
 
-  /**
-   * Starts the next chunk and closes the connection after `bytes` of it, as a network that
-   * drops does.
-   */
-  async cutAfter(bytes: number): Promise<void> {
+  /** Starts the next chunk and writes `bytes` of it; the connection stays open. */
+  private async begin(bytes: number): Promise<ClientRequest> {
     const chunk = this._video.read(this._offset, CHUNK_BYTES);
     const req = request(this.location, {
       method: 'PATCH',
@@ -510,9 +516,26 @@ export class TusUpload {
     for (let at = 0; at < bytes; at += WRITE_BYTES) {
       await write(req, chunk.subarray(at, Math.min(bytes, at + WRITE_BYTES)));
     }
-    // What was written is on its way: the server gets it before the connection closes.
+    // What was written is on its way: the server gets it before anything else happens.
     await sleep(200);
+    return req;
+  }
+
+  /**
+   * Starts the next chunk and closes the connection after `bytes` of it, as a network that
+   * drops does.
+   */
+  async cutAfter(bytes: number): Promise<void> {
+    const req = await this.begin(bytes);
     req.destroy();
+  }
+
+  /**
+   * Starts the next chunk and stops after `bytes` of it with the connection open, as a client on
+   * a slow line stands in the middle of a chunk; `leave` closes it.
+   */
+  async stallAfter(bytes: number): Promise<void> {
+    await this.begin(bytes);
   }
 
   /** Asks the server where the upload stands (`HEAD`) and goes on from there. */

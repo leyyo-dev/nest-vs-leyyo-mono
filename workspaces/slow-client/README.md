@@ -11,7 +11,7 @@ goes to 127.0.0.1, to a process the suite or the command started itself, never t
 
 ```sh
 npm test -w @leyyo/nest-vs-leyyo-slow-client                 # the facts, about 35 s
-node workspaces/slow-client/commands/measure.cjs             # the times and the memory, about 27 minutes
+node workspaces/slow-client/commands/measure.cjs             # the times and the memory, about 26 minutes
 node workspaces/slow-client/commands/measure.cjs --quick     # the same steps in about 4 minutes, to see it work
 ```
 
@@ -22,7 +22,7 @@ adapter as the community row.
 Tested (2026-12-10): Node.js 24.22.1, TypeScript 6.0.3; `@nestjs/core`, `@nestjs/common`,
 `@nestjs/platform-express` (Express 5.3.0) and `@nestjs/platform-fastify` (Fastify 5.12.8)
 12.6.3, class-validator 0.15.1, class-transformer 0.5.1; `@leyyo/core` 2.0.170, `@leyyo/server`
-2.0.81 on `@leyyo/server-node` 2.0.25, `@leyyo/common-http` 2.0.67, `@leyyo/security` 2.0.34.
+2.0.82 on `@leyyo/server-node` 2.0.25, `@leyyo/common-http` 2.0.67, `@leyyo/security` 2.0.34.
 
 The neighbours of this topic: `workspaces/abort` is the client that leaves (here it stays),
 `workspaces/upload` has a connection left open after a form far past its limit (nvl-t805),
@@ -51,16 +51,16 @@ non-readers the server is asked how many connections it holds (`GET /probe/serve
 
 Read from the running `node:http` server of each application.
 
-| Limit of `node:http`                          | Leyyo (nvl-t919)                                         | NestJS, Express (nvl-t924) | NestJS, Fastify (nvl-t929) |
-| --------------------------------------------- | -------------------------------------------------------- | -------------------------- | -------------------------- |
-| `headersTimeout`, the headers of a request    | 60 s, set by Leyyo                                       | 60 s, Node's default       | 60 s, Node's default       |
-| `requestTimeout`, the whole request           | 300 s, set by Leyyo                                      | 300 s, Node's default      | **none**: Fastify sets `0` |
-| `keepAliveTimeout`, an idle connection        | 72 s, set by Leyyo                                       | 5 s, Node's default        | 72 s, set by Fastify       |
-| `timeout`, a socket without a byte either way | none                                                     | none                       | none                       |
-| the check of the first two                    | every 15 s, set by Leyyo: a quarter of the smaller limit | every 30 s, Node's default | every 30 s, Node's default |
-| `maxConnections`                              | none; an option of `.http(...)` (nvl-t920)               | none                       | none                       |
-| a streamed answer nobody reads                | 60 s (`streamWriteStallMs`)                              | no limit                   | no limit                   |
-| a whole answer nobody reads                   | the same 60 s (its README; run with 2 s, nvl-t922)       | no limit                   | no limit                   |
+| Limit of `node:http`                          | Leyyo (nvl-t919)                                              | NestJS, Express (nvl-t924) | NestJS, Fastify (nvl-t929) |
+| --------------------------------------------- | ------------------------------------------------------------- | -------------------------- | -------------------------- |
+| `headersTimeout`, the headers of a request    | 60 s, set by Leyyo                                            | 60 s, Node's default       | 60 s, Node's default       |
+| `requestTimeout`, the whole request           | 300 s, set by Leyyo                                           | 300 s, Node's default      | **none**: Fastify sets `0` |
+| `keepAliveTimeout`, an idle connection        | 72 s, set by Leyyo                                            | 5 s, Node's default        | 72 s, set by Fastify       |
+| `timeout`, a socket without a byte either way | none                                                          | none                       | none                       |
+| the check of the first two                    | every 15 s, set by Leyyo: a quarter of the smaller limit      | every 30 s, Node's default | every 30 s, Node's default |
+| `maxConnections`                              | none; an option of `.http(...)` (nvl-t920)                    | none                       | none                       |
+| a streamed answer nobody reads                | 60 s (`streamWriteStallMs`)                                   | no limit                   | no limit                   |
+| a whole answer nobody reads                   | the same 60 s (run with 2 s, nvl-t922; 60.5 s in the command) | no limit                   | no limit                   |
 
 Leyyo's three values are options of `.http(...)` with defaults of their own
 (`headersTimeoutMs`, `requestTimeoutMs`, `keepAliveTimeoutMs`), the same on its Express and
@@ -74,11 +74,6 @@ adapters keep Node's 30 s.
 
 ## How long a slow connection is kept, with the defaults
 
-The times, counts and memory of this section, of "How many connections a process holds" and of
-the measured table of "Tightening it" are of 2026-12-10 with `@leyyo/server` 2.0.78, before the
-fixes of 2.0.79 that "Findings against Leyyo" names (limits kept, the unread whole answer cut,
-bytes written once); the suite above runs on 2.0.81.
-
 What the suite asserts, without the clock: after 8 s every slow client is still held on all
 three, and a normal request is answered meanwhile; only the idle connection of the Express
 adapter is closed by then (nvl-t919, nvl-t924, nvl-t929). Nothing is logged at `warn` or above
@@ -86,32 +81,40 @@ meanwhile, with one exception the Leyyo test allows and reads: a line of the wat
 loop that names `GET /parts`, which comes only when the machine is busy (finding 12). The times,
 from the command:
 
-| The client                                | Leyyo                                                                       | NestJS, Express                                                             | NestJS, Fastify                                                             |
-| ----------------------------------------- | --------------------------------------------------------------------------- | --------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| connects and sends nothing                | cut after 90 s, 408 Request Timeout, no body                                | cut after 89.9 s, 408 Request Timeout, no body                              | cut after 89.9 s, 408 Request Timeout with a JSON body                      |
-| headers, one line a second, never the end | cut after 90 s, 408 Request Timeout, no body                                | cut after 89.9 s, 408 Request Timeout, no body                              | cut after 89.9 s, 408 Request Timeout with a JSON body                      |
-| a body of 4000 bytes, one byte a second   | cut after 330 s, 408 Request Timeout, no body                               | cut after 329.9 s, 408 Request Timeout, no body                             | still open after 400.1 s                                                    |
-| one request answered, then idle           | cut after 73 s, after its 200 OK                                            | cut after 6 s, after its 200 OK                                             | cut after 73 s, after its 200 OK                                            |
-| reads nothing of the streamed catalog     | cut after 60.4 s; 0 of 3 get the whole answer when they read after all      | still held after 150.1 s; the whole answer is there when it reads after all | still held after 150.1 s; the whole answer is there when it reads after all |
-| reads nothing of the 11 MB answer         | still held after 150.1 s; the whole answer is there when it reads after all | still held after 150.1 s; the whole answer is there when it reads after all | still held after 150.1 s; the whole answer is there when it reads after all |
+| The client                                | Leyyo                                                                                 | NestJS, Express                                                             | NestJS, Fastify                                                             |
+| ----------------------------------------- | ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| connects and sends nothing                | cut after 75 s, 408 leyyo.http.RequestTooSlowError with a JSON body                   | cut after 90 s, 408 Request Timeout, no body                                | cut after 90 s, 408 Request Timeout with a JSON body                        |
+| headers, one line a second, never the end | cut after 75 s, 408 leyyo.http.RequestTooSlowError with a JSON body                   | cut after 90 s, 408 Request Timeout, no body                                | cut after 90 s, 408 Request Timeout with a JSON body                        |
+| a body of 4000 bytes, one byte a second   | cut after 315 s, 408 leyyo.http.RequestTooSlowError with a JSON body                  | cut after 330 s, 408 Request Timeout, no body                               | still open after 400.2 s                                                    |
+| one request answered, then idle           | cut after 73 s, after its 200 OK                                                      | cut after 6 s, after its 200 OK                                             | cut after 73 s, after its 200 OK                                            |
+| reads nothing of the streamed catalog     | cut after 60.5 s; 0 of 3 get the whole answer when they read after all                | still held after 150.5 s; the whole answer is there when it reads after all | still held after 150.2 s; the whole answer is there when it reads after all |
+| reads nothing of the 11 MB answer         | cut after 60.5 s (60.5 to 61.5); 0 of 3 get the whole answer when they read after all | still held after 150.4 s; the whole answer is there when it reads after all | still held after 150 s; the whole answer is there when it reads after all   |
 
 3 connection(s) of each kind at once on one process; watched for 400 s, the clients that do not read for 150 s each.
 
 The senders are timed by the client, the two clients that do not read by asking the server
 twice a second, so their times are good to about a second. The three connections of a kind were
-opened together and were cut together.
+opened together and were cut together; one of Leyyo's three whole answers a second after the
+other two.
 
-- **Silent and slow headers**: cut after 90 s on all three (89.9 s on both NestJS adapters), not
-  after the 60 s of `headersTimeout`: the limit, then the next check of Node.js. Equal.
-- **A slow body**: cut after 330 s on Leyyo and 329.9 s on the Express adapter, the 300 s and the
-  next check; equal. On the Fastify adapter all three were still open when the watch ended after
-  400 s.
+- **Silent and slow headers**: cut after 75 s on Leyyo and after 90 s on both NestJS adapters,
+  not after the 60 s of `headersTimeout`: the limit, then the next check, which Leyyo runs every
+  15 s and Node.js every 30 s. The limit is the same; Leyyo cuts 15 s sooner.
+- **A slow body**: cut after 315 s on Leyyo and after 330 s on the Express adapter, the 300 s and
+  the next check; again 15 s apart. On the Fastify adapter all three were still open when the
+  watch ended after 400 s.
 - **An idle connection**: cut after 6 s on the Express adapter, after 73 s on Leyyo and on the
   Fastify adapter.
-- **A streamed answer nobody reads**: Leyyo cut all three after 60.4 s and logged one warning for
+- **What the client gets**: Leyyo's `408 leyyo.http.RequestTooSlowError` with a JSON body, Node's
+  bare `408 Request Timeout` on the Express adapter, a 408 with a JSON body on the Fastify
+  adapter. Leyyo logged one warning for each of its nine cuts, the NestJS adapters nothing.
+- **A streamed answer nobody reads**: Leyyo cut all three after 60.5 s and logged one warning for
   each; a client that reads after all then gets 0.8 MB of the 11.2 MB. Both NestJS adapters still
   held all three after 150 s, and the whole answer was there for a client that read after all.
-- **A whole answer nobody reads**: still held after 150 s on all three; equal.
+- **A whole answer nobody reads**: Leyyo cut all three after 60.5 to 61.5 s, by the same limit,
+  and logged one warning for each; a client that reads after all then gets 2.4 to 2.6 MB of the
+  11.2 MB. Both NestJS adapters still held all three after 150 s, and the whole answer was there
+  for a client that read after all.
 
 ## How many connections a process holds, and what they cost
 
@@ -127,67 +130,88 @@ none for the 20 that follow within its minute), and answers again once one of th
 server (not run). The numbers for 5000 connections and for 20 clients that do not read, from the
 command:
 
-| The client                                | Server          | Held at once | RSS before                | RSS with them              | RSS per connection     | in buffers (`arrayBuffers`) | `GET /parts/top` before, median | meanwhile, median      | meanwhile, slowest     | failed |
-| ----------------------------------------- | --------------- | ------------ | ------------------------- | -------------------------- | ---------------------- | --------------------------- | ------------------------------- | ---------------------- | ---------------------- | ------ |
-| headers, one line a second, never the end | Leyyo           | 5000 of 5000 | 321.7 MB (318.1 to 362.6) | 361.8 MB (359 to 404.6)    | 8.4 kB (8.2 to 8.6)    | 0.3 MB (0.3 to 11)          | 0.39 ms (0.35 to 0.54)          | 0.35 ms (0.29 to 0.37) | 5.33 ms (1.7 to 5.6)   | 0      |
-| headers, one line a second, never the end | NestJS, Express | 5000 of 5000 | 236.1 MB (235.6 to 241.4) | 285.5 MB (284.5 to 286)    | 10.2 kB (8.8 to 10.2)  | 11 MB                       | 0.29 ms (0.24 to 0.3)           | 0.27 ms (0.24 to 0.28) | 1.51 ms (0.89 to 2.68) | 0      |
-| headers, one line a second, never the end | NestJS, Fastify | 5000 of 5000 | 253.1 MB (252.3 to 253.2) | 300.2 MB (299.4 to 300.4)  | 9.6 kB (9.5 to 9.9)    | 0.3 MB                      | 0.21 ms (0.21 to 0.22)          | 0.21 ms (0.2 to 0.22)  | 1.07 ms (0.92 to 1.49) | 0      |
-| connects and sends nothing                | Leyyo           | 5000 of 5000 | 360.3 MB (321.9 to 361.8) | 402.3 MB (358.3 to 405.6)  | 8.3 kB (7.5 to 9.3)    | 11 MB (0.3 to 11)           | 0.38 ms (0.34 to 0.49)          | 0.42 ms (0.41 to 0.47) | 2 ms (1.88 to 6.75)    | 0      |
-| connects and sends nothing                | NestJS, Express | 5000 of 5000 | 240.6 MB (236.4 to 242.7) | 285.8 MB (283.5 to 289.4)  | 8.8 kB (8.8 to 10.9)   | 11 MB                       | 0.26 ms (0.24 to 0.28)          | 0.27 ms (0.21 to 0.29) | 0.99 ms (0.91 to 1.46) | 0      |
-| connects and sends nothing                | NestJS, Fastify | 5000 of 5000 | 251.5 MB (250.2 to 254)   | 300.2 MB (299 to 304)      | 10 kB (9.5 to 10.8)    | 0.3 MB                      | 0.21 ms (0.2 to 0.24)           | 0.21 ms (0.21 to 0.24) | 1.61 ms (0.88 to 1.75) | 0      |
-| reads nothing of the streamed catalog     | Leyyo           | 20 of 20     | 361.2 MB (361.1 to 361.6) | 447.3 MB (447.1 to 447.8)  | 4.3 MB                 | 27.5 MB                     | 0.37 ms (0.34 to 0.42)          | 0.35 ms (0.33 to 0.48) | 1.47 ms (1.41 to 1.6)  | 0      |
-| reads nothing of the streamed catalog     | NestJS, Express | 20 of 20     | 241.7 MB (236 to 241.9)   | 323.5 MB (315.6 to 323.5)  | 4.1 MB (4 to 4.1)      | 14.7 MB                     | 0.28 ms (0.26 to 0.28)          | 0.25 ms (0.23 to 0.28) | 1.2 ms (0.99 to 4.75)  | 0      |
-| reads nothing of the streamed catalog     | NestJS, Fastify | 20 of 20     | 250.3 MB (248.3 to 251.8) | 327.1 MB (324.2 to 330.6)  | 3.8 MB (3.8 to 4)      | 4 MB                        | 0.2 ms (0.2 to 0.24)            | 0.24 ms (0.2 to 0.25)  | 0.94 ms (0.91 to 1.13) | 0      |
-| reads nothing of the 11 MB answer         | Leyyo           | 20 of 20     | 361.6 MB (359.5 to 362.9) | 1086.3 MB (1075.4 to 1093) | 36.2 MB (35.8 to 36.6) | 640.1 MB                    | 0.4 ms (0.36 to 0.42)           | 0.38 ms (0.32 to 0.44) | 0.97 ms (0.88 to 1.12) | 0      |
-| reads nothing of the 11 MB answer         | NestJS, Express | 20 of 20     | 235.2 MB (234.9 to 239.6) | 619.5 MB (611.4 to 647.9)  | 19.2 MB (18.6 to 20.6) | 213.6 MB                    | 0.27 ms (0.23 to 0.28)          | 0.22 ms (0.21 to 0.23) | 2.85 ms (1.77 to 3.49) | 0      |
-| reads nothing of the 11 MB answer         | NestJS, Fastify | 20 of 20     | 252.8 MB (226.9 to 253.5) | 680.3 MB (666.3 to 774.6)  | 22.7 MB (20.7 to 26.1) | 640.2 MB                    | 0.23 ms (0.18 to 0.25)          | 0.22 ms (0.2 to 0.22)  | 0.92 ms (0.88 to 1.39) | 0      |
+| The client                                | Server          | Held at once | RSS at the start          | RSS before                | RSS with them             | RSS per connection     | in buffers (`arrayBuffers`) | `GET /parts/top` before, median | meanwhile, median      | meanwhile, slowest     | failed |
+| ----------------------------------------- | --------------- | ------------ | ------------------------- | ------------------------- | ------------------------- | ---------------------- | --------------------------- | ------------------------------- | ---------------------- | ---------------------- | ------ |
+| headers, one line a second, never the end | Leyyo           | 5000 of 5000 | 108.1 MB (106.8 to 111.2) | 301.5 MB (296.9 to 301.6) | 337.9 MB (336.3 to 342.6) | 8.1 kB (7.4 to 8.4)    | 10.9 MB                     | 0.45 ms (0.44 to 0.49)          | 0.41 ms (0.38 to 0.43) | 1.38 ms (1.26 to 3.08) | 0      |
+| headers, one line a second, never the end | NestJS, Express | 5000 of 5000 | 120.6 MB (118.7 to 121.9) | 238.4 MB (219.6 to 242.1) | 285.8 MB (259.2 to 289.8) | 8.9 kB (8.1 to 10.5)   | 11 MB                       | 0.31 ms (0.26 to 0.32)          | 0.32 ms (0.3 to 0.33)  | 2.75 ms (2.24 to 2.9)  | 0      |
+| headers, one line a second, never the end | NestJS, Fastify | 5000 of 5000 | 124.6 MB (122.3 to 124.9) | 249 MB (230.8 to 252.3)   | 297.3 MB (272.3 to 297.7) | 9.3 kB (8.5 to 9.9)    | 0.3 MB                      | 0.23 ms (0.22 to 0.29)          | 0.27 ms (0.22 to 0.27) | 2.8 ms (0.61 to 3.22)  | 0      |
+| connects and sends nothing                | Leyyo           | 5000 of 5000 | 110.3 MB (108.2 to 112.9) | 301.8 MB (300 to 302.2)   | 336.7 MB (336.6 to 342.9) | 7.5 kB (7.1 to 8.3)    | 10.9 MB                     | 0.51 ms (0.34 to 0.57)          | 0.33 ms (0.3 to 0.38)  | 1.37 ms (1.19 to 2.25) | 0      |
+| connects and sends nothing                | NestJS, Express | 5000 of 5000 | 118.4 MB (117.6 to 121)   | 215.2 MB (212 to 243.1)   | 258.3 MB (258.2 to 289.9) | 9.5 kB (8.8 to 9.6)    | 11 MB                       | 0.27 ms (0.25 to 0.29)          | 0.29 ms (0.23 to 0.29) | 1.62 ms (1.05 to 2.83) | 0      |
+| connects and sends nothing                | NestJS, Fastify | 5000 of 5000 | 123.9 MB (121.5 to 124.7) | 249.9 MB (231.8 to 252.7) | 297.5 MB (275.8 to 301.6) | 9.7 kB (9 to 10)       | 0.3 MB                      | 0.29 ms (0.24 to 0.31)          | 0.23 ms (0.22 to 0.27) | 0.69 ms (0.61 to 1.74) | 0      |
+| reads nothing of the streamed catalog     | Leyyo           | 20 of 20     | 111.3 MB (107 to 112.3)   | 301.9 MB (298 to 302.7)   | 305.5 MB (304.3 to 306.7) | 0.2 MB (0.1 to 0.3)    | 13.4 MB                     | 0.48 ms (0.47 to 0.53)          | 0.37 ms (0.32 to 0.45) | 1.99 ms (1.93 to 2.44) | 0      |
+| reads nothing of the streamed catalog     | NestJS, Express | 20 of 20     | 120.6 MB (118.8 to 122.5) | 236.6 MB (233.5 to 237.4) | 317.1 MB (314.4 to 317.2) | 4 MB                   | 14.7 MB                     | 0.32 ms (0.3 to 0.32)           | 0.3 ms (0.23 to 0.32)  | 2.54 ms (0.85 to 2.75) | 0      |
+| reads nothing of the streamed catalog     | NestJS, Fastify | 20 of 20     | 123.9 MB (123.3 to 124.6) | 251.6 MB (228.3 to 253.3) | 324.8 MB (232.9 to 331.4) | 3.6 MB (0.2 to 4)      | 4 MB                        | 0.23 ms (0.22 to 0.29)          | 0.23 ms (0.22 to 0.24) | 0.98 ms (0.81 to 1.92) | 0      |
+| reads nothing of the 11 MB answer         | Leyyo           | 20 of 20     | 108.6 MB (107.4 to 109.1) | 301.3 MB (298.3 to 302.1) | 775.6 MB (774.3 to 787.4) | 23.7 MB (23.6 to 24.5) | 213.5 MB                    | 0.44 ms (0.41 to 0.44)          | 0.35 ms (0.27 to 0.39) | 0.75 ms (0.62 to 0.84) | 0      |
+| reads nothing of the 11 MB answer         | NestJS, Express | 20 of 20     | 120.3 MB (117.7 to 122.7) | 238.4 MB (217.1 to 243.5) | 602.9 MB (580.2 to 642)   | 19.3 MB (16.8 to 20.2) | 213.6 MB                    | 0.31 ms (0.3 to 0.35)           | 0.27 ms (0.22 to 0.29) | 3.47 ms (1.63 to 6.42) | 0      |
+| reads nothing of the 11 MB answer         | NestJS, Fastify | 20 of 20     | 122.1 MB (120.6 to 123.1) | 249.9 MB (246.8 to 250.2) | 679.3 MB (666.1 to 715.2) | 21.5 MB (20.8 to 23.4) | 640.2 MB                    | 0.24 ms (0.24 to 0.4)           | 0.21 ms (0.2 to 0.22)  | 0.57 ms (0.5 to 1.02)  | 0      |
 
 Median of 3 run(s), lowest to highest in brackets; each run a fresh process; 100 normal requests one after another, each on a new connection; RSS read with `ps`, the buffers from `process.memoryUsage()` of the application.
 
 Each column is the median of its own three values, so "RSS with them" less "RSS before" is not
-exactly the per-connection column times the connections.
+exactly the per-connection column times the connections. "RSS at the start" is read right after
+the process listens; "RSS before" after the catalog was read once as a whole answer and once as
+a stream (see the method).
 
 - **Held**: 5000 of 5000 on all three, in every run, and 20 of 20 non-readers; no normal request
   failed meanwhile on any row. Equal.
-- **What 5000 slow connections cost**: 36 to 53 MB of RSS on every server. Per connection with
-  slow headers: Leyyo 8.4 kB (8.2 to 8.6), the Express adapter 10.2 kB (8.8 to 10.2), the Fastify
-  adapter 9.6 kB (9.5 to 9.9); Leyyo is the lowest and the ranges do not overlap, a difference of
-  6 to 9 MB over 5000 connections. Silent connections: Leyyo 8.3 kB (7.5 to 9.3) and the Express
-  adapter 8.8 kB (8.8 to 10.9) overlap, equal; the Fastify adapter 10 kB (9.5 to 10.8).
-- **The whole process**: Leyyo's is the largest before any slow client, 318 to 363 MB against 235
-  to 243 MB on the Express adapter and 227 to 254 MB on the Fastify adapter, so with 5000
-  connections held it stands at 358 to 406 MB against 284 to 289 MB and 299 to 304 MB. Leyyo's
-  runs of one row start in two groups, about 320 MB and about 361 MB (its buffers 0.3 MB and
-  11 MB): the command reads `/parts` once before this sample, and whether the buffers of that
-  11 MB answer were collected by then decides between the two (explained by the Leyyo side on
-  2026-12-10; not a difference between starts).
-- **Normal requests meanwhile**: on every row of every server the median with the slow
-  connections held lies inside the range of the median before them: none of the three slows
-  down. The medians themselves: Leyyo 0.37 to 0.40 ms, the Express adapter 0.26 to 0.29 ms, the
-  Fastify adapter 0.20 to 0.23 ms; NestJS is ahead on both adapters, by 0.1 to 0.2 ms of a
-  request on a new loopback connection.
+- **What 5000 slow connections cost**: 35 to 51 MB of RSS on every server. Per connection with
+  slow headers: Leyyo 8.1 kB (7.4 to 8.4), the Express adapter 8.9 kB (8.1 to 10.5), the Fastify
+  adapter 9.3 kB (8.5 to 9.9); Leyyo and the Express adapter overlap, equal, and Leyyo is below
+  the Fastify adapter with 0.1 kB between the ranges, 6 MB over 5000 connections by the medians.
+  Silent connections: Leyyo 7.5 kB (7.1 to 8.3) is the lowest and overlaps neither the Express
+  adapter's 9.5 kB (8.8 to 9.6) nor the Fastify adapter's 9.7 kB (9 to 10), a difference of 10 to
+  11 MB over 5000 connections.
+- **The whole process, at the start**: Leyyo's is the smallest, 107 to 113 MB against 118 to
+  123 MB on the Express adapter and 121 to 125 MB on the Fastify adapter.
+- **The whole process, after the catalog was read twice**: Leyyo's is the largest, 297 to 303 MB
+  against 212 to 244 MB on the Express adapter and 228 to 253 MB on the Fastify adapter. The two
+  reads add 189 to 195 MB to Leyyo's process, 94 to 126 MB to the Express adapter's and 105 to
+  129 MB to the Fastify adapter's. With 5000 connections held it stands at 336 to 343 MB against
+  258 to 290 MB and 272 to 302 MB. Leyyo's twelve runs lie within 6 MB of each other before the
+  slow clients (296.9 to 302.7); the runs of both adapters fall into two groups, 212 to 220 MB
+  and 234 to 244 MB on Express, 228 to 232 MB and 247 to 253 MB on Fastify (the result file).
+- **Normal requests meanwhile**: on no row of any server is the median with the slow connections
+  held above the range of the median before them: none of the three slows down. On all four rows
+  of Leyyo it is below that range, 0.33 to 0.41 ms against 0.44 to 0.51 ms before; why is not
+  looked into here. Before the slow connections NestJS is ahead on both adapters on every row,
+  0.27 to 0.32 ms on Express and 0.23 to 0.29 ms on Fastify against Leyyo's 0.44 to 0.51 ms, by
+  0.13 to 0.25 ms of a request on a new loopback connection. With them held the Fastify adapter
+  is ahead on every row (0.21 to 0.27 ms, by 0.10 to 0.14 ms) and the Express adapter by the
+  medians (0.27 to 0.32 ms, by 0.04 to 0.09 ms); its range touches or overlaps Leyyo's on the two
+  rows of the clients that do not read.
 - **The slowest of the 100 requests meanwhile** is one request of a run and stays below 7 ms
-  everywhere. With slow headers Leyyo's 5.33 ms (1.7 to 5.6) overlaps the Express adapter's
-  1.51 ms (0.89 to 2.68) and is above the Fastify adapter's 1.07 ms (0.92 to 1.49); with silent
-  connections Leyyo's 2 ms (1.88 to 6.75) is above both (0.91 to 1.46 and 0.88 to 1.75); with the
-  whole answer unread Leyyo's 0.97 ms (0.88 to 1.12) is below the Express adapter's 2.85 ms (1.77
-  to 3.49) and equal to the Fastify adapter's 0.92 ms (0.88 to 1.39).
+  everywhere. With slow headers Leyyo's 1.38 ms (1.26 to 3.08), the Express adapter's 2.75 ms
+  (2.24 to 2.9) and the Fastify adapter's 2.8 ms (0.61 to 3.22) overlap, equal; with silent
+  connections too (1.37 ms, 1.19 to 2.25; 1.62 ms, 1.05 to 2.83; 0.69 ms, 0.61 to 1.74). With the
+  stream unread Leyyo's 1.99 ms (1.93 to 2.44) overlaps the Express adapter's 2.54 ms (0.85 to
+  2.75) and is above the Fastify adapter's 0.98 ms (0.81 to 1.92); with the whole answer unread
+  Leyyo's 0.75 ms (0.62 to 0.84) is below the Express adapter's 3.47 ms (1.63 to 6.42) and equal
+  to the Fastify adapter's 0.57 ms (0.5 to 1.02).
 - **20 clients that read nothing of the stream**, 5 s after they asked (Leyyo stops them after
-  60 s, see above): 4.3 MB of RSS each on Leyyo, 4.1 MB (4 to 4.1) on the Express adapter, 3.8 MB
-  (3.8 to 4) on the Fastify adapter. NestJS is ahead by 0.2 to 0.5 MB a client.
-- **20 clients that read nothing of the whole answer**: 36.2 MB of RSS each on Leyyo (35.8 to
-  36.6), 19.2 MB (18.6 to 20.6) on the Express adapter, 22.7 MB (20.7 to 26.1) on the Fastify
-  adapter; the process stands at 1086 MB, 620 MB and 680 MB. NestJS is ahead on both adapters:
-  such a client costs Leyyo 10 to 18 MB more. In buffers the Express adapter holds 213.6 MB, the
-  answer once for each client; Leyyo and the Fastify adapter hold 640 MB, three times that. The
-  JavaScript heap of Leyyo is 396 to 445 MB meanwhile, against 105 to 107 MB and 110 to 216 MB
-  (the result file). The Fastify row has the widest range: one run at 774.6 MB, the two others
-  at 666.3 and 680.3 MB.
-- **Logged**: each of Leyyo's twelve runs of this table wrote one line at `warn` or above, the
-  NestJS runs none. The line was looked up afterwards: `leyyo.http.ReplyStream`, "a stream was not
-  written to its end", logged for the warm-up read of the feed although the client got all of
-  it (finding 8). It does not belong to the slow clients; the suite finds none with 300
-  connections (nvl-t920).
+  60 s, see above): 0.2 MB of RSS each on Leyyo (0.1 to 0.3), 4 MB on the Express adapter, 3.6 MB
+  (0.2 to 4) on the Fastify adapter; the process stands at 306 MB, 317 MB and 325 MB. Leyyo is
+  ahead of the Express adapter by 3.7 to 3.9 MB a client, about 75 MB with 20 of them. Two runs
+  of the Fastify adapter are at 3.6 and 4 MB a client and one at 0.2 MB (its process at 232.9 MB
+  and its JavaScript heap at 63 MB, against 126 to 131 MB in the two others; the result file),
+  so the ranges of Leyyo and the Fastify adapter overlap in that one run. In buffers: 13.4 MB on
+  Leyyo, 14.7 MB on Express, 4 MB on Fastify.
+- **20 clients that read nothing of the whole answer**, 5 s after they asked (Leyyo cuts them
+  after 60 s, see above): 23.7 MB of RSS each on Leyyo (23.6 to 24.5), 19.3 MB (16.8 to 20.2) on
+  the Express adapter, 21.5 MB (20.8 to 23.4) on the Fastify adapter; the process stands at
+  776 MB, 603 MB and 679 MB. NestJS is ahead on both adapters: by the medians such a client costs
+  Leyyo 4.4 MB more than on Express and 2.2 MB more than on Fastify, and the ranges do not
+  overlap (0.2 MB between Leyyo's lowest run and the Fastify adapter's highest). In buffers Leyyo
+  holds 213.5 MB and the Express adapter 213.6 MB, the answer once for each client; the Fastify
+  adapter holds 640.2 MB, three times that. The JavaScript heap meanwhile is 116 to 147 MB on
+  Leyyo, 85 to 107 MB on Express and 131 to 174 MB on Fastify (the result file).
+- **Logged**: nine of Leyyo's twelve runs of this table wrote no line at `warn` or above, and no
+  NestJS run wrote one. Each of Leyyo's three runs with 20 clients that ask for the whole answer
+  at once wrote one line: `leyyo.http.LoopWatch`, "the event loop was held", with `heldMs` 6367,
+  1687 and 1968 and the route `GET /parts` (finding 12). The 20 answers of 11 MB were made at
+  once and held Leyyo's loop for 1.7 to 6.4 s in one piece. NestJS has no such watch, so the
+  command says nothing of the loop of the two adapters in this row. The 100 normal requests of
+  the row are sent 5 s after the clients asked, after that piece, so the "meanwhile" columns do
+  not show it.
 
 ## Tightening it
 
@@ -208,33 +232,37 @@ Limits of 2 s for the headers, 4 s for the whole request and 1 s for an idle con
 
 The times of the tightened limits, from the command:
 
-| The client                                                            | Leyyo                                                                      | NestJS, Express                                                            | NestJS, Fastify                                                            |
-| --------------------------------------------------------------------- | -------------------------------------------------------------------------- | -------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| connects and sends nothing, the limits alone                          | cut after 30 s, 408 Request Timeout, no body                               | cut after 29.9 s, 408 Request Timeout, no body                             | cut after 29.9 s, 408 Request Timeout with a JSON body                     |
-| headers, one line a second, never the end, the limits alone           | cut after 30 s, 408 Request Timeout, no body                               | cut after 29.9 s, 408 Request Timeout, no body                             | cut after 29.9 s, 408 Request Timeout with a JSON body                     |
-| a body of 4000 bytes, one byte a second, the limits alone             | cut after 30 s, 408 Request Timeout, no body                               | cut after 29.9 s, 408 Request Timeout, no body                             | cut after 29.9 s, 408 Request Timeout with a JSON body                     |
-| one request answered, then idle, the limits alone                     | cut after 2 s, after its 200 OK                                            | cut after 2 s, after its 200 OK                                            | cut after 2 s, after its 200 OK                                            |
-| connects and sends nothing, and the check every second                | cut after 3 s, 408 Request Timeout, no body                                | cut after 3 s, 408 Request Timeout, no body                                | cut after 3 s, 408 Request Timeout with a JSON body                        |
-| headers, one line a second, never the end, and the check every second | cut after 3 s, 408 Request Timeout, no body                                | cut after 3 s, 408 Request Timeout, no body                                | cut after 3 s, 408 Request Timeout with a JSON body                        |
-| a body of 4000 bytes, one byte a second, and the check every second   | cut after 5 s, 408 Request Timeout, no body                                | cut after 5 s, 408 Request Timeout, no body                                | cut after 5 s, 408 Request Timeout with a JSON body                        |
-| one request answered, then idle, and the check every second           | cut after 2 s, after its 200 OK                                            | cut after 2 s, after its 200 OK                                            | cut after 2 s, after its 200 OK                                            |
-| reads nothing of the streamed catalog, the limits alone               | cut after 2.5 s; 0 of 1 get the whole answer when they read after all      | still held after 20.1 s; the whole answer is there when it reads after all | still held after 20.1 s; the whole answer is there when it reads after all |
-| reads nothing of the 11 MB answer, the limits alone                   | still held after 20.1 s; the whole answer is there when it reads after all | still held after 20.1 s; the whole answer is there when it reads after all | still held after 20.1 s; the whole answer is there when it reads after all |
-| reads nothing of the streamed catalog, and a socket timeout of 3 s    | cut after 2.5 s; 0 of 1 get the whole answer when they read after all      | cut after 9 s; 0 of 1 get the whole answer when they read after all        | cut after 9 s; 0 of 1 get the whole answer when they read after all        |
-| reads nothing of the 11 MB answer, and a socket timeout of 3 s        | cut after 9.6 s; 0 of 1 get the whole answer when they read after all      | cut after 9 s; 0 of 1 get the whole answer when they read after all        | cut after 9 s; 0 of 1 get the whole answer when they read after all        |
+| The client                                                            | Leyyo                                                                 | NestJS, Express                                                            | NestJS, Fastify                                                            |
+| --------------------------------------------------------------------- | --------------------------------------------------------------------- | -------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| connects and sends nothing, the limits alone                          | cut after 2.4 s, 408 leyyo.http.RequestTooSlowError with a JSON body  | cut after 30 s, 408 Request Timeout, no body                               | cut after 30 s, 408 Request Timeout with a JSON body                       |
+| headers, one line a second, never the end, the limits alone           | cut after 2.4 s, 408 leyyo.http.RequestTooSlowError with a JSON body  | cut after 30 s, 408 Request Timeout, no body                               | cut after 30 s, 408 Request Timeout with a JSON body                       |
+| a body of 4000 bytes, one byte a second, the limits alone             | cut after 4.4 s, 408 leyyo.http.RequestTooSlowError with a JSON body  | cut after 30 s, 408 Request Timeout, no body                               | cut after 30 s, 408 Request Timeout with a JSON body                       |
+| one request answered, then idle, the limits alone                     | cut after 2 s, after its 200 OK                                       | cut after 2 s, after its 200 OK                                            | cut after 2 s, after its 200 OK                                            |
+| connects and sends nothing, and the check every second                | cut after 3 s, 408 leyyo.http.RequestTooSlowError with a JSON body    | cut after 3 s, 408 Request Timeout, no body                                | cut after 3 s, 408 Request Timeout with a JSON body                        |
+| headers, one line a second, never the end, and the check every second | cut after 3 s, 408 leyyo.http.RequestTooSlowError with a JSON body    | cut after 3 s, 408 Request Timeout, no body                                | cut after 3 s, 408 Request Timeout with a JSON body                        |
+| a body of 4000 bytes, one byte a second, and the check every second   | cut after 5 s, 408 leyyo.http.RequestTooSlowError with a JSON body    | cut after 5 s, 408 Request Timeout, no body                                | cut after 5 s, 408 Request Timeout with a JSON body                        |
+| one request answered, then idle, and the check every second           | cut after 2 s, after its 200 OK                                       | cut after 2 s, after its 200 OK                                            | cut after 2 s, after its 200 OK                                            |
+| reads nothing of the streamed catalog, the limits alone               | cut after 2.5 s; 0 of 1 get the whole answer when they read after all | still held after 20.1 s; the whole answer is there when it reads after all | still held after 20.1 s; the whole answer is there when it reads after all |
+| reads nothing of the 11 MB answer, the limits alone                   | cut after 2.5 s; 0 of 1 get the whole answer when they read after all | still held after 20.1 s; the whole answer is there when it reads after all | still held after 20.1 s; the whole answer is there when it reads after all |
+| reads nothing of the streamed catalog, and a socket timeout of 3 s    | cut after 2.5 s; 0 of 1 get the whole answer when they read after all | cut after 9.1 s; 0 of 1 get the whole answer when they read after all      | cut after 9 s; 0 of 1 get the whole answer when they read after all        |
+| reads nothing of the 11 MB answer, and a socket timeout of 3 s        | cut after 2.5 s; 0 of 1 get the whole answer when they read after all | cut after 9.1 s; 0 of 1 get the whole answer when they read after all      | cut after 9.1 s; 0 of 1 get the whole answer when they read after all      |
 
-- **The limits alone**: silent, slow headers and a slow body are cut after 30 s on all three
-  (29.9 s on both NestJS adapters), not after 2 s or 4 s. Equal. The idle connection is cut after
-  2 s on all three.
+- **The limits alone**: Leyyo cuts the silent connection and the slow headers after 2.4 s and
+  the slow body after 4.4 s, with its own 408; both NestJS adapters cut all three after 30 s, at
+  the check of Node.js, not after 2 s or 4 s. The idle connection is cut after 2 s on all three,
+  equal.
 - **With the check every second**: 3 s for the silent connection and the slow headers, 5 s for
-  the slow body, 2 s for the idle connection, on all three. Equal.
+  the slow body, 2 s for the idle connection, on all three. Equal. On Leyyo that is 0.6 s later
+  than with its own check of every 500 ms.
 - **A streamed answer nobody reads**: Leyyo cuts it after 2.5 s (`streamWriteStallMs: 2_000`),
   and a client that reads after all gets 0.8 MB of the 11.2 MB; both NestJS adapters still hold
-  it after 20 s. **A whole answer nobody reads** is still held after 20 s on all three.
-- **A socket timeout of 3 s** cuts both non-readers after 9 s on both NestJS adapters and the
-  whole answer after 9.6 s on Leyyo, three times the value that was set, on all three; why is
-  not looked into here. Leyyo's stream is cut by its own limit first, after 2.5 s. A client that
-  was cut and reads after all gets 0.8 to 2.9 MB of the 11.2 MB.
+  it after 20 s.
+- **A whole answer nobody reads**: Leyyo cuts it after 2.5 s by the same limit, and a client that
+  reads after all gets 2.7 MB of the 11.2 MB; both NestJS adapters still hold it after 20 s.
+- **A socket timeout of 3 s** cuts both non-readers after 9 to 9.1 s on both NestJS adapters,
+  three times the value that was set; why is not looked into here. On Leyyo both are cut by its
+  own limit first, after 2.5 s, so the socket timeout does not act in this run. A client that
+  was cut and reads after all gets 0.8 MB of the stream and 1.9 to 2.5 MB of the whole answer.
 
 Lines without blanks and comments. The three limits: Leyyo 3 lines inside the `.http({ ... })`
 call it has anyway (4 with `streamWriteStallMs`); NestJS on Express 4 lines (the server, cast
@@ -248,16 +276,16 @@ setup 30, two entries 14, the probe of the suite 75), NestJS 170 lines in 11 fil
 
 ## What is checked, and what breaks silently
 
-| Step                                              | Leyyo                                                                                                                                                                                                                                                                                             | NestJS, Express                                                               | NestJS, Fastify                                                                      |
-| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| the developer names no limit                      | the three limits are set and looked at every 15 s; a stream nobody reads is stopped after 60 s, a whole answer by the same limit (nvl-t919; the 60 s by its README, run with 2 s in nvl-t922)                                                                                                     | Node's limits apply; an answer nobody reads has no limit (nvl-t924, nvl-t927) | a slow body has no limit at all, `requestTimeout` is `0`; nothing says so (nvl-t929) |
-| a limit below 30 s                                | kept: the check moves with the limit (nvl-t921)                                                                                                                                                                                                                                                   | taken without a word, acts at the next 30 s check (nvl-t926)                  | the same as Express (nvl-t931)                                                       |
-| a client that reads nothing of a whole answer     | cut after `streamWriteStallMs` with one warning in a context of its request, with its method and path; the line has the correlation id its client got in the head of the answer, sent by the client or not (nvl-t922, finding 11)                                                                 | nothing stops it and nothing is logged (nvl-t927)                             | the same as Express (nvl-t932)                                                       |
-| a slow client is cut                              | one warning for each; a slow body's line and its 408 carry the `Correlation-Id` the request sent, or one new id for both, and its method and path; without the headers there is no request, and line and 408 carry the id of the application's context, the same for every such client (nvl-t921) | no log line, at any level the application writes by default (nvl-t926)        | none (nvl-t931)                                                                      |
-| a streamed answer is written                      | nothing printed (nvl-t922; a `MaxListenersExceededWarning` for every streamed answer until `@leyyo/server` 2.0.79, finding 9)                                                                                                                                                                     | nothing printed (read by hand, 2026-12-10)                                    | nothing printed (read by hand, 2026-12-10)                                           |
-| a connection past `maxConnections`                | closed without a byte, a normal request too; one warning for the first, `connections past maxConnections were closed` with `dropped`, then at most one a minute by its README (nvl-t920; 21 closed, one line)                                                                                     | not run                                                                       | not run                                                                              |
-| the whole catalog is answered, 11 MB in one piece | the event loop is held about 350 ms for each `GET /parts` (by hand, finding 12); a watch warns, `the event loop was held` with `heldMs` and the routes, once a piece takes 1 s (`SERVER_LOOP_HOLD_WARN_MS`), which a busy machine reaches (nvl-t919 reads the line)                               | held 20 to 27 ms (by hand); no watch, nothing is logged however long          | held at most 25 ms (by hand); no watch                                               |
-| a socket timeout set by hand                      | it also cuts a request whose handler writes nothing for that long: a slow report, a long poll (Node.js documentation, not run)                                                                                                                                                                    | the same                                                                      | the same                                                                             |
+| Step                                              | Leyyo                                                                                                                                                                                                                                                                                                                  | NestJS, Express                                                               | NestJS, Fastify                                                                      |
+| ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| the developer names no limit                      | the three limits are set and looked at every 15 s; a stream nobody reads is stopped after 60 s, a whole answer by the same limit (nvl-t919; run with 2 s in nvl-t922, with the 60 s in the command)                                                                                                                    | Node's limits apply; an answer nobody reads has no limit (nvl-t924, nvl-t927) | a slow body has no limit at all, `requestTimeout` is `0`; nothing says so (nvl-t929) |
+| a limit below 30 s                                | kept: the check moves with the limit (nvl-t921)                                                                                                                                                                                                                                                                        | taken without a word, acts at the next 30 s check (nvl-t926)                  | the same as Express (nvl-t931)                                                       |
+| a client that reads nothing of a whole answer     | cut after `streamWriteStallMs` with one warning in a context of its request, with its method and path; the line has the correlation id its client got in the head of the answer, sent by the client or not (nvl-t922, finding 11)                                                                                      | nothing stops it and nothing is logged (nvl-t927)                             | the same as Express (nvl-t932)                                                       |
+| a slow client is cut                              | one warning for each; a slow body's line and its 408 carry the `Correlation-Id` the request sent, or one new id for both, and its method and path; without the headers there is no request, and line and 408 carry the id of the application's context, the same for every such client (nvl-t921)                      | no log line, at any level the application writes by default (nvl-t926)        | none (nvl-t931)                                                                      |
+| a streamed answer is written                      | nothing printed (nvl-t922; a `MaxListenersExceededWarning` for every streamed answer until `@leyyo/server` 2.0.79, finding 9)                                                                                                                                                                                          | nothing printed (read by hand, 2026-12-10)                                    | nothing printed (read by hand, 2026-12-10)                                           |
+| a connection past `maxConnections`                | closed without a byte, a normal request too; one warning for the first, `connections past maxConnections were closed` with `dropped`, then at most one a minute by its README (nvl-t920; 21 closed, one line)                                                                                                          | not run                                                                       | not run                                                                              |
+| the whole catalog is answered, 11 MB in one piece | the event loop is held about 350 ms for each `GET /parts` (by hand, finding 12), 1.7 to 6.4 s for 20 of them at once (the command); a watch warns, `the event loop was held` with `heldMs` and the routes, once a piece takes 1 s (`SERVER_LOOP_HOLD_WARN_MS`), which a busy machine reaches (nvl-t919 reads the line) | held 20 to 27 ms (by hand); no watch, nothing is logged however long          | held at most 25 ms (by hand); no watch                                               |
+| a socket timeout set by hand                      | it also cuts a request whose handler writes nothing for that long: a slow report, a long poll (Node.js documentation, not run)                                                                                                                                                                                         | the same                                                                      | the same                                                                             |
 
 ## Where NestJS is ahead or equal
 
@@ -283,55 +311,69 @@ setup 30, two entries 14, the probe of the suite 75), NestJS 170 lines in 11 fil
 - **Ahead, how long the whole catalog holds the event loop** (by hand, finding 12): 20 to 27 ms
   on Express and at most 25 ms on Fastify for one `GET /parts`, against about 350 ms on Leyyo;
   with six of them at once a normal request waits 0.13 s and 0.11 s against 2.2 s.
-- **Equal, the measured times**: 90 s for slow headers and a silent connection on all three,
-  330 s for a slow body on Leyyo and on Express, 30 s with the tightened limits alone and 3 s
-  and 5 s with the check every second on all three.
-- **Equal, 5000 slow connections**: all held on all three, no normal request failed, and the
-  median of a normal request is the same with them as without, on every server.
-- **Ahead, a normal request**: a median of 0.26 to 0.29 ms on Express and 0.20 to 0.23 ms on
-  Fastify against Leyyo's 0.37 to 0.40 ms, before and with the slow connections; 0.1 to 0.2 ms.
-- **Ahead, the size of the process**: 235 to 243 MB on Express and 227 to 254 MB on Fastify
-  before any slow client, against Leyyo's 318 to 363 MB.
-- **Ahead, a client that reads nothing of the whole answer**: 19.2 MB of RSS each on Express and
-  22.7 MB on Fastify against Leyyo's 36.2 MB; with 20 of them 620 MB and 680 MB against 1086 MB.
-- **Ahead, a client that reads nothing of the stream, while it is held**: 4.1 MB each on Express
-  and 3.8 MB on Fastify against Leyyo's 4.3 MB.
-- **Equal, a socket timeout of 3 s** acts after 9 s on both adapters and 9.6 s on Leyyo.
+- **Equal, the measured times with the check every second**: 3 s for slow headers and a silent
+  connection, 5 s for a slow body, 2 s for the idle connection, on all three. With the defaults
+  and with the tightened limits alone Leyyo cuts sooner (below).
+- **Equal, 5000 slow connections**: all held on all three, no normal request failed, and on no
+  server is the median of a normal request higher with them than without.
+- **Equal on Express, a connection with slow headers**: 8.9 kB of RSS (8.1 to 10.5) against
+  Leyyo's 8.1 kB (7.4 to 8.4); the ranges overlap.
+- **Ahead, a normal request**: before the slow connections a median of 0.27 to 0.32 ms on
+  Express and 0.23 to 0.29 ms on Fastify against Leyyo's 0.44 to 0.51 ms; with them held 0.27 to
+  0.32 ms and 0.21 to 0.27 ms against 0.33 to 0.41 ms. 0.04 to 0.25 ms of a request.
+- **Ahead, the size of the process once the catalog was answered**: 212 to 244 MB on Express and
+  228 to 253 MB on Fastify after one whole answer and one stream of the catalog, against Leyyo's
+  297 to 303 MB. At the start Leyyo's is the smaller one, 107 to 113 MB against 118 to 125 MB.
+- **Ahead, a client that reads nothing of the whole answer, while it is held**: 19.3 MB of RSS
+  each on Express and 21.5 MB on Fastify against Leyyo's 23.7 MB; with 20 of them 603 MB and
+  679 MB against 776 MB. Leyyo cuts such a client after 60 s; the adapters hold it.
+- **Equal on Express, the buffers of a whole answer nobody reads**: 213.6 MB for 20 clients
+  against Leyyo's 213.5 MB, the answer once for each.
 
 Where Leyyo is ahead: the three limits are named options with documented defaults, where NestJS
-has none and its documentation no page for them; a limit below 30 s is kept, cut less than 6 s
-past 2 s and 4 s in the test, where both adapters cut at Node's 30 s check, 20 s or more
-(nvl-t921, nvl-t926, nvl-t931); the 408 is Leyyo's error shape and each cut is logged once, where
-Express sends Node's bare 408 and neither adapter logs (nvl-t921, nvl-t926, nvl-t931); the cut
-of a slow body is found by the `Correlation-Id` its request sent, in the 408 and in the log, with
-its method and path (nvl-t921); a whole
-answer nobody reads is cut after `streamWriteStallMs`, where both adapters hold it until a socket
-timeout is set, and the line of the cut has the `Correlation-Id` its client got (nvl-t922,
-nvl-t927, nvl-t932); the number of connections has an option,
-`maxConnections`, where NestJS has a property set by hand, and the first connection it closes is
-logged (nvl-t920); a held event loop is reported with its routes, where NestJS has no watch
-(finding 12); a streamed answer nobody reads is stopped by
-default, with a warning, after 60.4 s in the run, where both adapters still hold it after 150 s
-(nvl-t922, nvl-t927, nvl-t932); against the Fastify adapter, a slow body has a limit by default,
-330 s in the run against still open after 400 s (nvl-t919, nvl-t929); and a connection with slow
-headers costs 8.4 kB of RSS against 10.2 kB and 9.6 kB, which is 6 to 9 MB over 5000
-connections.
+has none and its documentation no page for them; with the defaults slow headers and a silent
+connection are cut after 75 s and a slow body after 315 s, where the adapters cut after 90 s and
+330 s, the same limits looked at every 15 s instead of every 30 s; a limit below 30 s is kept,
+cut after 2.4 s and 4.4 s in the run of the command and less than 6 s past 2 s and 4 s in the
+test, where both adapters cut at Node's 30 s check (nvl-t921, nvl-t926, nvl-t931); the 408 is
+Leyyo's error shape and each cut is logged once, where Express sends Node's bare 408 and neither
+adapter logs (nvl-t921, nvl-t926, nvl-t931); the cut of a slow body is found by the
+`Correlation-Id` its request sent, in the 408 and in the log, with its method and path
+(nvl-t921); a whole answer nobody reads is cut after `streamWriteStallMs`, after 60.5 to 61.5 s
+with the defaults and 2.5 s with 2 s in the run, where both adapters still hold it after 150 s
+and until a socket timeout is set, and the line of the cut has the `Correlation-Id` its client
+got (nvl-t922, nvl-t927, nvl-t932); the number of connections has an option, `maxConnections`,
+where NestJS has a property set by hand, and the first connection it closes is logged
+(nvl-t920); a held event loop is reported with its routes, where NestJS has no watch (finding
+12); a streamed answer nobody reads is stopped by default, with a warning, after 60.5 s in the
+run, where both adapters still hold it after 150 s (nvl-t922, nvl-t927, nvl-t932); while such a
+stream is held it costs 0.2 MB of RSS a client against 4 MB on Express and 3.6 MB on Fastify (one
+of the three Fastify runs at 0.2 MB); against the Fastify adapter, a slow body has a limit by
+default, 315 s in the run against still open after 400 s (nvl-t919, nvl-t929); a silent
+connection costs 7.5 kB of RSS against 9.5 kB and 9.7 kB, which is 10 to 11 MB over 5000
+connections, and one with slow headers 8.1 kB against the Fastify adapter's 9.3 kB (equal with
+Express); and the process at its start is 107 to 113 MB against 118 to 125 MB.
 
 ## Findings against Leyyo
 
 1. **Fixed in `@leyyo/server` 2.0.79: a limit below 30 s is kept** (nvl-t921). The server looks
    a quarter of the smaller limit apart (500 ms for 2 s and 4 s, 15 s with the defaults), and
-   `timeoutCheckMs` of `.http(...)` names another interval (nvl-t923). Was: limits of 2 s and
-   4 s acted at the check Node.js runs every 30 s, and the interval had no option, only
+   `timeoutCheckMs` of `.http(...)` names another interval (nvl-t923). In the run of the
+   command limits of 2 s and 4 s cut after 2.4 s and 4.4 s, and the defaults of 60 s and 300 s
+   after 75 s and 315 s. Was, on 2.0.78: 30 s for both tightened limits, 90 s and 330 s with the
+   defaults, the check Node.js runs every 30 s; the interval had no option, only
    `connectionsCheckingInterval` by hand on `native`.
 2. **Fixed in `@leyyo/server` 2.0.79: a client that reads nothing of a whole answer is cut**
    (nvl-t922): after `streamWriteStallMs` the socket is destroyed and one warning is logged
-   ("an answer was cut, its client read nothing", with `status` and `bufferedBytes`). Was: the
-   11 MB of `GET /parts` stayed in the process for as long as the client kept its connection,
-   as on both NestJS adapters, until a socket timeout was set by hand.
+   ("an answer was cut, its client read nothing", with `status` and `bufferedBytes`). In the
+   run of the command: cut after 60.5 to 61.5 s with the defaults and after 2.5 s with a limit of
+   2 s. Was, on 2.0.78: still held after 150 s and after 20 s; the 11 MB of `GET /parts` stayed
+   in the process for as long as the client kept its connection, as on both NestJS adapters,
+   until a socket timeout was set by hand.
 3. **Fixed in `@leyyo/server` 2.0.79: the 408 is Leyyo's** (nvl-t921): the status line names
    `leyyo.http.RequestTooSlowError`, the body is the `ErrorResponse` with `params: { limitMs }`,
-   and each cut is logged once as a warning with `limitMs` and `part`. Was: Node's bare
+   and each cut is logged once as a warning with `limitMs` and `part`; the same in every row of
+   the command, nine cuts and nine warnings with the defaults. Was, on 2.0.78: Node's bare
    `408 Request Timeout` without a body, and nothing logged. What was left of it is finding 10.
 4. **Fixed in `@leyyo/server` 2.0.79 and 2.0.80: a limit on the number of connections**
    (nvl-t920): `maxConnections` of `.http(...)`, no limit by default (2.0.79), and a warning for
@@ -339,20 +381,30 @@ connections.
    `provider`, `maxConnections` and `dropped`, then at most one a minute (2.0.80; the test closes
    21 and reads one line). Was: no option, by hand on `native`; then, on 2.0.79, a connection
    past the limit was closed without a log line.
-5. **A client that reads nothing of a whole answer costs more memory than on NestJS** (the
-   command): 36.2 MB of RSS for each such client (35.8 to 36.6) against 19.2 MB on the Express
-   adapter and 22.7 MB on the Fastify adapter, 1086 MB with 20 of them against 620 MB and
-   680 MB. Leyyo holds three times the answer in buffers for each client, as the Fastify adapter
-   does, where the Express adapter holds it once, and its JavaScript heap is 396 to 445 MB
-   against 105 to 107 MB and 110 to 216 MB.
-6. **The process is larger and a normal request slower than on NestJS** (the command): 318 to
-   363 MB of RSS before any slow client against 227 to 254 MB, and a median of 0.37 to 0.40 ms
-   for `GET /parts/top` on a new connection against 0.20 to 0.29 ms. The slow connections change
-   neither.
-7. **A socket timeout set by hand acts late** (the command): 3 s set on `native`, the whole
-   answer cut after 9.6 s; both NestJS adapters cut after 9 s.
+5. **A client that reads nothing of a whole answer costs more memory than on NestJS, by less
+   than it did** (the command): 23.7 MB of RSS for each such client (23.6 to 24.5) against
+   19.3 MB on the Express adapter and 21.5 MB on the Fastify adapter, 776 MB with 20 of them
+   against 603 MB and 679 MB. Leyyo now holds the answer once in buffers for each client
+   (213.5 MB for 20), as the Express adapter does, where the Fastify adapter holds it three
+   times, and its JavaScript heap is 116 to 147 MB against 85 to 107 MB and 131 to 174 MB. Was,
+   on 2.0.78: 36.2 MB a client (35.8 to 36.6), 1086 MB with 20 of them, 640.1 MB in buffers and
+   a heap of 396 to 445 MB. Such a client is now also cut after `streamWriteStallMs` (finding
+   2), so the memory is held for 60 s by default.
+6. **Once the catalog was answered the process is larger, and a normal request is slower than
+   on NestJS** (the command): 297 to 303 MB of RSS after one whole answer and one stream of the
+   catalog against 212 to 253 MB, and a median of 0.33 to 0.51 ms for `GET /parts/top` on a new
+   connection against 0.21 to 0.32 ms. The slow connections raise neither. At its start Leyyo's
+   process is the smaller one, 107 to 113 MB against 118 to 125 MB; the two reads of the catalog
+   add 189 to 195 MB to it and 94 to 129 MB to NestJS's. Was, on 2.0.78: 318 to 363 MB before any
+   slow client, in two groups, and a median of 0.37 to 0.40 ms.
+7. **No longer seen in the command: a socket timeout set by hand acts late.** With 3 s set on
+   `native` and `streamWriteStallMs` of 2 s, the whole answer is cut by the stall limit after
+   2.5 s, before the socket timeout. Was, on 2.0.78, where no limit reached the whole answer:
+   cut after 9.6 s. Both NestJS adapters cut after 9 to 9.1 s. Whether a socket timeout alone
+   still acts after three times its value on Leyyo is not run.
 8. **Fixed in `@leyyo/server` 2.0.79: a stream read to its end logs no warning** (read by hand,
-   2026-12-10: three whole reads of `GET /parts/feed`, no line at `warn`). Was: every count run
+   2026-12-10: three whole reads of `GET /parts/feed`, no line at `warn`; and in the command
+   none of the twelve count runs has the line). Was: every count run
    of the command had one line of `leyyo.http.ReplyStream`, "a stream was not written to its
    end", for the warm-up read of the feed, although the client got all of it.
 9. **Fixed in `@leyyo/server` 2.0.80: no `MaxListenersExceededWarning` for a streamed answer**
@@ -403,7 +455,9 @@ connections.
     log it once in nvl-t919 (`heldMs` 2201, routes `GET /parts/top` and `GET /parts`), and with
     `SERVER_LOOP_HOLD_WARN_MS=200` every `GET /parts` logs it (`heldMs` 262 to 351). So nvl-t919
     and nvl-t922 allow that one line when it names `GET /parts` and no other line at `warn`; a
-    hold that does not name it fails them.
+    hold that does not name it fails them. In the command (`@leyyo/server` 2.0.82): each of the
+    three runs with 20 `GET /parts` at once logged the line once, `heldMs` 6367, 1687 and 1968;
+    the command has no figure for the loop of the NestJS adapters.
 
 ## What the numbers do not say
 
@@ -417,10 +471,13 @@ connections.
 - RSS is read with `ps` and includes what the collector has not given back; the per-connection
   figure is the difference of two readings divided by the connections.
 - The times of the sending clients come from three connections opened together on one process,
-  so the three agree by construction; a connection opened at another moment meets the 30 s check
-  earlier or later.
+  so the three agree by construction; a connection opened at another moment meets the check
+  (every 30 s, every 15 s on Leyyo with its defaults) earlier or later.
 - The slowest request of a run is a single request, and other programs ran on the machine (see
   the method); the medians are the steadier figure.
+- The memory of the clients that do not read is taken 5 s after they asked, and the normal
+  requests of those rows are sent after that; what a normal request waits while 20 answers of
+  11 MB are made is not a column (the "Logged" reading has what Leyyo's watch said of it).
 
 ## Method of the command
 
@@ -442,15 +499,16 @@ before the application accepted it. It writes `results/slow-client-<date>.json` 
 platform, CPU, package versions, parameters, every run; no host or user name) and prints the
 tables above.
 
-The real run holds up to 5000 sockets on each side and, in the non-reader rows, about 1 GB in
+The real run holds up to 5000 sockets on each side and, in the non-reader rows, up to 0.8 GB in
 the application. It needs a file descriptor limit above the number of connections
 (`ulimit -n`); when the server or the command can open no more, the "held at once" column shows
 fewer than asked. Nothing else should load the machine meanwhile.
 
-The run of 2026-12-10 took 1626 s (27 minutes) on an Apple M3 Max (16 cores, 64 GB, macOS,
+The run of 2026-12-10 took 1556 s (26 minutes) on an Apple M3 Max (16 cores, 64 GB, macOS,
 `darwin 24.2.0 arm64`), with the file descriptor limit of the shell raised to 65536
-(`ulimit -n 65536`). The machine was not idle: other programs used about 2 to 3 of the 16 cores
-throughout (a load average of about 7 at the start and about 4 at the end).
+(`ulimit -n 65536`). The machine was not idle: other programs ran throughout, with a load
+average of about 12.5 at the start, falling from 25 in the quarter of an hour before, and about
+7 at the end, on 16 cores.
 
 ## Not measured
 
