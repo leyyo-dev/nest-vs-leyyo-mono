@@ -321,8 +321,25 @@ describe.concurrent('Leyyo: slow clients', () => {
           ],
         );
         last.leave();
-        assert.equal(await heldWhen(app, (held) => held === 99, 5_000), 99);
-        assert.equal((await get(app, '/parts/top')).status, 200);
+        // Until the server has seen that one leave, the question itself is one connection too
+        // many and is closed: such an answer counts as "still full", and the question is asked
+        // again.
+        let held = -1;
+        const deadline = Date.now() + 5_000;
+        while (held !== 99 && Date.now() < deadline) {
+          await sleep(250);
+          held = await stateOf(app).then(
+            (state) => state.held,
+            () => -1,
+          );
+        }
+        assert.equal(held, 99);
+        // The connection of the last question has to be gone before the next request counts.
+        await sleep(500);
+        assert.equal(
+          (await step('normal request with 99 held', get(app, '/parts/top'))).status,
+          200,
+        );
         clients.forEach((c) => {
           c.leave();
         });
