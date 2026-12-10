@@ -48,13 +48,4 @@ export class VideosController {
   clip(input: ClipFormDto): Promise<VideoReceipt> {
     return this._shelf.keep(input);
   }
-
-  /** The handler reads the magic bytes of the temp file before it keeps it. */
-  @Post('/checked')
-  @UploadStorage('temp')
-  @Input(VideoFormDto)
-  @Output(VideoReceiptDto)
-  checked(input: VideoFormDto): Promise<VideoReceipt> {
-    return this._shelf.keepChecked(input);
-  }
 }

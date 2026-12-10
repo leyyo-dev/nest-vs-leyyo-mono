@@ -61,8 +61,10 @@ npm start -w @leyyo/nest-vs-leyyo-sse-leyyo   # dist/main.js; PRJ_PORT, 7261 by 
 | `GET /runs/:run`                                                 | how many events the producer of a reader made and whether it was stopped                                   |
 | `GET /probe/memory`                                              | the heap and the memory outside it (after a collection with `--expose-gc`), the RSS, the running producers |
 
-`SERVER_STREAM_WRITE_STALL_MS` is the time a reader may take no bytes before the server cuts it
-(60 seconds by default; the suite sets 3 seconds).
+`SERVER_EVENT_STREAM_WRITE_STALL_MS` is the time a reader of an event stream may take no bytes
+before the server cuts it (5 seconds by default; the suite sets 3 seconds).
+`SERVER_STREAM_WRITE_STALL_MS` is the same limit for every other stream (60 seconds by default);
+the smaller of the two acts on an event stream.
 
 The suite of the topic, `../suite`, runs it next to the other framework's application; the
 results are in `../README.md`.

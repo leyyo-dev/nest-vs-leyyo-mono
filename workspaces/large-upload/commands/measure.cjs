@@ -71,12 +71,13 @@ const ROWS = [
   { id: 'leyyo-memory', app: 'leyyo', kind: 'form', route: '/videos/memory', label: 'Leyyo form, memory storage (the default)' },
   { id: 'leyyo-temp', app: 'leyyo', kind: 'form', route: '/videos/temp', limited: '/videos/clip', label: "Leyyo form, `@UploadStorage('temp')`" },
   { id: 'leyyo-spill', app: 'leyyo', kind: 'form', route: '/videos/spill', label: 'Leyyo form, `@UploadStorage({ spillBytes: 1 MiB })`' },
-  { id: 'leyyo-chunked', app: 'leyyo', kind: 'tus', route: '/videos/chunked', limited: '/videos/clip-chunked', label: 'Leyyo `@ChunkedUpload` (tus), memory chunk store, folder bucket' },
+  { id: 'leyyo-chunked', app: 'leyyo', kind: 'tus', route: '/videos/chunked', limited: '/videos/clip-chunked', label: 'Leyyo `@ChunkedUpload` (tus), file chunk store of the sample, folder bucket' },
 ];
-/** The routes the program is sent to, beyond the rows: Leyyo's handler that probes the content. */
-const CONTENT_EXTRA = [
-  { id: 'leyyo-checked', app: 'leyyo', kind: 'form', route: '/videos/checked', label: 'Leyyo form, temp storage, the handler probes the content (`@leyyo/file-probe`)' },
-];
+/**
+ * The routes the program is sent to, beyond the rows: none since `@leyyo/server` 2.0.79, whose form
+ * reader checks the content on every route (the sample had a handler that probed it before).
+ */
+const CONTENT_EXTRA = [];
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const median = (values) => {
@@ -180,11 +181,12 @@ class Workdir {
     this.videos = path.join(root, 'videos');
     this.temp = path.join(root, 'leyyo-temp');
     this.buckets = path.join(root, 'leyyo-buckets');
+    this.chunks = path.join(root, 'leyyo-chunks');
     this.tus = path.join(root, 'nest-tus');
   }
 
   make() {
-    for (const dir of [this.videos, this.temp, this.buckets, this.tus]) {
+    for (const dir of [this.videos, this.temp, this.buckets, this.chunks, this.tus]) {
       fs.rmSync(dir, { recursive: true, force: true });
       fs.mkdirSync(dir, { recursive: true });
     }
@@ -201,6 +203,8 @@ class Workdir {
       return [
         ...filesOf(path.join(this.buckets, 'videos')),
         ...filesOf(path.join(this.buckets, '.leyyo-tmp')).filter((f) => f.name.startsWith('mp-') && !f.name.endsWith('.json')),
+        // The chunks that wait for a whole part, in the chunk store of the sample.
+        ...filesOf(this.chunks).filter((f) => f.name.endsWith('.chunk')),
       ];
     }
     return [...filesOf(this.videos), ...filesOf(this.temp)];
@@ -215,6 +219,7 @@ class Workdir {
           BUCKET_FS_VIDEOS_ROOT: this.buckets,
           BUCKET_FS_VIDEOS_NAME: 'videos',
           BUCKET_FS_VIDEOS_SHOULD_CREATE: 'true',
+          SHOP_CHUNK_DIR: this.chunks,
         };
   }
 }
@@ -643,6 +648,8 @@ async function cutRun(root, row, video) {
     const whole = Math.floor(cutAt / CHUNK_BYTES) * CHUNK_BYTES;
     await tus.sendTo(whole);
     await tus.cutAfter(cutAt - whole);
+    // As for a form: the server has seen the cut and written what arrived of the chunk.
+    await sleep(1500);
     const left = workdir.kept(row);
     const head = await tus.resume();
     const last = await tus.sendTo();

@@ -478,6 +478,8 @@ async function countRun(target, kind, count) {
   let clients = [];
   let timer;
   try {
+    // Right after the start, before the catalog exists: what the process is without any request.
+    const rssAtStartMb = rssMb(app.pid);
     // The catalog is made at its first read: both forms are read once, so it is in the baseline.
     await get(app.port, '/parts');
     await get(app.port, '/parts/feed');
@@ -502,6 +504,7 @@ async function countRun(target, kind, count) {
       opened: clients.length,
       openForClient,
       heldByServer: state.held,
+      rssAtStartMb,
       rssBeforeMb,
       rssWithMb,
       rssAfterMb: rssMb(app.pid),
@@ -677,6 +680,7 @@ function printTables(result) {
         KIND_LABELS[kind],
         target.label,
         `${spread(runs.map((r) => r.heldByServer))} of ${runs[0].wanted}`,
+        spread(runs.map((r) => r.rssAtStartMb), ' MB'),
         spread(runs.map((r) => r.rssBeforeMb), ' MB'),
         spread(runs.map((r) => r.rssWithMb), ' MB'),
         spread(perConnection, isReader ? ' MB' : ' kB'),
@@ -694,6 +698,7 @@ function printTables(result) {
         'The client',
         'Server',
         'Held at once',
+        'RSS at the start',
         'RSS before',
         'RSS with them',
         'RSS per connection',

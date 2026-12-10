@@ -5,7 +5,7 @@ import { FQN } from '../shop/namespace.ts';
 export interface VideoReceipt {
   /** The name of the file in the video folder, or its key in the bucket. */
   storedName: string;
-  /** The media type: the declared one of a form, the detected one of a checked or chunked upload. */
+  /** The media type: the declared one, which the content was checked against. */
   type: string;
   size: number;
   /** Whether the handler got the file on disk (a temp file, or an object of the bucket). */

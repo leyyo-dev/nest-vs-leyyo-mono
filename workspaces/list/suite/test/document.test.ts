@@ -66,13 +66,13 @@ describe('the OpenAPI document of a list', () => {
           type: 'integer',
           minimum: 1,
           maximum: 100,
-          'x-leyyo-pipes': [{ pipe: 'leyyo.http.LimitRange', mode: 'beforeValidate' }],
+          'x-leyyo': { pipes: [{ pipe: 'leyyo.http.LimitRange', mode: 'beforeValidate' }] },
         });
         assert.deepEqual(objectOf(ofLeyyo['offset'])['schema'], {
           type: 'integer',
           minimum: 0,
           maximum: 2147483647,
-          'x-leyyo-pipes': [{ pipe: 'leyyo.http.OffsetRange', mode: 'beforeValidate' }],
+          'x-leyyo': { pipes: [{ pipe: 'leyyo.http.OffsetRange', mode: 'beforeValidate' }] },
         });
         const ofNest = parametersOf(nest, path, method);
         assert.deepEqual(ofNest, {

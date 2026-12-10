@@ -47,7 +47,8 @@ const PARAMS = isQuick
     }
   : {
       runs: RUNS,
-      // The default of `@leyyo/server`; the applications run with their defaults.
+      // `streamWriteStallMs` by default; the applications run with their defaults, so an event
+      // stream is cut after `eventStreamWriteStallMs`, 5 seconds by default (since 2.0.79).
       leyyoStallMs: 60000,
       keepUp: { readers: 200, count: 300, bytes: 1024, everyMs: 20 },
       stopped: { count: 3000, bytes: EVENT_BYTES, everyMs: 1, watchMs: 75000 },

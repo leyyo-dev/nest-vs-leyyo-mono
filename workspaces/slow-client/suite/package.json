@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-slow-client",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "A slow client (slowloris), NestJS next to Leyyo: slow headers, a slow body, a client that does not read its answer, idle connections; how long each is kept, how many are held, what each side sets and what tightens it",
   "keywords": [

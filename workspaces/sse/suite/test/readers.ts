@@ -9,10 +9,13 @@ export const EVENT_BYTES = 16_384;
 /** A mebibyte, the unit the scenarios compare memory in. */
 export const MIB = 1_048_576;
 /**
- * `SERVER_STREAM_WRITE_STALL_MS` of the Leyyo application in the suite: 3 seconds instead of the
- * default of 60, so the cut of a reader that reads nothing fits into a test.
+ * `SERVER_EVENT_STREAM_WRITE_STALL_MS` of the Leyyo application in the suite: 3 seconds instead
+ * of the default of 5, so a reader that reads nothing is cut before the 4 seconds the NestJS
+ * scenarios keep theirs. `streamWriteStallMs` (every other stream) stays at its default.
  */
 export const LEYYO_STALL_MS = 3_000;
+/** `eventStreamWriteStallMs` of `@leyyo/server` when nothing sets it. */
+export const LEYYO_DEFAULT_STALL_MS = 5_000;
 /** `maxPendingDataLength` of `@Sse()` when the route sets none: 4M characters. */
 export const NEST_PENDING_LIMIT = 4 * MIB;
 
@@ -178,12 +181,19 @@ export const feedPath = (
 ): string =>
   `/feed/${route}?run=${feed.run}&count=${String(feed.count)}&bytes=${String(feed.bytes)}&everyMs=${String(feed.everyMs)}`;
 
-/** Starts an application as in production, with `--expose-gc` so its probe collects first. */
-export const startApp = (framework: Framework, entry = 'main'): Promise<ShopApp> =>
+/**
+ * Starts an application as in production, with `--expose-gc` so its probe collects first. With
+ * `hasDefaultStall` the Leyyo application keeps its own stall limits.
+ */
+export const startApp = (
+  framework: Framework,
+  entry = 'main',
+  hasDefaultStall = false,
+): Promise<ShopApp> =>
   apps.start(framework, entry, {
     NODE_OPTIONS: '--expose-gc',
     NODE_ENV: 'production',
-    SERVER_STREAM_WRITE_STALL_MS: String(LEYYO_STALL_MS),
+    ...(hasDefaultStall ? {} : { SERVER_EVENT_STREAM_WRITE_STALL_MS: String(LEYYO_STALL_MS) }),
   });
 
 /** How far the producer of a run came, read once. */

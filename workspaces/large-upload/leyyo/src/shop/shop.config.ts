@@ -7,4 +7,7 @@ export class ShopConfig {
   /** `SHOP_VIDEO_DIR`: the folder of the videos a form brought. */
   @Field('leyyo.core.PlainText')
   videoDir = 'videos';
+  /** `SHOP_CHUNK_DIR`: the folder of the chunked uploads on their way (their records and chunks). */
+  @Field('leyyo.core.PlainText')
+  chunkDir = 'chunks';
 }

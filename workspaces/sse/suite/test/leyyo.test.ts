@@ -7,6 +7,7 @@ import {
   burst,
   EVENT_BYTES,
   feedPath,
+  LEYYO_DEFAULT_STALL_MS,
   LEYYO_STALL_MS,
   memoryOf,
   MIB,
@@ -20,6 +21,19 @@ import {
 } from './readers.ts';
 
 const STALL_WARNING = /a stream was stopped, its client read nothing/;
+/** The last line an application writes when it starts. */
+const STARTED = /"message":"application started"[^\n]*\n/;
+/** A warning of Node.js itself (stderr), e.g. `(node:1234) MaxListenersExceededWarning: ...`. */
+const NODE_WARNING = /\(node:\d+\)|MaxListenersExceededWarning/;
+
+/**
+ * The warning of a reader cut after `stallMs`, in the context of its call, with its route. Its
+ * only limit field is `eventStreamWriteStallMs`, the option that acted.
+ */
+const stallLine = (stallMs: number): RegExp =>
+  new RegExp(
+    `"level":"warn","logger":"leyyo\\.http\\.ReplyStream","message":"a stream was stopped, its client read nothing","fields":\\{"eventStreamWriteStallMs":${String(stallMs)},"bufferedBytes":\\d+\\},"context":\\{"kind":"http","contextId":\\d+,"correlationId":"[^"]+"\\}[^\\n]*"http\\.route":"/feed/ticks"`,
+  );
 const TIMEOUT_MS = 60_000;
 
 describe('server-sent events on Leyyo', () => {
@@ -34,8 +48,10 @@ describe('server-sent events on Leyyo', () => {
   });
 
   test(
-    '[nvl-t935] a reader that keeps up gets every event in order, with its id and name',
+    '[nvl-t935] a reader that keeps up gets every event in order, with its id and name; the process writes no line for a finished feed, on stdout or stderr',
     async () => {
+      await app.outputMatching(STARTED, 2_000);
+      const mark = app.output.length;
       const run = runName();
       const path = feedPath('ticks', { run, count: 200, bytes: EVENT_BYTES, everyMs: 1 });
       const reader = await Reader.open(app, path, { isReading: true });
@@ -46,9 +62,32 @@ describe('server-sent events on Leyyo', () => {
       assert.equal(reader.isWhole, true);
       assert.equal(reader.events[0]?.noteLength, EVENT_BYTES);
       assert.deepEqual(await runOf(app, run), { produced: 200, isStopped: true });
-      // Finding: a stream that was written to its end is warned of as one that was not.
-      const output = await app.outputMatching(/a stream was not written to its end/);
-      assert.match(output, /"level":"warn"[^\n]*"message":"a stream was not written to its end"/);
+      // Fixed in @leyyo/server 2.0.79: a stream written to its end is no longer warned of as one
+      // that was not. Fixed in 2.0.80: Node.js no longer prints a MaxListenersExceededWarning
+      // for every stream answer. The process writes nothing for the feed, on stdout or stderr.
+      await sleep(500);
+      assert.equal(app.output.slice(mark), '');
+      // Nor for the next stream answers, whatever their length: 3 feeds of one event.
+      for (let index = 0; index < 3; index++) {
+        const short = feedPath('ticks', { run: runName(), count: 1, bytes: 16, everyMs: 1 });
+        const one = await Reader.open(app, short, { isReading: true });
+        assert.equal(await one.closed(5_000), true);
+        assert.equal(one.events.length, 1);
+      }
+      assert.equal((await runOf(app, run)).isStopped, true);
+      await sleep(500);
+      assert.equal(app.output.slice(mark), '');
+      // The whole output of the process so far is its start lines: `info`, in the `app` context.
+      assert.doesNotMatch(app.output, NODE_WARNING);
+      assert.equal(
+        app.output
+          .split('\n')
+          .filter((line) => line !== '')
+          .every((line) =>
+            /^\{"time":"[^"]+","level":"info",.*"context":\{"kind":"app",/.test(line),
+          ),
+        true,
+      );
     },
     TIMEOUT_MS,
   );
@@ -98,33 +137,64 @@ describe('server-sent events on Leyyo', () => {
   );
 
   test(
-    '[nvl-t938] a reader that reads nothing for streamWriteStallMs is cut, with one warning',
+    '[nvl-t938] a reader that reads nothing for eventStreamWriteStallMs (3 s set here, 5 s with nothing set) is cut, with one warning in the context of its call that names eventStreamWriteStallMs',
     async () => {
-      const run = runName();
-      const warnings = timesIn(app, STALL_WARNING);
-      const path = feedPath('ticks', { run, count: 3000, bytes: EVENT_BYTES, everyMs: 1 });
-      const reader = await Reader.open(app, path, { isReading: false });
-      const record = await stopped(app, run, LEYYO_STALL_MS + 15_000);
-      assert.equal(record.isStopped, true, 'the producer is stopped');
-      assert.ok(record.produced < 750, `produced ${String(record.produced)}`);
-      await app.outputMatching(/(?:its client read nothing[\s\S]*){2}/, 500);
-      assert.equal(timesIn(app, STALL_WARNING), warnings + 1);
-      assert.match(
-        app.output,
-        new RegExp(
-          `"level":"warn"[^\\n]*"message":"a stream was stopped, its client read nothing","fields":\\{"streamWriteStallMs":${String(LEYYO_STALL_MS)},"bufferedBytes":\\d+\\}`,
-        ),
-      );
-      // The connection was destroyed: a reader that reads again finds it closed, the rest is gone.
-      reader.read();
-      assert.equal(await reader.closed(5_000), true);
-      assert.ok(reader.events.length < 750);
+      // The same reader on the application of the suite (3 seconds) and on one started with no
+      // limit set: `eventStreamWriteStallMs` 5 seconds, `streamWriteStallMs` 60 seconds.
+      const plain = await startApp('leyyo', 'main', true);
+      try {
+        const cut = async (target: ShopApp, stallMs: number): Promise<number> => {
+          await target.outputMatching(STARTED, 2_000);
+          const mark = target.output.length;
+          const run = runName();
+          const warnings = timesIn(target, STALL_WARNING);
+          const path = feedPath('ticks', { run, count: 3000, bytes: EVENT_BYTES, everyMs: 1 });
+          const opened = Date.now();
+          const reader = await Reader.open(target, path, { isReading: false });
+          // Not before the limit: a second before it the producer still waits.
+          await sleep(stallMs - 1_000);
+          assert.equal((await runOf(target, run)).isStopped, false, 'the producer waits');
+          const record = await stopped(target, run, stallMs + 15_000);
+          const cutAfterMs = Date.now() - opened;
+          assert.equal(record.isStopped, true, 'the producer is stopped');
+          assert.ok(record.produced < 750, `produced ${String(record.produced)}`);
+          assert.ok(cutAfterMs >= stallMs, `cut after ${String(cutAfterMs)} ms`);
+          await target.outputMatching(
+            new RegExp(`(?:its client read nothing[\\s\\S]*){${String(warnings + 2)}}`),
+            500,
+          );
+          assert.equal(timesIn(target, STALL_WARNING), warnings + 1);
+          // Fixed in @leyyo/server 2.0.79: the line is in the context of its call (it was in the
+          // `app` context) and carries the route. Fixed in 2.0.80: its field is named after the
+          // limit that acted, `eventStreamWriteStallMs`, with the value that acted (it was
+          // `streamWriteStallMs`, which stays at 60 seconds here).
+          assert.match(target.output, stallLine(stallMs));
+          assert.doesNotMatch(target.output.slice(mark), /"streamWriteStallMs"/);
+          assert.doesNotMatch(target.output, NODE_WARNING);
+          // The connection was destroyed: a reader that reads again finds it closed, the rest
+          // is gone.
+          reader.read();
+          assert.equal(await reader.closed(5_000), true);
+          assert.ok(reader.events.length < 750);
+          return cutAfterMs;
+        };
+        const [here, byDefault] = await Promise.all([
+          cut(app, LEYYO_STALL_MS),
+          cut(plain, LEYYO_DEFAULT_STALL_MS),
+        ]);
+        // The limit set is under the default, and the default far under the 60 seconds of
+        // `streamWriteStallMs`.
+        assert.ok(here < LEYYO_DEFAULT_STALL_MS, `cut after ${String(here)} ms`);
+        assert.ok(byDefault < 20_000, `cut after ${String(byDefault)} ms`);
+      } finally {
+        await plain.stop();
+      }
     },
     TIMEOUT_MS,
   );
 
   test(
-    '[nvl-t939] a reader that leaves stops its producer, between events and in a fast feed, with no log line',
+    '[nvl-t939] a reader that leaves stops its producer, between events and in a fast feed, with no line in the process output',
     async () => {
       const mark = app.output.length;
       const quiet = runName();
@@ -160,7 +230,8 @@ describe('server-sent events on Leyyo', () => {
         record.produced,
         'nothing is made afterwards',
       );
-      assert.doesNotMatch(app.output.slice(mark), /"level":"(?:warn|error)"/);
+      // Nothing on stdout and nothing on stderr for the two readers that left.
+      assert.equal(app.output.slice(mark), '');
     },
     TIMEOUT_MS,
   );

@@ -121,6 +121,8 @@ export class SlowClient {
   private constructor(
     private readonly _socket: Socket,
     private readonly _kind: SlowKind,
+    /** The `Correlation-Id` header line the client sends with its request, or nothing. */
+    private readonly _idLine: string,
   ) {
     _socket.on('data', (chunk: Buffer) => {
       this._receivedBytes += chunk.length;
@@ -137,14 +139,21 @@ export class SlowClient {
     });
   }
 
-  /** Connects to the application and starts being slow; resolves once the first bytes are sent. */
-  static open(app: ShopApp, kind: SlowKind): Promise<SlowClient> {
+  /**
+   * Connects to the application and starts being slow; resolves once the first bytes are sent.
+   * With `correlationId` the request carries it as its `Correlation-Id` header.
+   */
+  static open(app: ShopApp, kind: SlowKind, correlationId?: string): Promise<SlowClient> {
     return new Promise((resolve, reject) => {
       const socket = createConnection({ port: Number(new URL(app.url).port), host: '127.0.0.1' });
       socket.once('error', reject);
       socket.once('connect', () => {
         socket.off('error', reject);
-        const client = new SlowClient(socket, kind);
+        const client = new SlowClient(
+          socket,
+          kind,
+          correlationId === undefined ? '' : `Correlation-Id: ${correlationId}\r\n`,
+        );
         client._start();
         resolve(client);
       });
@@ -216,12 +225,13 @@ export class SlowClient {
 
   private _start(): void {
     const socket = this._socket;
+    const host = `${HOST}${this._idLine}`;
     let sent = 0;
     switch (this._kind) {
       case 'silent':
         break;
       case 'slow-headers':
-        socket.write(`GET /parts/top HTTP/1.1\r\n${HOST}`);
+        socket.write(`GET /parts/top HTTP/1.1\r\n${host}`);
         this._timer = setInterval(() => {
           sent += 1;
           socket.write(`X-Slow-${String(sent)}: 1\r\n`);
@@ -229,22 +239,22 @@ export class SlowClient {
         break;
       case 'slow-body':
         socket.write(
-          `POST /orders HTTP/1.1\r\n${HOST}Content-Type: application/json\r\nContent-Length: 4000\r\n\r\n${ORDER_START}`,
+          `POST /orders HTTP/1.1\r\n${host}Content-Type: application/json\r\nContent-Length: 4000\r\n\r\n${ORDER_START}`,
         );
         this._timer = setInterval(() => {
           socket.write('a');
         }, DRIP_MS);
         break;
       case 'idle-keep-alive':
-        socket.write(`GET /parts/top HTTP/1.1\r\n${HOST}\r\n`);
+        socket.write(`GET /parts/top HTTP/1.1\r\n${host}\r\n`);
         break;
       case 'buffered-reader':
         socket.pause();
-        socket.write(`GET /parts HTTP/1.1\r\n${HOST}\r\n`);
+        socket.write(`GET /parts HTTP/1.1\r\n${host}\r\n`);
         break;
       case 'stream-reader':
         socket.pause();
-        socket.write(`GET /parts/feed HTTP/1.1\r\n${HOST}\r\n`);
+        socket.write(`GET /parts/feed HTTP/1.1\r\n${host}\r\n`);
         break;
     }
   }

@@ -162,7 +162,7 @@ export class Workdir {
     }
     const workdir = new Workdir(await mkdtemp(join(tmpdir(), 'nvl-large-upload-')));
     await Promise.all(
-      [workdir.videos, workdir.temp, workdir.buckets, workdir.tus].map((d) =>
+      [workdir.videos, workdir.temp, workdir.buckets, workdir.chunks, workdir.tus].map((d) =>
         mkdir(d, { recursive: true }),
       ),
     );
@@ -194,6 +194,11 @@ export class Workdir {
     return join(this.buckets, '.leyyo-tmp');
   }
 
+  /** The folder of the chunk store of the Leyyo application (`SHOP_CHUNK_DIR`). */
+  get chunks(): string {
+    return join(this.root, 'leyyo-chunks');
+  }
+
   /** The folder of the tus file store of the NestJS application (`SHOP_TUS_DIR`). */
   get tus(): string {
     return join(this.root, 'nest-tus');
@@ -212,6 +217,7 @@ export class Workdir {
             BUCKET_FS_VIDEOS_NAME: 'videos',
             BUCKET_FS_VIDEOS_SHOULD_CREATE: 'true',
             SERVER_UPLOAD_TEMP_DIR: this.temp,
+            SHOP_CHUNK_DIR: this.chunks,
           };
     return apps.start(framework, 'main', {
       NODE_OPTIONS: '--expose-gc',

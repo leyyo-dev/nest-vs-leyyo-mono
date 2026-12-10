@@ -18,8 +18,8 @@ It needs no container.
 Tested (2026-12-10): Node.js 24.22.1, TypeScript 6.0.3, macOS (Darwin 24.2.0, arm64, Apple M3
 Max) over the loopback interface; `@nestjs/core`, `@nestjs/common`, `@nestjs/platform-express`
 (Express 5.3.0) and `@nestjs/platform-fastify` (Fastify 5.12.8) 12.6.3, rxjs 7.8.2,
-class-validator 0.15.1, class-transformer 0.5.1; `@leyyo/core` 2.0.168, `@leyyo/server` 2.0.78 on
-`@leyyo/server-node` 2.0.23, `@leyyo/common-http` 2.0.67, `@leyyo/security` 2.0.34.
+class-validator 0.15.1, class-transformer 0.5.1; `@leyyo/core` 2.0.170, `@leyyo/server` 2.0.80 on
+`@leyyo/server-node` 2.0.25, `@leyyo/common-http` 2.0.67, `@leyyo/security` 2.0.34.
 
 Neighbours: `workspaces/abort` measures a client that leaves a route that answers once (the
 signal of the call, nvl-59) and left streams out; this topic is its stream half.
@@ -29,13 +29,13 @@ measures a stream.
 
 ## What each side writes
 
-| Part                        | Leyyo                                                                                                                                                                                                                                | NestJS                                                                                                                                                                       |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The route                   | `@Get('/ticks')` with `@EventStream({ id: 'seq', event: 'tick' })` of `@leyyo/common-http` and `@Output(TickDto)`; the handler is an `async *` method that yields the items ("Streams" of the `@leyyo/core` README, `@leyyo/server`) | `@Sse('ticks')`; the handler returns an `Observable<MessageEvent>`, `interval(...).pipe(map(...))` as the documentation (Techniques, Server-Sent Events) writes it           |
-| Who sets the pace           | the reader: the server asks the generator for the next item only when the socket has room ("A streamed answer ... is written as the client takes it")                                                                                | the producer: an observable cannot be paused; events wait in memory, and past `maxPendingDataLength` characters (4M by default, an option of `@Sse()`) the reader is dropped |
-| A reader that reads nothing | cut after `streamWriteStallMs` (60 seconds by default, `SERVER_STREAM_WRITE_STALL_MS`, `.http({ streamWriteStallMs })`)                                                                                                              | no time limit; the limit is the amount that waits                                                                                                                            |
-| A reader that leaves        | the server calls `return()` of the generator; a wait inside it takes `ctx.signal` ("a source waiting on its own I/O should take the signal")                                                                                         | the server unsubscribes; `@SseSignal()` gives a signal for work before the observable exists                                                                                 |
-| A source nobody can pause   | by hand: `on(emitter, 'tick', { signal })` of `node:events` inside the generator; the `@leyyo/pubsub` README has `pubsub.iterate` with `maxHeld` (not installed here, see "Not measured")                                            | `subject.asObservable()`                                                                                                                                                     |
+| Part                        | Leyyo                                                                                                                                                                                                                                     | NestJS                                                                                                                                                                       |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The route                   | `@Get('/ticks')` with `@EventStream({ id: 'seq', event: 'tick' })` of `@leyyo/common-http` and `@Output(TickDto)`; the handler is an `async *` method that yields the items ("Streams" of the `@leyyo/core` README, `@leyyo/server`)      | `@Sse('ticks')`; the handler returns an `Observable<MessageEvent>`, `interval(...).pipe(map(...))` as the documentation (Techniques, Server-Sent Events) writes it           |
+| Who sets the pace           | the reader: the server asks the generator for the next item only when the socket has room ("A streamed answer ... is written as the client takes it")                                                                                     | the producer: an observable cannot be paused; events wait in memory, and past `maxPendingDataLength` characters (4M by default, an option of `@Sse()`) the reader is dropped |
+| A reader that reads nothing | cut after `eventStreamWriteStallMs` (5 seconds by default, `SERVER_EVENT_STREAM_WRITE_STALL_MS`, `.http({ eventStreamWriteStallMs })`); `streamWriteStallMs` (60 seconds) is the limit of every other stream, the smaller of the two acts | no time limit; the limit is the amount that waits                                                                                                                            |
+| A reader that leaves        | the server calls `return()` of the generator; a wait inside it takes `ctx.signal` ("a source waiting on its own I/O should take the signal")                                                                                              | the server unsubscribes; `@SseSignal()` gives a signal for work before the observable exists                                                                                 |
+| A source nobody can pause   | by hand: `on(emitter, 'tick', { signal })` of `node:events` inside the generator; the `@leyyo/pubsub` README has `pubsub.iterate` with `maxHeld` (not installed here, see "Not measured")                                                 | `subject.asObservable()`                                                                                                                                                     |
 
 Both applications have the same routes: `GET /feed/ticks?run=&count=&bytes=&everyMs=` (a feed of
 its own per reader: `count` events with a text of `bytes` characters, one every `everyMs`),
@@ -50,7 +50,9 @@ own, so an event that waits holds its own memory.
 Facts that do not depend on the clock of a busy machine: what arrives, whether the producer
 waits, what is cut and logged, and memory against generous bounds. An event is 16 KiB unless the
 row says otherwise. The Leyyo application of the suite runs with
-`SERVER_STREAM_WRITE_STALL_MS=3000`, so the cut fits into a test; the default is 60 seconds.
+`SERVER_EVENT_STREAM_WRITE_STALL_MS=3000`, so its cut comes before the 4 seconds the NestJS
+scenarios keep a stalled reader; the default is 5 seconds, which nvl-t938 asserts on an
+application started with no limit set.
 
 | The reader                                                           | Leyyo                                                                                                                                                                                                      | NestJS (Express; the Fastify adapter the same, nvl-t949)                                                                                                                                                       |
 | -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -58,8 +60,8 @@ row says otherwise. The Leyyo application of the suite runs with
 | stops reading a feed of 3000 events (46.9 MiB)                       | the producer waits: it made fewer than 750 events, is not stopped, and the process holds less than 8 MiB more (nvl-t936)                                                                                   | the producer goes on; once more than 4M characters wait, the reader is dropped with one warning, the producer unsubscribed and the waiting events released (nvl-t945)                                          |
 | stops reading a feed of 220 events (3.6M characters, under 4M)       | the producer waits (the same as above)                                                                                                                                                                     | the producer runs to its end; the events wait in memory, still there 4 seconds later, no warning; all 220 arrive when the reader reads again (nvl-t944)                                                        |
 | reads again after 0.7 seconds, 1500 events                           | all 1500 in order, none lost (nvl-t937)                                                                                                                                                                    | under the limit all arrive (nvl-t944); over it the reader was dropped and the rest of the feed is lost (nvl-t945)                                                                                              |
-| reads nothing for good                                               | cut after `streamWriteStallMs` with one warning, the producer stopped, the connection destroyed (nvl-t938)                                                                                                 | under the limit: kept as long as the connection is open (asserted for 4 seconds, nvl-t944); over it: dropped (nvl-t945); `maxPendingDataLength: 256 * 1024` on the route drops it that much earlier (nvl-t950) |
-| leaves, between two events and in a fast feed                        | the producer is stopped and makes nothing afterwards, with no log line, when its wait takes `ctx.signal` (nvl-t939)                                                                                        | the producer is stopped and makes nothing afterwards, with nothing written and no log line (nvl-t946)                                                                                                          |
+| reads nothing for good                                               | cut after `eventStreamWriteStallMs` (not before 3 seconds as set here, not before 5 seconds with nothing set) with one warning, the producer stopped, the connection destroyed (nvl-t938)                  | under the limit: kept as long as the connection is open (asserted for 4 seconds, nvl-t944); over it: dropped (nvl-t945); `maxPendingDataLength: 256 * 1024` on the route drops it that much earlier (nvl-t950) |
+| leaves, between two events and in a fast feed                        | the producer is stopped and makes nothing afterwards, with no line in the process output, when its wait takes `ctx.signal` (nvl-t939)                                                                      | the producer is stopped and makes nothing afterwards, with nothing written and no log line (nvl-t946)                                                                                                          |
 | leaves, and the developer forgot something                           | the signal forgotten in the wait: the generator is left in its wait (8 seconds here), makes one more event for nobody and stops then; one `warn` line says so (nvl-t940)                                   | `new Observable(...)` without a teardown function: its timer makes all 1500 events for nobody, with no log line (nvl-t946)                                                                                     |
 | 100 readers that keep up, 50 events of 1 KiB each                    | every reader gets its 50 events in order (nvl-t941)                                                                                                                                                        | every reader gets its 50 events in order (nvl-t947)                                                                                                                                                            |
 | 40 readers that stop reading, 220 events each (under 4M)             | 40 producers wait; the process holds less than 24 MiB more; after the stall limit all 40 are cut and no producer runs (nvl-t941)                                                                           | all 40 producers run to their end; the process holds more than 40 MiB more, still 4 seconds later, no reader dropped; released when the readers leave (nvl-t947)                                               |
@@ -72,7 +74,8 @@ shows for a reader that is only slower than its feed:
 - **Leyyo slows the producer down.** A generator that makes its own items (rows of a query, a
   file, a computed feed) is asked for the next one when the reader took the last, so nothing
   waits on the server and nothing is lost (nvl-t936, nvl-t937). The cost is time: a reader that
-  takes no byte at all holds its producer and its connection for `streamWriteStallMs`.
+  takes no byte at all holds its producer and its connection for `eventStreamWriteStallMs`
+  (5 seconds by default, nvl-t938).
 - **NestJS lets the producer run and counts what waits.** Up to 4M characters per reader stay in
   memory with no time limit (nvl-t944, nvl-t947); past that the reader is dropped and what it
   did not get is lost (nvl-t945). An `EventSource` then connects again with `Last-Event-ID`; the
@@ -85,14 +88,17 @@ shows for a reader that is only slower than its feed:
 
 ### What is logged
 
-| Case                                 | Leyyo                                                                                                                                                                                             | NestJS                                                                                                                                                                                           |
-| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| a feed read to its end               | `warn`, `leyyo.http.ReplyStream`: `a stream was not written to its end` (nvl-t935; finding 1)                                                                                                     | nothing (nvl-t943)                                                                                                                                                                               |
-| a reader cut because it read nothing | `warn`, `leyyo.http.ReplyStream`: `a stream was stopped, its client read nothing` with `{"streamWriteStallMs":3000,"bufferedBytes":…}` (nvl-t938); the line is in the `app` context, not the call | `WARN [RouterResponseController] The client is not reading its events: 4201472 character(s) of events are queued for it, which exceeds the maximum allowed 4194304` (nvl-t945; the count varies) |
-| a reader that left                   | nothing (nvl-t939)                                                                                                                                                                                | nothing (nvl-t946)                                                                                                                                                                               |
-| a producer that did not stop         | `warn`, `FeedController`: `a stream source did not stop in time; the stream ended without it` with `{"graceMs":1000}`, in the context of the call with its route (nvl-t940)                       | nothing: the timer of an observable without a teardown runs on unseen (nvl-t946)                                                                                                                 |
+| Case                                 | Leyyo                                                                                                                                                                                                                                                                                                                    | NestJS                                                                                                                                                                                           |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| a feed read to its end               | nothing, on stdout or stderr (nvl-t935; fixed in `@leyyo/server` 2.0.79: was a `warn` line, `a stream was not written to its end`; fixed in 2.0.80: was a `MaxListenersExceededWarning` of Node.js on stderr for every stream answer, finding 1)                                                                         | nothing (nvl-t943)                                                                                                                                                                               |
+| a reader cut because it read nothing | `warn`, `leyyo.http.ReplyStream`: `a stream was stopped, its client read nothing` with `{"eventStreamWriteStallMs":3000,"bufferedBytes":…}` (the limit that acted, by its name, since `@leyyo/server` 2.0.80; finding 5), in the context of the call with its correlation id and `"http.route":"/feed/ticks"` (nvl-t938) | `WARN [RouterResponseController] The client is not reading its events: 4201472 character(s) of events are queued for it, which exceeds the maximum allowed 4194304` (nvl-t945; the count varies) |
+| a reader that left                   | nothing, on stdout or stderr (nvl-t939)                                                                                                                                                                                                                                                                                  | nothing (nvl-t946)                                                                                                                                                                               |
+| a producer that did not stop         | `warn`, `FeedController`: `a stream source did not stop in time; the stream ended without it` with `{"graceMs":1000}`, in the context of the call with its route (nvl-t940)                                                                                                                                              | nothing: the timer of an observable without a teardown runs on unseen (nvl-t946)                                                                                                                 |
 
-Neither warning of a cut reader names the route or the reader (nvl-t938, nvl-t945).
+Leyyo's warning of a cut reader names the route and the correlation id of its call since
+`@leyyo/server` 2.0.79 and the limit that cut it (`eventStreamWriteStallMs` with its value) since
+2.0.80 (nvl-t938); the NestJS one names neither the route nor a correlation id, and says the
+amount that waited and its limit (nvl-t945).
 
 ## Code
 
@@ -111,14 +117,14 @@ Lines without blanks and comments.
 
 ## What silently breaks when the developer forgets
 
-| Forgotten                                 | Leyyo                                                                                                                        | NestJS                                                                                                           |
-| ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| backpressure                              | nothing to forget for a generator that makes its items (nvl-t936)                                                            | nothing to write: the default limit holds (nvl-t945)                                                             |
-| a bound on a source that cannot be paused | the queue in front of the generator grows until the stall limit, 60 seconds by default (nvl-t942); no warning before the cut | nothing to forget: 4M characters per reader (nvl-t948)                                                           |
-| the signal in a wait of the generator     | the producer stays in its wait after the reader left, then stops; warned of (nvl-t940)                                       | no such form                                                                                                     |
-| the teardown of a hand-made observable    | no such form                                                                                                                 | the producer runs to its end, or for good if it has none; no log line (nvl-t946)                                 |
-| `Last-Event-ID` in the handler            | a reader cut at the stall limit starts the feed again from its beginning when it reconnects (not measured)                   | a reader dropped at the limit starts the feed again from its beginning when it reconnects (not measured)         |
-| many stalled readers under the limit      | bounded by the buffers of the connections (nvl-t941)                                                                         | up to 4M characters each, with no time limit (nvl-t947); a tighter `maxPendingDataLength` is the knob (nvl-t950) |
+| Forgotten                                 | Leyyo                                                                                                                       | NestJS                                                                                                           |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| backpressure                              | nothing to forget for a generator that makes its items (nvl-t936)                                                           | nothing to write: the default limit holds (nvl-t945)                                                             |
+| a bound on a source that cannot be paused | the queue in front of the generator grows until the stall limit, 5 seconds by default (nvl-t942); no warning before the cut | nothing to forget: 4M characters per reader (nvl-t948)                                                           |
+| the signal in a wait of the generator     | the producer stays in its wait after the reader left, then stops; warned of (nvl-t940)                                      | no such form                                                                                                     |
+| the teardown of a hand-made observable    | no such form                                                                                                                | the producer runs to its end, or for good if it has none; no log line (nvl-t946)                                 |
+| `Last-Event-ID` in the handler            | a reader cut at the stall limit starts the feed again from its beginning when it reconnects (not measured)                  | a reader dropped at the limit starts the feed again from its beginning when it reconnects (not measured)         |
+| many stalled readers under the limit      | bounded by the buffers of the connections (nvl-t941)                                                                        | up to 4M characters each, with no time limit (nvl-t947); a tighter `maxPendingDataLength` is the knob (nvl-t950) |
 
 ## The numbers: `commands/measure.cjs`
 
@@ -288,14 +294,12 @@ are equal.
   reading a shared ticker is dropped once 4M characters wait for it (nvl-t948). On the Leyyo
   side the generator waits but the queue of `on()` in front of it does not: it held more than
   8 MiB of a 23.4 MiB burst until the stall limit cut the reader (nvl-t942). Measured with the
-  defaults and a burst of 46.9 MiB: NestJS dropped the reader after 0.5 s and held 3.3 MiB more
+  defaults of `@leyyo/server` 2.0.78 (a limit of 60 seconds) and a burst of 46.9 MiB: NestJS dropped the reader after 0.5 s and held 3.3 MiB more
   at its peak; Leyyo held 53.1 MiB more until it cut the reader after 60.2 s. The bound is the
   developer's to write there.
 - **Ahead: the head of the answer comes at once** (nvl-t946). Leyyo writes it with the first
   chunk: the first event, or the keep-alive comment after 15 seconds (nvl-t939), so an
   `EventSource` stays in `CONNECTING` and a proxy sees no byte until then.
-- **Ahead: a finished feed logs nothing** (nvl-t943); Leyyo writes a `warn` line for every
-  stream that ended normally (nvl-t935).
 - **Ahead: a reader that leaves stops an operator pipeline with nothing written** (nvl-t946);
   Leyyo's generator has to take `ctx.signal` in its waits (nvl-t939), and one that does not is
   left in its wait (nvl-t940). The forgotten forms differ the other way: Leyyo's stops at the
@@ -303,7 +307,8 @@ are equal.
   (nvl-t946).
 - **Ahead for a reader that reads nothing on a fast feed: it is dropped as soon as 4M characters
   wait** (nvl-t945), where Leyyo keeps the connection and the paused producer for
-  `streamWriteStallMs` (nvl-t938): measured, 0.5 s against 60.1 s. The same rule is behind for a
+  `eventStreamWriteStallMs`, 5 seconds by default (nvl-t938): measured with `@leyyo/server`
+  2.0.78, whose limit was 60 seconds, 0.5 s against 60.1 s. The same rule is behind for a
   reader that is only slow, or that pauses: it is dropped and loses the rest (nvl-t945), where
   Leyyo delivers every event at the reader's pace (nvl-t937): measured, the reader that takes
   64 KiB every 100 ms was dropped after 1.6 s with 66 of 1000 events, and got all 1000 in 25.5 s
@@ -319,19 +324,29 @@ are equal.
   events in 6.7 s on all three.
 - **Equal: the RSS** in every row of the command (the ranges overlap), and what is held after one
   stalled reader left.
-- **Equal: one warning per cut reader, and neither names the route** (nvl-t938, nvl-t945).
+- **Equal: a finished feed writes nothing**, on both sides (nvl-t935, nvl-t943). Leyyo's
+  process writes no line on stdout or stderr since `@leyyo/server` 2.0.80 (2.0.79 printed a
+  `MaxListenersExceededWarning` of Node.js on stderr for every stream answer, and the versions
+  before it a `warn` line; finding 1). The Leyyo test asserts that the output is empty, the
+  NestJS one that it has no `WARN` or `ERROR` line.
+- **Equal: one warning per cut reader** (nvl-t938, nvl-t945). Leyyo's names the route, the
+  correlation id of the call and the limit that acted, the NestJS one the amount that waited
+  and its limit.
 - **Equal on the adapters**: the Fastify adapter gave the same result as Express in every row
   measured on it (nvl-t949), so it has no column of its own in the suite's table; the command
   measures it as its own row.
 
 ## Findings on the Leyyo side
 
-1. **A stream that was written to its end is logged as one that was not** (nvl-t935). Every
-   feed that ended normally wrote
-   `{"level":"warn","logger":"leyyo.http.ReplyStream","message":"a stream was not written to its end",...}`
-   with no error in the line. Read from `@leyyo/server` 2.0.77, and the same in 2.0.78
-   (`dist/server/stream.js`, `pipeStream`): the callback of `pipeline` logs when its argument `!== null`, and Node.js
-   24.22.1 calls it with `undefined` on success.
+1. Fixed in `@leyyo/server` 2.0.80: **a stream answer no longer makes Node.js print a
+   `MaxListenersExceededWarning`**; the process writes nothing for a finished feed, on stdout or
+   stderr (nvl-t935). Was, in 2.0.79 only:
+   `(node:…) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 close listeners added to [ServerResponse]. MaxListeners is 10.`
+   on stderr, once per answer of an `@EventStream` route (not a leak: the 11 listeners were
+   added once and went with the answer; the eleventh was the one of `_guardWholeStall`, which
+   adds no `close` listener any more). Fixed in 2.0.79: a stream that was written to its end is
+   no longer logged as one that was not (was: a `warn` line,
+   `a stream was not written to its end`, for every feed that ended normally).
 2. **The head of an event stream is written with its first chunk** (nvl-t939). A feed whose
    first event came after 4 seconds answered its status and headers after 4 seconds; one with
    nothing to send answers them with the `: keep-alive` comment, after 15 seconds (seen in
@@ -346,10 +361,16 @@ are equal.
 4. **A source that cannot be paused is not bounded by the server** (nvl-t942). As documented
    (the server stops asking; the README of `@leyyo/pubsub` gives `iterate` its `maxHeld`), but a
    team that bridges an emitter with `on()` gets no bound and no warning until the stall limit.
-   Measured with the defaults: one stalled reader of a burst of 46.9 MiB made the process hold
+   Measured with the defaults of `@leyyo/server` 2.0.78 (a limit of 60 seconds): one stalled reader of a burst of 46.9 MiB made the process hold
    53.1 MiB more (50.8 MiB to 53.8 MiB) for 60.2 s; NestJS held 3.3 MiB more for 0.5 s.
-5. **The warning of a cut reader is in the `app` context** (nvl-t938): it has the stall limit
-   and the buffered bytes, but neither the route nor the correlation id of the call.
+5. Fixed in `@leyyo/server` 2.0.80: **the warning of a cut event stream names the limit that
+   acted** (nvl-t938): `"fields":{"eventStreamWriteStallMs":5000,…}` for a reader cut by
+   `eventStreamWriteStallMs` (`3000` as the suite sets it), and no `streamWriteStallMs` field
+   (was: `"streamWriteStallMs":5000` while `streamWriteStallMs` is 60000). The other half of the
+   rule (`streamWriteStallMs` in the line when it is the smaller limit, or for a stream that is
+   no event stream) is read from the code (`dist/server/provider.js`), not run: the
+   applications have no such route. Fixed in 2.0.79: the line is in the context of its call,
+   with the correlation id and the route (was: in the `app` context, with neither).
 6. Lint, not behaviour: the `async *` handler of the README's example needs a JSDoc
    `@yields {Tick} …` with the type in braces to pass the repository's lint
    (`jsdoc/require-yields`, `jsdoc/require-yields-type`).

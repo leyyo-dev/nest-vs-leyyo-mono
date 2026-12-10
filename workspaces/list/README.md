@@ -90,17 +90,17 @@ Leyyo: `OpenApiProvider.create().openapi({}).attach()`, nothing written per rout
 `nestjs-paginate`: its `@PaginatedSwaggerDocs(CustomerEntity, config)` and `@ApiProperty` on the
 entity.
 
-| In the document                          | Leyyo (`/infra/openapi.json`, 3.1)                                                                  | NestJS (`/docs-json`, 3.0)                              | `nestjs-paginate`                                                               | Test     |
-| ---------------------------------------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------- | -------- |
-| `limit`, `offset`                        | integers with `minimum` and `maximum`; **`required: true`**, no `default`                           | integers with `minimum`, `maximum`, `default`; optional | `page` and `limit` as `number`; default and maximum in the description          | nvl-t398 |
-| The route without them                   | answers with 20 and 0: **the document is wrong about `required`**                                   | answers with 20 and 0, as documented                    | answers the first page, as described                                            | nvl-t399 |
-| `limit=101`                              | answers with 100: above the documented `maximum`, corrected (an `x-leyyo-pipes` extension says so)  | 400, as documented                                      | answers with 100, as described                                                  | nvl-t399 |
-| The filter body                          | `query`, `where`, `orderBy` typed; **`name`, `op` and `direction` are any text**                    | the same shape; `name`, `op` and `direction` are enums  | one query parameter per allowed column, its operators listed in the description | nvl-t400 |
-| The body is optional                     | yes, and the document says so                                                                       | yes; **the document says `required: true`**             | –                                                                               | nvl-t399 |
-| Which operator a field takes             | not there                                                                                           | not there                                               | per column, in prose                                                            | nvl-t400 |
-| The document's own example of the filter | random texts as `name` and `op`: **the route answers it with a 400**                                | none                                                    | `filter.points=$btw:John Doe`                                                   | nvl-t400 |
-| The answer                               | `items` of `velo.shop.CustomerDto` and `pagination` (`limit`, `offset`, `total`, `more`), by `$ref` | the same by `allOf`, from the hand-written decorator    | `data`, `meta`, `links`, by `allOf`                                             | nvl-t400 |
-| The errors                               | 400 `leyyo.core.BadRequestError` and 422 `leyyo.core.ValidationError`, with their schema            | 400 without a schema                                    | none, also with `throwOnInvalidFilter`                                          | nvl-t400 |
+| In the document                          | Leyyo (`/infra/openapi.json`, 3.1)                                                                         | NestJS (`/docs-json`, 3.0)                              | `nestjs-paginate`                                                               | Test     |
+| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------- | -------- |
+| `limit`, `offset`                        | integers with `minimum` and `maximum`; **`required: true`**, no `default`                                  | integers with `minimum`, `maximum`, `default`; optional | `page` and `limit` as `number`; default and maximum in the description          | nvl-t398 |
+| The route without them                   | answers with 20 and 0: **the document is wrong about `required`**                                          | answers with 20 and 0, as documented                    | answers the first page, as described                                            | nvl-t399 |
+| `limit=101`                              | answers with 100: above the documented `maximum`, corrected (the `pipes` of an `x-leyyo` extension say so) | 400, as documented                                      | answers with 100, as described                                                  | nvl-t399 |
+| The filter body                          | `query`, `where`, `orderBy` typed; **`name`, `op` and `direction` are any text**                           | the same shape; `name`, `op` and `direction` are enums  | one query parameter per allowed column, its operators listed in the description | nvl-t400 |
+| The body is optional                     | yes, and the document says so                                                                              | yes; **the document says `required: true`**             | –                                                                               | nvl-t399 |
+| Which operator a field takes             | not there                                                                                                  | not there                                               | per column, in prose                                                            | nvl-t400 |
+| The document's own example of the filter | random texts as `name` and `op`: **the route answers it with a 400**                                       | none                                                    | `filter.points=$btw:John Doe`                                                   | nvl-t400 |
+| The answer                               | `items` of `velo.shop.CustomerDto` and `pagination` (`limit`, `offset`, `total`, `more`), by `$ref`        | the same by `allOf`, from the hand-written decorator    | `data`, `meta`, `links`, by `allOf`                                             | nvl-t400 |
+| The errors                               | 400 `leyyo.core.BadRequestError` and 422 `leyyo.core.ValidationError`, with their schema                   | 400 without a schema                                    | none, also with `throwOnInvalidFilter`                                          | nvl-t400 |
 
 ### Code
 
@@ -277,7 +277,7 @@ The Leyyo document, the `limit` of both routes:
     "type": "integer",
     "minimum": 1,
     "maximum": 100,
-    "x-leyyo-pipes": [{ "pipe": "leyyo.http.LimitRange", "mode": "beforeValidate" }]
+    "x-leyyo": { "pipes": [{ "pipe": "leyyo.http.LimitRange", "mode": "beforeValidate" }] }
   }
 }
 ```
@@ -359,7 +359,7 @@ givenName, address.city, ...` names what is allowed; Leyyo answers `"message": "
 1. The document marks `limit` and `offset` `required: true` and gives no default; the route
    answers without them (nvl-t398, nvl-t399).
 2. The document's `maximum: 100` is not what the route refuses: `limit=101` is answered with 100.
-   Only the `x-leyyo-pipes` extension hints at it (nvl-t399).
+   Only the `pipes` of the `x-leyyo` extension hint at it (nvl-t399).
 3. The filter's `name`, `op` and `direction` are plain texts in the document, and the allowed
    fields of a list are in it nowhere; the generated example of the body is refused by the route
    (nvl-t400).

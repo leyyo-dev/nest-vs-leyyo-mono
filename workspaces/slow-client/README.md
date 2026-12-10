@@ -21,8 +21,8 @@ adapter as the community row.
 
 Tested (2026-12-10): Node.js 24.22.1, TypeScript 6.0.3; `@nestjs/core`, `@nestjs/common`,
 `@nestjs/platform-express` (Express 5.3.0) and `@nestjs/platform-fastify` (Fastify 5.12.8)
-12.6.3, class-validator 0.15.1, class-transformer 0.5.1; `@leyyo/core` 2.0.168, `@leyyo/server`
-2.0.78 on `@leyyo/server-node` 2.0.23, `@leyyo/common-http` 2.0.67, `@leyyo/security` 2.0.34.
+12.6.3, class-validator 0.15.1, class-transformer 0.5.1; `@leyyo/core` 2.0.170, `@leyyo/server`
+2.0.81 on `@leyyo/server-node` 2.0.25, `@leyyo/common-http` 2.0.67, `@leyyo/security` 2.0.34.
 
 The neighbours of this topic: `workspaces/abort` is the client that leaves (here it stays),
 `workspaces/upload` has a connection left open after a form far past its limit (nvl-t805),
@@ -51,28 +51,40 @@ non-readers the server is asked how many connections it holds (`GET /probe/serve
 
 Read from the running `node:http` server of each application.
 
-| Limit of `node:http`                          | Leyyo (nvl-t919)            | NestJS, Express (nvl-t924) | NestJS, Fastify (nvl-t929) |
-| --------------------------------------------- | --------------------------- | -------------------------- | -------------------------- |
-| `headersTimeout`, the headers of a request    | 60 s, set by Leyyo          | 60 s, Node's default       | 60 s, Node's default       |
-| `requestTimeout`, the whole request           | 300 s, set by Leyyo         | 300 s, Node's default      | **none**: Fastify sets `0` |
-| `keepAliveTimeout`, an idle connection        | 72 s, set by Leyyo          | 5 s, Node's default        | 72 s, set by Fastify       |
-| `timeout`, a socket without a byte either way | none                        | none                       | none                       |
-| the check of the first two                    | every 30 s, Node's default  | every 30 s                 | every 30 s                 |
-| `maxConnections`                              | none                        | none                       | none                       |
-| a streamed answer nobody reads                | 60 s (`streamWriteStallMs`) | no limit                   | no limit                   |
+| Limit of `node:http`                          | Leyyo (nvl-t919)                                         | NestJS, Express (nvl-t924) | NestJS, Fastify (nvl-t929) |
+| --------------------------------------------- | -------------------------------------------------------- | -------------------------- | -------------------------- |
+| `headersTimeout`, the headers of a request    | 60 s, set by Leyyo                                       | 60 s, Node's default       | 60 s, Node's default       |
+| `requestTimeout`, the whole request           | 300 s, set by Leyyo                                      | 300 s, Node's default      | **none**: Fastify sets `0` |
+| `keepAliveTimeout`, an idle connection        | 72 s, set by Leyyo                                       | 5 s, Node's default        | 72 s, set by Fastify       |
+| `timeout`, a socket without a byte either way | none                                                     | none                       | none                       |
+| the check of the first two                    | every 15 s, set by Leyyo: a quarter of the smaller limit | every 30 s, Node's default | every 30 s, Node's default |
+| `maxConnections`                              | none; an option of `.http(...)` (nvl-t920)               | none                       | none                       |
+| a streamed answer nobody reads                | 60 s (`streamWriteStallMs`)                              | no limit                   | no limit                   |
+| a whole answer nobody reads                   | the same 60 s (its README; run with 2 s, nvl-t922)       | no limit                   | no limit                   |
 
 Leyyo's three values are options of `.http(...)` with defaults of their own
 (`headersTimeoutMs`, `requestTimeoutMs`, `keepAliveTimeoutMs`), the same on its Express and
 Fastify providers by its README (not run here). NestJS sets none and has no option for them:
 the Express adapter runs with what Node.js gives a new server, the Fastify adapter with what
 Fastify gives it. Two of Node's values are the same number as Leyyo's; the idle connection
-differs (5 s against 72 s), and Fastify turns the limit of the whole request off.
+differs (5 s against 72 s), and Fastify turns the limit of the whole request off. Leyyo also
+sets how often Node.js looks for a request past the first two: a quarter of the smaller one, from
+250 ms to 30 s, so 15 s here (`timeoutCheckMs` of `.http(...)` names another); both NestJS
+adapters keep Node's 30 s.
 
 ## How long a slow connection is kept, with the defaults
 
+The times, counts and memory of this section, of "How many connections a process holds" and of
+the measured table of "Tightening it" are of 2026-12-10 with `@leyyo/server` 2.0.78, before the
+fixes of 2.0.79 that "Findings against Leyyo" names (limits kept, the unread whole answer cut,
+bytes written once); the suite above runs on 2.0.81.
+
 What the suite asserts, without the clock: after 8 s every slow client is still held on all
 three, and a normal request is answered meanwhile; only the idle connection of the Express
-adapter is closed by then (nvl-t919, nvl-t924, nvl-t929). The times, from the command:
+adapter is closed by then (nvl-t919, nvl-t924, nvl-t929). Nothing is logged at `warn` or above
+meanwhile, with one exception the Leyyo test allows and reads: a line of the watch of the event
+loop that names `GET /parts`, which comes only when the machine is busy (finding 12). The times,
+from the command:
 
 | The client                                | Leyyo                                                                       | NestJS, Express                                                             | NestJS, Fastify                                                             |
 | ----------------------------------------- | --------------------------------------------------------------------------- | --------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
@@ -106,8 +118,14 @@ opened together and were cut together.
 What the suite asserts: 300 connections that send their headers slowly are all held at once on
 each of the three, the server counts 300, a normal request is answered meanwhile, nothing is
 logged at `warn` or above, and the count is back at 0 once the clients leave (nvl-t920, nvl-t925,
-nvl-t930). No server refuses a connection: none has a `maxConnections`. The numbers for 5000
-connections and for 20 clients that do not read, from the command:
+nvl-t930). No server refuses a connection when no limit is named. Leyyo has the limit as an
+option: with `.http({ maxConnections: 100 })` it holds 100 and closes every further connection
+as it comes, without a byte, a normal request among them, logs one warning for the first of
+them (`connections past maxConnections were closed`, with `maxConnections` and `dropped: 1`;
+none for the 20 that follow within its minute), and answers again once one of the 100 left
+(nvl-t920). On NestJS the same is a property set by hand on the
+server (not run). The numbers for 5000 connections and for 20 clients that do not read, from the
+command:
 
 | The client                                | Server          | Held at once | RSS before                | RSS with them              | RSS per connection     | in buffers (`arrayBuffers`) | `GET /parts/top` before, median | meanwhile, median      | meanwhile, slowest     | failed |
 | ----------------------------------------- | --------------- | ------------ | ------------------------- | -------------------------- | ---------------------- | --------------------------- | ------------------------------- | ---------------------- | ---------------------- | ------ |
@@ -175,18 +193,18 @@ exactly the per-connection column times the connections.
 
 Limits of 2 s for the headers, 4 s for the whole request and 1 s for an idle connection.
 
-| Step                                     | Leyyo                                                                                                                                                                                                                        | NestJS, Express                                                                                                        | NestJS, Fastify                                                                                                   |
-| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| the three limits                         | three options of `.http(...)`: `headersTimeoutMs`, `requestTimeoutMs`, `keepAliveTimeoutMs`                                                                                                                                  | no option: three assignments by hand on `app.getHttpServer()` (`headersTimeout`, `requestTimeout`, `keepAliveTimeout`) | two options of `new FastifyAdapter(...)`, `requestTimeout` and `keepAliveTimeout`, and `http: { headersTimeout }` |
-| the idle connection                      | closed after its 1 s (nvl-t921)                                                                                                                                                                                              | the same (nvl-t926)                                                                                                    | the same (nvl-t931)                                                                                               |
-| silent, slow headers, slow body          | **not cut after 2 s or 4 s**: cut at the next check of Node.js, which runs every 30 s; 20 s or more in the test (nvl-t921)                                                                                                   | the same (nvl-t926)                                                                                                    | the same (nvl-t931)                                                                                               |
-| what the client gets                     | `HTTP/1.1 408 Request Timeout`, `Connection: close`, no body: Node's own answer, not Leyyo's error body (nvl-t921)                                                                                                           | the same answer of Node.js (nvl-t926)                                                                                  | 408 with `{"error":"Request Timeout","message":"Client Timeout","statusCode":408}` (nvl-t931)                     |
-| what is logged for a cut                 | nothing at `warn` or above (nvl-t921)                                                                                                                                                                                        | nothing (nvl-t926)                                                                                                     | nothing (nvl-t931)                                                                                                |
-| the check every second                   | no option: `connectionsCheckingInterval` set by hand on `native` before it listens, a property Node.js documents only as an option of `createServer` and its types do not have; then the cuts come within seconds (nvl-t923) | no option: the same property by hand on `getHttpServer()`, since NestJS calls `createServer` itself (nvl-t928)         | `http: { connectionsCheckingInterval: 1_000 }`, an option Fastify passes to `createServer` (nvl-t933)             |
-| a streamed answer nobody reads           | `streamWriteStallMs: 2_000` in `.http(...)` (or `SERVER_STREAM_WRITE_STALL_MS`): the stream is stopped, the socket destroyed, one warning logged, `a stream was stopped, its client read nothing` (nvl-t922)                 | no such limit: still held after 12 s (nvl-t927)                                                                        | no such limit: still held after 12 s (nvl-t932)                                                                   |
-| a whole answer of 11 MB nobody reads     | no limit reaches it: still held after 10 s with all four limits at 4 s or less (nvl-t922)                                                                                                                                    | the same: still held after 12 s (nvl-t927)                                                                             | the same (nvl-t932)                                                                                               |
-| a socket timeout of 3 s for both readers | no option: `provider.native.setTimeout(3_000)` by hand; the connection is cut and the client gets less than the whole answer (nvl-t922)                                                                                      | no option: `server.setTimeout(3_000)` by hand; both readers cut (nvl-t927)                                             | `connectionTimeout: 3_000`, an option of Fastify; both readers cut (nvl-t932)                                     |
-| a limit on the number of connections     | no option; `native.maxConnections` by hand (not run)                                                                                                                                                                         | no option; `getHttpServer().maxConnections` by hand (not run)                                                          | no option of Fastify; the same by hand (not run)                                                                  |
+| Step                                     | Leyyo                                                                                                                                                                                                                                                                                                                                           | NestJS, Express                                                                                                                                                                                                        | NestJS, Fastify                                                                                                   |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| the three limits                         | three options of `.http(...)`: `headersTimeoutMs`, `requestTimeoutMs`, `keepAliveTimeoutMs`                                                                                                                                                                                                                                                     | no option: three assignments by hand on `app.getHttpServer()` (`headersTimeout`, `requestTimeout`, `keepAliveTimeout`)                                                                                                 | two options of `new FastifyAdapter(...)`, `requestTimeout` and `keepAliveTimeout`, and `http: { headersTimeout }` |
+| the idle connection                      | closed after its 1 s (nvl-t921)                                                                                                                                                                                                                                                                                                                 | the same (nvl-t926)                                                                                                                                                                                                    | the same (nvl-t931)                                                                                               |
+| silent, slow headers, slow body          | **cut after 2 s and 4 s**: Leyyo looks a quarter of the smaller limit apart, every 500 ms here; less than 6 s past the limit in the test (nvl-t921)                                                                                                                                                                                             | **not cut after 2 s or 4 s**: cut at the next check of Node.js, which runs every 30 s; 20 s or more in the test (nvl-t926)                                                                                             | the same as Express (nvl-t931)                                                                                    |
+| what the client gets                     | `HTTP/1.1 408 leyyo.http.RequestTooSlowError`, `Connection: close` and Leyyo's error body: `name`, `message`, `params: { limitMs }`, `status`, `time`, `correlation`; for a slow body `correlation` is the `Correlation-Id` the request sent, or a new one of its own; without the headers it is the id of the application's context (nvl-t921) | `HTTP/1.1 408 Request Timeout`, `Connection: close`, no body: Node's own answer (nvl-t926)                                                                                                                             | 408 with `{"error":"Request Timeout","message":"Client Timeout","statusCode":408}` (nvl-t931)                     |
+| what is logged for a cut                 | one warning for each, `a request did not arrive within its limit; answered 408 and closed`, with `limitMs` and `part` (`headers` or `body`); a slow body's line is in a context of its request, with the attributes `http.request.method` and `url.path` (`POST`, `/orders`) and the same correlation id as its 408 (nvl-t921)                  | nothing (nvl-t926)                                                                                                                                                                                                     | nothing (nvl-t931)                                                                                                |
+| the check every second                   | `timeoutCheckMs: 1_000`, an option of `.http(...)`; the limits act within seconds without it too (nvl-t923)                                                                                                                                                                                                                                     | no option: `connectionsCheckingInterval` by hand on `getHttpServer()`, a property Node.js documents only as an option of `createServer` and its types do not have, since NestJS calls `createServer` itself (nvl-t928) | `http: { connectionsCheckingInterval: 1_000 }`, an option Fastify passes to `createServer` (nvl-t933)             |
+| a streamed answer nobody reads           | `streamWriteStallMs: 2_000` in `.http(...)` (or `SERVER_STREAM_WRITE_STALL_MS`): the stream is stopped, the socket destroyed, one warning logged in the context of its call, `a stream was stopped, its client read nothing` (nvl-t922)                                                                                                         | no such limit: still held after 12 s (nvl-t927)                                                                                                                                                                        | no such limit: still held after 12 s (nvl-t932)                                                                   |
+| a whole answer of 11 MB nobody reads     | the same `streamWriteStallMs`: the socket is destroyed after 2 s and one warning logged in a context of its request, `an answer was cut, its client read nothing`, with the attributes `http.request.method` and `url.path` (`GET`, `/parts`) and the `Correlation-Id` of the head its client got (nvl-t922)                                    | no limit reaches it: still held after 12 s (nvl-t927)                                                                                                                                                                  | the same as Express (nvl-t932)                                                                                    |
+| a socket timeout of 3 s for both readers | not needed for them; still no option: `provider.native.setTimeout(3_000)` by hand is taken, and the stall limit of 2 s cuts before it (nvl-t922)                                                                                                                                                                                                | no option: `server.setTimeout(3_000)` by hand; both readers cut (nvl-t927)                                                                                                                                             | `connectionTimeout: 3_000`, an option of Fastify; both readers cut (nvl-t932)                                     |
+| a limit on the number of connections     | `maxConnections: 100`, an option of `.http(...)`: 100 held, every further one closed as it comes, one warning for the first (nvl-t920)                                                                                                                                                                                                          | no option; `getHttpServer().maxConnections` by hand (not run)                                                                                                                                                          | no option of Fastify; the same by hand (not run)                                                                  |
 
 The times of the tightened limits, from the command:
 
@@ -221,44 +239,50 @@ The times of the tightened limits, from the command:
 Lines without blanks and comments. The three limits: Leyyo 3 lines inside the `.http({ ... })`
 call it has anyway (4 with `streamWriteStallMs`); NestJS on Express 4 lines (the server, cast
 to `Server`, and three assignments); NestJS on Fastify 3 lines in the options of the adapter.
-The check every second: 2 lines with a cast on Leyyo (`leyyo/src/tight/app-setup.service.ts`),
-1 line and the cast on Express (`nest/src/tight.main.ts`), 1 line on Fastify
+The check every second: 1 line in the same call on Leyyo (`timeoutCheckMs`,
+`leyyo/src/tight/app-setup.service.ts`), 1 line and the cast on Express (`nest/src/tight.main.ts`), 1 line on Fastify
 (`nest/src/tight-fastify.main.ts`). The socket timeout: 1 line on each. The whole applications:
-Leyyo 262 lines in 15 files (the catalog 63, the orders 37, the shop setup 38, the tightened
-setup 35, two entries 14, the probe of the suite 75), NestJS 170 lines in 11 files (the catalog
+Leyyo 266 lines in 15 files (the catalog 63, the orders 37, the shop setup 47, the tightened
+setup 30, two entries 14, the probe of the suite 75), NestJS 170 lines in 11 files (the catalog
 45, the orders 21, the module 10, four entries 49, the probe 45).
 
 ## What is checked, and what breaks silently
 
-| Step                                          | Leyyo                                                                                                                          | NestJS, Express                                                              | NestJS, Fastify                                                                      |
-| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| the developer names no limit                  | the three limits are set, and a stream nobody reads is stopped after 60 s (nvl-t919)                                           | Node's limits apply; a stream nobody reads has no limit (nvl-t924, nvl-t927) | a slow body has no limit at all, `requestTimeout` is `0`; nothing says so (nvl-t929) |
-| a limit below 30 s                            | taken without a word, acts at the next 30 s check (nvl-t921)                                                                   | the same (nvl-t926)                                                          | the same (nvl-t931)                                                                  |
-| a client that reads nothing of a whole answer | nothing stops it and nothing is logged (nvl-t922)                                                                              | the same (nvl-t927)                                                          | the same (nvl-t932)                                                                  |
-| a slow client is cut                          | no log line, at any level the application writes by default (nvl-t921)                                                         | none (nvl-t926)                                                              | none (nvl-t931)                                                                      |
-| a socket timeout set by hand                  | it also cuts a request whose handler writes nothing for that long: a slow report, a long poll (Node.js documentation, not run) | the same                                                                     | the same                                                                             |
+| Step                                              | Leyyo                                                                                                                                                                                                                                                                                             | NestJS, Express                                                               | NestJS, Fastify                                                                      |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| the developer names no limit                      | the three limits are set and looked at every 15 s; a stream nobody reads is stopped after 60 s, a whole answer by the same limit (nvl-t919; the 60 s by its README, run with 2 s in nvl-t922)                                                                                                     | Node's limits apply; an answer nobody reads has no limit (nvl-t924, nvl-t927) | a slow body has no limit at all, `requestTimeout` is `0`; nothing says so (nvl-t929) |
+| a limit below 30 s                                | kept: the check moves with the limit (nvl-t921)                                                                                                                                                                                                                                                   | taken without a word, acts at the next 30 s check (nvl-t926)                  | the same as Express (nvl-t931)                                                       |
+| a client that reads nothing of a whole answer     | cut after `streamWriteStallMs` with one warning in a context of its request, with its method and path; the line has the correlation id its client got in the head of the answer, sent by the client or not (nvl-t922, finding 11)                                                                 | nothing stops it and nothing is logged (nvl-t927)                             | the same as Express (nvl-t932)                                                       |
+| a slow client is cut                              | one warning for each; a slow body's line and its 408 carry the `Correlation-Id` the request sent, or one new id for both, and its method and path; without the headers there is no request, and line and 408 carry the id of the application's context, the same for every such client (nvl-t921) | no log line, at any level the application writes by default (nvl-t926)        | none (nvl-t931)                                                                      |
+| a streamed answer is written                      | nothing printed (nvl-t922; a `MaxListenersExceededWarning` for every streamed answer until `@leyyo/server` 2.0.79, finding 9)                                                                                                                                                                     | nothing printed (read by hand, 2026-12-10)                                    | nothing printed (read by hand, 2026-12-10)                                           |
+| a connection past `maxConnections`                | closed without a byte, a normal request too; one warning for the first, `connections past maxConnections were closed` with `dropped`, then at most one a minute by its README (nvl-t920; 21 closed, one line)                                                                                     | not run                                                                       | not run                                                                              |
+| the whole catalog is answered, 11 MB in one piece | the event loop is held about 350 ms for each `GET /parts` (by hand, finding 12); a watch warns, `the event loop was held` with `heldMs` and the routes, once a piece takes 1 s (`SERVER_LOOP_HOLD_WARN_MS`), which a busy machine reaches (nvl-t919 reads the line)                               | held 20 to 27 ms (by hand); no watch, nothing is logged however long          | held at most 25 ms (by hand); no watch                                               |
+| a socket timeout set by hand                      | it also cuts a request whose handler writes nothing for that long: a slow report, a long poll (Node.js documentation, not run)                                                                                                                                                                    | the same                                                                      | the same                                                                             |
 
 ## Where NestJS is ahead or equal
 
-- **Equal, slow headers and a silent connection**: all three run on `headersTimeout` 60 s of
-  Node.js and its 30 s check (nvl-t919, nvl-t924, nvl-t929); Leyyo sets the same number Node.js
-  has.
-- **Equal on Express, a slow body**: 300 s on both (nvl-t919, nvl-t924).
+- **Equal, the limits of slow headers, a silent connection and, on Express, a slow body**: 60 s
+  and 300 s on both (nvl-t919, nvl-t924, nvl-t929); Leyyo sets the same numbers Node.js has, and
+  looks every 15 s where NestJS looks every 30 s.
 - **Ahead on Express, the idle connection**: 5 s against Leyyo's 72 s, so an idle client holds
   its connection a fourteenth of the time (nvl-t924, nvl-t919). Leyyo's 72 s are meant for a load
   balancer in front (its README); that side is not measured here.
-- **Equal, how many are held**: no limit on any of the three, 300 held at once and normal
-  requests answered (nvl-t920, nvl-t925, nvl-t930).
-- **Equal, a tightened limit acts at the 30 s check** (nvl-t921, nvl-t926, nvl-t931), and
-  **equal on Express, the check interval is a property set by hand** (nvl-t923, nvl-t928).
-- **Ahead on Fastify, the check interval and the socket timeout are options**:
-  `http: { connectionsCheckingInterval }` and `connectionTimeout` (nvl-t933, nvl-t932), where
-  Leyyo and the Express adapter take both by hand on the server (nvl-t923, nvl-t922, nvl-t928,
-  nvl-t927).
-- **Ahead on Fastify, the 408 has a JSON body** (nvl-t931); Leyyo and Express send Node's bare
-  408 (nvl-t921, nvl-t926).
-- **Equal, a whole answer nobody reads** is held without a limit on all three (nvl-t922,
-  nvl-t927, nvl-t932).
+- **Equal, how many are held by default**: no limit on any of the three, 300 held at once and
+  normal requests answered (nvl-t920, nvl-t925, nvl-t930).
+- **Equal on Fastify, the check interval is an option**: `http: { connectionsCheckingInterval }`
+  (nvl-t933) and `timeoutCheckMs` (nvl-t923); on Express it is a property set by hand
+  (nvl-t928).
+- **Ahead on Fastify, the socket timeout is an option**: `connectionTimeout` (nvl-t932), where
+  Leyyo and the Express adapter take it by hand on the server (nvl-t922, nvl-t927). Leyyo no
+  longer needs it for a client that does not read.
+- **Equal on Fastify, the 408 has a JSON body** (nvl-t931, nvl-t921); Express sends Node's bare
+  408 (nvl-t926).
+- **Equal, nothing is printed for a streamed answer**: no warning of Node.js on Leyyo either
+  since `@leyyo/server` 2.0.80 (nvl-t922, finding 9); both NestJS adapters print nothing (read
+  by hand).
+- **Ahead, how long the whole catalog holds the event loop** (by hand, finding 12): 20 to 27 ms
+  on Express and at most 25 ms on Fastify for one `GET /parts`, against about 350 ms on Leyyo;
+  with six of them at once a normal request waits 0.13 s and 0.11 s against 2.2 s.
 - **Equal, the measured times**: 90 s for slow headers and a silent connection on all three,
   330 s for a slow body on Leyyo and on Express, 30 s with the tightened limits alone and 3 s
   and 5 s with the check every second on all three.
@@ -275,7 +299,18 @@ setup 35, two entries 14, the probe of the suite 75), NestJS 170 lines in 11 fil
 - **Equal, a socket timeout of 3 s** acts after 9 s on both adapters and 9.6 s on Leyyo.
 
 Where Leyyo is ahead: the three limits are named options with documented defaults, where NestJS
-has none and its documentation no page for them; a streamed answer nobody reads is stopped by
+has none and its documentation no page for them; a limit below 30 s is kept, cut less than 6 s
+past 2 s and 4 s in the test, where both adapters cut at Node's 30 s check, 20 s or more
+(nvl-t921, nvl-t926, nvl-t931); the 408 is Leyyo's error shape and each cut is logged once, where
+Express sends Node's bare 408 and neither adapter logs (nvl-t921, nvl-t926, nvl-t931); the cut
+of a slow body is found by the `Correlation-Id` its request sent, in the 408 and in the log, with
+its method and path (nvl-t921); a whole
+answer nobody reads is cut after `streamWriteStallMs`, where both adapters hold it until a socket
+timeout is set, and the line of the cut has the `Correlation-Id` its client got (nvl-t922,
+nvl-t927, nvl-t932); the number of connections has an option,
+`maxConnections`, where NestJS has a property set by hand, and the first connection it closes is
+logged (nvl-t920); a held event loop is reported with its routes, where NestJS has no watch
+(finding 12); a streamed answer nobody reads is stopped by
 default, with a warning, after 60.4 s in the run, where both adapters still hold it after 150 s
 (nvl-t922, nvl-t927, nvl-t932); against the Fastify adapter, a slow body has a limit by default,
 330 s in the run against still open after 400 s (nvl-t919, nvl-t929); and a connection with slow
@@ -284,24 +319,26 @@ connections.
 
 ## Findings against Leyyo
 
-1. **A limit below 30 s is not kept** (nvl-t921). `.http({ headersTimeoutMs: 2_000,
-requestTimeoutMs: 4_000 })` is taken, the server reports those values, and slow headers, a
-   slow body and a silent connection are cut after 30 s in the command's run, at the check
-   Node.js runs every 30 s. The README of `@leyyo/server` says of `requestTimeoutMs` "Past it
-   the connection is answered with 408 and closed". With the defaults the same check made 60 s into 90 s and 300 s into 330 s in the command's
-   run; the Express adapter is equal (89.9 s and 329.9 s). `.http(...)` and `.node(...)` have no option for
-   the interval; `connectionsCheckingInterval` set by hand on `native` works (nvl-t923) but is
-   not in Node's types.
-2. **A client that reads nothing of a whole answer is held without a limit** (nvl-t922): the
-   11 MB of `GET /parts` stay in the process for as long as the client keeps its connection,
-   still after 150 s in the command's run, as on both NestJS adapters.
-   `streamWriteStallMs` covers streamed answers only, and no option sets a socket timeout; the
-   README's sentence that a slowloris client "cannot hold a connection" holds for a client that
-   sends slowly, not for one that does not read.
-3. **The 408 is Node's, not Leyyo's** (nvl-t921): `HTTP/1.1 408 Request Timeout`,
-   `Connection: close` and no body, where every other error of the server answers its
-   `ErrorResponse`; and nothing is logged for the cut.
-4. **No limit on the number of connections** (nvl-t920): equal to NestJS, by hand on `native`.
+1. **Fixed in `@leyyo/server` 2.0.79: a limit below 30 s is kept** (nvl-t921). The server looks
+   a quarter of the smaller limit apart (500 ms for 2 s and 4 s, 15 s with the defaults), and
+   `timeoutCheckMs` of `.http(...)` names another interval (nvl-t923). Was: limits of 2 s and
+   4 s acted at the check Node.js runs every 30 s, and the interval had no option, only
+   `connectionsCheckingInterval` by hand on `native`.
+2. **Fixed in `@leyyo/server` 2.0.79: a client that reads nothing of a whole answer is cut**
+   (nvl-t922): after `streamWriteStallMs` the socket is destroyed and one warning is logged
+   ("an answer was cut, its client read nothing", with `status` and `bufferedBytes`). Was: the
+   11 MB of `GET /parts` stayed in the process for as long as the client kept its connection,
+   as on both NestJS adapters, until a socket timeout was set by hand.
+3. **Fixed in `@leyyo/server` 2.0.79: the 408 is Leyyo's** (nvl-t921): the status line names
+   `leyyo.http.RequestTooSlowError`, the body is the `ErrorResponse` with `params: { limitMs }`,
+   and each cut is logged once as a warning with `limitMs` and `part`. Was: Node's bare
+   `408 Request Timeout` without a body, and nothing logged. What was left of it is finding 10.
+4. **Fixed in `@leyyo/server` 2.0.79 and 2.0.80: a limit on the number of connections**
+   (nvl-t920): `maxConnections` of `.http(...)`, no limit by default (2.0.79), and a warning for
+   the first connection it closes, "connections past maxConnections were closed" with
+   `provider`, `maxConnections` and `dropped`, then at most one a minute (2.0.80; the test closes
+   21 and reads one line). Was: no option, by hand on `native`; then, on 2.0.79, a connection
+   past the limit was closed without a log line.
 5. **A client that reads nothing of a whole answer costs more memory than on NestJS** (the
    command): 36.2 MB of RSS for each such client (35.8 to 36.6) against 19.2 MB on the Express
    adapter and 22.7 MB on the Fastify adapter, 1086 MB with 20 of them against 620 MB and
@@ -314,13 +351,59 @@ requestTimeoutMs: 4_000 })` is taken, the server reports those values, and slow 
    neither.
 7. **A socket timeout set by hand acts late** (the command): 3 s set on `native`, the whole
    answer cut after 9.6 s; both NestJS adapters cut after 9 s.
-8. **A stream read to its end logs a warning** (the command; found 2026-12-10): every count run
-   of the command had one line at `warn`, where NestJS logs none. It is
-   `leyyo.http.ReplyStream`, "a stream was not written to its end", logged for the warm-up read of
-   `GET /parts/feed`: the client got 200 and all 100 000 lines, with `Connection: close` and with
-   keep-alive alike, so the warning is wrong. The line carries the application's context, not the
-   request's. It has nothing to do with the slow connections; the suite (nvl-t920) does not read
-   the feed, so its "no warning" holds.
+8. **Fixed in `@leyyo/server` 2.0.79: a stream read to its end logs no warning** (read by hand,
+   2026-12-10: three whole reads of `GET /parts/feed`, no line at `warn`). Was: every count run
+   of the command had one line of `leyyo.http.ReplyStream`, "a stream was not written to its
+   end", for the warm-up read of the feed, although the client got all of it.
+9. **Fixed in `@leyyo/server` 2.0.80: no `MaxListenersExceededWarning` for a streamed answer**
+   (nvl-t922: a stream and a whole answer, nothing of Node.js in the output of the process;
+   nvl-t921 the same for the slow senders). Was, on 2.0.79: one `GET /parts/feed`, read to its
+   end or not at all, and the process wrote to stderr "MaxListenersExceededWarning: Possible
+   EventEmitter memory leak detected. 11 close listeners added to [ServerResponse]", once for
+   each streamed answer.
+10. **Fixed in `@leyyo/server` 2.0.80 and 2.0.81, as far as a request exists: the cut of a slow
+    body and of a whole answer is logged in a context of its request** (nvl-t921, nvl-t922). A
+    slow body's 408 and its warning carry the `Correlation-Id` the request sent, or one new id
+    for both; the warning for a whole answer that was cut has kind `http`. Since 2.0.81 both
+    lines name their request by the call attributes `http.request.method` and `url.path`
+    (`POST`, `/orders`; `GET`, `/parts`; the path without the query, read in the code), the
+    names the line of a stopped stream has too; they have no `http.route`, the route template is
+    known only inside the call, and no `route` field (the tests take exactly these two
+    attributes and no `fields.route`). Was, on 2.0.80: the request as a field of its own,
+    `fields.route` (`POST /orders`, `GET /parts`), where the stopped stream had
+    `attributes['http.route']`. Was, before 2.0.80: all of them in the application's context,
+    one id for every client. Unchanged, and so by the Leyyo side: slow or missing headers are no
+    request yet, so their 408 and their line carry the id of the application's context, the same
+    for every such client, and no attributes (nvl-t921), also when the header lines that did
+    arrive had a `Correlation-Id` (read by hand).
+11. **Fixed in `@leyyo/server` 2.0.81: the warning for a whole answer that was cut has the id
+    its client got, sent by the client or not** (nvl-t922). `GET /parts` without a
+    `Correlation-Id`, nothing read for `streamWriteStallMs`: the head of the answer has
+    `Correlation-Id: A` and the line "an answer was cut, its client read nothing" has
+    `correlationId: A`; with `Correlation-Id: C` in the request, both have C. The context of the
+    line takes the id of the head already written, also one written with
+    `writeHead(status, headers)` (`_sentCorrelationOf` of `dist/server/node-provider.js`), then
+    the id the request sent, and only then a new one. Was, on 2.0.80 with `@leyyo/server-node`
+    2.0.25: without a `Correlation-Id` in the request the line had an id made for the line,
+    which the client never got, because `response.getHeader(...)` does not see a head written
+    with `writeHead`.
+12. **The whole catalog holds the event loop about 350 ms on Leyyo, 20 to 27 ms on NestJS**
+    (read by hand, 2026-12-10, each application from `dist/` with `monitorEventLoopDelay` of
+    `node:perf_hooks` preloaded; the machine busy with other test runs, a load average of 28 to
+    47 on 16 cores). One `GET /parts`, read to its end or not at all: the loop of Leyyo stood
+    346 to 397 ms in one piece (12 answers; 404 and 410 ms for the first of a process), the
+    Express adapter's 20 to 27 ms, the Fastify adapter's at most 25 ms; a `GET /parts/top` asked
+    5 ms later waited as long. Six `GET /parts` at once: the `GET /parts/top` behind them waited
+    2.1 to 2.2 s on Leyyo, 0.13 s on Express, 0.10 to 0.11 s on Fastify. A CPU profile of Leyyo
+    puts most of the piece in the output check and the copy of the 100 000 parts (`@Output`),
+    about 13 ms of it in writing the JSON; NestJS only calls `JSON.stringify`. Leyyo watches its
+    loop and NestJS does not: at 1 s in one piece (`SERVER_LOOP_HOLD_WARN_MS`) it logs
+    `leyyo.http.LoopWatch`, "the event loop was held", with `heldMs` and the routes. The runs
+    above stayed below it and logged nothing; a run of the whole repository on the same day did
+    log it once in nvl-t919 (`heldMs` 2201, routes `GET /parts/top` and `GET /parts`), and with
+    `SERVER_LOOP_HOLD_WARN_MS=200` every `GET /parts` logs it (`heldMs` 262 to 351). So nvl-t919
+    and nvl-t922 allow that one line when it names `GET /parts` and no other line at `warn`; a
+    hold that does not name it fails them.
 
 ## What the numbers do not say
 
@@ -348,8 +431,10 @@ read from the server; three connections of each of the four sending kinds at onc
 400 s, and meanwhile three stream non-readers and then three buffered non-readers for 150 s
 each; (2) the tightened entry, one connection of each kind, with the limits alone (45 s), with
 the check every second (20 s), and the two non-readers without and with the socket timeout; (3)
-the count rows, each run on a fresh process after both catalog routes were read once: RSS
-before, 5000 slow-header or silent connections (20 non-readers), RSS with them, and 100 normal
+the count rows, each run on a fresh process: RSS at the start, right after the process listens;
+then `GET /parts` and `GET /parts/feed` are read once each, so the catalog exists, and "RSS
+before" is taken after them, so it holds what one whole answer and one stream of 11 MB left
+behind; then 5000 slow-header or silent connections (20 non-readers), RSS with them, and 100 normal
 requests one after another before and meanwhile, three runs per row, the median and the lowest
 and highest. The connections of a row are opened in waves of 50, each wave after the server
 counts the ones before it, so the listen queue of the kernel (128 on macOS) never resets one
@@ -370,7 +455,7 @@ throughout (a load average of about 7 at the start and about 4 at the end).
 ## Not measured
 
 - More than 5000 connections and the point where a process runs out of file descriptors or
-  memory; `maxConnections`.
+  memory; `maxConnections` under load (the suite runs it with 100, nvl-t920) and on NestJS.
 - A proxy or load balancer in front, HTTP/2, TLS.
 - Leyyo on its Express and Fastify providers (`@leyyo/server-express`, `@leyyo/server-fastify`):
   their README gives them the same three limits; not run.

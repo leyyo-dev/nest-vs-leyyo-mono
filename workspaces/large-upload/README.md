@@ -13,7 +13,7 @@ clock of the machine. The **measurement command** sends 500 MB and 1 GB and writ
 the memory; its tables are below, under "The measurement".
 
 ```sh
-npm test -w @leyyo/nest-vs-leyyo-large-upload                 # the suite, about 45 s
+npm test -w @leyyo/nest-vs-leyyo-large-upload                 # the suite, about 15 s
 node workspaces/large-upload/commands/measure.cjs             # the measurement, see below
 ```
 
@@ -32,47 +32,54 @@ its results and does not repeat them.
 
 Tested (2026-12-10, the suite): Node.js 24.22.1, TypeScript 6.0.3; `@nestjs/core`,
 `@nestjs/common` and `@nestjs/platform-express` 12.6.3 (Express 5.3.0) with multer 2.5.0 on busboy
-1.6.0, file-type 22.3.0, `@tus/server` 2.4.7 with `@tus/file-store` 2.1.2; `@leyyo/core` 2.0.168,
-`@leyyo/server` 2.0.78 on `@leyyo/server-node` 2.0.23, `@leyyo/common-http` 2.0.67,
-`@leyyo/security` 2.0.34, `@leyyo/file-chunked` 0.2.11, `@leyyo/file-probe` 0.1.7,
-`@leyyo/file-upload` 0.1.6, `@leyyo/bucket` 2.0.42 with `@leyyo/bucket-fs` 2.0.28. The measured
-tables below are of 2026-12-06, with the versions the command printed: the same packages, but
-`@leyyo/core` 2.0.167, `@leyyo/server` 2.0.77 on `@leyyo/server-node` 2.0.22 and
-`@leyyo/file-chunked` 0.2.10.
+1.6.0, file-type 22.3.0, `@tus/server` 2.4.7 with `@tus/file-store` 2.1.2; `@leyyo/core` 2.0.170,
+`@leyyo/server` 2.0.80 on `@leyyo/server-node` 2.0.25, `@leyyo/common-http` 2.0.67,
+`@leyyo/security` 2.0.34, `@leyyo/file-chunked` 0.2.13, `@leyyo/file-probe` 0.1.8,
+`@leyyo/file-upload` 0.1.6, `@leyyo/bucket` 2.0.42 with `@leyyo/bucket-fs` 2.0.29. The measured
+tables below are older than these packages: of 2026-12-06, with the versions the command printed
+(`@leyyo/core` 2.0.167, `@leyyo/server` 2.0.77 on `@leyyo/server-node` 2.0.22,
+`@leyyo/file-chunked` 0.2.10, `@leyyo/bucket-fs` 2.0.28), before the fixes named under "Findings
+against Leyyo", and with Leyyo's chunked row on the memory chunk store, which still opened in
+production then.
 
 ## The rows
 
-| Row            | What it is                                                                                                                                                                                     |
-| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Nest, memory   | `FileInterceptor` with multer's memory storage, the default of the documentation; the handler writes `video.buffer`                                                                            |
-| Nest, disk     | `FileInterceptor` with `diskStorage({ destination })`                                                                                                                                          |
-| Nest, tus      | `@tus/server` with `@tus/file-store`, the community package for resumable uploads; a controller hands it the request, as its Express example mounts it. NestJS itself has no chunked upload    |
-| Leyyo, memory  | a form read by an `@Upload()` field, the default storage; the handler calls `file.moveTo(path)`                                                                                                |
-| Leyyo, temp    | the same with `@UploadStorage('temp')`                                                                                                                                                         |
-| Leyyo, spill   | the same with `@UploadStorage({ spillBytes: 1 MiB })`                                                                                                                                          |
-| Leyyo, chunked | `@ChunkedUpload` of `@leyyo/file-chunked` (tus) into a bucket that is a folder (`@leyyo/bucket-fs`, native parts); the sessions and chunks in `memoryChunkStore()`, **the store of the tests** |
+| Row            | What it is                                                                                                                                                                                                                                          |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Nest, memory   | `FileInterceptor` with multer's memory storage, the default of the documentation; the handler writes `video.buffer`                                                                                                                                 |
+| Nest, disk     | `FileInterceptor` with `diskStorage({ destination })`                                                                                                                                                                                               |
+| Nest, tus      | `@tus/server` with `@tus/file-store`, the community package for resumable uploads; a controller hands it the request, as its Express example mounts it. NestJS itself has no chunked upload                                                         |
+| Leyyo, memory  | a form read by an `@Upload()` field, the default storage; the handler calls `file.moveTo(path)`                                                                                                                                                     |
+| Leyyo, temp    | the same with `@UploadStorage('temp')`                                                                                                                                                                                                              |
+| Leyyo, spill   | the same with `@UploadStorage({ spillBytes: 1 MiB })`                                                                                                                                                                                               |
+| Leyyo, chunked | `@ChunkedUpload` of `@leyyo/file-chunked` (tus) into a bucket that is a folder (`@leyyo/bucket-fs`, native parts); the sessions and the chunks that wait for a part in **a chunk store of the sample**, a folder (`src/videos/file-chunk-store.ts`) |
 
 The chunked rows get the same client on both sides: a creation, then one `PATCH` of 8 MiB per
-chunk. Leyyo's row runs on the memory store because the store of a database
-(`@leyyo/file-chunked-records`, which replaced `@leyyo/file-chunked-sql` on 2026-12-02) needs a
-database server and this topic starts none; `@tus/file-store` needs only a folder. With native
-parts the store holds about one part of an upload at a time, so the row is Leyyo's flow without
-the writes to a database: what it would cost with them is not measured.
+chunk. Leyyo's row runs on a store the sample wrote itself, which keeps an upload in a folder: its
+record as `upload.json` and the chunks that wait for a whole part as files. `@leyyo/file-chunked`
+has two stores, and neither fits a sample without a database server: the store of a database
+(`@leyyo/file-chunked-records`, which replaced `@leyyo/file-chunked-sql` on 2026-12-02), and the
+memory store of the tests, which refuses to open in production since 0.2.13 (finding 3).
+`@tus/file-store` needs only a folder. With native parts the store holds about one part of an
+upload at a time, so the row is Leyyo's flow with the writes of a file store, not with those of a
+database: what it would cost with them is not measured. The measured tables below ran on the
+memory store.
 
 ## What each side writes
 
-| Row                          | Leyyo                                                                                                                                                                                                                                       | NestJS                                                                                                                                                                                                    |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| a form in memory             | a route of 6 lines and the form DTO; `uploadLimitBytes` of the server raised from its 10 MB to 2 GiB                                                                                                                                        | a route of 8 lines with `FileInterceptor('video', { limits })` and a `ParseFilePipe`                                                                                                                      |
-| a form on disk               | one more line, `@UploadStorage('temp')` or `@UploadStorage({ spillBytes })`; the same handler                                                                                                                                               | `storage: diskStorage({ destination })` and a `fileFilter` of 7 lines in the options; another handler (`video.filename` instead of `video.buffer`)                                                        |
-| a limit of 16 MiB            | `@Upload({ maxSizeBytes })` on the field of a second DTO (13 lines)                                                                                                                                                                         | `limits: { fileSize }` in a second set of options (1 line each)                                                                                                                                           |
-| the content against the type | not in `@Upload({ types })`: 20 lines in the shelf that read the head of the temp file and call `fileProber.check` and `fileProber.storedType` of `@leyyo/file-probe`, and a rule class of 12 lines                                         | `new ParseFilePipe({ validators: [new FileTypeValidator({ fileType })] })`, 2 lines, on the memory storage only (nvl-t814 of the upload topic)                                                            |
-| chunked, resumable           | `@ChunkedUpload({ path, chunkSizeBytes, maxSizeBytes, rules })` on a method (42 lines for two routes), two rule classes (27 lines), and in `main.ts` a bucket and an uploader (5 lines); `bodyLimitBytes` of the server raised to one chunk | a service that makes a `Server` of `@tus/server` per size limit with `onUploadCreate` and `onUploadFinish` (45 lines) and a controller that passes `req` and `res` on (12 lines); two packages to install |
-| the chunk store              | a database: an entity store and `@leyyo/file-chunked-records` (not written here, see "Not measured")                                                                                                                                        | none to write: `new FileStore({ directory })`                                                                                                                                                             |
+| Row                          | Leyyo                                                                                                                                                                                                                                                                                                                                                         | NestJS                                                                                                                                                                                                    |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| a form in memory             | a route of 6 lines and the form DTO; `uploadLimitBytes` of the server raised from its 10 MB to 2 GiB                                                                                                                                                                                                                                                          | a route of 8 lines with `FileInterceptor('video', { limits })` and a `ParseFilePipe`                                                                                                                      |
+| a form on disk               | one more line, `@UploadStorage('temp')` or `@UploadStorage({ spillBytes })`; the same handler                                                                                                                                                                                                                                                                 | `storage: diskStorage({ destination })` and a `fileFilter` of 7 lines in the options; another handler (`video.filename` instead of `video.buffer`)                                                        |
+| a limit of 16 MiB            | `@Upload({ maxSizeBytes })` on the field of a second DTO (13 lines)                                                                                                                                                                                                                                                                                           | `limits: { fileSize }` in a second set of options (1 line each)                                                                                                                                           |
+| the content against the type | nothing in a route: `@Upload({ types })` reads the first bytes of the file once the application imports `@leyyo/file-probe` (1 line of `main.ts`), on every storage                                                                                                                                                                                           | `new ParseFilePipe({ validators: [new FileTypeValidator({ fileType })] })`, 2 lines, on the memory storage only (nvl-t814 of the upload topic)                                                            |
+| chunked, resumable           | `@ChunkedUpload({ path, chunkSizeBytes, maxSizeBytes, rules })` on a method (42 lines for two routes), two rule classes (27 lines), and in `main.ts` a bucket and an uploader (5 lines); `bodyLimitBytes` of the server raised to one chunk                                                                                                                   | a service that makes a `Server` of `@tus/server` per size limit with `onUploadCreate` and `onUploadFinish` (45 lines) and a controller that passes `req` and `res` on (12 lines); two packages to install |
+| the chunk store              | **252 lines**: `fileChunkStore()` of the sample, the 17 calls of `ChunkStore` on a folder (a record per upload replaced by a rename, a queue per upload so two calls at once never both win), and 2 lines of config for its folder (`SHOP_CHUNK_DIR`); or a database: a record store and `@leyyo/file-chunked-records` (not written here, see "Not measured") | none to write: `new FileStore({ directory })`                                                                                                                                                             |
 
-Lines without blanks and comments, the code of the video routes (`src/videos/`): Leyyo 205 lines
-in 8 files (the forms 136 in 5: two form DTOs 29, the answer DTO 22, the shelf 37, the controller
-48; the chunked uploads 69 in 3) and 6 lines of `main.ts` and the server setup; NestJS 165 lines
+Lines without blanks and comments, the code of the video routes (`src/videos/`): Leyyo 430 lines
+in 9 files (the forms 109 in 5: two form DTOs 29, the answer DTO 22, the shelf 17, the controller
+41; the chunked uploads 321 in 4, of which the chunk store 252 in 1) and 9 lines of `main.ts`,
+the config and the server setup; NestJS 165 lines
 in 6 files (the forms 108 in 4: the form DTO 6, the multer options 27, the shelf service 30, the
 controller 45; tus 57 in 2) and 2 lines of the module.
 
@@ -84,12 +91,12 @@ through a route of the sample.
 
 ### Where the bytes are while the upload runs
 
-| Row            | Leyyo                                                                                                                                                                                                                                                                                                                                                     | NestJS                                                                                                                                                                                                                                                                                      |
-| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| memory         | the buffers hold 48 MiB or more of the 56 sent, no file anywhere; the handler writes the video, kept whole by its SHA-256 (nvl-t871)                                                                                                                                                                                                                      | the same (nvl-t879)                                                                                                                                                                                                                                                                         |
-| disk           | `temp` and `spill`: a temp file that grows with the upload, the buffers under 16 MiB over their start; the handler moves it, kept whole, the temp folder empty afterwards (nvl-t872)                                                                                                                                                                      | `diskStorage`: the file grows in the video folder itself, the buffers under 16 MiB over their start; kept whole (nvl-t880)                                                                                                                                                                  |
-| chunked        | the creation answers 201 with `Location` and `Tus-Max-Size`; every chunk 204 with `Upload-Offset`. After 48 MiB the buffers are under 24 MiB over their start and the bytes are on disk as parts of 5 MiB in `.leyyo-tmp` of the bucket's root; the last chunk answers the handler's receipt (200), the object is whole and the parts are gone (nvl-t873) | the creation answers 201 with `Location`; every chunk 204. After 48 MiB the buffers are under 24 MiB over their start and the file of the upload in the store is 48 MiB; the last chunk answers what `onUploadFinish` returns (200), the file is whole, its `.json` record stays (nvl-t881) |
-| chunked, costs | the six chunks of 48 MiB take **more than ten times** the processor time of a whole form of 64 MiB on the temp storage, and the process is more than 128 MiB larger after one of them (nvl-t873); see the findings                                                                                                                                        | the six chunks take less than ten times the processor time of a form of 64 MiB on the disk storage and the process is never 128 MiB larger after one of them (nvl-t881)                                                                                                                     |
+| Row            | Leyyo                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | NestJS                                                                                                                                                                                                                                                                                      |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| memory         | the buffers hold 48 MiB or more of the 56 sent, no file anywhere; at their peak, when the file is made of what was read, they hold less than 2.5 times the video (twice: 124 MiB to 128 MiB over the start in the runs of 2026-12-10; four times before `@leyyo/server` 2.0.79); the handler writes the video, kept whole by its SHA-256 (nvl-t871)                                                                                                                               | the buffers hold 48 MiB or more of the 56 sent, no file anywhere; the handler writes the video, kept whole (nvl-t879). The peak is not asserted; by hand it is twice the video, as on Leyyo                                                                                                 |
+| disk           | `temp` and `spill`: a temp file that grows with the upload, the buffers under 16 MiB over their start; the handler moves it, kept whole, the temp folder empty afterwards (nvl-t872)                                                                                                                                                                                                                                                                                              | `diskStorage`: the file grows in the video folder itself, the buffers under 16 MiB over their start; kept whole (nvl-t880)                                                                                                                                                                  |
+| chunked        | the creation answers 201 with `Location` and `Tus-Max-Size`; every chunk 204 with `Upload-Offset`. After 48 MiB the buffers are under 24 MiB over their start and the bytes are on disk as parts of 5 MiB in `.leyyo-tmp` of the bucket's root; the last chunk answers the handler's receipt (200), the object is whole and the parts are gone (nvl-t873)                                                                                                                         | the creation answers 201 with `Location`; every chunk 204. After 48 MiB the buffers are under 24 MiB over their start and the file of the upload in the store is 48 MiB; the last chunk answers what `onUploadFinish` returns (200), the file is whole, its `.json` record stays (nvl-t881) |
+| chunked, costs | the six chunks of 48 MiB take less than ten times the processor time of a whole form of 64 MiB on the temp storage and less than 1 s in all (574 ms to 643 ms in sixteen runs of 2026-12-10, 96 ms to 107 ms a chunk; about 1.9 s a chunk before `@leyyo/server` 2.0.79). The process is less than 192 MiB larger after any of them (58 MiB to 114 MiB; 253 MiB to 330 MiB before `@leyyo/core` 2.0.170), with the buffers and the heap where they were (nvl-t873); see finding 1 | the six chunks take less than ten times the processor time of a form of 64 MiB on the disk storage (325 ms to 386 ms in the same sixteen runs, 54 ms to 64 ms a chunk) and the process is never 128 MiB larger after one of them (10 MiB to 33 MiB; nvl-t881)                               |
 
 ### A limit of 16 MiB against the 64 MiB
 
@@ -103,42 +110,47 @@ topic (nvl-t805): it stays open with the rest of the body not taken.
 
 ### The connection cut at 60 %
 
-| Row     | Leyyo                                                                                                                                                                                                                                                                        | NestJS                                                                                                                                                                                            |
-| ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| a form  | the temp file is removed and no video is kept; there is nothing to go on with, the client sends the 64 MiB again from the first byte and that upload is kept whole (nvl-t875)                                                                                                | the half-written file is removed from the video folder, with `ERROR [ExceptionsHandler] Error: Request aborted` in the log; nothing to go on with, the second upload is kept whole (nvl-t883)     |
-| chunked | 48 MiB, cut 4.8 MiB into the fourth chunk: `HEAD` answers 200 with `Upload-Offset: 25165824`, the end of the **last whole chunk**; the cut chunk is dropped and sent again whole. The upload then finishes and the object is whole (nvl-t876)                                | the same cut: `HEAD` answers an offset past the last whole chunk, up to the byte of the cut: **what arrived of the cut chunk is kept**. The upload then finishes and the file is whole (nvl-t884) |
-| chunked | an upload the client leaves after its first chunk stays open: one part of 5 MiB and the record of the multipart upload in `.leyyo-tmp` of the bucket's root, `HEAD` 200 with `Upload-Expires` 24 hours after the chunk (`expiresInMs`); nothing removes it sooner (nvl-t876) | the same upload stays open: its file of 8 MiB and its record in the store, `HEAD` 200 **without** `Upload-Expires`: `new FileStore({ directory })` sets no expiry (nvl-t884)                      |
-| chunked | a terminated upload (`DELETE`, 204) leaves no part in the bucket's root, and its address answers 404 (nvl-t876)                                                                                                                                                              | a terminated upload (`DELETE`, 204) leaves neither its file nor its record, and its address answers 404 (nvl-t884)                                                                                |
+| Row     | Leyyo                                                                                                                                                                                                                                                                                                                                                                                                                           | NestJS                                                                                                                                                                                            |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| a form  | the temp file is removed and no video is kept; there is nothing to go on with, the client sends the 64 MiB again from the first byte and that upload is kept whole (nvl-t875)                                                                                                                                                                                                                                                   | the half-written file is removed from the video folder, with `ERROR [ExceptionsHandler] Error: Request aborted` in the log; nothing to go on with, the second upload is kept whole (nvl-t883)     |
+| chunked | 48 MiB, cut 4.8 MiB into the fourth chunk: `HEAD` answers 200 with `Upload-Offset: 30198988`, **the byte of the cut**, once the server wrote what arrived (finding 9): the cut chunk is kept (five parts of 5 MiB in the bucket's folder, and the file of the cut chunk in the chunk store, whose last 3.8 MiB wait for a part) and the client sends only the rest. The upload then finishes and the object is whole (nvl-t876) | the same cut: `HEAD` answers an offset past the last whole chunk, up to the byte of the cut: **what arrived of the cut chunk is kept**. The upload then finishes and the file is whole (nvl-t884) |
+| chunked | an upload the client leaves after its first chunk stays open: one part of 5 MiB and the record of the multipart upload in `.leyyo-tmp` of the bucket's root, its record and the chunk (`upload.json`, `0.chunk`) in the chunk store, `HEAD` 200 with `Upload-Expires` 24 hours after the chunk (`expiresInMs`); nothing removes it sooner (nvl-t876)                                                                            | the same upload stays open: its file of 8 MiB and its record in the store, `HEAD` 200 **without** `Upload-Expires`: `new FileStore({ directory })` sets no expiry (nvl-t884)                      |
+| chunked | a terminated upload (`DELETE`, 204) leaves no part in the bucket's root and no file in the chunk store, and its address answers 404 (nvl-t876)                                                                                                                                                                                                                                                                                  | a terminated upload (`DELETE`, 204) leaves neither its file nor its record, and its address answers 404 (nvl-t884)                                                                                |
 
 ### Three uploads at once
 
-| Row     | Leyyo                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | NestJS                                                                                                                                        |
-| ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| a form  | three videos of 64 MiB on the temp storage: all three 201 and whole; the buffers grow by less than 96 MiB of their 192 (nvl-t877)                                                                                                                                                                                                                                                                                                                                      | three videos of 64 MiB on the disk storage: all three 201 and whole; the buffers grow by less than 96 MiB (nvl-t885)                          |
-| chunked | three videos of 16 MiB in chunks, sent by a client that goes on after a 5xx as a tus client does (`HEAD`, then `PATCH` from there): all three end 200 and whole, no part left. On a busy machine the last chunk of one or two of them first answers **504** `leyyo.core.GatewayTimeoutError`; the upload then stands at its length with no object, and an empty `PATCH` there completes it (nvl-t877; finding 7). 16 MiB because of what a chunk costs here (nvl-t873) | the same three videos of 16 MiB with the same client: all three 200 and whole, **no chunk answered 5xx**, on a busy machine either (nvl-t885) |
+| Row     | Leyyo                                                                                                                                                                                                                                                                                                               | NestJS                                                                                                                                        |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| a form  | three videos of 64 MiB on the temp storage: all three 201 and whole; the buffers grow by less than 96 MiB of their 192 (nvl-t877)                                                                                                                                                                                   | three videos of 64 MiB on the disk storage: all three 201 and whole; the buffers grow by less than 96 MiB (nvl-t885)                          |
+| chunked | three videos of 16 MiB in chunks, sent by a client that goes on after a 5xx as a tus client does (`HEAD`, then `PATCH` from there): all three end 200 and whole, no part left, **no chunk answered 5xx** and no `leyyo.bucket.BucketTimeoutError` in the log, on a busy machine either (nvl-t877; finding 7, fixed) | the same three videos of 16 MiB with the same client: all three 200 and whole, **no chunk answered 5xx**, on a busy machine either (nvl-t885) |
 
-The memory rows are not run three at once in the suite; the command does it. How often a 504
-comes is the machine's, so the suite asserts what it looks like when it comes and that the upload
-is whole at the end; the counts of a busy machine are under finding 7.
+The memory rows are not run three at once in the suite; the command does it. The machine of the
+runs of 2026-12-10 was busy (a load average of 30 to 43 on 16 cores, other suites of this
+repository beside it): nvl-t877 ran eleven times and its three chunked uploads five more times by
+hand, 48 uploads, and no chunk was answered 5xx. Before `@leyyo/bucket-fs` 2.0.29 the last chunk
+of one or two of the three answered 504 on such a machine (finding 7).
 
 ### A program sent as `image/png`
 
 2 MiB that start with the `MZ` header of a Windows program, declared `image/png`, file name
 `poster.png`.
 
-| Row                      | Leyyo                                                                                                                                                                                                                                                           | NestJS                                                                                                                                                                                |
-| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| memory                   | 201, kept as `image/png`: `@Upload({ types })` reads the declared type (nvl-t878)                                                                                                                                                                               | 400 `Validation failed (current file type is application/x-msdownload, expected type is /^(video\/mp4\|image\/png)$/)`, nothing kept: `FileTypeValidator` reads the buffer (nvl-t886) |
-| disk                     | `temp` and `spill`: 201, kept as `image/png` (nvl-t878)                                                                                                                                                                                                         | 201, kept as `image/png`: the `fileFilter` reads the declared type (nvl-t886)                                                                                                         |
-| the handler probes       | the route whose handler calls `@leyyo/file-probe` on the temp file: 422 `leyyo.core.ValidationError`, `Must be one of the media types video/mp4, image/png`; nothing kept, no temp file left (nvl-t878)                                                         | –                                                                                                                                                                                     |
-| chunked                  | the creation is taken (201, the declared type is one of the list); the last chunk answers 422 `leyyo.file.probe.FileTypeMismatchError`, `The content of the file is application/x-msdownload, not image/png`; no object, no part, the upload is gone (nvl-t878) | 200, kept as `image/png`: tus knows the declared type and nothing of the content (nvl-t886)                                                                                           |
-| an MP4 declared as a PNG | the probing handler: 422 `The content of the file is video/mp4, not image/png` (nvl-t878)                                                                                                                                                                       | memory: 201, kept as `image/png`: the content is a type of the list, so the validator passes it (nvl-t886)                                                                            |
-| `text/plain`, chunked    | 422 at the creation, `Must be one of the media types video/mp4, image/png` (`rules.declared`; nvl-t878)                                                                                                                                                         | 415 at the creation, the text the developer threw in `onUploadCreate` (nvl-t886)                                                                                                      |
+| Row                      | Leyyo                                                                                                                                                                                                                                                                  | NestJS                                                                                                                                                                                |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| memory                   | 422 `leyyo.http.UploadContentMismatchError`, `The content of the file of video is application/x-msdownload, not image/png`, with `field`, `declared` and `detected` in its params; nothing kept: `@Upload({ types })` reads the first bytes of the file (nvl-t878)     | 400 `Validation failed (current file type is application/x-msdownload, expected type is /^(video\/mp4\|image\/png)$/)`, nothing kept: `FileTypeValidator` reads the buffer (nvl-t886) |
+| disk                     | `temp` and `spill`: the same 422, nothing kept, no temp file left (nvl-t878)                                                                                                                                                                                           | 201, kept as `image/png`: the `fileFilter` reads the declared type (nvl-t886)                                                                                                         |
+| chunked                  | the creation is taken (201, the declared type is one of the list); the last chunk answers 422 `leyyo.file.probe.FileTypeMismatchError`, `The content of the file is application/x-msdownload, not image/png`; no object, no part, the upload is gone (nvl-t878)        | 200, kept as `image/png`: tus knows the declared type and nothing of the content (nvl-t886)                                                                                           |
+| an MP4 declared as a PNG | a form on every storage: 422 `leyyo.http.UploadContentMismatchError`, `The content of the file of video is video/mp4, not image/png` (finding 8, fixed); chunked: 422 `The content of the file is video/mp4, not image/png` at the last chunk, nothing kept (nvl-t878) | memory: 201, kept as `image/png`: the content is a type of the list, so the validator passes it (nvl-t886)                                                                            |
+| `text/plain`             | a form on every storage: 422 `leyyo.http.UploadTypeError`, `The file of video must be one of video/mp4, image/png`; chunked: 422 at the creation, `Must be one of the media types video/mp4, image/png` (`rules.declared`; nvl-t878)                                   | chunked: 415 at the creation, the text the developer threw in `onUploadCreate` (nvl-t886); a form is not sent                                                                         |
 
-Whether Leyyo's magic-byte check was built at the run: the form reader of `@leyyo/server` 2.0.77
-has none, `@Upload({ types })` is the declared type as in the upload topic (nvl-t807).
-`@leyyo/file-probe` 0.1.7 reads the magic bytes; `@leyyo/file-chunked` calls it by itself, a form
-route calls it in its handler.
+Leyyo's magic-byte check: the form reader of `@leyyo/server` (since 2.0.79) calls `@leyyo/file-probe`
+0.1.8 for every file of an `@Upload({ types })` field once the application imported that package
+(the sample imports it in `main.ts`); without the import only the declared type is checked, as
+`@leyyo/server` 2.0.78 did (nvl-t807 of the upload topic), and each such route is warned of once
+at the start (`leyyo.http.upload.content.unchecked`, read in its README, not run here).
+`@leyyo/file-chunked` calls the probe by itself. The sample had a route whose handler probed the
+temp file (`/videos/checked`, 20 lines of the shelf); it is removed, since the reader refuses the
+file before a handler runs.
 
 ## The measurement
 
@@ -345,100 +357,122 @@ other rows keep it as `image/png`.
 
 ## Where NestJS is ahead or equal
 
+The numbers of the measurement in this section are those of the tables above (2026-12-06 and
+2026-12-10, before the fixes); what the suite asserts is of the packages of the "Tested" line.
+
 - **Equal, a form on disk** (nvl-t872, nvl-t880; "One upload"): both write the file to disk as it
   arrives. 500 MB take 361 ms on `diskStorage`, 350 ms on `temp` and 362 ms on `spill`, 1000 MB
   758 ms, 709 ms and 722 ms, with overlapping ranges and the same processor time; the peak RSS is
   269 MiB to 326 MiB on every row and size, under 512 MiB. Three at once: 1.0 s to 1.1 s on both
   sides.
-- **Ahead, the memory of a form on the default storage** ("One upload"): both hold the whole file
-  in buffers (nvl-t871, nvl-t879), but at their peak multer holds twice the file and Leyyo four
-  times: a peak RSS of 1082 MiB against 2051 MiB for 500 MB and of 2041 MiB against 3699 MiB for
-  1000 MB. At 1000 MB NestJS also takes 1.2 s against 2.0 s and a small request waits 4 ms
-  against 1002 ms; at 500 MB the times overlap (464 ms, 606 ms). Three of 500 MB at once:
-  2996 MiB against 4451 MiB.
-- **Ahead, what a chunk costs** (nvl-t881 against nvl-t873; "One upload"): `@tus/server` writes a
-  chunk to its file as it arrives; `@leyyo/server` 2.0.77 spends more than ten times the
-  processor time of a whole form on the chunks of less than that form, and the process grows by
-  more than 128 MiB. Measured: tus takes 411 ms for 500 MB and 926 ms for 1000 MB with 873 ms and
-  1.9 s of processor time and a peak RSS of 352 MiB and 364 MiB; Leyyo takes 111.9 s and 220.6 s
-  with 114.0 s and 224.6 s of processor time and a peak RSS of 2073 MiB and 2228 MiB, and a small
-  request waits 1.8 s to 1.9 s where it waits 2 ms on tus. Three of 500 MB at once: 1.0 s against
-  342.8 s, and a small request waits 2 ms against 5.5 s (one run, 2026-12-10).
+- **Equal now, the memory of a form on the default storage** (nvl-t871, nvl-t879): both hold the
+  whole file in buffers, twice at their peak. Run by hand on 2026-12-10 with a form of 477 MiB,
+  a fresh process a run, three runs a side, no forced collection: the buffers peak at 1.99 to
+  2.05 times the file on Leyyo and at 1.99 to 2.00 times on multer, the RSS at 1106 MiB to
+  1133 MiB and at 1082 MiB to 1087 MiB. The tables above are of `@leyyo/server` 2.0.77, which
+  held the file four times (a peak RSS of 2051 MiB against 1082 MiB for 500 MB).
+- **Ahead, what a chunk costs, by less than before** (nvl-t881 against nvl-t873): `@tus/server`
+  writes a chunk to its file as it arrives. Both sides pass the same yardstick (six chunks in
+  less than ten times the processor time of a whole form), and Leyyo's chunks are still the
+  dearer ones, by less than twice. In the suite, sixteen runs of 2026-12-10 on a busy machine (a
+  load average of 30 to 40 on 16 cores): the six chunks take 574 ms to 643 ms of processor time
+  on Leyyo and 325 ms to 386 ms on tus, and the process is 58 MiB to 114 MiB larger after one of
+  them on Leyyo and 10 MiB to 33 MiB on tus. By hand through the probe, a fresh process a run:
+  a chunk of 8 MiB takes 66 ms to 128 ms on Leyyo (three runs) and 31 ms to 72 ms on tus (five),
+  and over six chunks the process grows by 158 MiB to 173 MiB on Leyyo and by 39 MiB to 71 MiB
+  on tus; over thirty chunks by 320 MiB to 359 MiB and by 119 MiB, where both level off. On the
+  memory store of the tests Leyyo's chunk takes 60 ms to 75 ms (393 ms to 417 ms for six): about
+  30 ms of a chunk are the files of the sample's store. The growth is not memory the process
+  holds (finding 1). The tables above are of `@leyyo/server` 2.0.77: about 1.9 s a chunk,
+  111.9 s against 411 ms for 500 MB.
 - **Equal, three forms on disk at once under 512 MiB** ("Three uploads of 500 MB at once"): the
   peak RSS is 424 MiB on `diskStorage`, 435 MiB on `temp` and 456 MiB on `spill` in the run of
   2026-12-10, one run each. On 2026-12-06 only `diskStorage` stayed under it (493 MiB against
   568 MiB and 670 MiB); the two runs differ by more than the rows do.
-- **Ahead, where a cut upload goes on** (nvl-t884 against nvl-t876): tus keeps what arrived of
-  the cut chunk and goes on from that byte; Leyyo drops the cut chunk and takes it again whole, up
-  to one chunk (8 MiB here) sent twice.
-- **Ahead, the store of the chunked uploads**: `@tus/file-store` is a folder; Leyyo's stores are
-  a database (`@leyyo/file-chunked-records`) or the memory store of the tests. A sample without a
-  database server cannot run Leyyo's chunked row as its README sets it up.
-- **Ahead, the content on the memory storage** (nvl-t886 against nvl-t878): `FileTypeValidator`
-  refuses the program with two lines of code; Leyyo's `types` keeps it, and the check is a call
-  of `@leyyo/file-probe` in the handler. It works on the memory storage only, the one a large
-  file should not be on.
+- **Equal now, where a cut upload goes on** (nvl-t884, nvl-t876): both keep what arrived of the
+  cut chunk and go on from that byte. Leyyo dropped the cut chunk whole before `@leyyo/server`
+  2.0.79 and `@leyyo/file-chunked` 0.2.13 (the table "500 MB, the connection cut at 60 %" is of
+  that time).
+- **Ahead, the store of the chunked uploads**: `@tus/file-store` is a folder and one line
+  (`new FileStore({ directory })`); Leyyo's stores are a database (`@leyyo/file-chunked-records`)
+  or the memory store of the tests, which `@leyyo/file-chunked` 0.2.13 refuses to open in
+  production (finding 3). A sample without a database server writes its own: 252 lines here.
+  With it both sides keep an unfinished upload over a restart of the process (by hand, see
+  finding 3).
 - **Equal, a limit on a chunked upload** (nvl-t874, nvl-t882): both refuse at the creation,
   before a byte of the file.
-- **Ahead, three chunked uploads at once on a busy machine** (nvl-t885 against nvl-t877; finding
-  7): with 14 processes spinning beside the application on 16 cores, `@tus/server` answered 12 of
-  12 uploads 200, three at once in 68 ms to 206 ms; Leyyo answered the last chunk of 10 of 33
-  uploads 504 (`leyyo.core.GatewayTimeoutError`) and left them open at their full length with no
-  object: the time limit of the folder bucket (5 s a file call) runs on the thread the chunks
-  block. A client that asks with `HEAD` and sends an empty `PATCH` finishes them; one that reads
-  "offset equals length" as finished does not.
-- **Equal, three at once on an idle machine, and the cleanup** (nvl-t877, nvl-t885; nvl-t875,
-  nvl-t883; nvl-t876, nvl-t884): all three are kept whole; a cut form and a terminated chunked
-  upload leave nothing.
+- **Equal now, three chunked uploads at once on a busy machine** (nvl-t885, nvl-t877): no chunk
+  is answered 5xx on either side. Before `@leyyo/bucket-fs` 2.0.29, with 14 processes spinning
+  beside the application on 16 cores, Leyyo answered the last chunk of 10 of 33 uploads 504 and
+  `@tus/server` 12 of 12 uploads 200 (finding 7).
+- **Equal, the cleanup** (nvl-t875, nvl-t883; nvl-t876, nvl-t884): a cut form and a terminated
+  chunked upload leave nothing.
 
 Where Leyyo is ahead: a form past its limit is refused while the client still sends, not after
 all of it arrived (nvl-t874 against nvl-t882; with 1000 MB against 16 MiB, after 26 ms and
-26 MiB where multer answers after about 0.5 s and all 953.7 MiB); the chunked upload checks the content against the
-declared type by itself and removes what fails (nvl-t878), where the disk storage and tus keep a
-program as a PNG (nvl-t886); an MP4 declared as a PNG is refused as a mismatch where
-`FileTypeValidator` passes it (nvl-t878, nvl-t886); the declared type and name of a chunked
-upload are checked by rule classes, not by code in a hook; a cut form leaves no error line in the
-log (nvl-t809 of the upload topic against nvl-t883); the same handler for every storage; a chunked
-upload the client leaves expires by itself 24 hours after its last chunk (`Upload-Expires`,
-nvl-t876), where the tus store as the sample sets it up gives it no expiry (nvl-t884;
-`@tus/file-store` has `expirationPeriodInMilliseconds` and `cleanUpExpiredUploads` for it, not
-set up here; neither expiry was run to its end).
+26 MiB where multer answers after about 0.5 s and all 953.7 MiB); the content of a file is
+checked against its declared type on every storage and in the chunked upload, with one import and
+no line in a route (nvl-t878), where `FileTypeValidator` works on the memory storage only and the
+disk storage and tus keep a program as a PNG (nvl-t886); an MP4 declared as a PNG is refused as a
+mismatch, by an error of its own that names both types, where `FileTypeValidator` passes it
+(nvl-t878, nvl-t886); the declared type and name of
+a chunked upload are checked by rule classes, not by code in a hook; a cut form leaves no error
+line in the log (nvl-t809 of the upload topic against nvl-t883); the same handler for every
+storage; a chunked upload the client leaves expires by itself 24 hours after its last chunk
+(`Upload-Expires`, nvl-t876), where the tus store as the sample sets it up gives it no expiry
+(nvl-t884; `@tus/file-store` has `expirationPeriodInMilliseconds` and `cleanUpExpiredUploads` for
+it, not set up here; neither expiry was run to its end).
 
 ## Findings against Leyyo
 
-Findings 1 and 7 (its consequence) are a defect, not a design trait: reported to the Leyyo side on
-2026-12-10 and set to be fixed before anything else. The numbers on this page are those of the versions
-named with each table; they are measured again when the fix is released.
+Findings 1, 7 and 8 were reported to the Leyyo side as defects on 2026-12-10 and fixed the same
+day; what the suite asserts is the released behaviour. The numbers of the measurement are still
+those of the versions named with each table.
 
-1. **A chunk of a chunked upload costs the server seconds of processor time and hundreds of
-   mebibytes** (nvl-t873). Six chunks of 8 MiB take more than ten times the processor time of a
-   whole form of 64 MiB, and the process is more than 128 MiB larger afterwards; on NestJS with
-   tus neither holds (nvl-t881). Read in `@leyyo/server` 2.0.77, `inputOf` of
-   `dist/server/server.js`: a route whose input is a value and that has a path parameter
-   (`PATCH <path>/:uploadId`) builds `{ ...body, ...request.params }`, and the test before it,
-   `isRecord`, is true for the `Uint8Array` of a chunk, so the 8 MiB are copied into an object
-   with one property per byte, on the main thread. A CPU profile of an upload of 64 MiB
-   (`node --cpu-prof`, run by hand) has most of its samples in that function. The copy is
-   synchronous, so the process answers nothing else meanwhile: the command's "longest wait of a
-   small request" is that wait. The suite sends less in chunks than as forms for this
-   reason, and the command spends most of its time in this row. The suite reads the resident
-   memory after every one of the six chunks and takes the largest (326 MiB to 386 MiB over the
-   start in five runs of 2026-12-10, three of them beside 14 spinning processes; 12 MiB to
-   26 MiB on NestJS with tus): read once after the sixth chunk, it was 124.7 MiB on a busy
-   machine on 2026-12-07 and failed the 128 MiB of the test. The measurement ("One upload"):
-   about 1.9 s of processor time per chunk of 8 MiB at 500 MB and at 1000 MB (114.0 s for 60
-   chunks, 224.6 s for 120), where tus spends about 15 ms; a peak RSS of 2073 MiB and 2228 MiB
-   and a peak heap of 753 MiB and 754 MiB from a start of 202 MiB, the same at both sizes, so it
-   is what one chunk takes; a small request waits 1.8 s to 1.9 s, the time of one chunk. Three
-   uploads at once take 342.8 s, the time of their 180 chunks one after the other, and a small
-   request waited 5.5 s (2026-12-10; 500.6 s and 190 s on the busier machine of 2026-12-06). The profile
-   was not taken again at these sizes: that the copy in `inputOf` is the cause is read from the
-   code and from the profile of 64 MiB, the tables do not show a cause.
-2. **A cut chunk is dropped whole** (nvl-t876). By design: the README of `@leyyo/file-chunked`
-   says a chunk is read from the request's body. tus keeps the bytes that arrived (nvl-t884).
-3. **No store for chunked uploads without a database**, and the store of the tests attaches in
-   production without a word: `ChunkedUploader.create().store(memoryChunkStore())` starts with
-   `DEPLOY_ENV=production` and logs nothing about it (run by hand; the command runs the row so).
+1. **A chunk of a chunked upload cost the server seconds of processor time and hundreds of
+   mebibytes** (nvl-t873). Fixed in `@leyyo/server` 2.0.79 and `@leyyo/core` 2.0.170. Six chunks
+   of 8 MiB take 574 ms to 643 ms of processor time in the suite (sixteen runs of 2026-12-10 on
+   a busy machine; less than the 1 s the test allows and less than ten times a whole form of
+   64 MiB, 166 ms to 244 ms), and the process is 58 MiB to 114 MiB larger after one of them (the
+   test allows 192 MiB). Was, first: `inputOf` of `dist/server/server.js` of `@leyyo/server`
+   2.0.77 built `{ ...body, ...request.params }` for a route with a path parameter, and its test
+   `isRecord` was true for the `Uint8Array` of a chunk, so the 8 MiB were copied into an object
+   with one property per byte, on the main thread: about 1.9 s of processor time per chunk in
+   the measurement ("One upload"; 114.0 s for the 60 chunks of 500 MB), and a small request
+   waited that long. Was, second, up to `@leyyo/core` 2.0.169: `opaque` of the input walk read a
+   value of a type that is kept as it came with `Object.values(current)`, and the chunk of a
+   `PATCH` is such a value: 8 MiB became an array of 8 388 608 numbers (about 64 MiB of heap), a
+   chunk; the six chunks took 876 ms to 972 ms and the process was 253 MiB to 330 MiB larger.
+   Since 2.0.170 a typed array, a `Buffer`, an `ArrayBuffer`, a `Blob` and a stream are leaves.
+   What is left: the resident memory still grows more than on tus (10 MiB to 33 MiB in the
+   suite; by hand in a fresh process 158 MiB to 173 MiB against 39 MiB to 71 MiB over six
+   chunks, 320 MiB to 359 MiB against 119 MiB over thirty). It is not memory the process holds:
+   after twenty chunks `vmmap --summary` of the two processes shows a physical footprint of
+   89 MiB on Leyyo and 91 MiB on tus, and the difference in the `MALLOC_MEDIUM` regions, 303 MiB
+   resident of which 5 MiB are dirty on Leyyo, 92 MiB of which 6 MiB on tus: pages the allocator
+   freed and the system has not taken back. They come from holding a chunk whole: `readBytes`
+   of `dist/server/body.js` of `@leyyo/server` 2.0.80 gathers the body and joins it
+   (`Buffer.concat`, 8 MiB), `readBody` copies it once more for `body`
+   (`new Uint8Array(bytes)`, 8 MiB, next to `raw`), and the part cutter of
+   `@leyyo/file-chunked` fills a part of 5 MiB; after a chunk and a forced collection the
+   process still holds 16 MiB of buffers. `@tus/server` pipes the request into its file.
+2. **A cut chunk was dropped whole** (nvl-t876). Fixed in `@leyyo/server` 2.0.79 with
+   `@leyyo/file-chunked` 0.2.13: the bytes that arrived before the cut are kept and `HEAD`
+   answers the byte of the cut, as tus does (nvl-t884). Was: the upload stood at the end of its
+   last whole chunk and the cut chunk was sent again whole.
+3. **No store for chunked uploads without a database.** `@leyyo/file-chunked` has the store of
+   a database and `memoryChunkStore()`, the store of the tests, which refuses to open in
+   production since 0.2.13 (and with neither `DEPLOY_ENV` nor `NODE_ENV` set): the start fails
+   with `leyyo.file.chunked.memory-in-production`,
+   `The memory chunk store of the tests is attached in production` (run by hand, 2026-12-10;
+   before 0.2.13 it attached in production without a word, and the command ran the chunked row
+   so). There is no store on files or on a bucket and no way to opt in, so the sample writes
+   252 lines, `fileChunkStore()`, where `@tus/file-store` needs none. With it the application
+   starts under `NODE_ENV=production` and `DEPLOY_ENV=production` and takes a chunked upload
+   (by hand, 2026-12-10), and an upload cut in its second chunk is still there after the process
+   was stopped and started again, also after a `SIGKILL`: `HEAD` answers the byte of the cut and
+   the upload finishes whole; so it does on tus. That is not in the suite: the id range of the
+   topic has no free number for the test.
 4. **The content class of the README is warned about** (nvl-t873). A class with `mediaType` and
    `sizeBytes`, as the READMEs of `@leyyo/file-chunked` and `@leyyo/file-probe` show it, logs
    `undeclared input fields were dropped` (`key: leyyo.core.dto.input.dropped`, `keys: ["name"]`)
@@ -446,54 +480,55 @@ named with each table; they are measured again when the fix is released.
    declare. The same classes without `@Fqn`, as the READMEs show them, log the developer warning
    `leyyo.core.fqn.missing` ("VideoContent reaches a contract (an API document, a schema or the
    wire) without an FQN"); the sample gives them an FQN (run by hand before that).
-5. **The type of a form is the declared one** (nvl-t878), as in the upload topic (nvl-t807): a
-   program sent as `image/png` is kept by `@Upload({ types })` on every storage.
-6. **A bucket attached too late answers 503** (run by hand, not in the suite). With
-   `BucketFs.create('videos').configure({...}).attach()` in an `@OnBootstrap()` method, next to
-   the HTTP server, the application starts and the creation of a chunked upload answers 503
-   `leyyo.bucket.BucketUnavailableError`, `Bucket videos is unavailable (multipart)`. Attached in
-   `main.ts` before `lifecycle.start()`, as the READMEs do, it works. Nothing at the start says
-   that the attach came too late.
-
-7. **Three chunked uploads at once: on a busy machine a last chunk answers 504, and the upload
-   stays open at its full length with no object** (nvl-t877; found 2026-12-10, when the root
-   check failed nvl-t877 and nvl-t878 at a load average of 25 to 35). Who answers: Leyyo, not the
-   client. `@leyyo/bucket-fs` 2.0.28 limits every file call of the folder bucket to 5 s
-   (`requestTimeoutMs`, `BUCKET_FS_REQUEST_TIMEOUT_MS`; `BUCKET_FS_VIDEOS_REQUEST_TIMEOUT_MS` in
-   this sample; its README: "so a hung NFS mount fails the call"). The timer runs on the thread
-   that the copy of finding 1 holds for seconds a chunk: while the chunks of the other uploads
-   are copied, a write of a part is counted as taking more than 5 s whenever the thread did not
-   come back to it in time, whatever the file system did. After a chunk that is not the last it
-   is a warning (`a part of a chunked upload could not be written; the next chunk tries again`,
-   logger `leyyo.file.chunked.PartCutter`) and the chunk answers 204. In the completion it fails
-   the last `PATCH`: the log has `handler failed` with `status: 504`,
-   `leyyo.bucket.BucketTimeoutError`, `Bucket videos did not finish the request in time
-(multipart)`, caused by `The request took more than 5000 ms`; the client reads
-   `{"name":"leyyo.core.GatewayTimeoutError","message":"Gateway timeout","params":{},"status":504}`
-   with the time and the correlation id, the hidden form of every 504. Run by hand
-   on 2026-12-10 with 14 processes that spin (`node -e "for(;;){}"`) beside the application on 16
-   cores, three uploads of 16 MiB at once per round: the last chunk of 10 of 33 uploads answered
-   504, after 10 s to 24 s. With `BUCKET_FS_VIDEOS_REQUEST_TIMEOUT_MS=60000` and the same 14
-   processes, 12 of 12 answered 200 and no part failed. NestJS with tus under the same 14
-   processes: 12 of 12 answered 200, three at once in 68 ms to 206 ms.
-   What it leaves: the chunk was taken, so `HEAD` answers 200 with `Upload-Offset` equal to
-   `Upload-Length`; there is no object in the bucket, the handler did not run, and the parts
-   written so far and the record of the multipart upload are in `.leyyo-tmp` of the bucket's
-   root. Nothing is lost: an empty `PATCH` at that offset completes the upload (200, the
-   handler's receipt, the object whole), which is what the client of the suite does, and so does
-   the repeat of the last chunk the README of `@leyyo/file-chunked` names for a lost answer (run
-   by hand: 200). The README does not name the empty `PATCH`; it is read from `_patch` of
-   `dist/upload-flow.js`. The tus protocol has no rule for an upload that stands at its length
-   and was never answered as finished: a client that reads "offset equals length" as finished
-   sends nothing more (tus-js-client was not run here), and such an upload stays until it expires
-   after 24 hours (nvl-t876) with the video in no bucket. A `DELETE` removes its parts at once
-   (run by hand). The suite does not depend on it: its three uploads at once end whole on a busy
-   machine too, and when a 504 came its body, the place the upload stands at and the log line are
-   asserted. nvl-t877 run ten times beside 28 spinning processes: 12 answers of 504 over its 30
-   chunked uploads, one of them to the empty `PATCH` itself (the next one answered 200), and all
-   30 uploads whole at the end. This is what failed nvl-t878 in the root check: its bucket folder still held the
-   first part (5 MiB) and the record of the upload nvl-t877 had left at its 504; each test now
-   counts only the parts of its own uploads.
+5. **The type of a form was the declared one** (nvl-t878). Fixed in `@leyyo/server` 2.0.79 with
+   `@leyyo/file-probe` 0.1.8: once the application imports `@leyyo/file-probe`,
+   `@Upload({ types })` reads the first bytes of the file and refuses a program sent as
+   `image/png` with 422 on every storage (`leyyo.http.UploadContentMismatchError` since
+   `@leyyo/server` 2.0.80, `leyyo.http.UploadTypeError` in 2.0.79). Was: kept as `image/png` by every form route;
+   the sample probed the temp file in a handler of its own.
+6. **A bucket attached too late answers 503** (run by hand on 2026-12-06, not in the suite and
+   not run again). With `BucketFs.create('videos').configure({...}).attach()` in an
+   `@OnBootstrap()` method, next to the HTTP server, the application starts and the creation of
+   a chunked upload answers 503 `leyyo.bucket.BucketUnavailableError`, `Bucket videos is
+unavailable (multipart)`. Attached in `main.ts` before `lifecycle.start()`, as the READMEs do,
+   it works. Nothing at the start says that the attach came too late.
+7. **Three chunked uploads at once: on a busy machine a last chunk answered 504, and the upload
+   stayed open at its full length with no object** (nvl-t877; found 2026-12-10). Fixed in
+   `@leyyo/bucket-fs` 2.0.29: only the time of the file system counts against the time limit of
+   the folder bucket (`requestTimeoutMs`, 5 s a file call), not the time other work held the
+   thread; and a chunk no longer holds the thread for seconds (finding 1). nvl-t877 asserts that
+   no chunk of the three uploads is answered 5xx and that the log has no
+   `leyyo.bucket.BucketTimeoutError`: eleven runs and five more rounds by hand on 2026-12-10, 48
+   uploads beside the other suites of this repository (a load average of 30 to 43 on 16 cores),
+   none answered 5xx. Was, with `@leyyo/bucket-fs` 2.0.28 and 14 processes that spin beside the
+   application: the last chunk of 10 of 33 uploads answered 504
+   (`{"name":"leyyo.core.GatewayTimeoutError","message":"Gateway timeout",...}`, the hidden form
+   of `leyyo.bucket.BucketTimeoutError`), the upload stood at its length with no object, and an
+   empty `PATCH` there completed it. `@leyyo/file-chunked` 0.2.13 also says that the next `HEAD`
+   completes an upload whose every byte arrived and whose completion failed, so that a full
+   `Upload-Offset` always means the file exists; no 504 came in these runs, so that is read in
+   its README and not run here.
+8. **A file whose content contradicts its declared type was refused under the message of another
+   error** (nvl-t878; found 2026-12-10). Fixed in `@leyyo/server` 2.0.80: the mismatch is a
+   class of its own, 422 `leyyo.http.UploadContentMismatchError`,
+   `The content of the file of video is video/mp4, not image/png`, with `field`, `declared` and
+   `detected` in its params, for an MP4 declared as `image/png` and for a program declared so;
+   `leyyo.http.UploadTypeError` (`The file of video must be one of video/mp4, image/png`, with
+   `field` and `types`) stays for a declared type the field does not take. Was, in 2.0.79: both
+   answered `UploadTypeError` with that message, where the declared and the detected type of
+   the MP4 are both of the list, and only `params` told what was wrong. The chunked upload
+   answers the same file with `leyyo.file.probe.FileTypeMismatchError`,
+   `The content of the file is video/mp4, not image/png`, as before.
+9. **Right after a cut, `HEAD` still answers the offset before the cut chunk** (nvl-t876; found
+   2026-12-10). The server appends what arrived of a cut chunk once it saw the cut, and the
+   store then writes it: by hand a `HEAD` 5 ms to 15 ms after the client closed the connection
+   answered the offset before the chunk, one 9 ms to 18 ms after it the byte of the cut (three
+   runs, the file store of the sample); on tus the first `HEAD`, 3 ms after, answered the byte
+   of the cut, since `@tus/file-store` writes as the bytes arrive and reads the offset from the
+   size of the file. A client that asks that soon sends the cut chunk from its start, and that
+   `PATCH` is at the wrong offset once the bytes are written. nvl-t876 asks until the offset
+   moved (it did within one more `HEAD` in every run) and asserts the byte of the cut then. On
+   the memory store of the first round the first `HEAD` answered it in eleven runs.
 
 ## Not measured
 
@@ -511,9 +546,14 @@ named with each table; they are measured again when the fix is released.
   and `as: 'buffer'` of `@ChunkedUpload`.
 - The Fastify adapter (`@fastify/multipart`), a real network (latency, a slow client, a proxy in
   front), Linux.
-- What a crash of the server leaves behind (temp files, parts, tus files) and the sweeps that
-  remove it; the expiry of abandoned uploads run to its end (the suite reads `Upload-Expires`,
+- What a crash of the server leaves behind (temp files, parts, tus files, a `.tmp` file or an
+  empty folder of the sample's chunk store) and the sweeps that remove it; the sample's chunk
+  store with two processes on one folder (it is written for one, as `@tus/file-store` with its
+  memory locker is); the expiry of abandoned uploads run to its end (the suite reads `Upload-Expires`,
   nvl-t876, nvl-t884).
-- A published tus client (tus-js-client, Uppy) against the 504 of finding 7, and how often that
-  504 comes on an idle machine with more than three uploads at once.
+- A published tus client (tus-js-client, Uppy); more than three chunked uploads at once; an
+  upload whose completion fails (a 504 of the last chunk), which `@leyyo/file-chunked` 0.2.13
+  completes at the next `HEAD`.
+- A form route of Leyyo without `@leyyo/file-probe` imported (only the declared type is checked
+  then, and the route is warned of at the start).
 - A virus scan of the content (`@IsVirusFree` of `@leyyo/scanner`).

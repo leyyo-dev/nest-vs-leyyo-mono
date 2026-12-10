@@ -23,12 +23,18 @@ import {
   Video,
   VIDEO_BYTES,
   Workdir,
+  type Answer,
   type Kept,
 } from './uploads.ts';
 
 const TEST_TIMEOUT_MS = 120_000;
 const DAY_MS = 24 * 3_600_000;
 const PNG = { filename: 'poster.png', type: 'image/png' };
+
+const sleep = (ms: number): Promise<void> =>
+  new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
 
 /** The answer to an uploaded video. */
 interface Receipt {
@@ -113,7 +119,7 @@ describe('Leyyo: a large upload', () => {
   });
 
   test(
-    '[nvl-t871] Leyyo: by default a 64 MiB video is in memory while it arrives, and the handler writes it whole',
+    '[nvl-t871] Leyyo: by default a 64 MiB video is in memory while it arrives, at most twice at its peak, and the handler writes it whole',
     async () => {
       const before = await buffersOf(app);
       const upload = form('/videos/memory');
@@ -122,9 +128,16 @@ describe('Leyyo: a large upload', () => {
       assert.ok(grew >= 48 * MIB, `buffers grew by ${String(grew)}`);
       assert.deepEqual(await filesOf(dir.temp), []);
       assert.deepEqual(await filesOf(dir.videos), []);
-      await upload.sendTo();
-      const answer = await upload.answer();
+      // The end of the form, where the file is made of what was read and the handler writes it:
+      // the buffers hold the video twice at their peak (about 130 MiB over the start), not four
+      // times as `@leyyo/server` 2.0.78 did (256 MiB).
+      let answer: Answer = {};
+      const peak = await peakGrowthDuring(app, before, async () => {
+        await upload.sendTo();
+        answer = await upload.answer();
+      });
       assert.equal(answer.status, 201);
+      assert.ok(peak < 2.5 * VIDEO_BYTES, `buffers grew by ${String(peak)} at their peak`);
       const receipt = answer.body as Receipt;
       assert.deepEqual(
         { size: receipt.size, isOnDisk: receipt.isOnDisk, type: receipt.type },
@@ -164,7 +177,7 @@ describe('Leyyo: a large upload', () => {
   );
 
   test(
-    '[nvl-t873] Leyyo: a chunked upload (tus) of 64 MiB goes into the bucket part by part; the buffers do not grow with what was sent, the processor time and the process do',
+    '[nvl-t873] Leyyo: a chunked upload (tus) of 64 MiB goes into the bucket part by part; the buffers do not grow with what was sent, six chunks take less than a second of processor time and the process grows by less than 192 MiB',
     async () => {
       const known = await filesOf(dir.objects);
       const before = await buffersOf(app);
@@ -204,15 +217,22 @@ describe('Leyyo: a large upload', () => {
       );
       assert.equal(await hashOfFile(join(dir.objects, objects[0]?.name ?? '')), hash);
       assert.deepEqual(await partsNow(), []);
-      // Finding: every chunk costs the server processor time and memory outside the buffers. The
-      // 48 MiB of the six chunks take more than ten times the processor time of a form of 64 MiB
-      // on the temp storage, and the process is more than 128 MiB larger after one of them.
+      // Fixed in `@leyyo/server` 2.0.79: a chunk is no longer copied byte by byte into an object
+      // (about 1.9 s of processor time a chunk before). The 48 MiB of the six chunks take less than
+      // ten times the processor time of a form of 64 MiB on the temp storage, the yardstick of
+      // nvl-t881, and less than 1 s in all: 574 ms to 643 ms here, about 11 s before.
       const whole = await costOf(app, () => postForm(app, '/videos/temp', video));
       assert.ok(
-        chunks.cpuMs > 10 * whole.cpuMs,
+        chunks.cpuMs < 10 * Math.max(whole.cpuMs, 20),
         `chunks ${String(chunks.cpuMs)} ms, form ${String(whole.cpuMs)} ms`,
       );
-      assert.ok(chunks.rssBytes > 128 * MIB, `the process grew by ${String(chunks.rssBytes)}`);
+      assert.ok(chunks.cpuMs < 1_000, `the six chunks took ${String(chunks.cpuMs)} ms`);
+      // Fixed in `@leyyo/core` 2.0.170: the input check no longer walks the bytes of a chunk as the
+      // values of an object (an array of 8 388 608 numbers a chunk, about 64 MiB of heap). The
+      // process was 253 MiB to 330 MiB larger after one of the six chunks; it is 58 MiB to
+      // 114 MiB larger now. That is still more than on tus (10 MiB to 33 MiB, nvl-t881 asserts
+      // less than 128 MiB): the server holds a chunk whole, twice, before the store gets it.
+      assert.ok(chunks.rssBytes < 192 * MIB, `the process grew by ${String(chunks.rssBytes)}`);
       // Finding: the content class of the package's README is warned about on its first use.
       const output = await app.outputMatching(/undeclared input fields were dropped/);
       const dropped = logLines(output, 'warn').filter((l) =>
@@ -271,23 +291,51 @@ describe('Leyyo: a large upload', () => {
   );
 
   test(
-    '[nvl-t876] Leyyo: a chunked upload cut at 60 % goes on from its last whole chunk; one left alone keeps its part for 24 hours, a terminated one leaves none behind',
+    '[nvl-t876] Leyyo: a chunked upload cut at 60 % goes on from the byte of the cut; one left alone keeps its part for 24 hours, a terminated one leaves none behind',
     async () => {
-      // 48 MiB here, since every chunk costs the server seconds (nvl-t873): 60 % are 28.8 MiB.
+      // 48 MiB: 60 % are 28.8 MiB.
       const ride = new Video(48 * MIB);
+      const cutAt = Math.floor(ride.size * 0.6);
       const known = await filesOf(dir.objects);
       const upload = tus(ride);
       await upload.create();
       await upload.sendTo(3 * CHUNK_BYTES);
       // 24 MiB are in; the fourth chunk is cut after 4.8 MiB, at 60 % of the video.
-      await upload.cutAfter(Math.floor(ride.size * 0.6) - 3 * CHUNK_BYTES);
-      const head = await upload.resume();
+      await upload.cutAfter(cutAt - 3 * CHUNK_BYTES);
+      let head = await upload.resume();
+      // The server appends what arrived of a cut chunk once it saw the cut, and the store of the
+      // sample writes it to a file: a `HEAD` in the same instant still answers the offset before
+      // the chunk (for about 10 ms to 20 ms by hand), so the client asks until it moved.
+      for (const until = Date.now() + 5_000; upload.offset < cutAt && Date.now() < until;) {
+        await sleep(20);
+        head = await upload.resume();
+      }
       assert.equal(head.status, 200);
       assert.equal(head.headers?.['upload-length'], String(ride.size));
-      // The cut chunk is dropped whole: the upload stands where its last whole chunk ended.
-      assert.equal(upload.offset, 3 * CHUNK_BYTES);
+      // What arrived of the cut chunk is kept (`@leyyo/server` 2.0.79 with `@leyyo/file-chunked`
+      // 0.2.13; dropped whole before): the upload stands at the byte of the cut, and the client
+      // sends only the rest.
+      assert.equal(upload.offset, cutAt);
+      // Of the 28.8 MiB, five parts of 5 MiB are in the bucket's folder once the cut chunk was cut
+      // into its part; the rest waits in the chunk store for a whole part: the file of the cut
+      // chunk, 4.8 MiB of which the last 3.8 MiB are not in a part yet.
+      const waiting = await filesWhen(
+        dir.chunks,
+        (files) => files.filter((f) => f.name.endsWith('.chunk')).length === 1,
+      );
+      assert.deepEqual(
+        (await partsNow()).filter((p) => !p.name.endsWith('.json')).map((p) => p.size),
+        [5 * MIB, 5 * MIB, 5 * MIB, 5 * MIB, 5 * MIB],
+      );
+      assert.deepEqual(
+        waiting
+          .filter((f) => f.name.endsWith('.chunk'))
+          .map((f) => ({ name: f.name.split('/').pop(), size: f.size })),
+        [{ name: `${String(3 * CHUNK_BYTES)}.chunk`, size: cutAt - 3 * CHUNK_BYTES }],
+      );
       const last = await upload.sendTo();
       assert.equal(last.status, 200);
+      assert.equal((last.body as Receipt).size, ride.size);
       const objects = await newObjects(known);
       assert.equal(objects.length, 1);
       assert.equal(await hashOfFile(join(dir.objects, objects[0]?.name ?? '')), ride.hash());
@@ -304,6 +352,11 @@ describe('Leyyo: a large upload', () => {
         [5 * MIB],
       );
       assert.equal(left.filter((p) => p.name.endsWith('.json')).length, 1);
+      // Its record and the chunk that waits for the next part are files of the chunk store.
+      const droppedId = dropped.location.split('/').pop() ?? '';
+      const stateOf = async (id: string): Promise<string[]> =>
+        (await filesOf(join(dir.chunks, id))).map((f) => f.name);
+      assert.deepEqual(await stateOf(droppedId), ['0.chunk', 'upload.json']);
       const standing = await dropped.resume();
       assert.equal(standing.status, 200);
       assert.equal(dropped.offset, CHUNK_BYTES);
@@ -314,6 +367,7 @@ describe('Leyyo: a large upload', () => {
       );
       assert.equal((await dropped.terminate()).status, 204);
       assert.deepEqual(await partsNow(), []);
+      assert.deepEqual(await stateOf(droppedId), []);
       assert.equal((await dropped.resume()).status, 404);
       assert.equal((await newObjects(known)).length, 1);
     },
@@ -321,7 +375,7 @@ describe('Leyyo: a large upload', () => {
   );
 
   test(
-    '[nvl-t877] Leyyo: three videos at once are all kept whole, 64 MiB each on the temp storage and 16 MiB each in chunks, with buffers far below their sum; a last chunk answered 504 by the time limit of the bucket is finished by a HEAD and an empty PATCH',
+    '[nvl-t877] Leyyo: three videos at once are all kept whole, 64 MiB each on the temp storage and 16 MiB each in chunks, with buffers far below their sum; no chunk is answered 5xx',
     async () => {
       const before = await buffersOf(app);
       let answers: { status?: number; body?: unknown }[] = [];
@@ -338,41 +392,25 @@ describe('Leyyo: a large upload', () => {
       assert.ok(formPeak < 96 * MIB, `forms: buffers grew by ${String(formPeak)}`);
       assert.deepEqual(await tempLeft(), []);
 
-      // 16 MiB each in chunks, since every chunk costs the server seconds (nvl-t873).
+      // The same 16 MiB each as on the NestJS side (nvl-t885).
       const clip = new Video(2 * CHUNK_BYTES);
       const known = await filesOf(dir.objects);
       const uploads = [tus(clip), tus(clip), tus(clip)];
       await Promise.all(uploads.map((u) => u.create()));
       // The client goes on after a 5xx as a tus client does: `HEAD`, then `PATCH` from there.
       await Promise.all(uploads.map((u) => u.finish()));
-      // Finding: on a machine that is busy the last chunk of one or two of the three answers 504.
-      // While the chunks of the other uploads hold the one thread (nvl-t873), a write of the
-      // folder bucket passes its own time limit (`requestTimeoutMs`, 5 s by default,
-      // `BUCKET_FS_VIDEOS_REQUEST_TIMEOUT_MS` here), the completion fails and the answer is the
-      // hidden form of `leyyo.bucket.BucketTimeoutError`. The chunk was taken all the same: the
-      // upload stands at its length, with no object yet, and an empty `PATCH` there completes it.
-      // How often it happens is the machine's; what it looks like when it does is asserted.
-      const retried = uploads.flatMap((u) => u.retried);
-      for (const { answer, stoodAt } of retried) {
-        assert.equal(answer.status, 504);
-        const refusal = answer.body as Refusal;
-        assert.equal(refusal.name, 'leyyo.core.GatewayTimeoutError');
-        assert.equal(refusal.message, 'Gateway timeout');
-        assert.equal(stoodAt, clip.size);
-      }
-      if (retried.length > 0) {
-        const output = await app.outputMatching(/The request took more than 5000 ms/);
-        const failed = logLines(output, 'error').filter((l) => l.includes('"status":504'));
-        assert.ok(
-          failed.some(
-            (l) =>
-              l.includes('"name":"leyyo.bucket.BucketTimeoutError"') &&
-              l.includes('Bucket videos did not finish the request in time (multipart)') &&
-              l.includes('The request took more than 5000 ms'),
-          ),
-          failed.join('\n'),
-        );
-      }
+      // Fixed in `@leyyo/bucket-fs` 2.0.29 (and by what a chunk costs now, nvl-t873): on a busy
+      // machine the last chunk of one or two of the three answered 504 before, because the time
+      // limit of the folder bucket counted the time other chunks held the thread. None does now.
+      assert.deepEqual(
+        uploads.map((u) => u.retried.map((r) => r.answer.status)),
+        [[], [], []],
+      );
+      assert.equal(
+        logLines(app.output, 'error').filter((l) => l.includes('"status":504')).length,
+        0,
+      );
+      assert.equal(app.output.includes('leyyo.bucket.BucketTimeoutError'), false);
       assert.deepEqual(
         uploads.map((u) => u.last.status),
         [200, 200, 200],
@@ -388,33 +426,65 @@ describe('Leyyo: a large upload', () => {
   );
 
   test(
-    '[nvl-t878] Leyyo: a program sent as image/png is kept by the plain form routes, refused by a route that probes the content and by the chunked upload',
+    '[nvl-t878] Leyyo: a program sent as image/png is refused as a content mismatch by every form route and by the chunked upload, and so is an MP4 declared as a PNG; a declared type outside the list keeps its own error',
     async () => {
       const exe = new Video(2 * MIB, EXE_HEAD);
-      // `@Upload({ types })` reads the declared type (nvl-t807 of the upload topic).
+      // `@Upload({ types })` reads the first bytes of the file once the application imports
+      // `@leyyo/file-probe` (`@leyyo/server` 2.0.79; the declared type alone before, when every
+      // one of these routes kept the program): on the memory storage, in a temp file and past
+      // `spillBytes` alike, with no line of the sample for it.
       for (const path of ['/videos/memory', '/videos/temp', '/videos/spill']) {
-        const kept = await postForm(app, path, exe, PNG);
+        const refused = await postForm(app, path, exe, PNG);
+        assert.equal(refused.status, 422, path);
+        const refusal = refused.body as Refusal;
+        assert.equal(refusal.name, 'leyyo.http.UploadContentMismatchError', path);
+        assert.equal(
+          refusal.message,
+          'The content of the file of video is application/x-msdownload, not image/png',
+        );
+        assert.deepEqual(refusal.params, {
+          field: 'video',
+          declared: 'image/png',
+          detected: 'application/x-msdownload',
+        });
+        // An MP4 declared as a PNG is a type of the list, and still not what it says: the same
+        // error, which names both types (`@leyyo/server` 2.0.80; refused under the message of a
+        // type outside the list before).
+        const mislabeled = await postForm(app, path, new Video(2 * MIB), PNG);
+        assert.equal(mislabeled.status, 422, path);
+        assert.equal(
+          (mislabeled.body as Refusal).name,
+          'leyyo.http.UploadContentMismatchError',
+          path,
+        );
+        assert.equal(
+          (mislabeled.body as Refusal).message,
+          'The content of the file of video is video/mp4, not image/png',
+        );
+        assert.deepEqual((mislabeled.body as Refusal).params, {
+          field: 'video',
+          declared: 'image/png',
+          detected: 'video/mp4',
+        });
+        // A declared type the field does not take keeps its own error.
+        const text = await postForm(app, path, exe, { filename: 'notes.txt', type: 'text/plain' });
+        assert.equal(text.status, 422, path);
+        assert.equal((text.body as Refusal).name, 'leyyo.http.UploadTypeError', path);
+        assert.equal(
+          (text.body as Refusal).message,
+          'The file of video must be one of video/mp4, image/png',
+        );
+        assert.deepEqual((text.body as Refusal).params, {
+          field: 'video',
+          types: 'video/mp4, image/png',
+        });
+        // What it says it is, is kept.
+        const kept = await postForm(app, path, new Video(2 * MIB));
         assert.equal(kept.status, 201, path);
-        assert.equal((kept.body as Receipt).type, 'image/png');
+        assert.equal((kept.body as Receipt).type, 'video/mp4');
       }
       assert.equal((await filesOf(dir.videos)).length, 3);
-      // The handler that reads the magic bytes of the temp file (`@leyyo/file-probe`).
-      const probed = await postForm(app, '/videos/checked', exe, PNG);
-      assert.equal(probed.status, 422);
-      assert.equal((probed.body as Refusal).name, 'leyyo.core.ValidationError');
-      assert.equal(
-        (probed.body as Refusal).items?.[0]?.message,
-        'Must be one of the media types video/mp4, image/png',
-      );
-      assert.equal((await filesOf(dir.videos)).length, 3);
       assert.deepEqual(await tempLeft(), []);
-      // An MP4 declared as a PNG is a type of the list, and still not what it says.
-      const mislabeled = await postForm(app, '/videos/checked', new Video(2 * MIB), PNG);
-      assert.equal(mislabeled.status, 422);
-      assert.equal(
-        (mislabeled.body as Refusal).message,
-        'The content of the file is video/mp4, not image/png',
-      );
       // The chunked upload checks the content by itself (`rules.content` and the stored type).
       const known = await filesOf(dir.objects);
       const upload = tus(exe, PNG);
@@ -429,6 +499,16 @@ describe('Leyyo: a large upload', () => {
       assert.deepEqual(await newObjects(known), []);
       assert.deepEqual(await partsNow(), []);
       assert.equal((await upload.resume()).status, 404);
+      const mislabeled = tus(new Video(2 * MIB), PNG);
+      assert.equal((await mislabeled.create()).status, 201);
+      const wrong = await mislabeled.sendTo();
+      assert.equal(wrong.status, 422);
+      assert.equal(
+        (wrong.body as Refusal).message,
+        'The content of the file is video/mp4, not image/png',
+      );
+      assert.deepEqual(await newObjects(known), []);
+      assert.deepEqual(await partsNow(), []);
       // A type the route does not take is refused at the creation, before a byte is sent.
       const text = tus(exe, { filename: 'notes.txt', type: 'text/plain' });
       const refused = await text.create();
