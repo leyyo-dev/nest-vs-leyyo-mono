@@ -210,12 +210,15 @@ describe('the OpenAPI document of a list', () => {
           or: {
             type: 'array',
             items: { $ref: '#/components/schemas/leyyo.http.HttpFilterCondition' },
+            minItems: 2,
           },
         },
         required: ['or'],
       });
       // The group of the document is a filter the route takes: one of its conditions holds, next
-      // to the other conditions. That a group needs two conditions is not in the document.
+      // to the other conditions. That a group needs two conditions is in the document (`minItems`)
+      // since `@leyyo/common-http` 2.0.69, and a group of one is a 422 like a group in a group;
+      // up to 2.0.68 it was a 400 the document did not tell.
       const members = { name: 'isMember', op: 'true' };
       const inBerlin = { name: 'address.city', op: 'eq', values: ['Berlin'] };
       const rich = { name: 'points', op: 'gte', values: [200] };
@@ -234,7 +237,7 @@ describe('the OpenAPI document of a list', () => {
       assert.deepEqual(grouped, [
         '200 01 04 06 08 11 15 16 21 22',
         '200 01 04 16 22',
-        '400 leyyo.core.BadRequestError {"field":"where.0.or","count":1}',
+        '422 leyyo.core.ValidationError {"type":"leyyo.http.HttpFilterRequest"}',
         '400 leyyo.core.BadRequestError {"field":"where.0.or.1.op","value":"starts"}',
         '422 leyyo.core.ValidationError {"type":"leyyo.http.HttpFilterRequest"}',
       ]);

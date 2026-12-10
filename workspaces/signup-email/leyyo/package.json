@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-signup-email-leyyo",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "private": true,
   "description": "An e-mail after sign-up: the Leyyo application of the topic",
   "keywords": [

@@ -70,13 +70,14 @@ npm run build -w @leyyo/nest-vs-leyyo-slow-client-nest
 npm start -w @leyyo/nest-vs-leyyo-slow-client-nest   # dist/main.js; PORT, 7262 by default
 ```
 
-| Route               | What it answers                                                             |
-| ------------------- | --------------------------------------------------------------------------- |
-| `GET /parts/top`    | three parts: the normal request of the scenarios                            |
-| `GET /parts`        | the whole catalog, 100 000 parts, as one JSON answer of 11 MB               |
-| `GET /parts/feed`   | the same catalog as a stream, one part per line, a `StreamableFile`         |
-| `POST /orders`      | an order (`sku`, `quantity`, `note`), a JSON body                           |
-| `GET /probe/server` | the time limits of the `node:http` server, its connections, the memory used |
+| Route                | What it answers                                                             |
+| -------------------- | --------------------------------------------------------------------------- |
+| `GET /parts/top`     | three parts: the normal request of the scenarios                            |
+| `GET /parts`         | the whole catalog, 100 000 parts, as one JSON answer of 11 MB               |
+| `GET /parts/labeled` | the same catalog as class instances, `@Transform` on `sku` (lower case)     |
+| `GET /parts/feed`    | the same catalog as a stream, one part per line, a `StreamableFile`         |
+| `POST /orders`       | an order (`sku`, `quantity`, `note`), a JSON body                           |
+| `GET /probe/server`  | the time limits of the `node:http` server, its connections, the memory used |
 
 `dist/tight.main.js` sets `headersTimeout`, `requestTimeout` and `keepAliveTimeout` (2 s, 4 s,
 1 s) by hand on `app.getHttpServer()`; `dist/tight-fastify.main.js` gives the same values to

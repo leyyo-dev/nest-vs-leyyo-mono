@@ -189,7 +189,46 @@ const withApp = async (
   }
 };
 
+/** Names the step a request failed in: a socket error carries no line of the test. */
+const step = async <T>(name: string, work: Promise<T>): Promise<T> => {
+  try {
+    return await work;
+  } catch (e) {
+    throw new Error(`${name}: ${String(e)}`, { cause: e });
+  }
+};
+
 describe.concurrent('Leyyo: slow clients', () => {
+  test(
+    '[nvl-t987] GET /parts/labeled answers the 100 000 parts with every sku in lower case, a `response` pipe on the field of its DTO, and GET /parts answers them as stored; with LOG_LEVEL=debug neither handler logs leyyo.core.handler.output-pipeline: the compiled plan of the DTO wrote both answers',
+    { timeout: TEST_TIMEOUT_MS },
+    () =>
+      withApp('main', { LOG_LEVEL: 'debug' }, async (app) => {
+        const labeled = await get(app, '/parts/labeled');
+        assert.equal(labeled.status, 200);
+        const labels = labeled.body as { sku: string; name: string; priceCents: number }[];
+        assert.equal(labels.length, 100_000);
+        assert.deepEqual(labels[0], {
+          sku: 'velo-000000',
+          name: 'Spare part number 0 of the Velo catalog, sold by the piece',
+          priceCents: 500,
+        });
+        assert.equal(labels[99_999]?.sku, 'velo-099999');
+        const plain = await get(app, '/parts');
+        assert.equal(plain.status, 200);
+        const parts = plain.body as { sku: string }[];
+        assert.equal(parts.length, 100_000);
+        assert.equal(parts[0]?.sku, 'VELO-000000');
+        // The level is debug: the application says so itself, and a handler whose answer took
+        // the full output pipeline instead of the plan would have logged it once.
+        assert.match(app.output, /"level":"debug"/);
+        assert.deepEqual(
+          app.output.split('\n').filter((l) => l.includes('leyyo.core.handler.output-pipeline')),
+          [],
+        );
+      }),
+  );
+
   test(
     '[nvl-t919] with the defaults of Leyyo (60 s, 300 s, 72 s, looked at every 15 s) every slow client and an idle one is still held after 8 s, a normal request is answered, and nothing is logged at warn or above but what the watch of the event loop says of GET /parts',
     { timeout: TEST_TIMEOUT_MS },
@@ -230,8 +269,11 @@ describe.concurrent('Leyyo: slow clients', () => {
         const clients = await SlowClient.openMany(app, 'slow-headers', 300);
         await sleep(4_000);
         assert.equal(clients.filter((c) => c.isOpen).length, 300);
-        assert.equal((await stateOf(app)).held, 300);
-        assert.equal((await get(app, '/parts/top')).status, 200);
+        assert.equal((await step('state with 300 held', stateOf(app))).held, 300);
+        assert.equal(
+          (await step('normal request with 300 held', get(app, '/parts/top'))).status,
+          200,
+        );
         assert.deepEqual(alarmsOf(app), []);
         clients.forEach((c) => {
           c.leave();
@@ -239,13 +281,13 @@ describe.concurrent('Leyyo: slow clients', () => {
         assert.equal(await heldWhen(app, (held) => held === 0, 15_000), 0);
       });
       await withApp('main', { SHOP_MAX_CONNECTIONS: 'on' }, async (app) => {
-        assert.equal((await stateOf(app)).limits.maxConnections, 100);
+        assert.equal((await step('limits', stateOf(app))).limits.maxConnections, 100);
         // The connection of that question has to be gone on the server's side before the count
         // starts; on a busy machine it can still be open for a moment.
         await sleep(500);
         // The request that asks the server is a connection too: 99 slow ones and it make 100.
         const clients = await SlowClient.openMany(app, 'slow-headers', 99);
-        assert.equal((await stateOf(app)).held, 99);
+        assert.equal((await step('state with 99 held', stateOf(app))).held, 99);
         const last = await SlowClient.open(app, 'slow-headers');
         await sleep(500);
         const refused = await Promise.all(

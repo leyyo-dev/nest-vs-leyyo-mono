@@ -1,4 +1,5 @@
 import { execFile } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { promisify } from 'node:util';
 import { afterAll, beforeAll, describe, test } from 'vitest';
 import { strict as assert } from 'node:assert';
@@ -562,7 +563,10 @@ describe.skipIf(ELASTIC === undefined || BROKERS === undefined || KIBANA === und
       }
       // Leyyo adds the version of the package and the environment.
       const leyyo = written('leyyo');
-      assert.ok(leyyo.every((l) => at(l, 'service.version') === '1.0.0'));
+      const { version } = JSON.parse(
+        readFileSync(new URL('../../leyyo/package.json', import.meta.url), 'utf8'),
+      ) as { version: string };
+      assert.ok(leyyo.every((l) => at(l, 'service.version') === version));
       assert.ok(leyyo.every((l) => at(l, 'service.environment') === 'production'));
       assert.ok(written('nest-json').every((l) => typeof l['pid'] === 'number'));
       assert.ok(written('nest-json').every((l) => !text(l).includes('-service')));

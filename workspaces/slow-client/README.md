@@ -23,6 +23,9 @@ Tested (2026-12-10): Node.js 24.22.1, TypeScript 6.0.3; `@nestjs/core`, `@nestjs
 `@nestjs/platform-express` (Express 5.3.0) and `@nestjs/platform-fastify` (Fastify 5.12.8)
 12.6.3, class-validator 0.15.1, class-transformer 0.5.1; `@leyyo/core` 2.0.175, `@leyyo/server`
 2.0.86 on `@leyyo/server-node` 2.0.25, `@leyyo/common-http` 2.0.67, `@leyyo/security` 2.0.34.
+The suite ran again the same day with `@leyyo/core` 2.0.180, `@leyyo/server` 2.0.87 and
+`@leyyo/common-http` 2.0.69, with the route `GET /parts/labeled` added to both applications
+(nvl-t987, nvl-t988); that route is not measured yet.
 
 The neighbours of this topic: `workspaces/abort` is the client that leaves (here it stays),
 `workspaces/upload` has a connection left open after a form far past its limit (nvl-t805),
@@ -497,6 +500,24 @@ open after 400 s (nvl-t919, nvl-t929); and the process at its start is 105 to 11
     once logged the line (a load average of about 3.5 to 6); on 2.0.82 each had logged it once,
     `heldMs` 6367, 1687 and 1968 (a load average of about 7 to 12.5). The command itself has no
     figure for the loop, on any of the three.
+
+## The same catalog with a changed field
+
+Both applications answer the catalog a second time, `GET /parts/labeled`: the same 100 000 parts
+with every `sku` in lower case (`VELO-000000` is sent as `velo-000000`), changed on the way out
+and not in what the shelf keeps, so the plain answer and the one with a changed field can be
+measured side by side. It is not measured yet; the suite has the facts.
+
+|                           | Leyyo (nvl-t987)                                                                                                                                                                                 | NestJS, Express and Fastify (nvl-t988)                                                                                               |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
+| How it is written         | a second DTO, `velo.shop.LabeledPart`, with a pipe in `response` mode on `sku`; the pipe is the sample's own, three lines of `definePipe` of `@leyyo/core`; `@Output('velo.shop.LabeledPart[]')` | a class `LabeledPart` with class-transformer's `@Transform` on `sku`; the route under `@UseInterceptors(ClassSerializerInterceptor)` |
+| What the handler returns  | the plain objects of the shelf, as `GET /parts` does                                                                                                                                             | instances of the class, made once at the first read and kept by the shelf; a plain object would be sent unchanged                    |
+| The answer                | 200, 100 000 parts, the first `velo-000000`; `GET /parts` still answers `VELO-000000`                                                                                                            | the same on both adapters                                                                                                            |
+| Which path wrote the body | the compiled plan of the DTO, for `GET /parts` and for `GET /parts/labeled`: with `LOG_LEVEL=debug` neither handler logs `leyyo.core.handler.output-pipeline` (`@leyyo/core` 2.0.180)            | not told by the framework                                                                                                            |
+
+`@leyyo/rule-pipe` has `Lowercase`, but a pipe runs in the mode of its definition and that one is
+an input pipe (`beforeValidate`); its only pipe in `response` mode is `ToJsonString`. So the
+sample defines the pipe itself, as the NestJS side writes its function into `@Transform`.
 
 ## What the numbers do not say
 

@@ -29,9 +29,9 @@ answering.
 Tested (2026-12-10, macOS): Node.js 24.22.1, TypeScript 6.0.3, PostgreSQL 16 (`postgres:16-alpine`),
 pg 8.23.1; `@nestjs/core` and `@nestjs/common` 12.6.3 on Express, `@nestjs/outbox` 0.1.4,
 `@nestjs/mail` 0.0.2, `@nestjs/i18n` 0.0.3, `@nestjs/typeorm` 12.0.3 with TypeORM 1.1.4,
-class-validator 0.14.4 (see "Installing"); `@leyyo/core` 2.0.176, `@leyyo/server` 2.0.86 on
-`@leyyo/server-node` 2.0.25, `@leyyo/queue` 2.0.72 with `@leyyo/queue-pgboss` 2.0.44 (pg-boss
-12.40.1), `@leyyo/outbox` 2.0.5 with `@leyyo/outbox-sql` 0.1.4, `@leyyo/email` 0.1.24 with
+class-validator 0.14.4 (see "Installing"); `@leyyo/core` 2.0.180, `@leyyo/server` 2.0.87 on
+`@leyyo/server-node` 2.0.25, `@leyyo/queue` 2.0.72 with `@leyyo/queue-pgboss` 2.0.45 (pg-boss
+12.40.1), `@leyyo/outbox` 2.0.6 with `@leyyo/outbox-sql` 0.1.4, `@leyyo/email` 0.1.24 with
 `@leyyo/email-smtp` 0.1.19 (nodemailer 10.6.1), `@leyyo/template` 2.0.18 with
 `@leyyo/template-mustache` 2.0.14 (mustache 4.2.0), `@leyyo/common-i18n` 2.0.58,
 `@leyyo/i18n-locale` 2.0.18, `@leyyo/sql` 2.0.39 with `@leyyo/sql-postgres` 2.0.32; the schema step
@@ -41,8 +41,10 @@ Three answers of the Leyyo rows changed with the packages of 2026-12-10, after t
 that day (`@leyyo/queue` 2.0.70, `@leyyo/outbox` 2.0.2, `@leyyo/template` 2.0.17): a missing text
 is warned about since `@leyyo/template` 2.0.18 (nvl-t605, nvl-t606), a refused address ends its
 tries since `@leyyo/queue` 2.0.72 (nvl-t610), and a missing outbox table stops the start since
-`@leyyo/outbox` 2.0.5 with `@leyyo/outbox-sql` 0.1.4 (nvl-t620). The rows below say what was
-measured before.
+`@leyyo/outbox` 2.0.5 with `@leyyo/outbox-sql` 0.1.4 (nvl-t620). Two more with the next update of
+that day: the failed list keeps the reason of a refused address since `@leyyo/queue-pgboss` 2.0.45
+(nvl-t610), and the missing table stops the start before the port opens since `@leyyo/outbox` 2.0.6
+(nvl-t620). The rows below say what was measured before.
 
 ## The rows
 
@@ -113,14 +115,14 @@ template engine `&lt;b&gt;Zofia&lt;/b&gt;`.
 
 ## The SMTP server fails
 
-|                                                               | Leyyo (both rows)                                                                                                                                                                | NestJS                                                                                                 |
-| ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `451` twice (nvl-t608)                                        | one mail on the third try; each failed try logged with `"attempt":1`, `"attempt":2`                                                                                              | one mail on the third try; each failed try logged `(attempt 1 of 4 failed)`, `(attempt 2 of 4 failed)` |
-| `451` for good (nvl-t609)                                     | four tries, then in `listFailed`: reason `leyyo.email.EmailUnavailableError`, attempts 4                                                                                         | four tries, then in `OutboxDeadLetters.list`: reason `exhausted`, attempts 4, the last error's text    |
-| the log line of the last try (nvl-t609)                       | `a job failed and is not tried again` with `"attempt":4,"isFinal":true` (since `@leyyo/queue` 2.0.65)                                                                            | `Dead-lettered customer.signed-up <id> after 4 attempt(s) (exhausted)`                                 |
-| `550` on the recipient (nvl-t610)                             | one try, then failed and logged as given up (`leyyo.email.EmailRejectedError`), since `@leyyo/queue` 2.0.72; four tries up to 2.0.71. In `listFailed`: attempts 1, **no reason** | one try, then dead-lettered with reason `rejected` and the last error's text                           |
-| the server takes the mail and drops the connection (nvl-t613) | the customer gets two mails with two `Message-ID`s                                                                                                                               | the customer gets two mails with one `Message-ID`                                                      |
-| a wrong SMTP port in the environment (nvl-t615)               | starts, 201, four tries, failed (`leyyo.email.EmailUnavailableError`)                                                                                                            | starts, 201, four tries, dead-lettered (`exhausted`, `MailConnectionError: …`)                         |
+|                                                               | Leyyo (both rows)                                                                                                                                                                                                                                                     | NestJS                                                                                                 |
+| ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `451` twice (nvl-t608)                                        | one mail on the third try; each failed try logged with `"attempt":1`, `"attempt":2`                                                                                                                                                                                   | one mail on the third try; each failed try logged `(attempt 1 of 4 failed)`, `(attempt 2 of 4 failed)` |
+| `451` for good (nvl-t609)                                     | four tries, then in `listFailed`: reason `leyyo.email.EmailUnavailableError`, attempts 4                                                                                                                                                                              | four tries, then in `OutboxDeadLetters.list`: reason `exhausted`, attempts 4, the last error's text    |
+| the log line of the last try (nvl-t609)                       | `a job failed and is not tried again` with `"attempt":4,"isFinal":true` (since `@leyyo/queue` 2.0.65)                                                                                                                                                                 | `Dead-lettered customer.signed-up <id> after 4 attempt(s) (exhausted)`                                 |
+| `550` on the recipient (nvl-t610)                             | one try, then failed and logged as given up (`leyyo.email.EmailRejectedError`), since `@leyyo/queue` 2.0.72; four tries up to 2.0.71. In `listFailed`: attempts 1 and the reason `leyyo.email.EmailRejectedError` since `@leyyo/queue-pgboss` 2.0.45 (none on 2.0.44) | one try, then dead-lettered with reason `rejected` and the last error's text                           |
+| the server takes the mail and drops the connection (nvl-t613) | the customer gets two mails with two `Message-ID`s                                                                                                                                                                                                                    | the customer gets two mails with one `Message-ID`                                                      |
+| a wrong SMTP port in the environment (nvl-t615)               | starts, 201, four tries, failed (`leyyo.email.EmailUnavailableError`)                                                                                                                                                                                                 | starts, 201, four tries, dead-lettered (`exhausted`, `MailConnectionError: …`)                         |
 
 A failed try on Leyyo (nvl-t608), the parts of its JSON line the suite reads:
 
@@ -161,13 +163,12 @@ error class.
 
 What the list of failed mails says of that job differs. NestJS answers reason `rejected` and
 `NonRetryableMessageError: SMTP RCPT TO failed with 550 5.1.1: No such user here (1 recipient(s)
-refused: ...)`. Leyyo's `listFailed` answers the job with `attempts: 1` and no `reason`:
-`@leyyo/queue-pgboss` 2.0.44 cancels a job that an error ended at once, and a cancelled job of
-pg-boss keeps no output, where a job failed after its last try keeps the name of the error's class
-(nvl-t609). The route of the sample as it was written for 2.0.70 (`reason: j.reason ?? ''` into a
-`leyyo.core.PlainText`) answered 500 `leyyo.core.InternalError` for that list after the update
-(`leyyo.core.handler.invalid-output`, "$[0].reason: expected leyyo.core.PlainText, got string" in
-the log); its `reason` is optional now.
+refused: ...)`. Leyyo's `listFailed` answers the job with `attempts: 1` and the reason
+`leyyo.email.EmailRejectedError`, the name of the error's class, as for a job failed after its
+last try (nvl-t609). On `@leyyo/queue-pgboss` 2.0.44 the job had no `reason`, and the route of the
+sample (`reason: j.reason ?? ''` into a `leyyo.core.PlainText`) answered 500 for that list on
+`@leyyo/core` 2.0.176; 2.0.45 keeps the reason, and `leyyo.core.PlainText` takes `''` on the way
+out since `@leyyo/core` 2.0.180, so the route is as it was written for 2.0.70.
 
 The duplicate after a dropped connection is the same on both sides: SMTP gives no way to ask
 whether a message was taken. NestJS passes the outbox message's id as `idempotencyKey`, which
@@ -231,7 +232,7 @@ of the sample drops it, and the worker of the sample does not either: it would n
 ids it has seen, which was not written.
 
 Who makes the table (nvl-t620): in `development` and `test` the start of the process
-(`SCHEMA_ON_START`), a few milliseconds after the server listens (finding 11). Everywhere else,
+(`SCHEMA_ON_START`; finding 11). Everywhere else,
 and a process that states no environment in Kubernetes counts as production, the deploy step
 `leyyo run core.schema` (in this repository with `-w @leyyo/nest-vs-leyyo-signup-email-leyyo`); it
 printed `outbox: ensured`. Without the step the process does not start since `@leyyo/outbox` 2.0.5
@@ -239,9 +240,9 @@ printed `outbox: ensured`. Without the step the process does not start since `@l
 ends with `application start failed` at `error`, a `leyyo.core.DeveloperError` with the key
 `leyyo.outbox.missing-table`, "The table of the outbox main is missing in its store sql:main", and
 the fix "Run leyyo run core.schema (its step outbox) against this database before starting the
-service, or set SCHEMA_ON_START=true (development and tests make it by default)." The line
-`http server listening` is written about 13 ms before it (one run): the server listens before the
-outbox is asked, as in finding 11. Up to `@leyyo/outbox` 2.0.4 the process started without the
+service, or set SCHEMA_ON_START=true (development and tests make it by default)." The port is
+not opened first since `@leyyo/outbox` 2.0.6: the log has no `http server listening` (on 2.0.5 the
+line came about 13 ms before the error). Up to `@leyyo/outbox` 2.0.4 the process started without the
 table, answered 500 `leyyo.core.InternalError` to every sign-up, saved nothing, and its relay
 logged `outbox round failed` once a second until the command had run. NestJS's store has the same
 rule (migrations at the start except with `NODE_ENV=production`, then `npx @nestjs/outbox
@@ -262,10 +263,10 @@ back until workers.start(...)` at its start when `QUEUE_LISTENERS=off` (nvl-t611
 | a language nobody translated                                                                                               | the keys are mailed, with a warning per text (nvl-t606; silent up to `@leyyo/template` 2.0.17); with i18n-locale the default language, silent                                                                                                                                                                                                                                         | the default language, silent (nvl-t606)                                                                      |
 | the stored language given to the call as it is, with i18n-locale                                                           | no mail: `leyyo.core.DeveloperError` (`leyyo.core.language.invalid`, "Not a language the service accepts: de"), tried four times, logged as given up, then in the failed list (nvl-t616)                                                                                                                                                                                              | `locale: 'de'` falls back to English (nvl-t606)                                                              |
 | the SMTP port                                                                                                              | found at the first mail, not at the start; the mail ends in the failed list (nvl-t615)                                                                                                                                                                                                                                                                                                | the same (nvl-t615)                                                                                          |
-| a permanent refusal told apart from a temporary one                                                                        | told apart by the status of the error class since `@leyyo/queue` 2.0.72: one try for a 4xx other than 408, 409, 423, 425, 429 (nvl-t610); the failed list keeps no reason for it. Not told apart up to 2.0.71: four tries                                                                                                                                                             | told apart by the five lines of the documented handler; without them it would be retried too (read, not run) |
+| a permanent refusal told apart from a temporary one                                                                        | told apart by the status of the error class since `@leyyo/queue` 2.0.72: one try for a 4xx other than 408, 409, 423, 425, 429 (nvl-t610); the failed list keeps the class as its reason since `@leyyo/queue-pgboss` 2.0.45. Not told apart up to 2.0.71: four tries                                                                                                                   | told apart by the five lines of the documented handler; without them it would be retried too (read, not run) |
 | the customer and the mail saved together                                                                                   | together when the job is added with `{ tx }` and an outbox is attached (nvl-t617); without `{ tx }` not together (nvl-t617, the row "job added directly")                                                                                                                                                                                                                             | together when `outbox.add` gets the transaction's manager (nvl-t617)                                         |
 | the line that attaches the outbox, with `{ tx }` still passed (nvl-t621)                                                   | in `test` and `development` it works: 201 and the mail, the job kept in the memory of the process, one developer warning `leyyo.outbox.memory` at the first sign-up, which names the line to add; a process that dies loses its jobs (read, not run). In production the process starts, and every sign-up answers 500 with `leyyo.outbox.memory-refused` in the log; nothing is saved | not run                                                                                                      |
-| the table of the outbox in production (nvl-t620)                                                                           | the start fails with `leyyo.outbox.missing-table` and the command to run, since `@leyyo/outbox` 2.0.5; up to 2.0.4 found at the first sign-up: 500 for every sign-up, a warning of the relay every second                                                                                                                                                                             | the start fails with `OutboxSchemaError` and the command to run                                              |
+| the table of the outbox in production (nvl-t620)                                                                           | the start fails with `leyyo.outbox.missing-table` and the command to run, since `@leyyo/outbox` 2.0.5, before the port opens since 2.0.6; up to 2.0.4 found at the first sign-up: 500 for every sign-up, a warning of the relay every second                                                                                                                                          | the start fails with `OutboxSchemaError` and the command to run                                              |
 | an invalid address                                                                                                         | 422 before anything is saved (nvl-t614)                                                                                                                                                                                                                                                                                                                                               | 400 before anything is saved (nvl-t614), given the `ValidationPipe` and the DTO's decorators                 |
 | the template file's name                                                                                                   | not run                                                                                                                                                                                                                                                                                                                                                                               | not run                                                                                                      |
 
@@ -313,10 +314,10 @@ topic therefore depends on class-validator `^0.14.4`, a copy of its own.
 - Ahead: a fallback language without an extra package; plain Leyyo mails `greeting`, `body`,
   `footer` to a German customer (nvl-t606) and `footer` to a Turkish one (nvl-t605), each with a
   warning in its log since `@leyyo/template` 2.0.18.
-- Ahead: a refused address is listed with its reason (`rejected`) and the text of the SMTP
-  answer; Leyyo's list has the job with `attempts: 1` and no reason (nvl-t610).
-- Ahead: the list of failed mails keeps the last error's text; Leyyo's keeps the error's name
-  (nvl-t609).
+- Ahead: the list of failed mails keeps the last error's text, for a refused address the text of
+  the SMTP answer next to the reason `rejected`; Leyyo's keeps the name of the error's class
+  (nvl-t609, nvl-t610; for a refused address since `@leyyo/queue-pgboss` 2.0.45, no reason on
+  2.0.44).
 - Ahead: a worker killed while sending is replaced on the defaults (a lease of 30 seconds); Leyyo
   needs `QUEUE_PGBOSS_HEARTBEAT_SECONDS`, otherwise the job waits for its timeout of 15 minutes
   (nvl-t612).
@@ -373,11 +374,11 @@ again` with `"attempt":4,"isFinal":true` (nvl-t609, nvl-t616; with `"attempt":1`
 3. Fixed in `@leyyo/queue` 2.0.72: `leyyo.email.EmailRejectedError` (`550 5.1.1 No such user
 here`) ends the tries of its job at the first one (nvl-t610), as every error of a client status
    other than 408, 409, 423, 425 and 429 does, and the queue README says how a handler ends the
-   tries of its own case. Up to 2.0.71 it was retried like a temporary failure, four tries. New
-   with it: the job is in `listFailed` without a `reason` (`@leyyo/queue-pgboss` 2.0.44 cancels
-   it, and a cancelled job keeps no output), where the README of the queue lists `reason` as the
-   name of the error's class; the sample's route, which wrote `j.reason ?? ''` into a
-   `leyyo.core.PlainText`, answered 500 for the list until its `reason` was made optional.
+   tries of its own case. Up to 2.0.71 it was retried like a temporary failure, four tries. Fixed
+   in `@leyyo/queue-pgboss` 2.0.45: the job is in `listFailed` with the name of the error's class
+   as its `reason`, as the README of the queue lists it; on 2.0.44 it had none, and the sample's
+   route, which writes `j.reason ?? ''` into a `leyyo.core.PlainText`, answered 500 for the list
+   on `@leyyo/core` 2.0.176 (an empty text is taken on output since 2.0.180).
 4. A retried mail gets a new `Message-ID` on each try, so two delivered copies cannot be matched
    (nvl-t613).
 5. On its defaults a job of a killed worker waits for `QUEUE_PGBOSS_JOB_TIMEOUT_MS` (15 minutes,
@@ -429,8 +430,9 @@ here`) ends the tries of its job at the first one (nvl-t610), as every error of 
 start failed` with `leyyo.outbox.missing-table`, which names `leyyo run core.schema`
     (nvl-t620). Up to 2.0.4 it started, logged `outbox started` and `application started`, then
     answered 500 to every sign-up while the relay logged `outbox round failed` at `warn` every
-    second. Left: the server listens a few milliseconds before the start fails (`http server
-listening` is in the log before the error, nvl-t620). `leyyo run core.schema --dry-run`
+    second. Fixed in 2.0.6: the table is asked for before the port opens, so the log has no
+    `http server listening` (nvl-t620; on 2.0.5 the server listened a few milliseconds before
+    the start failed). `leyyo run core.schema --dry-run`
     printed `outbox --dry-run: nothing changed` while the table was missing (seen by hand with
     `@leyyo/outbox` 2.0.2, not run again); the run without the flag printed `outbox: ensured` and
     made it (nvl-t620).

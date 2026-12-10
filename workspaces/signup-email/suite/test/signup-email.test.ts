@@ -571,7 +571,7 @@ describe.skipIf(HOST === undefined)('signup-email', () => {
   );
 
   test(
-    '[nvl-t610] the SMTP server refuses the address with 550: one try on every row, then the mail is in the list of failed mails; Leyyo by the client status of its error class (since @leyyo/queue 2.0.72) and without a reason in its list, NestJS by the handler of its documentation, which rethrows a permanent error',
+    '[nvl-t610] the SMTP server refuses the address with 550: one try on every row, then the mail is in the list of failed mails; Leyyo by the client status of its error class (since @leyyo/queue 2.0.72) and with the class as the reason in its list (since @leyyo/queue-pgboss 2.0.45), NestJS by the handler of its documentation, which rethrows a permanent error',
     async () => {
       const seen = await onRows(ROWS, async (stage) => {
         const first = await failing(stage, 'refuse', -1, (_, failed) => failed.length > 0);
@@ -583,13 +583,11 @@ describe.skipIf(HOST === undefined)('signup-email', () => {
         assert.equal(seen[row].state.attempts, 1, row);
         assert.deepEqual(
           seen[row].failed.map((f) => [f.attempts, f.reason]),
-          [[1, undefined]],
+          [[1, 'leyyo.email.EmailRejectedError']],
           `${row} ${JSON.stringify(seen[row].failed)}`,
         );
-        // The list of the queue keeps no reason for it: `@leyyo/queue-pgboss` 2.0.44 cancels a job
-        // that an error ended, and a cancelled job has no output. After four tries the reason is
-        // there (nvl-t609).
-        assert.deepEqual(Object.keys(seen[row].failed[0] ?? {}).sort(), ['attempts', 'id'], row);
+        // The list of the queue keeps the reason of a job that an error ended at once, as after
+        // four tries (nvl-t609), since `@leyyo/queue-pgboss` 2.0.45; 2.0.44 kept none.
         assert.match(seen[row].output, /550 5\.1\.1 No such user here/, row);
         // The first try is the last: up to `@leyyo/queue` 2.0.71 the error was tried four times.
         assert.deepEqual(
@@ -1051,8 +1049,9 @@ describe.skipIf(HOST === undefined)('signup-email', () => {
       const PRODUCTION = { DEPLOY_ENV: 'production', NODE_ENV: 'production' };
       const leyyo = await onRows(['leyyo'], async (stage, row) => {
         const email = 'leyyo.production@example.com';
-        // The server listens a few milliseconds before the start fails, so the suite may see the
-        // port open; either way the process is gone and its output is what is read.
+        // Up to `@leyyo/outbox` 2.0.5 the server listened a few milliseconds before the start
+        // failed, so the suite could see the port open; either way the process is gone and its
+        // output is what is read.
         let output: string;
         let exit: { code: number | null; signal: string | null } | undefined;
         try {
@@ -1117,13 +1116,8 @@ describe.skipIf(HOST === undefined)('signup-email', () => {
           hint: 'The outbox table is made by the schema command, never on connect; without it every write of the outbox fails and the relay fails every round.',
           fix: 'Run leyyo run core.schema (its step outbox) against this database before starting the service, or set SCHEMA_ON_START=true (development and tests make it by default).',
         });
-        // The server listened before the outbox was asked for its table (the order of finding 11).
-        assert.ok(
-          messages.includes('http server listening') &&
-            messages.indexOf('http server listening') <
-              messages.indexOf('application start failed'),
-          output,
-        );
+        // The outbox is asked for its table before the port opens, since `@leyyo/outbox` 2.0.6.
+        assert.ok(!messages.includes('http server listening'), output);
         assert.equal(task.code, 0, task.stdout);
         assert.match(task.stdout, /outbox: ensured/);
         const startedMessages = logLines(started).map((l) => l['message']);

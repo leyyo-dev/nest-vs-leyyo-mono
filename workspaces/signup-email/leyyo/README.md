@@ -83,7 +83,7 @@ npx leyyo run core.schema -w @leyyo/nest-vs-leyyo-signup-email-leyyo
 ```
 
 Without the table the application does not start there (`leyyo.outbox.missing-table`, since
-`@leyyo/outbox` 2.0.5).
+`@leyyo/outbox` 2.0.5; before its port opens since 2.0.6).
 
 Five entry files are five rows of the topic: `main.ts` (as the READMEs give it, the job written
 with the customer through the outbox), `locale.main.ts` (with `@leyyo/i18n-locale`), `set.main.ts`

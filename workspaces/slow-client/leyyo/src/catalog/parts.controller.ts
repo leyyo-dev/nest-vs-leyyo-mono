@@ -2,10 +2,14 @@ import { Inject, Output } from '@leyyo/core';
 import { Get } from '@leyyo/common-http';
 import { Public } from '@leyyo/security';
 import { Controller } from '@leyyo/server';
+import './labeled-part.dto.ts';
 import { PartShelf } from './part-shelf.ts';
 import { PartDto, type Part } from './part.dto.ts';
 
-/** The catalog of parts: a short list, the whole catalog in one answer, and the same as a stream. */
+/**
+ * The catalog of parts: a short list, the whole catalog in one answer, the same with a `response`
+ * pipe on a field, and the same as a stream.
+ */
 @Controller({ path: '/parts' })
 @Public()
 export class PartsController {
@@ -23,6 +27,13 @@ export class PartsController {
   @Get()
   @Output('velo.shop.Part[]')
   list(): Part[] {
+    return this._shelf.all();
+  }
+
+  /** The whole catalog in one answer through `LabeledPartDto`: every `sku` in lower case. */
+  @Get('/labeled')
+  @Output('velo.shop.LabeledPart[]')
+  labeled(): Part[] {
     return this._shelf.all();
   }
 

@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-slow-client-nest",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "A slow client: the NestJS application of the topic",
   "keywords": [

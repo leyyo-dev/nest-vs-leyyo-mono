@@ -70,13 +70,14 @@ npm run build -w @leyyo/nest-vs-leyyo-slow-client-leyyo
 npm start -w @leyyo/nest-vs-leyyo-slow-client-leyyo   # dist/main.js; PRJ_PORT, 7261 by default
 ```
 
-| Route               | What it answers                                                             |
-| ------------------- | --------------------------------------------------------------------------- |
-| `GET /parts/top`    | three parts: the normal request of the scenarios                            |
-| `GET /parts`        | the whole catalog, 100 000 parts, as one JSON answer of 11 MB               |
-| `GET /parts/feed`   | the same catalog as a stream, one part per line (NDJSON)                    |
-| `POST /orders`      | an order (`sku`, `quantity`, `note`), a JSON body                           |
-| `GET /probe/server` | the time limits of the `node:http` server, its connections, the memory used |
+| Route                | What it answers                                                             |
+| -------------------- | --------------------------------------------------------------------------- |
+| `GET /parts/top`     | three parts: the normal request of the scenarios                            |
+| `GET /parts`         | the whole catalog, 100 000 parts, as one JSON answer of 11 MB               |
+| `GET /parts/labeled` | the same catalog through a DTO with a `response` pipe on `sku` (lower case) |
+| `GET /parts/feed`    | the same catalog as a stream, one part per line (NDJSON)                    |
+| `POST /orders`       | an order (`sku`, `quantity`, `note`), a JSON body                           |
+| `GET /probe/server`  | the time limits of the `node:http` server, its connections, the memory used |
 
 `dist/tight.main.js` sets `headersTimeoutMs: 2_000`, `requestTimeoutMs: 4_000`,
 `keepAliveTimeoutMs: 1_000` and `streamWriteStallMs: 2_000`. Three more only when the suite

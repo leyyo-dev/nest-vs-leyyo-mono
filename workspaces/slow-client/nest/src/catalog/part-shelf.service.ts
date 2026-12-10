@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { LabeledPart } from './labeled-part.ts';
 import type { Part } from './part.ts';
 
 /** The number of parts in the catalog: its JSON is about 11 MB, more than the socket buffers of a connection take. */
@@ -8,6 +9,7 @@ const PART_COUNT = 100_000;
 @Injectable()
 export class PartShelfService {
   private parts: Part[] | undefined;
+  private labeledParts: LabeledPart[] | undefined;
 
   /** Every part of the catalog. */
   all(): Part[] {
@@ -17,5 +19,11 @@ export class PartShelfService {
       priceCents: 500 + (index % 900) * 10,
     }));
     return this.parts;
+  }
+
+  /** Every part as an instance of `LabeledPart`, made once at the first read too. */
+  labeled(): LabeledPart[] {
+    this.labeledParts ??= this.all().map((part) => Object.assign(new LabeledPart(), part));
+    return this.labeledParts;
   }
 }
