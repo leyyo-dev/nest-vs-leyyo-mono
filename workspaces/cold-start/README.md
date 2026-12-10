@@ -30,6 +30,9 @@ Tested (2026-12-04): Node.js 24.22.1, TypeScript 6.0.3, esbuild 0.28.2; `@nestjs
 Fastify 5.12.8), `@nestjs/mapped-types` 12.0.1, class-validator 0.15.1, class-transformer 0.5.1;
 `@leyyo/core` 2.0.167, `@leyyo/server` 2.0.77 on `@leyyo/server-node` 2.0.22, `@leyyo/common-http`
 2.0.67, `@leyyo/security` 2.0.33, `@leyyo/build` 2.0.51.
+The measurement of 2026-12-10 ("Results") ran on `@leyyo/core` 2.0.168, `@leyyo/server` 2.0.78,
+`@leyyo/server-node` 2.0.23, `@leyyo/common-http` 2.0.67, `@leyyo/security` 2.0.34 and
+`@leyyo/build` 2.0.60; every other version as above.
 
 ## The rows
 
@@ -180,75 +183,75 @@ Files and lines without blanks and comments, as `commands/measure.cjs --counts` 
 
 ## Results
 
-Node.js 24.22.1, darwin arm64, Apple M3 Max; `@leyyo/core` 2.0.167, `@leyyo/server` 2.0.77, `@leyyo/server-node` 2.0.22; `@nestjs/core` 12.6.3 on Express 5.3.0 and on Fastify 5.12.8, class-validator 0.15.1; TypeScript 6.0.3, esbuild 0.28.2; 20 fresh processes per row for the times and the RSS, 10 more for the heap, the modules and the output; median (min–max), a single value when every run gave the same. Every run: `results/cold-start-2026-12-04.json`. The run took 110 s.
+Measured on 2026-12-10: Node.js 24.22.1, darwin arm64, Apple M3 Max; `@leyyo/core` 2.0.168, `@leyyo/server` 2.0.78, `@leyyo/server-node` 2.0.23; `@nestjs/core` 12.6.3 on Express 5.3.0 and on Fastify 5.12.8, class-validator 0.15.1; TypeScript 6.0.3, esbuild 0.28.2; 20 fresh processes per row for the times and the RSS, 10 more for the heap, the modules and the output; median (min–max), a single value when every run gave the same. Every run: `results/cold-start-2026-12-10.json`. The run took 124 s. The machine was not idle: its load average was about 6 on 16 cores at the start and at the end of the run. Every start is 11 to 15% longer than in the run of 2026-12-04 (`results/cold-start-2026-12-04.json`; Node.js alone 25 ms against 22 ms), on Leyyo and on NestJS alike; that run had one Leyyo start of 245 ms in the row of the bundle at 200 routes, and the measurement was repeated for it.
 
 #### Process start to the first answer
 
 | Row                             | 50 routes        | 200 routes       | 200 against 50 (medians) | Per route more |
 | ------------------------------- | ---------------- | ---------------- | ------------------------ | -------------- |
-| Leyyo, `tsc` output             | 162 ms (156–170) | 246 ms (238–277) | +84 ms                   | +558 µs        |
-| Leyyo, esbuild bundle           | 131 ms (128–138) | 189 ms (185–245) | +58 ms                   | +385 µs        |
-| NestJS, Express, `tsc` output   | 213 ms (203–234) | 247 ms (238–259) | +34 ms                   | +227 µs        |
-| NestJS, Express, esbuild bundle | 153 ms (145–176) | 169 ms (163–181) | +17 ms                   | +112 µs        |
-| NestJS, Fastify, `tsc` output   | 248 ms (237–259) | 285 ms (277–325) | +37 ms                   | +247 µs        |
-| NestJS, Fastify, esbuild bundle | 177 ms (172–206) | 202 ms (196–235) | +25 ms                   | +165 µs        |
+| Leyyo, `tsc` output             | 183 ms (176–201) | 281 ms (264–303) | +98 ms                   | +654 µs        |
+| Leyyo, esbuild bundle           | 148 ms (144–163) | 213 ms (206–237) | +65 ms                   | +434 µs        |
+| NestJS, Express, `tsc` output   | 245 ms (238–283) | 284 ms (272–331) | +38 ms                   | +255 µs        |
+| NestJS, Express, esbuild bundle | 171 ms (165–180) | 190 ms (184–201) | +19 ms                   | +124 µs        |
+| NestJS, Fastify, `tsc` output   | 282 ms (268–497) | 327 ms (319–348) | +45 ms                   | +301 µs        |
+| NestJS, Fastify, esbuild bundle | 196 ms (192–214) | 225 ms (218–258) | +29 ms                   | +195 µs        |
 
-Node.js alone (`node -e ""`, the spawn to the exit): 22 ms (21–26).
+Node.js alone (`node -e ""`, the spawn to the exit): 25 ms (23–28).
 
 #### RSS at the first answer (`ps`)
 
 | Row                             | 50 routes        | 200 routes       | 200 against 50 (medians) | Per route more |
 | ------------------------------- | ---------------- | ---------------- | ------------------------ | -------------- |
-| Leyyo, `tsc` output             | 110 MB (107–113) | 135 MB (132–138) | +25 MB                   | +167.9 KB      |
-| Leyyo, esbuild bundle           | 113 MB (109–116) | 135 MB (130–139) | +22 MB                   | +150.6 KB      |
-| NestJS, Express, `tsc` output   | 114 MB (111–118) | 124 MB (122–126) | +10 MB                   | +71.6 KB       |
-| NestJS, Express, esbuild bundle | 109 MB (106–116) | 123 MB (118–126) | +13 MB                   | +90.8 KB       |
-| NestJS, Fastify, `tsc` output   | 121 MB (119–124) | 140 MB (137–145) | +18 MB                   | +123.9 KB      |
-| NestJS, Fastify, esbuild bundle | 121 MB (117–129) | 137 MB (133–143) | +16 MB                   | +111.6 KB      |
+| Leyyo, `tsc` output             | 114 MB (109–117) | 139 MB (137–142) | +25 MB                   | +171.9 KB      |
+| Leyyo, esbuild bundle           | 116 MB (113–118) | 140 MB (136–142) | +24 MB                   | +163.1 KB      |
+| NestJS, Express, `tsc` output   | 118 MB (114–121) | 128 MB (126–130) | +10 MB                   | +71.0 KB       |
+| NestJS, Express, esbuild bundle | 114 MB (111–117) | 126 MB (122–129) | +12 MB                   | +84.6 KB       |
+| NestJS, Fastify, `tsc` output   | 124 MB (122–126) | 143 MB (141–147) | +19 MB                   | +129.4 KB      |
+| NestJS, Fastify, esbuild bundle | 126 MB (120–128) | 140 MB (136–146) | +14 MB                   | +94.7 KB       |
 
 #### Heap after the start, after `gc()`
 
-| Row                             | 50 routes           | 200 routes          | 200 against 50 (medians) | Per route more |
-| ------------------------------- | ------------------- | ------------------- | ------------------------ | -------------- |
-| Leyyo, `tsc` output             | 18.7 MB (18.6–18.7) | 25.7 MB             | +7.1 MB                  | +48.3 KB       |
-| Leyyo, esbuild bundle           | 15.0 MB             | 20.3 MB             | +5.3 MB                  | +36.3 KB       |
-| NestJS, Express, `tsc` output   | 23.0 MB             | 26.5 MB             | +3.4 MB                  | +23.5 KB       |
-| NestJS, Express, esbuild bundle | 19.5 MB             | 22.1 MB (22.1–22.2) | +2.6 MB                  | +17.9 KB       |
-| NestJS, Fastify, `tsc` output   | 27.0 MB             | 31.2 MB (31.0–31.2) | +4.2 MB                  | +28.5 KB       |
-| NestJS, Fastify, esbuild bundle | 20.8 MB             | 24.2 MB             | +3.4 MB                  | +23.1 KB       |
+| Row                             | 50 routes | 200 routes          | 200 against 50 (medians) | Per route more |
+| ------------------------------- | --------- | ------------------- | ------------------------ | -------------- |
+| Leyyo, `tsc` output             | 18.7 MB   | 25.7 MB (25.7–25.8) | +7.1 MB                  | +48.3 KB       |
+| Leyyo, esbuild bundle           | 15.0 MB   | 20.3 MB (20.3–20.4) | +5.3 MB                  | +36.3 KB       |
+| NestJS, Express, `tsc` output   | 23.0 MB   | 26.5 MB             | +3.4 MB                  | +23.5 KB       |
+| NestJS, Express, esbuild bundle | 19.5 MB   | 22.1 MB (22.1–22.2) | +2.6 MB                  | +17.9 KB       |
+| NestJS, Fastify, `tsc` output   | 27.0 MB   | 31.1 MB (31.0–31.2) | +4.1 MB                  | +28.0 KB       |
+| NestJS, Fastify, esbuild bundle | 20.8 MB   | 24.2 MB             | +3.4 MB                  | +23.1 KB       |
 
 #### Heap after every route answered once, after `gc()`
 
-| Row                             | 50 routes           | 200 routes          | 200 against 50 (medians) | Per route more |
-| ------------------------------- | ------------------- | ------------------- | ------------------------ | -------------- |
-| Leyyo, `tsc` output             | 19.9 MB             | 27.9 MB (27.9–28.0) | +8.1 MB                  | +55.0 KB       |
-| Leyyo, esbuild bundle           | 16.2 MB             | 22.6 MB             | +6.4 MB                  | +43.5 KB       |
-| NestJS, Express, `tsc` output   | 24.2 MB             | 28.0 MB             | +3.8 MB                  | +26.2 KB       |
-| NestJS, Express, esbuild bundle | 20.6 MB             | 23.6 MB             | +3.0 MB                  | +20.6 KB       |
-| NestJS, Fastify, `tsc` output   | 27.7 MB             | 32.1 MB             | +4.4 MB                  | +30.0 KB       |
-| NestJS, Fastify, esbuild bundle | 21.6 MB (21.6–21.8) | 25.2 MB             | +3.6 MB                  | +24.7 KB       |
+| Row                             | 50 routes | 200 routes          | 200 against 50 (medians) | Per route more |
+| ------------------------------- | --------- | ------------------- | ------------------------ | -------------- |
+| Leyyo, `tsc` output             | 19.9 MB   | 28.0 MB (27.9–28.0) | +8.1 MB                  | +55.4 KB       |
+| Leyyo, esbuild bundle           | 16.2 MB   | 22.6 MB             | +6.4 MB                  | +43.5 KB       |
+| NestJS, Express, `tsc` output   | 24.2 MB   | 28.0 MB             | +3.8 MB                  | +26.2 KB       |
+| NestJS, Express, esbuild bundle | 20.6 MB   | 23.6 MB             | +3.0 MB                  | +20.6 KB       |
+| NestJS, Fastify, `tsc` output   | 27.7 MB   | 32.1 MB             | +4.4 MB                  | +30.0 KB       |
+| NestJS, Fastify, esbuild bundle | 21.6 MB   | 25.2 MB             | +3.6 MB                  | +24.7 KB       |
 
 #### First `POST /bikes`
 
 | Row                             | 50 routes        | 200 routes       | 200 against 50 (medians) | Per route more |
 | ------------------------------- | ---------------- | ---------------- | ------------------------ | -------------- |
-| Leyyo, `tsc` output             | 1.6 ms (1.4–2.2) | 1.4 ms (1.3–2.1) | −0.1 ms                  | −1 µs          |
-| Leyyo, esbuild bundle           | 1.4 ms (1.2–1.7) | 1.5 ms (1.2–2.0) | +0.1 ms                  | +1 µs          |
-| NestJS, Express, `tsc` output   | 4.5 ms (4.2–5.1) | 4.7 ms (4.3–7.5) | +0.2 ms                  | +1 µs          |
-| NestJS, Express, esbuild bundle | 3.5 ms (3.3–4.8) | 3.6 ms (3.3–4.3) | +0.1 ms                  | +1 µs          |
-| NestJS, Fastify, `tsc` output   | 2.4 ms (2.2–3.8) | 2.4 ms (2.2–3.2) | +0.0 ms                  | +0 µs          |
-| NestJS, Fastify, esbuild bundle | 2.3 ms (2.2–2.8) | 2.4 ms (2.3–2.7) | +0.1 ms                  | +1 µs          |
+| Leyyo, `tsc` output             | 2.1 ms (1.8–2.7) | 2.1 ms (1.5–2.5) | −0.0 ms                  | −0 µs          |
+| Leyyo, esbuild bundle           | 1.9 ms (1.7–2.5) | 2.0 ms (1.5–4.0) | +0.1 ms                  | +0 µs          |
+| NestJS, Express, `tsc` output   | 5.6 ms (5.1–6.5) | 5.7 ms (5.1–6.2) | +0.1 ms                  | +1 µs          |
+| NestJS, Express, esbuild bundle | 4.4 ms (3.8–4.8) | 4.5 ms (3.9–5.2) | +0.0 ms                  | +0 µs          |
+| NestJS, Fastify, `tsc` output   | 3.0 ms (2.5–3.3) | 3.0 ms (2.6–4.4) | +0.1 ms                  | +0 µs          |
+| NestJS, Fastify, esbuild bundle | 3.1 ms (2.8–3.3) | 3.0 ms (2.7–3.5) | −0.1 ms                  | −1 µs          |
 
 #### First `GET` of every list (10 or 40 requests)
 
-| Row                             | 50 routes        | 200 routes          | 200 against 50 (medians) | Per route more |
-| ------------------------------- | ---------------- | ------------------- | ------------------------ | -------------- |
-| Leyyo, `tsc` output             | 7.4 ms (6.6–9.4) | 23.8 ms (21.8–25.6) | +16.3 ms                 | +109 µs        |
-| Leyyo, esbuild bundle           | 7.7 ms (6.6–8.4) | 24.0 ms (22.2–31.0) | +16.3 ms                 | +109 µs        |
-| NestJS, Express, `tsc` output   | 4.3 ms (3.4–7.0) | 14.0 ms (12.4–16.7) | +9.7 ms                  | +65 µs         |
-| NestJS, Express, esbuild bundle | 4.1 ms (3.5–5.1) | 13.1 ms (11.5–15.5) | +9.0 ms                  | +60 µs         |
-| NestJS, Fastify, `tsc` output   | 3.3 ms (2.7–4.1) | 10.2 ms (8.5–13.0)  | +6.9 ms                  | +46 µs         |
-| NestJS, Fastify, esbuild bundle | 3.4 ms (2.7–4.0) | 10.5 ms (7.7–12.4)  | +7.1 ms                  | +47 µs         |
+| Row                             | 50 routes         | 200 routes          | 200 against 50 (medians) | Per route more |
+| ------------------------------- | ----------------- | ------------------- | ------------------------ | -------------- |
+| Leyyo, `tsc` output             | 9.2 ms (8.3–11.7) | 29.8 ms (25.9–53.3) | +20.5 ms                 | +137 µs        |
+| Leyyo, esbuild bundle           | 9.6 ms (8.4–12.6) | 29.5 ms (25.8–40.8) | +19.9 ms                 | +133 µs        |
+| NestJS, Express, `tsc` output   | 5.4 ms (4.2–9.7)  | 17.2 ms (14.1–20.2) | +11.8 ms                 | +78 µs         |
+| NestJS, Express, esbuild bundle | 5.4 ms (4.0–7.2)  | 15.8 ms (13.1–19.3) | +10.4 ms                 | +69 µs         |
+| NestJS, Fastify, `tsc` output   | 3.9 ms (3.3–5.1)  | 11.3 ms (10.1–14.5) | +7.4 ms                  | +50 µs         |
+| NestJS, Fastify, esbuild bundle | 4.2 ms (3.3–14.3) | 11.4 ms (10.0–14.1) | +7.2 ms                  | +48 µs         |
 
 #### Modules loaded at the start, and what the process wrote by its first answer
 
@@ -265,29 +268,29 @@ Node.js alone (`node -e ""`, the spawn to the exit): 22 ms (21–26).
 
 (Nest − Leyyo) / Nest of the medians: positive when Leyyo is lower, negative when NestJS is; "equal" where the min–max ranges of the two rows overlap (`workspaces/lazy/commands/stats.cjs`).
 
-| Leyyo against NestJS, Express                      | `tsc` output, 50 routes  | `tsc` output, 200 routes | Bundle, 50 routes     | Bundle, 200 routes |
-| -------------------------------------------------- | ------------------------ | ------------------------ | --------------------- | ------------------ |
-| Process start to the first answer                  | +24% (+17 to +33)        | equal (+0%, −17 to +8)   | +14% (+5 to +27)      | −12% (−50 to −2)   |
-| RSS at the first answer (`ps`)                     | equal (+3%, −2 to +10)   | −8% (−13 to −4)          | equal (−4%, −9 to +6) | −10% (−17 to −3)   |
-| Heap after the start, after `gc()`                 | +19%                     | +3%                      | +23%                  | +8%                |
-| Heap after every route answered once, after `gc()` | +18%                     | equal (+0%)              | +21%                  | +4%                |
-| First `POST /bikes`                                | +65% (+48 to +74)        | +69% (+51 to +83)        | +61% (+48 to +75)     | +58% (+40 to +72)  |
-| First `GET` of every list (10 or 40 requests)      | equal (−73%, −177 to +6) | −70% (−107 to −31)       | −86% (−141 to −31)    | −82% (−169 to −44) |
+| Leyyo against NestJS, Express                      | `tsc` output, 50 routes   | `tsc` output, 200 routes | Bundle, 50 routes     | Bundle, 200 routes      |
+| -------------------------------------------------- | ------------------------- | ------------------------ | --------------------- | ----------------------- |
+| Process start to the first answer                  | +26% (+15 to +38)         | equal (+1%, −12 to +20)  | +14% (+1 to +20)      | −12% (−29 to −3)        |
+| RSS at the first answer (`ps`)                     | equal (+3%, −3 to +10)    | −9% (−13 to −5)          | equal (−2%, −7 to +4) | −11% (−17 to −6)        |
+| Heap after the start, after `gc()`                 | +19%                      | +3%                      | +23%                  | +8%                     |
+| Heap after every route answered once, after `gc()` | +18%                      | equal (+0%, −0 to +0)    | +21%                  | +4%                     |
+| First `POST /bikes`                                | +63% (+47 to +73)         | +64% (+51 to +76)        | +56% (+34 to +64)     | equal (+55%, −4 to +71) |
+| First `GET` of every list (10 or 40 requests)      | equal (−71%, −181 to +14) | −73% (−279 to −28)       | −78% (−213 to −18)    | −87% (−211 to −34)      |
 
-| Leyyo against NestJS, Fastify                      | `tsc` output, 50 routes | `tsc` output, 200 routes | Bundle, 50 routes   | Bundle, 200 routes      |
-| -------------------------------------------------- | ----------------------- | ------------------------ | ------------------- | ----------------------- |
-| Process start to the first answer                  | +35% (+29 to +40)       | equal (+14%, +0 to +27)  | +26% (+20 to +38)   | equal (+6%, −25 to +21) |
-| RSS at the first answer (`ps`)                     | +9% (+5 to +14)         | equal (+4%, −1 to +9)    | +6% (+1 to +16)     | equal (+1%, −4 to +9)   |
-| Heap after the start, after `gc()`                 | +31%                    | +17%                     | +28%                | +16%                    |
-| Heap after every route answered once, after `gc()` | +28%                    | +13%                     | +25% (+25 to +26)   | +10%                    |
-| First `POST /bikes`                                | equal (+34%, −0 to +65) | +41% (+4 to +60)         | +41% (+21 to +56)   | +38% (+14 to +54)       |
-| First `GET` of every list (10 or 40 requests)      | −126% (−247 to −59)     | −133% (−203 to −68)      | −128% (−206 to −66) | −129% (−303 to −79)     |
+| Leyyo against NestJS, Fastify                      | `tsc` output, 50 routes | `tsc` output, 200 routes | Bundle, 50 routes          | Bundle, 200 routes       |
+| -------------------------------------------------- | ----------------------- | ------------------------ | -------------------------- | ------------------------ |
+| Process start to the first answer                  | +35% (+25 to +65)       | +14% (+5 to +24)         | +25% (+15 to +33)          | equal (+5%, −9 to +20)   |
+| RSS at the first answer (`ps`)                     | +8% (+4 to +14)         | equal (+3%, −1 to +7)    | +8% (+2 to +12)            | equal (−0%, −5 to +7)    |
+| Heap after the start, after `gc()`                 | +31%                    | +17%                     | +28%                       | +16%                     |
+| Heap after every route answered once, after `gc()` | +28%                    | +13%                     | +25%                       | +10%                     |
+| First `POST /bikes`                                | equal (+30%, −5 to +45) | +32% (+4 to +67)         | +38% (+10 to +48)          | equal (+33%, −48 to +57) |
+| First `GET` of every list (10 or 40 requests)      | −140% (−251 to −63)     | −163% (−429 to −79)      | equal (−130%, −278 to +41) | −158% (−308 to −83)      |
 
 #### What is deployed
 
 | Side            | Production packages | `node_modules`         | `dist/` (both sizes, with source maps) | Bundle, 50 routes | Bundle, 200 routes |
 | --------------- | ------------------- | ---------------------- | -------------------------------------- | ----------------- | ------------------ |
-| Leyyo           | 29                  | 8.1 MB (1,033 files)   | 1.9 MB (576 files)                     | 2.01 MB           | 2.82 MB            |
+| Leyyo           | 29                  | 8.1 MB (1,034 files)   | 1.9 MB (576 files)                     | 2.01 MB           | 2.83 MB            |
 | NestJS, Express | 164                 | 38.2 MB (10,300 files) | 0.5 MB (494 files)                     | 2.82 MB           | 3.03 MB            |
 | NestJS, Fastify | 164                 | 38.2 MB (10,300 files) | 0.5 MB (494 files)                     | 5.16 MB           | 5.37 MB            |
 
@@ -299,62 +302,79 @@ of "What each side writes" above.
 ### What the numbers say
 
 - **Process start to the first answer, 50 routes: Leyyo is lower on every row.** As `tsc` builds
-  it 162 ms against 213 ms on Express (51 ms, 24%) and 248 ms on Fastify (86 ms, 35%); bundled 131
-  ms against 153 ms (22 ms, 14%) and 177 ms (46 ms, 26%). Node.js alone takes 22 ms of each.
-- **At 200 routes: equal as built, NestJS on Express lower when bundled.** As `tsc` builds it 246
-  ms against 247 ms on Express (equal) and 285 ms on Fastify (39 ms between the medians, the
-  ranges touch at 277 ms: equal). Bundled, Express is at 169 ms against Leyyo's 189 ms (20 ms,
-  12%, NestJS lower); Fastify at 202 ms is equal (one Leyyo run of 245 ms widens its range).
-- **A route costs Leyyo more at the start.** 150 more routes add 84 ms to Leyyo as built and 58 ms
-  bundled, 34 ms and 17 ms to NestJS on Express, 37 ms and 25 ms on Fastify: 558 µs and 385 µs a
-  route against 227 µs and 112 µs (Express) and 247 µs and 165 µs (Fastify), 2.3 to 3.4 times as
+  it 183 ms against 245 ms on Express (62 ms, 26%) and 282 ms on Fastify (99 ms, 35%); bundled 148
+  ms against 171 ms (23 ms, 14%) and 196 ms (48 ms, 25%). Node.js alone takes 25 ms of each.
+- **At 200 routes as built: equal with Express, Leyyo lower than Fastify.** 281 ms (264–303)
+  against 284 ms (272–331) on Express: equal. Against Fastify's 327 ms (319–348) Leyyo is 46 ms
+  lower (14%), and the ranges do not overlap.
+- **At 200 routes bundled: NestJS on Express is lower, Fastify equal.** Express is at 190 ms
+  (184–201) against Leyyo's 213 ms (206–237): 23 ms, 12%, NestJS lower, and every one of Leyyo's
+  20 starts is slower than the slowest of Express. The row was repeated because the run of
+  2026-12-04 had one Leyyo start of 245 ms in it; now 19 of the 20 starts are between 206 and 218
+  ms and one is 237 ms, and the verdict is the same as then, 12% for Express. Fastify at 225 ms
+  (218–258) is equal (Leyyo's median 12 ms lower, the ranges overlap).
+- **A route costs Leyyo more at the start.** 150 more routes add 98 ms to Leyyo as built and 65 ms
+  bundled, 38 ms and 19 ms to NestJS on Express, 45 ms and 29 ms on Fastify: 654 µs and 434 µs a
+  route against 255 µs and 124 µs (Express) and 301 µs and 195 µs (Fastify), 2.2 to 3.5 times as
   much. Leyyo's lead at 50 routes is what the framework and its packages cost less (139 package
-  files of 8 packages against 1,062 of 85 and 1,331 of 47); it is used up at about 200 routes as
-  built and before 200 routes bundled against Express. Only two sizes were measured, so nothing
-  here says the cost is linear in between or beyond.
-- **Bundling shortens every start, NestJS's more.** 31 ms and 57 ms on Leyyo (50 and 200 routes),
-  60 ms and 78 ms on Express, 71 ms and 83 ms on Fastify: NestJS has more files to stop reading
+  files of 8 packages against 1,062 of 85 and 1,331 of 47); against Express it is used up at about
+  200 routes as built and before 200 routes bundled, against Fastify at about 200 routes bundled
+  and not yet at 200 routes as built. Only two sizes were measured, so nothing here says the cost
+  is linear in between or beyond.
+- **Bundling shortens every start, NestJS's more.** 35 ms and 68 ms on Leyyo (50 and 200 routes),
+  74 ms and 94 ms on Express, 86 ms and 102 ms on Fastify: NestJS has more files to stop reading
   (1,125 modules become 356, Leyyo's 205 become one).
-- **RSS: within 12 MB of each other on Express, either way.** At 50 routes equal with Express (110
-  MB and 113 MB against 114 MB and 109 MB) and 8 to 11 MB (6 to 9%) under Fastify; at 200 routes
-  11 to 12 MB (8 to 10%) over Express (135 MB against 124 MB and 123 MB) and equal with Fastify
-  (140 MB, 137 MB). A route adds 168 KB and 151 KB of RSS on Leyyo, 72 KB and 91 KB on Express,
-  124 KB and 112 KB on Fastify.
+- **RSS: within 14 MB of each other on Express, either way.** At 50 routes equal with Express (114
+  MB and 116 MB against 118 MB and 114 MB) and 10 MB (8%) under Fastify (124 MB, 126 MB); at 200
+  routes 11 MB and 14 MB (9%, 11%) over Express (139 MB and 140 MB against 128 MB and 126 MB,
+  NestJS lower) and equal with Fastify (143 MB, 140 MB). A route adds 172 KB and 163 KB of RSS on
+  Leyyo, 71 KB and 85 KB on Express, 129 KB and 95 KB on Fastify.
 - **Heap after the start: Leyyo is lower in every cell, by less at 200 routes.** At 50 routes 18.7
   MB against 23.0 MB (Express) and 27.0 MB (Fastify) as built, 15.0 MB against 19.5 MB and 20.8 MB
-  bundled: 4.3 to 8.3 MB less (19 to 31%). At 200 routes 25.7 MB against 26.5 MB and 31.2 MB, 20.3
-  MB against 22.1 MB and 24.2 MB: 0.8 MB (3%) and 1.8 MB (8%) less than Express, 5.5 MB and 3.9 MB
+  bundled: 4.3 to 8.3 MB less (19 to 31%). At 200 routes 25.7 MB against 26.5 MB and 31.1 MB, 20.3
+  MB against 22.1 MB and 24.2 MB: 0.8 MB (3%) and 1.8 MB (8%) less than Express, 5.4 MB and 3.9 MB
   (17%, 16%) less than Fastify. A route keeps 48.3 KB and 36.3 KB of heap on Leyyo, 23.5 KB and
-  17.9 KB on Express, 28.5 KB and 23.1 KB on Fastify: about twice as much on Leyyo.
+  17.9 KB on Express, 28.0 KB and 23.1 KB on Fastify: 1.6 to 2.1 times as much on Leyyo.
 - **Heap after every route answered once.** The same picture: Leyyo 4.3 to 7.8 MB lower at 50
-  routes (18 to 28%); at 200 routes equal with Express as built (27.9 MB against 28.0 MB), 1.0 MB
-  (4%) lower bundled, 4.2 MB and 2.6 MB (13%, 10%) lower than Fastify. Calling every route once
-  adds 1.2 MB at 50 routes and 2.2 to 2.3 MB at 200 on Leyyo, 1.1 to 1.2 MB and 1.5 MB on Express,
-  0.7 to 0.8 MB and 0.9 to 1.0 MB on Fastify.
-- **First `POST /bikes`: Leyyo is lower, by 1 to 3 ms.** 1.4 to 1.6 ms on Leyyo, 3.5 to 4.7 ms on
-  Express (2.1 to 3.3 ms more, Leyyo 58 to 69% lower), 2.3 to 2.4 ms on Fastify (0.8 to 1.0 ms
-  more, 34 to 41%; equal for the `tsc` output at 50 routes, where the ranges touch). The number of
-  routes does not change it on any row. It is paid once per process.
-- **First `GET` of every list: NestJS is lower.** Ten lists take 7.4 ms and 7.7 ms on Leyyo, 4.3
-  ms and 4.1 ms on Express, 3.3 ms and 3.4 ms on Fastify; forty lists 23.8 ms and 24.0 ms against
-  14.0 ms and 13.1 ms and against 10.2 ms and 10.5 ms. Leyyo takes 1.7 to 1.9 times Express's time
-  (equal for the `tsc` output at 50 routes, where the ranges overlap) and 2.2 to 2.3 times
-  Fastify's: 0.6 to 0.77 ms for the first call of a list against 0.33 to 0.43 ms and 0.26 to 0.34
-  ms, 3 to 4 ms more over ten lists and 10 to 14 ms more over forty, once per process. The two
-  lists are not the same work (Leyyo's reads a `PageQuery` and answers a page, NestJS's returns
-  the array, see "The rows"); what part of the difference that is was not measured.
+  routes (18 to 28%); at 200 routes equal with Express as built (28.0 MB on both), 1.0 MB (4%)
+  lower bundled, 4.1 MB and 2.6 MB (13%, 10%) lower than Fastify. Calling every route once adds
+  1.2 MB at 50 routes and 2.3 MB at 200 on Leyyo, 1.1 to 1.2 MB and 1.5 MB on Express, 0.7 to 0.8
+  MB and 1.0 MB on Fastify.
+- **First `POST /bikes`: Leyyo's median is lower in every cell, by 0.9 to 3.6 ms; three of the
+  eight cells are equal by their ranges.** 1.9 to 2.1 ms on Leyyo, 4.4 to 5.7 ms on Express (2.5
+  to 3.6 ms more, Leyyo 55 to 64% lower), 3.0 to 3.1 ms on Fastify (0.9 to 1.2 ms more, 30 to
+  38%). Equal, since the ranges overlap: the `tsc` output at 50 routes against Fastify (Leyyo's
+  slowest 2.7 ms, Fastify's fastest 2.5 ms), and the bundle at 200 routes against Express and
+  against Fastify, where one Leyyo request of 4.0 ms (the other 19 are at most 2.4 ms) reaches
+  Express's fastest of 3.9 ms. The number of routes does not change it on any row. It is paid once
+  per process.
+- **First `GET` of every list: NestJS is lower.** Ten lists take 9.2 ms and 9.6 ms on Leyyo, 5.4
+  ms and 5.4 ms on Express, 3.9 ms and 4.2 ms on Fastify; forty lists 29.8 ms and 29.5 ms against
+  17.2 ms and 15.8 ms and against 11.3 ms and 11.4 ms. Leyyo takes 1.7 to 1.9 times Express's time
+  (equal for the `tsc` output at 50 routes, where the ranges overlap) and 2.3 to 2.6 times
+  Fastify's (equal for the bundle at 50 routes, where one Fastify run of 14.3 ms overlaps Leyyo's
+  range; its other 19 are at most 5.0 ms): 0.74 to 0.96 ms for the first call of a list against
+  0.40 to 0.54 ms and 0.28 to 0.42 ms, 4 to 5 ms more over ten lists and 13 to 19 ms more over
+  forty, once per process. The two lists are not the same work (Leyyo's reads a `PageQuery` and
+  answers a page, NestJS's returns the array, see "The rows"); what part of the difference that is
+  was not measured.
 - **Start and first calls together.** At 200 routes as built, the start, the first `POST` and the
-  forty first lists sum to about 271 ms on Leyyo, 266 ms on Express and 298 ms on Fastify (medians
-  added, not a measured row); bundled about 215 ms, 186 ms and 215 ms.
+  forty first lists sum to about 313 ms on Leyyo, 307 ms on Express and 341 ms on Fastify (medians
+  added, not a measured row); bundled about 245 ms, 210 ms and 239 ms: Express lower than Leyyo in
+  both, Fastify higher as built and 5 ms lower bundled.
 - **Modules and output.** A start of the `tsc` output loads 205 and 385 files on Leyyo, 1,125 and
   1,305 on Express, 1,394 and 1,574 on Fastify; a Leyyo bundle is one module, a NestJS bundle 356
   (itself and 355 files of the four packages beside it). Leyyo writes 4 lines (1.0 KB) at both
   sizes, NestJS 75 lines (7.5 KB) and 285 lines (28.5 KB).
 - **What is deployed.** Leyyo installs 29 production packages in 8.1 MB, NestJS 164 in 38.2 MB
   (Express and Fastify together). Leyyo's `dist/` is larger, 1.9 MB against 0.5 MB, and its bundle
-  grows more with the routes: 2.01 MB to 2.82 MB (about 5.4 KB a route) against 2.82 MB to 3.03 MB
+  grows more with the routes: 2.01 MB to 2.83 MB (about 5.5 KB a route) against 2.82 MB to 3.03 MB
   on Express and 5.16 MB to 5.37 MB on Fastify (about 1.4 KB a route). Beside the bundle Leyyo
   deploys 0.1 MB of assets, NestJS 16.4 MB of class-validator, class-transformer and theirs.
+- **Single runs apart from the others.** One Fastify start of 497 ms (`tsc` output, 50 routes; the
+  other 19 are at most 296 ms), one Leyyo pass over the forty lists of 53.3 ms (`tsc` output; the
+  others at most 37.9 ms), and the two named above (the 4.0 ms `POST`, the 14.3 ms of ten lists).
+  The medians do not move with them; the ranges, and so three "equal" cells, do.
 
 ### What the numbers do not say
 
@@ -387,26 +407,31 @@ of "What each side writes" above.
   class-validator and class-transformer (nvl-t842, nvl-t843).
 - **Equal: the heap is bounded.** At 200 routes under twice the heap at 50, and calling every
   route once adds less than half, on every row (nvl-t848, nvl-t849).
-- **Ahead: what a route costs at the start.** 227 µs and 112 µs a route on Express and 247 µs and
-  165 µs on Fastify (as built, bundled) against Leyyo's 558 µs and 385 µs; in RSS 72 KB and 91 KB
-  (Express) and 124 KB and 112 KB (Fastify) against 168 KB and 151 KB; in heap after the start
-  23.5 KB and 17.9 KB (Express) and 28.5 KB and 23.1 KB (Fastify) against 48.3 KB and 36.3 KB.
-- **Ahead: the bundle at 200 routes on Express.** 169 ms (163–181) against Leyyo's 189 ms
-  (185–245), 20 ms.
-- **Ahead: RSS at 200 routes on Express.** 124 MB and 123 MB against 135 MB, as built and bundled.
-- **Ahead: the first `GET` of the lists.** Forty lists in 14.0 ms and 13.1 ms on Express and 10.2
-  ms and 10.5 ms on Fastify against Leyyo's 23.8 ms and 24.0 ms; ten lists in 4.3 ms and 4.1 ms
-  and in 3.3 ms and 3.4 ms against 7.4 ms and 7.7 ms.
-- **Ahead: what bundling gains, and the size of `dist/`.** Bundling takes 60 to 83 ms off a NestJS
-  start and 31 to 57 ms off Leyyo's; `dist/` is 0.5 MB against 1.9 MB, and 150 more routes add
-  0.21 MB to a NestJS bundle and 0.81 MB to Leyyo's.
-- **Equal: the start at 200 routes as built** (246 ms against 247 ms on Express and 285 ms on
-  Fastify, ranges overlapping) and bundled against Fastify (189 ms against 202 ms).
+- **Ahead: what a route costs at the start.** 255 µs and 124 µs a route on Express and 301 µs and
+  195 µs on Fastify (as built, bundled) against Leyyo's 654 µs and 434 µs; in RSS 71 KB and 85 KB
+  (Express) and 129 KB and 95 KB (Fastify) against 172 KB and 163 KB; in heap after the start 23.5
+  KB and 17.9 KB (Express) and 28.0 KB and 23.1 KB (Fastify) against 48.3 KB and 36.3 KB.
+- **Ahead: the bundle at 200 routes on Express.** 190 ms (184–201) against Leyyo's 213 ms
+  (206–237), 23 ms, 12%; the ranges do not overlap. With the first `POST` and the forty first
+  lists added, about 210 ms against 245 ms.
+- **Ahead: RSS at 200 routes on Express.** 128 MB and 126 MB against 139 MB and 140 MB, as built
+  and bundled (9%, 11%).
+- **Ahead: the first `GET` of the lists.** Forty lists in 17.2 ms and 15.8 ms on Express and 11.3
+  ms and 11.4 ms on Fastify against Leyyo's 29.8 ms and 29.5 ms; ten lists in 5.4 ms and 5.4 ms
+  and in 3.9 ms and 4.2 ms against 9.2 ms and 9.6 ms (equal by the ranges in two of the eight
+  cells: the `tsc` output at 50 routes against Express, the bundle at 50 routes against Fastify).
+- **Ahead: what bundling gains, and the size of `dist/`.** Bundling takes 74 to 102 ms off a
+  NestJS start and 35 to 68 ms off Leyyo's; `dist/` is 0.5 MB against 1.9 MB, and 150 more routes
+  add 0.21 MB to a NestJS bundle and 0.82 MB to Leyyo's.
+- **Equal: the start at 200 routes as built against Express** (281 ms against 284 ms, ranges
+  overlapping) and bundled against Fastify (213 ms against 225 ms, ranges overlapping).
 - **Equal: RSS** at 50 routes against Express and at 200 routes against Fastify; **the heap after
-  every route answered once** at 200 routes as built against Express (27.9 MB against 28.0 MB).
-- **Leyyo ahead, for the record:** the start at 50 routes (51 ms and 22 ms under Express, 86 ms
-  and 46 ms under Fastify), the heap after the start in every cell (0.8 to 8.3 MB), the first
-  `POST` (1 to 3 ms).
+  every route answered once** at 200 routes as built against Express (28.0 MB on both); **the
+  first `POST`** in three cells, where the ranges overlap (the `tsc` output at 50 routes against
+  Fastify, the bundle at 200 routes against Express and against Fastify).
+- **Leyyo ahead, for the record:** the start at 50 routes (62 ms and 23 ms under Express, 99 ms
+  and 48 ms under Fastify) and at 200 routes as built against Fastify (46 ms), the heap after the
+  start in every cell (0.8 to 8.3 MB), the first `POST` in the other five cells (0.9 to 3.6 ms).
 
 ## Not measured
 

@@ -1,0 +1,231 @@
+{
+ "topic": "large-upload",
+ "date": "2026-12-10",
+ "quick": false,
+ "node": "24.22.1",
+ "platform": "darwin 24.2.0 arm64",
+ "cpu": "Apple M3 Max",
+ "cpus": 16,
+ "memoryGiB": 64,
+ "versions": {
+  "@nestjs/core": "12.6.3",
+  "@nestjs/common": "12.6.3",
+  "@nestjs/platform-express": "12.6.3",
+  "express": "5.3.0",
+  "multer": "2.5.0",
+  "busboy": "1.6.0",
+  "file-type": "22.3.0",
+  "@tus/server": "2.4.7",
+  "@tus/file-store": "2.1.2",
+  "@leyyo/core": "2.0.168",
+  "@leyyo/server": "2.0.78",
+  "@leyyo/server-node": "2.0.23",
+  "@leyyo/common-http": "2.0.67",
+  "@leyyo/file-chunked": "0.2.11",
+  "@leyyo/file-probe": "0.1.7",
+  "@leyyo/file-upload": "0.1.6",
+  "@leyyo/bucket": "2.0.42",
+  "@leyyo/bucket-fs": "2.0.28"
+ },
+ "parameters": {
+  "sizesBytes": [
+   500000000,
+   1000000000
+  ],
+  "runs": 3,
+  "rows": [
+   "nest-memory",
+   "nest-disk",
+   "nest-tus",
+   "leyyo-memory",
+   "leyyo-temp",
+   "leyyo-spill",
+   "leyyo-chunked"
+  ],
+  "chunkBytes": 8388608,
+  "limitBytes": 16777216,
+  "threeBytes": 500000000,
+  "env": {
+   "NODE_ENV": "production",
+   "DEPLOY_ENV": "production"
+  },
+  "rssEveryMs": 50,
+  "probeEveryMs": 250
+ },
+ "durationSeconds": 362,
+ "peakDiskBytes": 2400596724,
+ "upload": [],
+ "limit": [],
+ "cut": [],
+ "three": [
+  {
+   "row": "nest-memory",
+   "sizeBytes": 500000000,
+   "ok": 3,
+   "keptWhole": 3,
+   "statuses": [
+    201,
+    201,
+    201
+   ],
+   "totalMs": 2124,
+   "eachMs": [
+    1964,
+    1967,
+    1947
+   ],
+   "beforeRssMiB": 125.5,
+   "peakRssMiB": 2995.5,
+   "peakHeapUsedMiB": 30.3,
+   "peakBuffersMiB": 2342.6,
+   "cpuMs": 2146,
+   "longestWaitMs": 328,
+   "rssSamples": 37
+  },
+  {
+   "row": "nest-disk",
+   "sizeBytes": 500000000,
+   "ok": 3,
+   "keptWhole": 3,
+   "statuses": [
+    201,
+    201,
+    201
+   ],
+   "totalMs": 1020,
+   "eachMs": [
+    971,
+    975,
+    974
+   ],
+   "beforeRssMiB": 124.1,
+   "peakRssMiB": 423.7,
+   "peakHeapUsedMiB": 28.4,
+   "peakBuffersMiB": 73.1,
+   "cpuMs": 2053,
+   "longestWaitMs": 5,
+   "rssSamples": 21
+  },
+  {
+   "row": "nest-tus",
+   "sizeBytes": 500000000,
+   "ok": 3,
+   "keptWhole": 3,
+   "statuses": [
+    200,
+    200,
+    200
+   ],
+   "totalMs": 1015,
+   "eachMs": [
+    897,
+    893,
+    895
+   ],
+   "beforeRssMiB": 125.3,
+   "peakRssMiB": 646.8,
+   "peakHeapUsedMiB": 28,
+   "peakBuffersMiB": 67.6,
+   "cpuMs": 2347,
+   "longestWaitMs": 2,
+   "rssSamples": 19
+  },
+  {
+   "row": "leyyo-memory",
+   "sizeBytes": 500000000,
+   "ok": 3,
+   "keptWhole": 3,
+   "statuses": [
+    201,
+    201,
+    201
+   ],
+   "totalMs": 1789,
+   "eachMs": [
+    1656,
+    1657,
+    1651
+   ],
+   "beforeRssMiB": 141.2,
+   "peakRssMiB": 4451.3,
+   "peakHeapUsedMiB": 28.9,
+   "peakBuffersMiB": 3814.9,
+   "cpuMs": 2904,
+   "longestWaitMs": 249,
+   "rssSamples": 34
+  },
+  {
+   "row": "leyyo-temp",
+   "sizeBytes": 500000000,
+   "ok": 3,
+   "keptWhole": 3,
+   "statuses": [
+    201,
+    201,
+    201
+   ],
+   "totalMs": 1062,
+   "eachMs": [
+    1006,
+    1009,
+    1006
+   ],
+   "beforeRssMiB": 137.4,
+   "peakRssMiB": 434.9,
+   "peakHeapUsedMiB": 28.8,
+   "peakBuffersMiB": 37.3,
+   "cpuMs": 1983,
+   "longestWaitMs": 5,
+   "rssSamples": 22
+  },
+  {
+   "row": "leyyo-spill",
+   "sizeBytes": 500000000,
+   "ok": 3,
+   "keptWhole": 3,
+   "statuses": [
+    201,
+    201,
+    201
+   ],
+   "totalMs": 1022,
+   "eachMs": [
+    987,
+    988,
+    990
+   ],
+   "beforeRssMiB": 140.7,
+   "peakRssMiB": 456.2,
+   "peakHeapUsedMiB": 26.1,
+   "peakBuffersMiB": 62.8,
+   "cpuMs": 1983,
+   "longestWaitMs": 5,
+   "rssSamples": 21
+  },
+  {
+   "row": "leyyo-chunked",
+   "sizeBytes": 500000000,
+   "ok": 3,
+   "keptWhole": 3,
+   "statuses": [
+    200,
+    200,
+    200
+   ],
+   "totalMs": 342760,
+   "eachMs": [
+    342502,
+    342503,
+    342502
+   ],
+   "beforeRssMiB": 202.6,
+   "peakRssMiB": 2714.6,
+   "peakHeapUsedMiB": 829.5,
+   "peakBuffersMiB": 147.7,
+   "cpuMs": 354051,
+   "longestWaitMs": 5477,
+   "rssSamples": 6442
+  }
+ ],
+ "content": []
+}

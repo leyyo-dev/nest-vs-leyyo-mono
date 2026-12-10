@@ -1,0 +1,837 @@
+{
+  "date": "2026-12-10",
+  "command": "node workspaces/sse/commands/measure.cjs",
+  "node": "v24.22.1",
+  "platform": "darwin 24.2.0 arm64",
+  "cpu": "Apple M3 Max",
+  "cpus": 16,
+  "memoryBytes": 68719476736,
+  "packages": {
+    "@leyyo/core": "2.0.168",
+    "@leyyo/server": "2.0.78",
+    "@leyyo/server-node": "2.0.23",
+    "@leyyo/common-http": "2.0.67",
+    "@nestjs/core": "12.6.3",
+    "@nestjs/common": "12.6.3",
+    "@nestjs/platform-express": "12.6.3",
+    "@nestjs/platform-fastify": "12.6.3",
+    "express": "5.3.0",
+    "fastify": "5.12.8",
+    "rxjs": "7.8.2"
+  },
+  "params": {
+    "runs": 5,
+    "leyyoStallMs": 60000,
+    "keepUp": {
+      "readers": 200,
+      "count": 300,
+      "bytes": 1024,
+      "everyMs": 20
+    },
+    "stopped": {
+      "count": 3000,
+      "bytes": 16384,
+      "everyMs": 1,
+      "watchMs": 75000
+    },
+    "manyStopped": {
+      "readers": 200,
+      "count": 220,
+      "bytes": 16384,
+      "everyMs": 1,
+      "holdMs": 5000
+    },
+    "slow": {
+      "count": 1000,
+      "bytes": 16384,
+      "everyMs": 1,
+      "readBytes": 65536,
+      "readEveryMs": 100,
+      "limitMs": 90000
+    },
+    "shared": {
+      "count": 3000,
+      "bytes": 16384,
+      "everyMs": 1,
+      "watchMs": 75000
+    }
+  },
+  "results": {
+    "leyyo": {
+      "keepUp": [
+        {
+          "readers": 200,
+          "expected": 60000,
+          "received": 60000,
+          "durationMs": 6763,
+          "rssPeakGrowth": 129269760,
+          "heldPeakGrowth": 13799848,
+          "heldAfterGrowth": 2056064,
+          "producersAfter": 0
+        },
+        {
+          "readers": 200,
+          "expected": 60000,
+          "received": 60000,
+          "durationMs": 6730,
+          "rssPeakGrowth": 4014080,
+          "heldPeakGrowth": 12508400,
+          "heldAfterGrowth": 602048,
+          "producersAfter": 0
+        },
+        {
+          "readers": 200,
+          "expected": 60000,
+          "received": 60000,
+          "durationMs": 6735,
+          "rssPeakGrowth": 8962048,
+          "heldPeakGrowth": 12857672,
+          "heldAfterGrowth": 1240504,
+          "producersAfter": 0
+        },
+        {
+          "readers": 200,
+          "expected": 60000,
+          "received": 60000,
+          "durationMs": 6712,
+          "rssPeakGrowth": 1277952,
+          "heldPeakGrowth": 12483456,
+          "heldAfterGrowth": 488760,
+          "producersAfter": 0
+        },
+        {
+          "readers": 200,
+          "expected": 60000,
+          "received": 60000,
+          "durationMs": 6717,
+          "rssPeakGrowth": 1949696,
+          "heldPeakGrowth": 12290824,
+          "heldAfterGrowth": 859568,
+          "producersAfter": 0
+        }
+      ],
+      "stopped": [
+        {
+          "offered": 3000,
+          "produced": 53,
+          "producedAtFirstSecond": 53,
+          "isCut": true,
+          "cutAfterMs": 60290,
+          "rssPeakGrowth": 6111232,
+          "heldPeakGrowth": 2055976,
+          "heldAfterGrowth": 898528
+        },
+        {
+          "offered": 3000,
+          "produced": 53,
+          "producedAtFirstSecond": 53,
+          "isCut": true,
+          "cutAfterMs": 60144,
+          "rssPeakGrowth": 835584,
+          "heldPeakGrowth": 398584,
+          "heldAfterGrowth": 255616
+        },
+        {
+          "offered": 3000,
+          "produced": 53,
+          "producedAtFirstSecond": 53,
+          "isCut": true,
+          "cutAfterMs": 60141,
+          "rssPeakGrowth": 5619712,
+          "heldPeakGrowth": 797960,
+          "heldAfterGrowth": 317256
+        },
+        {
+          "offered": 3000,
+          "produced": 53,
+          "producedAtFirstSecond": 53,
+          "isCut": true,
+          "cutAfterMs": 60237,
+          "rssPeakGrowth": 163840,
+          "heldPeakGrowth": 388216,
+          "heldAfterGrowth": 149808
+        },
+        {
+          "offered": 3000,
+          "produced": 53,
+          "producedAtFirstSecond": 53,
+          "isCut": true,
+          "cutAfterMs": 60145,
+          "rssPeakGrowth": 1064960,
+          "heldPeakGrowth": 327520,
+          "heldAfterGrowth": 68360
+        }
+      ],
+      "manyStopped": [
+        {
+          "readers": 200,
+          "offeredPerReader": 220,
+          "producedForFirst": 53,
+          "producersWaiting": 200,
+          "cut": 0,
+          "heldGrowth": 37926857,
+          "heldPerReader": 189634.285,
+          "rssPeakGrowth": 268206080,
+          "heldAfterGrowth": 21473281
+        },
+        {
+          "readers": 200,
+          "offeredPerReader": 220,
+          "producedForFirst": 53,
+          "producersWaiting": 200,
+          "cut": 0,
+          "heldGrowth": 37720576,
+          "heldPerReader": 188602.88,
+          "rssPeakGrowth": 56360960,
+          "heldAfterGrowth": 21176272
+        },
+        {
+          "readers": 200,
+          "offeredPerReader": 220,
+          "producedForFirst": 53,
+          "producersWaiting": 200,
+          "cut": 0,
+          "heldGrowth": 38618544,
+          "heldPerReader": 193092.72,
+          "rssPeakGrowth": 26705920,
+          "heldAfterGrowth": 21852512
+        },
+        {
+          "readers": 200,
+          "offeredPerReader": 220,
+          "producedForFirst": 53,
+          "producersWaiting": 200,
+          "cut": 0,
+          "heldGrowth": 38421224,
+          "heldPerReader": 192106.12,
+          "rssPeakGrowth": 11026432,
+          "heldAfterGrowth": 21432880
+        },
+        {
+          "readers": 200,
+          "offeredPerReader": 220,
+          "producedForFirst": 53,
+          "producersWaiting": 200,
+          "cut": 0,
+          "heldGrowth": 37500360,
+          "heldPerReader": 187501.8,
+          "rssPeakGrowth": 19693568,
+          "heldAfterGrowth": 20682416
+        }
+      ],
+      "slow": [
+        {
+          "offered": 1000,
+          "produced": 1000,
+          "received": 1000,
+          "isCut": false,
+          "durationMs": 25483,
+          "rssPeakGrowth": 7880704,
+          "heldPeakGrowth": 2043968
+        },
+        {
+          "offered": 1000,
+          "produced": 1000,
+          "received": 1000,
+          "isCut": false,
+          "durationMs": 25411,
+          "rssPeakGrowth": 1130496,
+          "heldPeakGrowth": 951752
+        },
+        {
+          "offered": 1000,
+          "produced": 1000,
+          "received": 1000,
+          "isCut": false,
+          "durationMs": 25362,
+          "rssPeakGrowth": 1015808,
+          "heldPeakGrowth": 1537792
+        },
+        {
+          "offered": 1000,
+          "produced": 1000,
+          "received": 1000,
+          "isCut": false,
+          "durationMs": 25578,
+          "rssPeakGrowth": 1490944,
+          "heldPeakGrowth": 813016
+        },
+        {
+          "offered": 1000,
+          "produced": 1000,
+          "received": 1000,
+          "isCut": false,
+          "durationMs": 25559,
+          "rssPeakGrowth": 442368,
+          "heldPeakGrowth": 956448
+        }
+      ],
+      "shared": [
+        {
+          "offered": 3000,
+          "takenForStalled": 54,
+          "receivedByReading": 3000,
+          "isCut": true,
+          "cutAfterMs": 60129,
+          "rssPeakGrowth": 95911936,
+          "heldPeakGrowth": 56117723,
+          "heldAfterGrowth": 1198603
+        },
+        {
+          "offered": 3000,
+          "takenForStalled": 54,
+          "receivedByReading": 3000,
+          "isCut": true,
+          "cutAfterMs": 60181,
+          "rssPeakGrowth": 29671424,
+          "heldPeakGrowth": 55670704,
+          "heldAfterGrowth": 319840
+        },
+        {
+          "offered": 3000,
+          "takenForStalled": 54,
+          "receivedByReading": 3000,
+          "isCut": true,
+          "cutAfterMs": 60158,
+          "rssPeakGrowth": 4800512,
+          "heldPeakGrowth": 53259574,
+          "heldAfterGrowth": -1608002
+        },
+        {
+          "offered": 3000,
+          "takenForStalled": 54,
+          "receivedByReading": 3000,
+          "isCut": true,
+          "cutAfterMs": 60184,
+          "rssPeakGrowth": 3194880,
+          "heldPeakGrowth": 56413488,
+          "heldAfterGrowth": 266784
+        },
+        {
+          "offered": 3000,
+          "takenForStalled": 54,
+          "receivedByReading": 3000,
+          "isCut": true,
+          "cutAfterMs": 60115,
+          "rssPeakGrowth": 1703936,
+          "heldPeakGrowth": 55258752,
+          "heldAfterGrowth": 107360
+        }
+      ]
+    },
+    "nest-express": {
+      "keepUp": [
+        {
+          "readers": 200,
+          "expected": 60000,
+          "received": 60000,
+          "durationMs": 6692,
+          "rssPeakGrowth": 44089344,
+          "heldPeakGrowth": 6965304,
+          "heldAfterGrowth": 3805536,
+          "producersAfter": 0
+        },
+        {
+          "readers": 200,
+          "expected": 60000,
+          "received": 60000,
+          "durationMs": 6658,
+          "rssPeakGrowth": 14417920,
+          "heldPeakGrowth": 5962360,
+          "heldAfterGrowth": 2711448,
+          "producersAfter": 0
+        },
+        {
+          "readers": 200,
+          "expected": 60000,
+          "received": 60000,
+          "durationMs": 6653,
+          "rssPeakGrowth": 2768896,
+          "heldPeakGrowth": 6036424,
+          "heldAfterGrowth": 2999656,
+          "producersAfter": 0
+        },
+        {
+          "readers": 200,
+          "expected": 60000,
+          "received": 60000,
+          "durationMs": 6669,
+          "rssPeakGrowth": 21774336,
+          "heldPeakGrowth": 9507648,
+          "heldAfterGrowth": 3308736,
+          "producersAfter": 0
+        },
+        {
+          "readers": 200,
+          "expected": 60000,
+          "received": 60000,
+          "durationMs": 6668,
+          "rssPeakGrowth": 3293184,
+          "heldPeakGrowth": 9466880,
+          "heldAfterGrowth": 2690616,
+          "producersAfter": 0
+        }
+      ],
+      "stopped": [
+        {
+          "offered": 3000,
+          "produced": 338,
+          "isCut": true,
+          "cutAfterMs": 525,
+          "rssPeakGrowth": 8863744,
+          "heldPeakGrowth": 6374408,
+          "heldAfterGrowth": 240688
+        },
+        {
+          "offered": 3000,
+          "produced": 338,
+          "isCut": true,
+          "cutAfterMs": 529,
+          "rssPeakGrowth": 98304,
+          "heldPeakGrowth": 4216536,
+          "heldAfterGrowth": 227632
+        },
+        {
+          "offered": 3000,
+          "produced": 338,
+          "isCut": true,
+          "cutAfterMs": 532,
+          "rssPeakGrowth": 32768,
+          "heldPeakGrowth": 3490480,
+          "heldAfterGrowth": 40648
+        },
+        {
+          "offered": 3000,
+          "produced": 338,
+          "isCut": true,
+          "cutAfterMs": 533,
+          "rssPeakGrowth": 114688,
+          "heldPeakGrowth": 3449712,
+          "heldAfterGrowth": 58664
+        },
+        {
+          "offered": 3000,
+          "produced": 338,
+          "isCut": true,
+          "cutAfterMs": 531,
+          "rssPeakGrowth": 16384,
+          "heldPeakGrowth": 3184296,
+          "heldAfterGrowth": 21608
+        }
+      ],
+      "manyStopped": [
+        {
+          "readers": 200,
+          "offeredPerReader": 220,
+          "producedForFirst": 220,
+          "producersWaiting": 0,
+          "cut": 0,
+          "heldGrowth": 572181064,
+          "heldPerReader": 2860905.32,
+          "rssPeakGrowth": 854654976,
+          "heldAfterGrowth": 1422888
+        },
+        {
+          "readers": 200,
+          "offeredPerReader": 220,
+          "producedForFirst": 220,
+          "producersWaiting": 0,
+          "cut": 0,
+          "heldGrowth": 568692505,
+          "heldPerReader": 2843462.525,
+          "rssPeakGrowth": 27705344,
+          "heldAfterGrowth": -2288711
+        },
+        {
+          "readers": 200,
+          "offeredPerReader": 220,
+          "producedForFirst": 220,
+          "producersWaiting": 0,
+          "cut": 0,
+          "heldGrowth": 571331160,
+          "heldPerReader": 2856655.8,
+          "rssPeakGrowth": 22691840,
+          "heldAfterGrowth": 351744
+        },
+        {
+          "readers": 200,
+          "offeredPerReader": 220,
+          "producedForFirst": 220,
+          "producersWaiting": 0,
+          "cut": 0,
+          "heldGrowth": 571156112,
+          "heldPerReader": 2855780.56,
+          "rssPeakGrowth": 11403264,
+          "heldAfterGrowth": 177024
+        },
+        {
+          "readers": 200,
+          "offeredPerReader": 220,
+          "producedForFirst": 220,
+          "producersWaiting": 0,
+          "cut": 0,
+          "heldGrowth": 571072632,
+          "heldPerReader": 2855363.16,
+          "rssPeakGrowth": 8421376,
+          "heldAfterGrowth": 107912
+        }
+      ],
+      "slow": [
+        {
+          "offered": 1000,
+          "produced": 354,
+          "received": 66,
+          "isCut": true,
+          "durationMs": 1581,
+          "rssPeakGrowth": 7569408,
+          "heldPeakGrowth": 6261648
+        },
+        {
+          "offered": 1000,
+          "produced": 354,
+          "received": 66,
+          "isCut": true,
+          "durationMs": 1578,
+          "rssPeakGrowth": 376832,
+          "heldPeakGrowth": 3216144
+        },
+        {
+          "offered": 1000,
+          "produced": 354,
+          "received": 66,
+          "isCut": true,
+          "durationMs": 1581,
+          "rssPeakGrowth": 278528,
+          "heldPeakGrowth": 3924128
+        },
+        {
+          "offered": 1000,
+          "produced": 354,
+          "received": 66,
+          "isCut": true,
+          "durationMs": 1582,
+          "rssPeakGrowth": 49152,
+          "heldPeakGrowth": 3990320
+        },
+        {
+          "offered": 1000,
+          "produced": 354,
+          "received": 66,
+          "isCut": true,
+          "durationMs": 1582,
+          "rssPeakGrowth": 32768,
+          "heldPeakGrowth": 3132096
+        }
+      ],
+      "shared": [
+        {
+          "offered": 3000,
+          "takenForStalled": 339,
+          "receivedByReading": 3000,
+          "isCut": true,
+          "cutAfterMs": 525,
+          "rssPeakGrowth": 10289152,
+          "heldPeakGrowth": 4392144,
+          "heldAfterGrowth": 3886584
+        },
+        {
+          "offered": 3000,
+          "takenForStalled": 339,
+          "receivedByReading": 3000,
+          "isCut": true,
+          "cutAfterMs": 529,
+          "rssPeakGrowth": 360448,
+          "heldPeakGrowth": 3442200,
+          "heldAfterGrowth": 2147392
+        },
+        {
+          "offered": 3000,
+          "takenForStalled": 339,
+          "receivedByReading": 3000,
+          "isCut": true,
+          "cutAfterMs": 534,
+          "rssPeakGrowth": 16384,
+          "heldPeakGrowth": 3353943,
+          "heldAfterGrowth": 342688
+        },
+        {
+          "offered": 3000,
+          "takenForStalled": 339,
+          "receivedByReading": 3000,
+          "isCut": true,
+          "cutAfterMs": 529,
+          "rssPeakGrowth": 32768,
+          "heldPeakGrowth": 3544568,
+          "heldAfterGrowth": 1850400
+        },
+        {
+          "offered": 3000,
+          "takenForStalled": 339,
+          "receivedByReading": 3000,
+          "isCut": true,
+          "cutAfterMs": 532,
+          "rssPeakGrowth": 0,
+          "heldPeakGrowth": 3309799,
+          "heldAfterGrowth": 236592
+        }
+      ]
+    },
+    "nest-fastify": {
+      "keepUp": [
+        {
+          "readers": 200,
+          "expected": 60000,
+          "received": 60000,
+          "durationMs": 6694,
+          "rssPeakGrowth": 43630592,
+          "heldPeakGrowth": 6638800,
+          "heldAfterGrowth": 4122368,
+          "producersAfter": 0
+        },
+        {
+          "readers": 200,
+          "expected": 60000,
+          "received": 60000,
+          "durationMs": 6676,
+          "rssPeakGrowth": 15745024,
+          "heldPeakGrowth": 5686712,
+          "heldAfterGrowth": 2786624,
+          "producersAfter": 0
+        },
+        {
+          "readers": 200,
+          "expected": 60000,
+          "received": 60000,
+          "durationMs": 6673,
+          "rssPeakGrowth": 3358720,
+          "heldPeakGrowth": 5869952,
+          "heldAfterGrowth": 3234416,
+          "producersAfter": 0
+        },
+        {
+          "readers": 200,
+          "expected": 60000,
+          "received": 60000,
+          "durationMs": 6666,
+          "rssPeakGrowth": 22052864,
+          "heldPeakGrowth": 9099392,
+          "heldAfterGrowth": 3183696,
+          "producersAfter": 0
+        },
+        {
+          "readers": 200,
+          "expected": 60000,
+          "received": 60000,
+          "durationMs": 6681,
+          "rssPeakGrowth": 4161536,
+          "heldPeakGrowth": 9061824,
+          "heldAfterGrowth": 2865920,
+          "producersAfter": 0
+        }
+      ],
+      "stopped": [
+        {
+          "offered": 3000,
+          "produced": 338,
+          "isCut": true,
+          "cutAfterMs": 534,
+          "rssPeakGrowth": 9699328,
+          "heldPeakGrowth": 6325168,
+          "heldAfterGrowth": 210688
+        },
+        {
+          "offered": 3000,
+          "produced": 338,
+          "isCut": true,
+          "cutAfterMs": 536,
+          "rssPeakGrowth": 311296,
+          "heldPeakGrowth": 4349016,
+          "heldAfterGrowth": 260088
+        },
+        {
+          "offered": 3000,
+          "produced": 338,
+          "isCut": true,
+          "cutAfterMs": 533,
+          "rssPeakGrowth": 114688,
+          "heldPeakGrowth": 3322128,
+          "heldAfterGrowth": 44608
+        },
+        {
+          "offered": 3000,
+          "produced": 338,
+          "isCut": true,
+          "cutAfterMs": 532,
+          "rssPeakGrowth": 49152,
+          "heldPeakGrowth": 3181208,
+          "heldAfterGrowth": 54976
+        },
+        {
+          "offered": 3000,
+          "produced": 338,
+          "isCut": true,
+          "cutAfterMs": 523,
+          "rssPeakGrowth": 245760,
+          "heldPeakGrowth": 3379128,
+          "heldAfterGrowth": 27216
+        }
+      ],
+      "manyStopped": [
+        {
+          "readers": 200,
+          "offeredPerReader": 220,
+          "producedForFirst": 220,
+          "producersWaiting": 0,
+          "cut": 0,
+          "heldGrowth": 571807808,
+          "heldPerReader": 2859039.04,
+          "rssPeakGrowth": 844529664,
+          "heldAfterGrowth": 1408688
+        },
+        {
+          "readers": 200,
+          "offeredPerReader": 220,
+          "producedForFirst": 220,
+          "producersWaiting": 0,
+          "cut": 0,
+          "heldGrowth": 567785376,
+          "heldPerReader": 2838926.88,
+          "rssPeakGrowth": 36864000,
+          "heldAfterGrowth": -2826176
+        },
+        {
+          "readers": 200,
+          "offeredPerReader": 220,
+          "producedForFirst": 220,
+          "producersWaiting": 0,
+          "cut": 0,
+          "heldGrowth": 571044296,
+          "heldPerReader": 2855221.48,
+          "rssPeakGrowth": 15400960,
+          "heldAfterGrowth": 432632
+        },
+        {
+          "readers": 200,
+          "offeredPerReader": 220,
+          "producedForFirst": 220,
+          "producersWaiting": 0,
+          "cut": 0,
+          "heldGrowth": 570771440,
+          "heldPerReader": 2853857.2,
+          "rssPeakGrowth": 12107776,
+          "heldAfterGrowth": 162072
+        },
+        {
+          "readers": 200,
+          "offeredPerReader": 220,
+          "producedForFirst": 220,
+          "producersWaiting": 0,
+          "cut": 0,
+          "heldGrowth": 570737360,
+          "heldPerReader": 2853686.8,
+          "rssPeakGrowth": 8863744,
+          "heldAfterGrowth": 141616
+        }
+      ],
+      "slow": [
+        {
+          "offered": 1000,
+          "produced": 354,
+          "received": 66,
+          "isCut": true,
+          "durationMs": 1574,
+          "rssPeakGrowth": 8126464,
+          "heldPeakGrowth": 6123568
+        },
+        {
+          "offered": 1000,
+          "produced": 354,
+          "received": 66,
+          "isCut": true,
+          "durationMs": 1588,
+          "rssPeakGrowth": 458752,
+          "heldPeakGrowth": 3438688
+        },
+        {
+          "offered": 1000,
+          "produced": 354,
+          "received": 66,
+          "isCut": true,
+          "durationMs": 1587,
+          "rssPeakGrowth": 163840,
+          "heldPeakGrowth": 3860184
+        },
+        {
+          "offered": 1000,
+          "produced": 354,
+          "received": 66,
+          "isCut": true,
+          "durationMs": 1578,
+          "rssPeakGrowth": 98304,
+          "heldPeakGrowth": 3869552
+        },
+        {
+          "offered": 1000,
+          "produced": 354,
+          "received": 66,
+          "isCut": true,
+          "durationMs": 1573,
+          "rssPeakGrowth": 65536,
+          "heldPeakGrowth": 3626704
+        }
+      ],
+      "shared": [
+        {
+          "offered": 3000,
+          "takenForStalled": 339,
+          "receivedByReading": 3000,
+          "isCut": true,
+          "cutAfterMs": 519,
+          "rssPeakGrowth": 14237696,
+          "heldPeakGrowth": 3981472,
+          "heldAfterGrowth": 7307768
+        },
+        {
+          "offered": 3000,
+          "takenForStalled": 339,
+          "receivedByReading": 3000,
+          "isCut": true,
+          "cutAfterMs": 526,
+          "rssPeakGrowth": 245760,
+          "heldPeakGrowth": 3510120,
+          "heldAfterGrowth": 472216
+        },
+        {
+          "offered": 3000,
+          "takenForStalled": 339,
+          "receivedByReading": 3000,
+          "isCut": true,
+          "cutAfterMs": 528,
+          "rssPeakGrowth": 0,
+          "heldPeakGrowth": 3467768,
+          "heldAfterGrowth": 1555256
+        },
+        {
+          "offered": 3000,
+          "takenForStalled": 339,
+          "receivedByReading": 3000,
+          "isCut": true,
+          "cutAfterMs": 528,
+          "rssPeakGrowth": 16384,
+          "heldPeakGrowth": 3441504,
+          "heldAfterGrowth": 2234824
+        },
+        {
+          "offered": 3000,
+          "takenForStalled": 339,
+          "receivedByReading": 3000,
+          "isCut": true,
+          "cutAfterMs": 522,
+          "rssPeakGrowth": 16384,
+          "heldPeakGrowth": 3278072,
+          "heldAfterGrowth": 1926200
+        }
+      ]
+    }
+  }
+}

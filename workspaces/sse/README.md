@@ -10,16 +10,16 @@ fill and stay full), read again and close its connection.
 
 ```sh
 npm test -w @leyyo/nest-vs-leyyo-sse                 # the facts, about 35 seconds
-node workspaces/sse/commands/measure.cjs             # the numbers, about 20 minutes, alone on the machine
+node workspaces/sse/commands/measure.cjs             # the numbers, about 18 minutes, alone on the machine
 ```
 
 It needs no container.
 
-Tested (2026-12-04): Node.js 24.22.1, TypeScript 6.0.3, macOS (Darwin 24.2.0) over the loopback
-interface; `@nestjs/core`, `@nestjs/common`, `@nestjs/platform-express` (Express 5.3.0) and
-`@nestjs/platform-fastify` (Fastify 5.12.8) 12.6.3, rxjs 7.8.2, class-validator 0.15.1,
-class-transformer 0.5.1; `@leyyo/core` 2.0.167, `@leyyo/server` 2.0.77 on `@leyyo/server-node`
-2.0.22, `@leyyo/common-http` 2.0.67, `@leyyo/security` 2.0.33.
+Tested (2026-12-10): Node.js 24.22.1, TypeScript 6.0.3, macOS (Darwin 24.2.0, arm64, Apple M3
+Max) over the loopback interface; `@nestjs/core`, `@nestjs/common`, `@nestjs/platform-express`
+(Express 5.3.0) and `@nestjs/platform-fastify` (Fastify 5.12.8) 12.6.3, rxjs 7.8.2,
+class-validator 0.15.1, class-transformer 0.5.1; `@leyyo/core` 2.0.168, `@leyyo/server` 2.0.78 on
+`@leyyo/server-node` 2.0.23, `@leyyo/common-http` 2.0.67, `@leyyo/security` 2.0.34.
 
 Neighbours: `workspaces/abort` measures a client that leaves a route that answers once (the
 signal of the call, nvl-59) and left streams out; this topic is its stream half.
@@ -55,7 +55,7 @@ row says otherwise. The Leyyo application of the suite runs with
 | The reader                                                           | Leyyo                                                                                                                                                                                                      | NestJS (Express; the Fastify adapter the same, nvl-t949)                                                                                                                                                       |
 | -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | keeps up, 200 events                                                 | all 200 in order, each with `id:` and `event: tick`, `text/event-stream; charset=utf-8`; the answer ends with the feed (nvl-t935)                                                                          | all 200 in order, each with `id:` and `event: tick`, `text/event-stream`; the answer ends with the feed (nvl-t943)                                                                                             |
-| stops reading a feed of 3000 events (48 MiB)                         | the producer waits: it made fewer than 750 events, is not stopped, and the process holds less than 8 MiB more (nvl-t936)                                                                                   | the producer goes on; once more than 4M characters wait, the reader is dropped with one warning, the producer unsubscribed and the waiting events released (nvl-t945)                                          |
+| stops reading a feed of 3000 events (46.9 MiB)                       | the producer waits: it made fewer than 750 events, is not stopped, and the process holds less than 8 MiB more (nvl-t936)                                                                                   | the producer goes on; once more than 4M characters wait, the reader is dropped with one warning, the producer unsubscribed and the waiting events released (nvl-t945)                                          |
 | stops reading a feed of 220 events (3.6M characters, under 4M)       | the producer waits (the same as above)                                                                                                                                                                     | the producer runs to its end; the events wait in memory, still there 4 seconds later, no warning; all 220 arrive when the reader reads again (nvl-t944)                                                        |
 | reads again after 0.7 seconds, 1500 events                           | all 1500 in order, none lost (nvl-t937)                                                                                                                                                                    | under the limit all arrive (nvl-t944); over it the reader was dropped and the rest of the feed is lost (nvl-t945)                                                                                              |
 | reads nothing for good                                               | cut after `streamWriteStallMs` with one warning, the producer stopped, the connection destroyed (nvl-t938)                                                                                                 | under the limit: kept as long as the connection is open (asserted for 4 seconds, nvl-t944); over it: dropped (nvl-t945); `maxPendingDataLength: 256 * 1024` on the route drops it that much earlier (nvl-t950) |
@@ -63,7 +63,7 @@ row says otherwise. The Leyyo application of the suite runs with
 | leaves, and the developer forgot something                           | the signal forgotten in the wait: the generator is left in its wait (8 seconds here), makes one more event for nobody and stops then; one `warn` line says so (nvl-t940)                                   | `new Observable(...)` without a teardown function: its timer makes all 1500 events for nobody, with no log line (nvl-t946)                                                                                     |
 | 100 readers that keep up, 50 events of 1 KiB each                    | every reader gets its 50 events in order (nvl-t941)                                                                                                                                                        | every reader gets its 50 events in order (nvl-t947)                                                                                                                                                            |
 | 40 readers that stop reading, 220 events each (under 4M)             | 40 producers wait; the process holds less than 24 MiB more; after the stall limit all 40 are cut and no producer runs (nvl-t941)                                                                           | all 40 producers run to their end; the process holds more than 40 MiB more, still 4 seconds later, no reader dropped; released when the readers leave (nvl-t947)                                               |
-| stops reading a shared source: one ticker, 1500 events (24 MiB)      | `on()` of `node:events` queues what the reader did not take: the process held more than 8 MiB more at its peak, until the reader was cut at the stall limit; the reader that reads got all 1500 (nvl-t942) | dropped with one warning when 4M characters waited; the process held less than 16 MiB more at its peak; the reader that reads got all 1500 (nvl-t948)                                                          |
+| stops reading a shared source: one ticker, 1500 events (23.4 MiB)    | `on()` of `node:events` queues what the reader did not take: the process held more than 8 MiB more at its peak, until the reader was cut at the stall limit; the reader that reads got all 1500 (nvl-t942) | dropped with one warning when 4M characters waited; the process held less than 16 MiB more at its peak; the reader that reads got all 1500 (nvl-t948)                                                          |
 | the head of the answer of a quiet feed (first event after 4 seconds) | comes with the first event, not before (nvl-t939); a feed with nothing to send gets it with the keep-alive comment, 15 seconds by default                                                                  | comes before the first event (nvl-t946)                                                                                                                                                                        |
 
 The two servers bound the memory of a stalled reader in different ways, and the difference
@@ -124,7 +124,7 @@ Lines without blanks and comments.
 
 ```sh
 npm run build -w @leyyo/nest-vs-leyyo-sse-leyyo -w @leyyo/nest-vs-leyyo-sse-nest
-node workspaces/sse/commands/measure.cjs            # about 20 minutes; writes results/sse-<date>.json
+node workspaces/sse/commands/measure.cjs            # about 18 minutes; writes results/sse-<date>.json
 node workspaces/sse/commands/measure.cjs --quick    # under a minute, to see that it works
 node workspaces/sse/commands/measure.cjs --rows slow,shared --runs 3   # some rows, nothing written
 ```
@@ -136,12 +136,15 @@ and `--expose-gc`. It reads one short feed as a warm-up, then runs the row 5 tim
 process and prints the median with the smallest and the largest run. "Held" is `heapUsed` plus
 `external` of the process after a forced collection, read from `/probe/memory`; "RSS" is the
 resident set size `ps` reports, sampled every 100 ms; both are the growth over the value before
-the row. The readers are `node:http` clients in the command's own process. The result file has
+the row. The readers are `node:http` clients in the command's own process; the rows with 200
+readers open them 50 at a time (200 connects at once overflow the listen queue of macOS, 128, on
+either side), and the readers stay open. A row that takes longer than 5 minutes fails the run
+instead of waiting. The result file has
 the Node.js version, the platform, the CPU model, the package versions, the parameters and every
 run. It writes nothing else to the disk.
 
 The rows: 200 readers that keep up (300 events of 1 KiB each, one every 20 ms); one reader that
-stops reading a feed of 3000 events of 16 KiB (48 MiB), watched until the server cuts it (up to
+stops reading a feed of 3000 events of 16 KiB (46.9 MiB), watched until the server cuts it (up to
 75 seconds); 200 readers that stop reading a feed of 220 events of 16 KiB each (3.4 MiB per
 reader, under the limit of `@Sse()`), read 5 seconds after the last event was made; a reader
 that takes at most 64 KiB every 100 ms from a feed of 1000 events of 16 KiB made one every
@@ -150,12 +153,120 @@ one that reads.
 
 Nothing else should run on the machine meanwhile: no other suite of the repository (a suite
 rebuilds `workspaces/shared`, which the NestJS application imports), no second copy of the
-command. The time above is an estimate from the parameters (the rows that wait for Leyyo's cut
-take 60 seconds per run); the `--quick` form took 49 seconds on a busy machine.
+command. The run of 2026-12-10 took about 18 minutes (the rows that wait for Leyyo's cut take 60
+seconds per run); the `--quick` form took 49 seconds on a busy machine.
 
 ### Results
 
-Not measured yet: `node workspaces/sse/commands/measure.cjs` has not run alone on the machine; the numbers come with that run. <!-- RESULTS-PENDING -->
+Measured on 2026-12-10 with `node workspaces/sse/commands/measure.cjs`: Node.js 24.22.1, darwin
+24.2.0 arm64, Apple M3 Max (16 cores, 64 GiB); `@leyyo/core` 2.0.168, `@leyyo/server` 2.0.78,
+`@leyyo/server-node` 2.0.23, `@leyyo/common-http` 2.0.67; `@nestjs/core`, `@nestjs/common`,
+`@nestjs/platform-express` and `@nestjs/platform-fastify` 12.6.3, Express 5.3.0, Fastify 5.12.8,
+rxjs 7.8.2. 5 runs per row, the median and (the smallest to the largest). "Held" is the heap in
+use plus the memory outside it after a collection (`/probe/memory`), "RSS" the resident set size
+`ps` reports; both as growth over the value before the row. Every run is in
+`results/sse-2026-12-10.json`. No row failed or timed out.
+
+The machine was not idle during the run: other programs used about 3 of its 16 cores (the load
+average fell from about 19 at the start to about 7 at the end). The counts (events made, readers
+cut, producers that wait) were the same in all 5 runs of every row; the times and the memory are
+to be read with that load in mind.
+
+"Equal" below means that the ranges overlap. The RSS is equal in that sense in every row, and
+its ranges are wide for one reason: a process keeps the pages of its first run, so the largest
+value of every RSS range is the first of the 5 runs in the fresh process and the later runs grow
+little over it. The largest value says what the process took from the system; the median does
+not.
+
+#### Readers that keep up: 200 readers, 300 events of 1024 bytes each, one every 20 ms
+
+| Side            | Events received                 | Time                   | Held, peak                      | RSS, peak                      | Held afterwards              | Producers afterwards |
+| --------------- | ------------------------------- | ---------------------- | ------------------------------- | ------------------------------ | ---------------------------- | -------------------- |
+| Leyyo           | 60000 (60000 to 60000) of 60000 | 6.7 s (6.7 s to 6.8 s) | 11.9 MiB (11.7 MiB to 13.2 MiB) | 3.8 MiB (1.2 MiB to 123.3 MiB) | 0.8 MiB (0.5 MiB to 2.0 MiB) | 0 (0 to 0)           |
+| NestJS, Express | 60000 (60000 to 60000) of 60000 | 6.7 s (6.7 s to 6.7 s) | 6.6 MiB (5.7 MiB to 9.1 MiB)    | 13.8 MiB (2.6 MiB to 42.0 MiB) | 2.9 MiB (2.6 MiB to 3.6 MiB) | 0 (0 to 0)           |
+| NestJS, Fastify | 60000 (60000 to 60000) of 60000 | 6.7 s (6.7 s to 6.7 s) | 6.3 MiB (5.4 MiB to 8.7 MiB)    | 15.0 MiB (3.2 MiB to 41.6 MiB) | 3.0 MiB (2.7 MiB to 3.9 MiB) | 0 (0 to 0)           |
+
+- Equal: every reader got every event on all three, in 6.7 s (the feed itself lasts 6 s), and no
+  producer was left.
+- NestJS held less at the peak: 6.6 MiB (Express) and 6.3 MiB (Fastify) against Leyyo's 11.9 MiB,
+  and the ranges do not overlap. It is about 5 MiB for 200 readers.
+- Leyyo held less afterwards: 0.8 MiB against 2.9 MiB and 3.0 MiB; the ranges do not overlap. It
+  is about 2 MiB.
+
+#### One reader that stops reading: 3000 events of 16384 bytes (46.9 MiB), one every 1 ms, watched for 75.0 s
+
+| Side            | Events made after 1 s | Events made in all       | Cut by the server | Cut after                 | Held, peak                   | RSS, peak                    | Held after it left           |
+| --------------- | --------------------- | ------------------------ | ----------------- | ------------------------- | ---------------------------- | ---------------------------- | ---------------------------- |
+| Leyyo           | 53 (53 to 53)         | 53 (53 to 53) of 3000    | yes               | 60.1 s (60.1 s to 60.3 s) | 0.4 MiB (0.3 MiB to 2.0 MiB) | 1.0 MiB (0.2 MiB to 5.8 MiB) | 0.2 MiB (0.1 MiB to 0.9 MiB) |
+| NestJS, Express | –                     | 338 (338 to 338) of 3000 | yes               | 0.5 s (0.5 s to 0.5 s)    | 3.3 MiB (3.0 MiB to 6.1 MiB) | 0.1 MiB (0.0 MiB to 8.5 MiB) | 0.1 MiB (0.0 MiB to 0.2 MiB) |
+| NestJS, Fastify | –                     | 338 (338 to 338) of 3000 | yes               | 0.5 s (0.5 s to 0.5 s)    | 3.2 MiB (3.0 MiB to 6.0 MiB) | 0.2 MiB (0.0 MiB to 9.3 MiB) | 0.1 MiB (0.0 MiB to 0.2 MiB) |
+
+- NestJS dropped the reader after 0.5 s, when its producer had made 338 events (5.3 MiB); the
+  other 2662 were not made, and that reader does not get them. The first second has no value for
+  NestJS because the reader was gone before it.
+- Leyyo's producer made 53 events (0.8 MiB) and waited; the server cut the reader after 60.1 s,
+  the default of `streamWriteStallMs`. NestJS freed the connection about 60 s earlier.
+- Held at the peak: 0.4 MiB on Leyyo against 3.3 MiB and 3.2 MiB; the ranges do not overlap, and
+  the difference is about 3 MiB for one reader. The peak is sampled every 250 ms: of the half
+  second of NestJS it has two samples at most, so what waited just before the drop (up to the 4M
+  characters of the limit) may be higher than the table shows.
+- Held after the reader left: equal.
+
+#### Many readers that stop reading: 200 readers, 220 events of 16384 bytes each (3.4 MiB per reader, under the 4M characters of `@Sse()`), read 5.0 s after the last event was made
+
+| Side            | Events made for the first reader | Producers that wait | Readers cut | Held                               | Held per reader              | RSS, peak                        | Held after they left            |
+| --------------- | -------------------------------- | ------------------- | ----------- | ---------------------------------- | ---------------------------- | -------------------------------- | ------------------------------- |
+| Leyyo           | 53 (53 to 53) of 220             | 200 (200 to 200)    | 0 (0 to 0)  | 36.2 MiB (35.8 MiB to 36.8 MiB)    | 0.2 MiB (0.2 MiB to 0.2 MiB) | 25.5 MiB (10.5 MiB to 255.8 MiB) | 20.4 MiB (19.7 MiB to 20.8 MiB) |
+| NestJS, Express | 220 (220 to 220) of 220          | 0 (0 to 0)          | 0 (0 to 0)  | 544.7 MiB (542.3 MiB to 545.7 MiB) | 2.7 MiB (2.7 MiB to 2.7 MiB) | 21.6 MiB (8.0 MiB to 815.1 MiB)  | 0.2 MiB (-2.2 MiB to 1.4 MiB)   |
+| NestJS, Fastify | 220 (220 to 220) of 220          | 0 (0 to 0)          | 0 (0 to 0)  | 544.3 MiB (541.5 MiB to 545.3 MiB) | 2.7 MiB (2.7 MiB to 2.7 MiB) | 14.7 MiB (8.5 MiB to 805.4 MiB)  | 0.2 MiB (-2.7 MiB to 1.3 MiB)   |
+
+- Leyyo: all 200 producers waited after 53 of their 220 events, and the process held 36.2 MiB
+  more, 0.2 MiB per reader (181 KiB).
+- NestJS: all 200 producers ran to their end, and the process held 544.7 MiB (Express) and
+  544.3 MiB (Fastify) more, 2.7 MiB per reader, still there 5 seconds later. That is 15 times
+  Leyyo's amount, 508 MiB more for 200 readers.
+- No reader was cut on any side in that time: Leyyo's limit is 60 seconds, NestJS has none under
+  4M characters.
+- One second after the readers left, NestJS was back at its value from before the row (0.2 MiB);
+  Leyyo still held 20.4 MiB more (19.7 MiB to 20.8 MiB, in every run). NestJS is ahead there. The
+  command does not look again later, and the result file has the growth of each run, not the
+  value it started from, so it does not say whether Leyyo gives that memory back afterwards
+  (finding 7).
+- RSS: equal by the ranges; the first run of each process grew by 255.8 MiB on Leyyo, 815.1 MiB
+  on Express and 805.4 MiB on Fastify.
+
+#### A reader slower than its feed: 1000 events of 16384 bytes, one every 1 ms; the reader takes at most 65536 bytes every 100 ms
+
+| Side            | Events made                 | Events received     | Cut by the server | Time                      | Held, peak                   | RSS, peak                    |
+| --------------- | --------------------------- | ------------------- | ----------------- | ------------------------- | ---------------------------- | ---------------------------- |
+| Leyyo           | 1000 (1000 to 1000) of 1000 | 1000 (1000 to 1000) | no                | 25.5 s (25.4 s to 25.6 s) | 0.9 MiB (0.8 MiB to 1.9 MiB) | 1.1 MiB (0.4 MiB to 7.5 MiB) |
+| NestJS, Express | 354 (354 to 354) of 1000    | 66 (66 to 66)       | yes               | 1.6 s (1.6 s to 1.6 s)    | 3.7 MiB (3.0 MiB to 6.0 MiB) | 0.3 MiB (0.0 MiB to 7.2 MiB) |
+| NestJS, Fastify | 354 (354 to 354) of 1000    | 66 (66 to 66)       | yes               | 1.6 s (1.6 s to 1.6 s)    | 3.7 MiB (3.3 MiB to 5.8 MiB) | 0.2 MiB (0.1 MiB to 7.8 MiB) |
+
+- Leyyo delivered all 1000 events in 25.5 s, which is the reader's pace (64 KiB every 100 ms for
+  15.6 MiB), and did not cut the reader; the process held 0.9 MiB more at the peak.
+- NestJS dropped the reader after 1.6 s: its producer had made 354 events, the reader had got 66,
+  and the other 934 of the 1000 did not reach it. The process held 3.7 MiB more at the peak; the
+  ranges do not overlap with Leyyo's, the difference is under 3 MiB.
+
+#### One ticker for every reader, one reader stops reading: a burst of 3000 events of 16384 bytes (46.9 MiB), one every 1 ms, watched for 75.0 s
+
+| Side            | Events taken for the stalled reader | Events the other reader got | Stalled reader cut | Cut after                 | Held, peak                      | RSS, peak                     | Held after both left          |
+| --------------- | ----------------------------------- | --------------------------- | ------------------ | ------------------------- | ------------------------------- | ----------------------------- | ----------------------------- |
+| Leyyo           | 54 (54 to 54)                       | 3000 (3000 to 3000) of 3000 | yes                | 60.2 s (60.1 s to 60.2 s) | 53.1 MiB (50.8 MiB to 53.8 MiB) | 4.6 MiB (1.6 MiB to 91.5 MiB) | 0.3 MiB (-1.5 MiB to 1.1 MiB) |
+| NestJS, Express | 339 (339 to 339)                    | 3000 (3000 to 3000) of 3000 | yes                | 0.5 s (0.5 s to 0.5 s)    | 3.3 MiB (3.2 MiB to 4.2 MiB)    | 0.0 MiB (0.0 MiB to 9.8 MiB)  | 1.8 MiB (0.2 MiB to 3.7 MiB)  |
+| NestJS, Fastify | 339 (339 to 339)                    | 3000 (3000 to 3000) of 3000 | yes                | 0.5 s (0.5 s to 0.5 s)    | 3.3 MiB (3.1 MiB to 3.8 MiB)    | 0.0 MiB (0.0 MiB to 13.6 MiB) | 1.8 MiB (0.5 MiB to 7.0 MiB)  |
+
+- Equal: the reader that reads got all 3000 events on all three.
+- NestJS dropped the stalled reader after 0.5 s and held 3.3 MiB more at the peak.
+- Leyyo's generator took 54 events and waited; the queue of `on()` in front of it kept the rest
+  of the burst: the process held 53.1 MiB more at the peak (the burst is 46.9 MiB) until the
+  server cut the reader after 60.2 s. That is about 50 MiB more than NestJS, for one stalled
+  reader, for a minute; NestJS is ahead in this row.
+- Held after both readers left: equal.
+
+Express and the Fastify adapter gave the same counts in every row, and their times and memory
+are equal.
 
 ### What the numbers do not say
 
@@ -176,8 +287,10 @@ Not measured yet: `node workspaces/sse/commands/measure.cjs` has not run alone o
 - **Ahead: a source that cannot be paused is bounded out of the box.** A reader that stops
   reading a shared ticker is dropped once 4M characters wait for it (nvl-t948). On the Leyyo
   side the generator waits but the queue of `on()` in front of it does not: it held more than
-  8 MiB of a 24 MiB burst until the stall limit cut the reader (nvl-t942), and with the default
-  of 60 seconds it holds a minute of the feed. The bound is the developer's to write there.
+  8 MiB of a 23.4 MiB burst until the stall limit cut the reader (nvl-t942). Measured with the
+  defaults and a burst of 46.9 MiB: NestJS dropped the reader after 0.5 s and held 3.3 MiB more
+  at its peak; Leyyo held 53.1 MiB more until it cut the reader after 60.2 s. The bound is the
+  developer's to write there.
 - **Ahead: the head of the answer comes at once** (nvl-t946). Leyyo writes it with the first
   chunk: the first event, or the keep-alive comment after 15 seconds (nvl-t939), so an
   `EventSource` stays in `CONNECTING` and a proxy sees no byte until then.
@@ -190,11 +303,22 @@ Not measured yet: `node workspaces/sse/commands/measure.cjs` has not run alone o
   (nvl-t946).
 - **Ahead for a reader that reads nothing on a fast feed: it is dropped as soon as 4M characters
   wait** (nvl-t945), where Leyyo keeps the connection and the paused producer for
-  `streamWriteStallMs` (nvl-t938). The same rule is behind for a reader that is only slow, or
-  that pauses: it is dropped and loses the rest (nvl-t945), where Leyyo delivers every event at
-  the reader's pace (nvl-t937).
+  `streamWriteStallMs` (nvl-t938): measured, 0.5 s against 60.1 s. The same rule is behind for a
+  reader that is only slow, or that pauses: it is dropped and loses the rest (nvl-t945), where
+  Leyyo delivers every event at the reader's pace (nvl-t937): measured, the reader that takes
+  64 KiB every 100 ms was dropped after 1.6 s with 66 of 1000 events, and got all 1000 in 25.5 s
+  from Leyyo.
+- **Ahead: less held while 200 readers keep up**: 6.6 MiB (Express) and 6.3 MiB (Fastify)
+  against 11.9 MiB at the peak, about 5 MiB for 200 readers. Afterwards it is the other way,
+  by about 2 MiB (0.8 MiB against 2.9 MiB and 3.0 MiB).
+- **Ahead: the memory of 200 stalled readers is back one second after they left** (0.2 MiB over
+  the value before the row); Leyyo still held 20.4 MiB more then. While the readers were
+  connected it was the other way, and by much more: 544.7 MiB against 36.2 MiB.
 - **Equal: readers that keep up** get every event in order with its id and name (nvl-t935,
-  nvl-t943), one reader or 100 (nvl-t941, nvl-t947).
+  nvl-t943), one reader or 100 (nvl-t941, nvl-t947); measured with 200 readers, 60000 of 60000
+  events in 6.7 s on all three.
+- **Equal: the RSS** in every row of the command (the ranges overlap), and what is held after one
+  stalled reader left.
 - **Equal: one warning per cut reader, and neither names the route** (nvl-t938, nvl-t945).
 - **Equal on the adapters**: the Fastify adapter gave the same result as Express in every row
   measured on it (nvl-t949), so it has no column of its own in the suite's table; the command
@@ -205,8 +329,8 @@ Not measured yet: `node workspaces/sse/commands/measure.cjs` has not run alone o
 1. **A stream that was written to its end is logged as one that was not** (nvl-t935). Every
    feed that ended normally wrote
    `{"level":"warn","logger":"leyyo.http.ReplyStream","message":"a stream was not written to its end",...}`
-   with no error in the line. Read from `@leyyo/server` 2.0.77 (`dist/server/stream.js`,
-   `pipeStream`): the callback of `pipeline` logs when its argument `!== null`, and Node.js
+   with no error in the line. Read from `@leyyo/server` 2.0.77, and the same in 2.0.78
+   (`dist/server/stream.js`, `pipeStream`): the callback of `pipeline` logs when its argument `!== null`, and Node.js
    24.22.1 calls it with `undefined` on success.
 2. **The head of an event stream is written with its first chunk** (nvl-t939). A feed whose
    first event came after 4 seconds answered its status and headers after 4 seconds; one with
@@ -222,18 +346,30 @@ Not measured yet: `node workspaces/sse/commands/measure.cjs` has not run alone o
 4. **A source that cannot be paused is not bounded by the server** (nvl-t942). As documented
    (the server stops asking; the README of `@leyyo/pubsub` gives `iterate` its `maxHeld`), but a
    team that bridges an emitter with `on()` gets no bound and no warning until the stall limit.
+   Measured with the defaults: one stalled reader of a burst of 46.9 MiB made the process hold
+   53.1 MiB more (50.8 MiB to 53.8 MiB) for 60.2 s; NestJS held 3.3 MiB more for 0.5 s.
 5. **The warning of a cut reader is in the `app` context** (nvl-t938): it has the stall limit
    and the buffered bytes, but neither the route nor the correlation id of the call.
 6. Lint, not behaviour: the `async *` handler of the README's example needs a JSDoc
    `@yields {Tick} …` with the type in braces to pass the repository's lint
    (`jsdoc/require-yields`, `jsdoc/require-yields-type`).
+7. **One second after 200 stalled readers left, the process still held 20.4 MiB more than before
+   them** (19.7 MiB to 20.8 MiB in the 5 runs; the row "Many readers that stop reading" of the
+   command), a bit over half of the 36.2 MiB it held while they were connected; NestJS was back
+   at 0.2 MiB. After one stalled reader (0.2 MiB) and after 200 readers that kept up (0.8 MiB)
+   Leyyo came back. Not looked into: the command reads the memory once, one second after the
+   readers left, and no test asserts it, so whether it is released later or adds up from run to
+   run is not known.
+8. **200 readers that keep up cost more memory while they read** than on NestJS: 11.9 MiB against
+   6.6 MiB and 6.3 MiB held at the peak (the row "Readers that keep up"), about 27 KiB more per
+   reader.
 
 ## Not measured
 
 - **A reader slower than its feed, in the suite.** The command measures it (the row "A reader
-  slower than its feed"); one run of that row by hand on the busy machine gave what the rows
-  above imply (Leyyo delivered all 1000 events at the reader's pace, NestJS dropped the reader),
-  but no test asserts it.
+  slower than its feed": Leyyo delivered all 1000 events at the reader's pace, NestJS dropped the
+  reader after 66), but no test asserts it.
+- **What Leyyo holds later than one second after many stalled readers left** (finding 7).
 - **`pubsub.iterate` of `@leyyo/pubsub` with `maxHeld`**, the bounded queue Leyyo documents for
   a source that cannot be paused: the package is not installed in this repository.
 - **Reconnecting with `Last-Event-ID`** after a cut, on both sides, and a browser's
@@ -245,5 +381,5 @@ Not measured yet: `node workspaces/sse/commands/measure.cjs` has not run alone o
   otherwise, and hides a stalled reader from both servers).
 - **CPU time** of the server per event, and throughput.
 - **Linux**: the kernel buffers and the RSS behave differently there.
-- Timings: the machine was busy; the suite asserts what waited, what was cut and what was held
-  against bounds, not how fast.
+- Timings in the suite: it asserts what waited, what was cut and what was held against bounds,
+  not how fast. The command's times were taken on a machine that was not idle (see "Results").

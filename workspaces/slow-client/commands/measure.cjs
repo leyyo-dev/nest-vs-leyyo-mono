@@ -510,6 +510,7 @@ async function countRun(target, kind, count) {
       before,
       during,
       alarms: alarms(app).length,
+      alarmLines: alarms(app).map((line) => line.slice(0, 400)),
     };
   } finally {
     clearInterval(timer);
