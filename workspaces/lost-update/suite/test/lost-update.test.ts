@@ -724,7 +724,7 @@ describe.skipIf(HOST === undefined)('a lost update on PostgreSQL', () => {
         let passed = 0;
         let version = 0;
         // The race is not the same every time: up to five rounds, until one shows it.
-        for (let round = 0; round < 5 && passed < 2; round += 1) {
+        for (let round = 0; round < 5 && (passed < 2 || version >= 1 + passed); round += 1) {
           const id = await seed();
           const replies = await atOnce(AT_ONCE, (i) =>
             call(nest, 'PUT', path(id), { ...B_PUT, price: 1000 + i, version: 1 }),

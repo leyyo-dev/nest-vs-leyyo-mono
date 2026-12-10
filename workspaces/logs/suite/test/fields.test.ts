@@ -530,13 +530,18 @@ describe.skipIf(ELASTIC === undefined || BROKERS === undefined || KIBANA === und
       assert.deepEqual(await termOf(nameOf('nest-json'), 'context', 'OrderService'), []);
     });
 
-    test('[nvl-t793] the user: clear on the line pino-http writes at the end of a request; `[Redacted]` on every line of the request on Leyyo; on no row in the second service', async () => {
-      // Leyyo: the user of the call is personal data, so the field is there and masked.
-      assert.deepEqual(await termOf(nameOf('leyyo'), 'user.id', USER), []);
-      const masked = await termOf(nameOf('leyyo'), 'user.id', '[Redacted]');
-      assert.equal(masked.length, 5);
-      assert.ok(masked.every((l) => at(l, 'service.name') === 'orders-service'));
-      assert.ok(written('leyyo').every((l) => !text(l).includes(USER)));
+    test('[nvl-t793] the user: clear on the line pino-http writes at the end of a request; clear on every line of the request on Leyyo, where the mapping asks for it, and nowhere else on a line; on no row in the second service', async () => {
+      // Leyyo: the user of the call is personal data and would be masked; the mapping asks for
+      // it clear in `user.id` (`isClear`), and nowhere else on a line is it written.
+      assert.deepEqual(await termOf(nameOf('leyyo'), 'user.id', '[Redacted]'), []);
+      const clear = await termOf(nameOf('leyyo'), 'user.id', USER);
+      assert.equal(clear.length, 5);
+      assert.ok(clear.every((l) => at(l, 'service.name') === 'orders-service'));
+      assert.ok(
+        written('leyyo').every(
+          (l) => text(l).split(USER).length - 1 === (at(l, 'user.id') === USER ? 1 : 0),
+        ),
+      );
       // nestjs-pino: `customProps` is read when the logger of the request is made, before the
       // guard, and again for the last line: the application's own line has no user.
       const pino = await termOf(nameOf('nest-pino'), 'user.id', USER);

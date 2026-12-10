@@ -101,7 +101,11 @@ describe('rate limit: who is one caller', () => {
           ...(await times(6, () => grpcCall(leyyo, callerAt(7)))),
           ...(await times(6, () => grpcCall(leyyo, callerAt(8)))),
         ];
-        assert.deepEqual(passed(answers), [...FIVE_THEN_REFUSED, ...FIVE_THEN_REFUSED]);
+        assert.deepEqual(
+          passed(answers),
+          [...FIVE_THEN_REFUSED, ...FIVE_THEN_REFUSED],
+          `statuses: ${JSON.stringify(answers.map((a) => [a.status, a.body]))}`,
+        );
       });
     },
     TIMEOUT_MS,

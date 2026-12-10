@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-rate-limit",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Rate limit, NestJS next to Leyyo: the same limit on HTTP, GraphQL, WebSocket and gRPC",
   "keywords": [

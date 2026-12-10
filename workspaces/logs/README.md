@@ -65,25 +65,25 @@ templates, the indices, the data views, its Kafka topics and consumer groups at 
 
 ## What arrives in the index
 
-| What                                         | NestJS, `json: true`                                 | nestjs-pino and ECS                                        | Leyyo                                                    | Test               |
-| -------------------------------------------- | ---------------------------------------------------- | ---------------------------------------------------------- | -------------------------------------------------------- | ------------------ |
-| Lines Elasticsearch took                     | 16 of 25: every line written with a field is refused | all 31 JSON lines; the first lines of NestJS are text      | all 41                                                   | nvl-t783           |
-| A time field for Kibana                      | no: `timestamp` is a number (`long`)                 | `@timestamp`                                               | `@timestamp`                                             | nvl-t784, nvl-t798 |
-| Correlation id                               | not in the index                                     | `req.id` (HTTP lines) and the hand-written `correlationId` | `ctx.correlationId`                                      | nvl-t784, nvl-t785 |
-| Filters for one request across both services | none                                                 | two fields joined by `or`, or `trace_id` alone             | one                                                      | nvl-t785, nvl-t786 |
-| Trace and span ids                           | none                                                 | `trace_id`, `span_id` (not the ECS names)                  | `trace.id`, `span.id`                                    | nvl-t784, nvl-t786 |
-| One trace id over HTTP and Kafka             | no id                                                | yes, all five lines                                        | yes, all four lines; since `@leyyo/app-otel` 2.0.18      | nvl-t786, nvl-t800 |
-| Route as its template                        | no                                                   | no; `req.url`, the path as it was called                   | `http.route`, with `url.path` and `http.request.method`  | nvl-t787           |
-| Status                                       | no                                                   | **`http.response.status_code` on a line of every request** | no field; inside the text `ctx.fields` of a failure      | nvl-t788           |
-| Error class                                  | `error.name`                                         | `error.type`                                               | `error.type`, the FQN                                    | nvl-t789           |
-| The 500                                      | one line per service, the causes nested              | two lines per service, no cause                            | one line per service, the causes in a text and the stack | nvl-t790           |
-| The 422                                      | no line                                              | **a line with status and class in both services**          | no line                                                  | nvl-t791           |
-| Logger name                                  | `context`                                            | `context`; none on pino-http's lines                       | `log.logger`                                             | nvl-t792           |
-| User                                         | no                                                   | **`user.id` clear, on the last line of a request**         | `user.id` is `[Redacted]`, on every line of the request  | nvl-t793           |
-| Service                                      | the pid                                              | `service.name`                                             | `service.name`, `service.version`, `service.environment` | nvl-t794           |
-| The customer's address                       | clear in 7 lines (which the index refused)           | `[Redacted]` at the three paths written for it             | masked, `a***@velo.example`, by `@Pii()` on the DTO      | nvl-t795           |
-| The Kafka listener's line                    | not in the index                                     | what the handler wrote, and the trace id                   | topic, group, partition, offset, handler, correlation id | nvl-t796           |
-| A cron run                                   | not in the index                                     | the job's line with its logger name                        | an id, a trace and the handler per run, and its outcome  | nvl-t797           |
+| What                                         | NestJS, `json: true`                                 | nestjs-pino and ECS                                        | Leyyo                                                                       | Test               |
+| -------------------------------------------- | ---------------------------------------------------- | ---------------------------------------------------------- | --------------------------------------------------------------------------- | ------------------ |
+| Lines Elasticsearch took                     | 16 of 25: every line written with a field is refused | all 31 JSON lines; the first lines of NestJS are text      | all 41                                                                      | nvl-t783           |
+| A time field for Kibana                      | no: `timestamp` is a number (`long`)                 | `@timestamp`                                               | `@timestamp`                                                                | nvl-t784, nvl-t798 |
+| Correlation id                               | not in the index                                     | `req.id` (HTTP lines) and the hand-written `correlationId` | `ctx.correlationId`                                                         | nvl-t784, nvl-t785 |
+| Filters for one request across both services | none                                                 | two fields joined by `or`, or `trace_id` alone             | one                                                                         | nvl-t785, nvl-t786 |
+| Trace and span ids                           | none                                                 | `trace_id`, `span_id` (not the ECS names)                  | `trace.id`, `span.id`                                                       | nvl-t784, nvl-t786 |
+| One trace id over HTTP and Kafka             | no id                                                | yes, all five lines                                        | yes, all four lines; since `@leyyo/app-otel` 2.0.18                         | nvl-t786, nvl-t800 |
+| Route as its template                        | no                                                   | no; `req.url`, the path as it was called                   | `http.route`, with `url.path` and `http.request.method`                     | nvl-t787           |
+| Status                                       | no                                                   | **`http.response.status_code` on a line of every request** | no field; inside the text `ctx.fields` of a failure                         | nvl-t788           |
+| Error class                                  | `error.name`                                         | `error.type`                                               | `error.type`, the FQN                                                       | nvl-t789           |
+| The 500                                      | one line per service, the causes nested              | two lines per service, no cause                            | one line per service, the causes in a text and the stack                    | nvl-t790           |
+| The 422                                      | no line                                              | **a line with status and class in both services**          | no line                                                                     | nvl-t791           |
+| Logger name                                  | `context`                                            | `context`; none on pino-http's lines                       | `log.logger`                                                                | nvl-t792           |
+| User                                         | no                                                   | **`user.id` clear, on the last line of a request**         | `user.id` clear, on every line of the request (the mapping asks: `isClear`) | nvl-t793           |
+| Service                                      | the pid                                              | `service.name`                                             | `service.name`, `service.version`, `service.environment`                    | nvl-t794           |
+| The customer's address                       | clear in 7 lines (which the index refused)           | `[Redacted]` at the three paths written for it             | masked, `a***@velo.example`, by `@Pii()` on the DTO                         | nvl-t795           |
+| The Kafka listener's line                    | not in the index                                     | what the handler wrote, and the trace id                   | topic, group, partition, offset, handler, correlation id                    | nvl-t796           |
+| A cron run                                   | not in the index                                     | the job's line with its logger name                        | an id, a trace and the handler per run, and its outcome                     | nvl-t797           |
 
 The line counts are of one run (the cron job adds a line a second). The fields the table names
 are keywords, `aggregatable` in `_field_caps`; `http.response.status_code` is a `long`, and
@@ -147,8 +147,10 @@ stock', correlationId, order })` writes the object as the value of `message`:
 - **The user.** On the pino row `customProps` puts `user.id: ada-customer` on the line pino-http
   writes at the end of a request; the application's own line of the same request has no user,
   since the logger of the request was made before the guard ran. On Leyyo `user.id` is on all
-  five lines of the orders service's requests, with the value `[Redacted]`: `caller.tokens.userId`
-  is personal data, so a filter by one user is not possible (nvl-t793). No row has the user in
+  five lines of the orders service's requests, clear: `caller.tokens.userId` is personal data and
+  is written `[Redacted]` unless the mapping asks for it (`read(caller.tokens.userId, { isClear:
+true })`, since `@leyyo/core` 2.0.176); the same value anywhere else on a line stays masked
+  (nvl-t793, run again on 2026-12-10 with `@leyyo/core` 2.0.176 and `@leyyo/log-ecs` 2.0.12). No row has the user in
   the stock service: the orders service does not send the customer's token on (nvl-t800).
 - **Personal data.** Leyyo masks the address in all eight lines that carry it, from `@Pii()` on
   the three DTOs, and writes no header of the request. On the pino row pino-http binds the
@@ -199,7 +201,7 @@ Leyyo
   "fields":"{\"order\":{\"orderId\":\"o-1001\",\"sku\":\"bike-7\",\"quantity\":1,\"email\":\"a***@velo.example\"}}"},
  "code":{"function":{"name":"OrdersController.checkout"}},
  "http":{"request":{"method":"POST"},"route":"/orders/:orderId/checkout"},
- "url":{"path":"/orders/o-1001/checkout"},"user":{"id":"[Redacted]"}}
+ "url":{"path":"/orders/o-1001/checkout"},"user":{"id":"ada-customer"}}
 ```
 
 Leyyo's line of the Kafka listener, in the stock service:
@@ -298,8 +300,9 @@ a file each.
 
 - **The status is a filterable number on a line of every request** on the pino row; Leyyo has no
   status field and no line for a 201 or a 422 (nvl-t788, nvl-t791).
-- **The user is a clear value** on the pino row, so a filter by one customer works; Leyyo's is
-  `[Redacted]` (nvl-t793).
+- **Equal, the user is a clear value**, so a filter by one customer works: on the pino row on
+  the last line of a request, on Leyyo on every line of the request once the mapping asks for it
+  (`isClear`); it was `[Redacted]` before `@leyyo/core` 2.0.176 (nvl-t793).
 - **The cause chain as structured fields**: the JSON logger of NestJS nests the causes with
   their own properties (`error.cause.code`), each a keyword in the index; Leyyo has them in one
   text (nvl-t784, nvl-t790).
@@ -327,7 +330,8 @@ a file each.
   (nvl-t785).
 - No status field in the log: the status of a failure is in the JSON text `ctx.fields`
   (nvl-t788), and a 422 leaves no line (nvl-t791).
-- `user.id` mapped from `caller.tokens.userId` arrives as `[Redacted]` (nvl-t793).
+- Fixed in `@leyyo/core` 2.0.176: `user.id` mapped from `caller.tokens.userId` arrived as
+  `[Redacted]` and could not be asked for clear (nvl-t793).
 - `buildTemplate()` has no name, and lacks `messaging.destination.partition.id` and
   `messaging.kafka.offset`, which the listener's line carries (nvl-t799).
 - The consumer group of a listener is `{service}.{purpose}` (`stock-service.shelf`); the suite

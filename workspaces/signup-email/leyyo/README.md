@@ -82,6 +82,9 @@ It reads `SQL_POSTGRES_*`, `QUEUE_PGBOSS_SCHEMA` and `EMAIL_SMTP_HOST`, `EMAIL_S
 npx leyyo run core.schema -w @leyyo/nest-vs-leyyo-signup-email-leyyo
 ```
 
+Without the table the application does not start there (`leyyo.outbox.missing-table`, since
+`@leyyo/outbox` 2.0.5).
+
 Five entry files are five rows of the topic: `main.ts` (as the READMEs give it, the job written
 with the customer through the outbox), `locale.main.ts` (with `@leyyo/i18n-locale`), `set.main.ts`
 (a worker that sets the stored language without asking the policy), `direct.main.ts` (the job added

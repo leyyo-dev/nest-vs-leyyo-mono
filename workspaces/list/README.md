@@ -16,7 +16,10 @@ Tested (2026-12-03): Node.js 26.12.1, TypeScript 6.0.3; `@nestjs/core` and `@nes
 on Express, `@nestjs/swagger` 12.1.3, class-validator 0.15.1, class-transformer 0.5.1,
 nestjs-paginate 16.0.2 on `@nestjs/typeorm` 12.0.3, TypeORM 1.1.4 and sql.js 1.17.0; `@leyyo/core`
 2.0.160, `@leyyo/server` 2.0.69 on `@leyyo/server-node` 2.0.22, `@leyyo/common-http` 2.0.65,
-`@leyyo/doc-openapi` 2.0.30, `@leyyo/security` 2.0.31.
+`@leyyo/doc-openapi` 2.0.30, `@leyyo/security` 2.0.31. The suite ran again on 2026-12-10
+(Node.js 24.22.1) with `@leyyo/core` 2.0.176, `@leyyo/server` 2.0.86 and `@leyyo/common-http`
+2.0.68: the group of conditions joined with OR in the filter (nvl-t400) is of that version of
+`@leyyo/common-http`; up to 2.0.67 `where` took conditions only.
 
 ## The rows
 
@@ -63,23 +66,24 @@ the playbook application and named by the README of `@leyyo/entity`; the README 
 
 ### The filter and the sort
 
-| What                                                 | Leyyo                                                                  | NestJS                                                            | NestJS, as first                                        | `nestjs-paginate`                                                                        | Test     |
-| ---------------------------------------------------- | ---------------------------------------------------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------- | ---------------------------------------------------------------------------------------- | -------- |
-| Eight filters with sort and window                   | the same customers and totals                                          | the same                                                          | the same                                                | the same for the six with a counterpart                                                  | nvl-t387 |
-| An unknown field (`nickname`)                        | 400, `params: { field: "where.0.name", value: "nickname" }`            | 400, the message lists the six allowed names                      | **200, empty list**                                     | **200, all customers** (the filter is ignored); 400 with `throwOnInvalidFilter`          | nvl-t388 |
-| A stored field that is not allowed (`passwordHash`)  | 400, the same body as for an unknown field                             | 400, the same message as for an unknown field                     | **200: the customer whose hash starts with the letter** | 200, all customers; 400 `Column 'passwordHash' is not filterable` with the option        | nvl-t389 |
-| An operator the type does not take (`points starts`) | 400, `params: { field: "where.0.op", value: "starts" }`                | 400, `where.0: points takes no starts` (the hand-written check)   | **200: 11 customers** (the number read as text)         | 200, all customers; 400 `Filter operator '$sw' is not allowed for column 'points'`       | nvl-t390 |
-| A value of the wrong type (`points gt "5"`)          | 400, `params: { field: "where.0.values", op: "gt" }`                   | 400, `where.0: gt of points takes 1 values of type number`        | **200: 5 customers** (compared as texts)                | `filter.points=ten`: 200, empty list, with and without the option                        | nvl-t391 |
-| `between` with one value                             | 400                                                                    | 400                                                               | **200: 24 customers**                                   | `$btw:10`: 200, empty list                                                               | nvl-t391 |
-| `__proto__`, `constructor`, `toString` as a field    | 400, no field                                                          | 400, no field                                                     | 200, empty list                                         | **500** for `filter.__proto__=x` (`TypeError: (filter[column] \|\| []) is not iterable`) | nvl-t392 |
-| A quote or an object as a value                      | 200 empty; 400 for the object                                          | 200 empty; 400 for the object                                     | 200 empty                                               | bound as a parameter: 200 empty                                                          | nvl-t392 |
-| Sort by `passwordHash`                               | 400, `orderBy.0.name`                                                  | 400, the allowed names                                            | **200, sorted by the hash**                             | 200, the default sort, **also with `throwOnInvalidFilter`**                              | nvl-t393 |
-| Sort direction `down`                                | 400, `orderBy.0.direction`                                             | 400, `must be one of the following values: asc, desc`             | 200, sorted ascending                                   | 200, the default sort                                                                    | nvl-t393 |
-| A nested field (`address.city`)                      | filtered and sorted; `address`, `address.zip` are 400                  | the same                                                          | filtered; any path is read                              | filtered and sorted; `address.zip` is ignored or 400                                     | nvl-t394 |
-| The total                                            | the customers the filter found, also beyond the last page              | the same                                                          | the same                                                | the same; a `COUNT` statement next to every `SELECT`                                     | nvl-t395 |
-| Free-text search                                     | in the allowed text fields: a city is found, a hash or an email is not | the same (the list of searched fields is written)                 | the same                                                | in `searchableColumns`; `searchBy=passwordHash` is dropped and the search with it        | nvl-t396 |
-| A filter of 1500 conditions                          | runs                                                                   | runs                                                              | –                                                       | –                                                                                        | nvl-t397 |
-| A filter of 20 000 conditions                        | 422, `more than 10000 items` (the input limits of `@leyyo/core`)       | 413 `request entity too large` (the 100 kB body limit of Express) | –                                                       | –                                                                                        | nvl-t397 |
+| What                                                            | Leyyo                                                                                                                                                          | NestJS                                                                         | NestJS, as first                                        | `nestjs-paginate`                                                                        | Test     |
+| --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ | ------------------------------------------------------- | ---------------------------------------------------------------------------------------- | -------- |
+| Eight filters with sort and window                              | the same customers and totals                                                                                                                                  | the same                                                                       | the same                                                | the same for the six with a counterpart                                                  | nvl-t387 |
+| An unknown field (`nickname`)                                   | 400, `params: { field: "where.0.name", value: "nickname" }`                                                                                                    | 400, the message lists the six allowed names                                   | **200, empty list**                                     | **200, all customers** (the filter is ignored); 400 with `throwOnInvalidFilter`          | nvl-t388 |
+| A stored field that is not allowed (`passwordHash`)             | 400, the same body as for an unknown field                                                                                                                     | 400, the same message as for an unknown field                                  | **200: the customer whose hash starts with the letter** | 200, all customers; 400 `Column 'passwordHash' is not filterable` with the option        | nvl-t389 |
+| An operator the type does not take (`points starts`)            | 400, `params: { field: "where.0.op", value: "starts" }`                                                                                                        | 400, `where.0: points takes no starts` (the hand-written check)                | **200: 11 customers** (the number read as text)         | 200, all customers; 400 `Filter operator '$sw' is not allowed for column 'points'`       | nvl-t390 |
+| A value of the wrong type (`points gt "5"`)                     | 400, `params: { field: "where.0.values", op: "gt" }`                                                                                                           | 400, `where.0: gt of points takes 1 values of type number`                     | **200: 5 customers** (compared as texts)                | `filter.points=ten`: 200, empty list, with and without the option                        | nvl-t391 |
+| `between` with one value                                        | 400                                                                                                                                                            | 400                                                                            | **200: 24 customers**                                   | `$btw:10`: 200, empty list                                                               | nvl-t391 |
+| `__proto__`, `constructor`, `toString` as a field               | 400, no field                                                                                                                                                  | 400, no field                                                                  | 200, empty list                                         | **500** for `filter.__proto__=x` (`TypeError: (filter[column] \|\| []) is not iterable`) | nvl-t392 |
+| A quote or an object as a value                                 | 200 empty; 400 for the object                                                                                                                                  | 200 empty; 400 for the object                                                  | 200 empty                                               | bound as a parameter: 200 empty                                                          | nvl-t392 |
+| Sort by `passwordHash`                                          | 400, `orderBy.0.name`                                                                                                                                          | 400, the allowed names                                                         | **200, sorted by the hash**                             | 200, the default sort, **also with `throwOnInvalidFilter`**                              | nvl-t393 |
+| Sort direction `down`                                           | 400, `orderBy.0.direction`                                                                                                                                     | 400, `must be one of the following values: asc, desc`                          | 200, sorted ascending                                   | 200, the default sort                                                                    | nvl-t393 |
+| A nested field (`address.city`)                                 | filtered and sorted; `address`, `address.zip` are 400                                                                                                          | the same                                                                       | filtered; any path is read                              | filtered and sorted; `address.zip` is ignored or 400                                     | nvl-t394 |
+| The total                                                       | the customers the filter found, also beyond the last page                                                                                                      | the same                                                                       | the same                                                | the same; a `COUNT` statement next to every `SELECT`                                     | nvl-t395 |
+| Free-text search                                                | in the allowed text fields: a city is found, a hash or an email is not                                                                                         | the same (the list of searched fields is written)                              | the same                                                | in `searchableColumns`; `searchBy=passwordHash` is dropped and the search with it        | nvl-t396 |
+| A filter of 1500 conditions                                     | runs                                                                                                                                                           | runs                                                                           | –                                                       | –                                                                                        | nvl-t397 |
+| A filter of 20 000 conditions                                   | 422, `more than 10000 items` (the input limits of `@leyyo/core`)                                                                                               | 413 `request entity too large` (the 100 kB body limit of Express)              | –                                                       | –                                                                                        | nvl-t397 |
+| A group of conditions joined with OR, `where: [{ or: [a, b] }]` | **runs** since `@leyyo/common-http` 2.0.68: one of them holds, next to the other conditions; 400 for a group of one (`where.0.or`), 422 for a group in a group | 400: no such thing in the hand-written DTO (`where.0.name must be one of ...`) | 400, `where.0.name must be a string`                    | `$or` in its filter syntax, not run                                                      | nvl-t400 |
 
 ### The OpenAPI document next to the route
 
@@ -90,17 +94,17 @@ Leyyo: `OpenApiProvider.create().openapi({}).attach()`, nothing written per rout
 `nestjs-paginate`: its `@PaginatedSwaggerDocs(CustomerEntity, config)` and `@ApiProperty` on the
 entity.
 
-| In the document                          | Leyyo (`/infra/openapi.json`, 3.1)                                                                         | NestJS (`/docs-json`, 3.0)                              | `nestjs-paginate`                                                               | Test     |
-| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------- | -------- |
-| `limit`, `offset`                        | integers with `minimum` and `maximum`; **`required: true`**, no `default`                                  | integers with `minimum`, `maximum`, `default`; optional | `page` and `limit` as `number`; default and maximum in the description          | nvl-t398 |
-| The route without them                   | answers with 20 and 0: **the document is wrong about `required`**                                          | answers with 20 and 0, as documented                    | answers the first page, as described                                            | nvl-t399 |
-| `limit=101`                              | answers with 100: above the documented `maximum`, corrected (the `pipes` of an `x-leyyo` extension say so) | 400, as documented                                      | answers with 100, as described                                                  | nvl-t399 |
-| The filter body                          | `query`, `where`, `orderBy` typed; **`name`, `op` and `direction` are any text**                           | the same shape; `name`, `op` and `direction` are enums  | one query parameter per allowed column, its operators listed in the description | nvl-t400 |
-| The body is optional                     | yes, and the document says so                                                                              | yes; **the document says `required: true`**             | –                                                                               | nvl-t399 |
-| Which operator a field takes             | not there                                                                                                  | not there                                               | per column, in prose                                                            | nvl-t400 |
-| The document's own example of the filter | random texts as `name` and `op`: **the route answers it with a 400**                                       | none                                                    | `filter.points=$btw:John Doe`                                                   | nvl-t400 |
-| The answer                               | `items` of `velo.shop.CustomerDto` and `pagination` (`limit`, `offset`, `total`, `more`), by `$ref`        | the same by `allOf`, from the hand-written decorator    | `data`, `meta`, `links`, by `allOf`                                             | nvl-t400 |
-| The errors                               | 400 `leyyo.core.BadRequestError` and 422 `leyyo.core.ValidationError`, with their schema                   | 400 without a schema                                    | none, also with `throwOnInvalidFilter`                                          | nvl-t400 |
+| In the document                          | Leyyo (`/infra/openapi.json`, 3.1)                                                                                                                                                                 | NestJS (`/docs-json`, 3.0)                                                            | `nestjs-paginate`                                                               | Test     |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | -------- |
+| `limit`, `offset`                        | integers with `minimum` and `maximum`; **`required: true`**, no `default`                                                                                                                          | integers with `minimum`, `maximum`, `default`; optional                               | `page` and `limit` as `number`; default and maximum in the description          | nvl-t398 |
+| The route without them                   | answers with 20 and 0: **the document is wrong about `required`**                                                                                                                                  | answers with 20 and 0, as documented                                                  | answers the first page, as described                                            | nvl-t399 |
+| `limit=101`                              | answers with 100: above the documented `maximum`, corrected (the `pipes` of an `x-leyyo` extension say so)                                                                                         | 400, as documented                                                                    | answers with 100, as described                                                  | nvl-t399 |
+| The filter body                          | `query`, `where`, `orderBy` typed; **`name`, `op` and `direction` are any text**; an item of `where` is `oneOf` a condition and a group `{ or: [conditions] }` (since `@leyyo/common-http` 2.0.68) | `query`, `where` (conditions only), `orderBy`; `name`, `op` and `direction` are enums | one query parameter per allowed column, its operators listed in the description | nvl-t400 |
+| The body is optional                     | yes, and the document says so                                                                                                                                                                      | yes; **the document says `required: true`**                                           | –                                                                               | nvl-t399 |
+| Which operator a field takes             | not there                                                                                                                                                                                          | not there                                                                             | per column, in prose                                                            | nvl-t400 |
+| The document's own example of the filter | random texts as `name` and `op`: **the route answers it with a 400**                                                                                                                               | none                                                                                  | `filter.points=$btw:John Doe`                                                   | nvl-t400 |
+| The answer                               | `items` of `velo.shop.CustomerDto` and `pagination` (`limit`, `offset`, `total`, `more`), by `$ref`                                                                                                | the same by `allOf`, from the hand-written decorator                                  | `data`, `meta`, `links`, by `allOf`                                             | nvl-t400 |
+| The errors                               | 400 `leyyo.core.BadRequestError` and 422 `leyyo.core.ValidationError`, with their schema                                                                                                           | 400 without a schema                                                                  | none, also with `throwOnInvalidFilter`                                          | nvl-t400 |
 
 ### Code
 
@@ -303,6 +307,31 @@ The filter body in the Leyyo document is the shape of `HttpFilterRequest`:
 }
 ```
 
+Since `@leyyo/common-http` 2.0.68 an item of `where` is `oneOf` that condition and a group,
+`leyyo.http.HttpFilterGroup` (up to 2.0.67 the items were the `$ref` of the condition alone):
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "or": {
+      "type": "array",
+      "items": { "$ref": "#/components/schemas/leyyo.http.HttpFilterCondition" }
+    }
+  },
+  "required": ["or"]
+}
+```
+
+The route of the sample takes it without a changed line (nvl-t400): `{ "where": [{ "or": [city is
+Berlin, points from 200] }] }` answers the nine customers of the two conditions, and with
+`isMember` next to the group the four members among them. A group of one condition is a 400
+(`params: { field: "where.0.or", count: 1 }`), a wrong operator in a group a 400 with its place
+(`where.0.or.1.op`), a group in a group a 422. That a group needs two conditions is not in the
+document (no `minItems`). The NestJS rows were written for conditions only and answer the group
+as a wrong condition, with a 400; an OR there would be more lines of the DTO and of the service,
+which were not written.
+
 The allowed fields are in the controller's map and in the JSDoc of the contract method; neither
 reaches the document, and the example it generates for the body has random texts for `name`, `op`
 and `direction`, which the route answers with a 400. The NestJS document has
@@ -372,6 +401,9 @@ givenName, address.city, ...` names what is allowed; Leyyo answers `"message": "
 7. A handler that returns its stored records, as the playbook application does, logs
    `undeclared output fields were dropped` on every request (nvl-t382).
 8. The README of `@leyyo/common-http` does not describe `HttpFilterRequest` and `httpListFilter`.
+9. New with the OR group of `@leyyo/common-http` 2.0.68: the document does not say that a group
+   needs two conditions (no `minItems`; a group of one is a 400), and the changelog line is the
+   only text about groups; the README has none (read, 2.0.68).
 
 ## Where Leyyo is ahead
 
@@ -387,6 +419,9 @@ givenName, address.city, ...` names what is allowed; Leyyo answers `"message": "
 - `Link` headers of the neighbour pages on the plain list (nvl-t382); the schema of the error
   answers and of the envelope in the document without a decorator (nvl-t400); a cap on the size
   of the filter from the input limits (nvl-t397).
+- Since `@leyyo/common-http` 2.0.68 the filter takes groups of conditions joined with OR, in the
+  route and in the document, after an update of the package and no change of the sample
+  (nvl-t400); the hand-written NestJS rows have no OR.
 
 ## Not measured
 
@@ -409,6 +444,8 @@ givenName, address.city, ...` names what is allowed; Leyyo answers `"message": "
   `name` as a literal; whether `@Throws` left out removes the 400 from the document.
 - That a call of `httpListFilter.apply` without its field map does not compile: read from its
   type, not run.
+- An OR on the NestJS side: the hand-written rows have none, and `$or` of `nestjs-paginate` was
+  not run. On Leyyo: a group on a list of `@leyyo/entity`, and the size of a group.
 - `more` instead of `total`, and what a total costs on a real table.
 - The Express and Fastify providers of Leyyo, NestJS's Fastify adapter.
 - Timings of any kind.

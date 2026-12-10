@@ -78,7 +78,8 @@ const ADA = { email: 'ada.lovelace@example.com', name: 'Ada', language: 'en' };
 interface FailedMail {
   readonly id: string;
   readonly attempts: number;
-  readonly reason: string;
+  /** Leyyo: the name of the error's class, missing for a job an error ended at its first try. */
+  readonly reason?: string;
   readonly lastError?: string | null;
 }
 
@@ -258,6 +259,46 @@ const jobFailures = (output: string): JobFailure[] =>
       };
     });
 
+/** What `@leyyo/template` 2.0.18 and later log for a `{{#t}}` text the call's language lacks. */
+const TEXT_MISSING = 'a template text is missing in the language of the call';
+const WELCOME_ROOT = 'velo.shop.WelcomeMail';
+
+/**
+ * The lines at `warn` and above of a Leyyo process that name one of the words, each read on its
+ * own (a word in another line never counts): the logger, the level, the message and the fields.
+ */
+const warningsNaming = (output: string, words: readonly string[]): unknown[] =>
+  output
+    .split('\n')
+    .filter(
+      (line) =>
+        line.startsWith('{') &&
+        /"level":"(warn|error|fatal)"/.test(line) &&
+        words.some((w) => line.includes(w)),
+    )
+    .map((line) => {
+      const l = JSON.parse(line) as Record<string, unknown>;
+      return [l['logger'], l['level'], l['message'], l['fields']];
+    });
+
+/** The warning of the template for a text of the welcome mail that `language` lacks. */
+const textMissing = (key: string, language: string, shownIn?: string): unknown[] => [
+  'leyyo.template.TemplateHelpers',
+  'warn',
+  TEXT_MISSING,
+  {
+    root: WELCOME_ROOT,
+    key,
+    language,
+    ...(shownIn === undefined ? {} : { shownIn }),
+    hint:
+      shownIn === undefined
+        ? 'The template shows the key itself.'
+        : `The template shows the ${shownIn} text.`,
+    fix: `Add "${key}" under "${WELCOME_ROOT}" to src/assets/i18n/${language}.json (or to the text server).`,
+  },
+];
+
 /** A port nothing listens on. */
 const closedPort = (): Promise<number> =>
   new Promise((resolve) => {
@@ -384,15 +425,19 @@ describe.skipIf(HOST === undefined)('signup-email', () => {
   );
 
   test(
-    '[nvl-t605] a text the Turkish file lacks: plain Leyyo mails the key "footer", Leyyo with i18n-locale and NestJS the English text; only NestJS logs it',
+    '[nvl-t605] a text the Turkish file lacks: plain Leyyo mails the key "footer", Leyyo with i18n-locale and NestJS the English text; every row warns once and names the text and the language',
     async () => {
       const seen = await onRows(ROWS, (stage) => mailOf(stage, ZOFIA));
       assert.match(seen.leyyo.mail.html, /<p>footer<\/p>$/);
       assert.match(seen.leyyoLocale.mail.html, /<p>Ride safe\.<\/p>$/);
       assert.match(seen.nest.mail.html, /<p>Ride safe\.<\/p>$/);
-      for (const row of LEYYO_ROWS) {
-        assert.doesNotMatch(seen[row].output, /"level":"(warn|error)".*footer/, row);
-      }
+      // Since `@leyyo/template` 2.0.18; up to 2.0.17 neither Leyyo row logged a line.
+      assert.deepEqual(warningsNaming(seen.leyyo.output, ['footer', '"tr"']), [
+        textMissing('footer', 'tr'),
+      ]);
+      assert.deepEqual(warningsNaming(seen.leyyoLocale.output, ['footer', '"tr"']), [
+        textMissing('footer', 'tr', 'en'),
+      ]);
       assert.match(
         seen.nest.output,
         /WARN \[I18nService\] Missing translation "mail\.footer" for locale "tr"; using "en"/,
@@ -402,7 +447,7 @@ describe.skipIf(HOST === undefined)('signup-email', () => {
   );
 
   test(
-    '[nvl-t606] a German customer, a language without texts: plain Leyyo mails the keys, Leyyo with i18n-locale and NestJS the English mail; no row logs it',
+    '[nvl-t606] a German customer, a language without texts: plain Leyyo mails the keys, Leyyo with i18n-locale and NestJS the English mail; plain Leyyo warns once for each of the three texts, the two other rows log nothing',
     async () => {
       const hans = { email: 'hans.meier@example.com', name: 'Hans', language: 'de' };
       const seen = await onRows(ROWS, (stage) => mailOf(stage, hans));
@@ -416,9 +461,14 @@ describe.skipIf(HOST === undefined)('signup-email', () => {
         assert.equal(seen[row].mail.subject, 'Welcome to Velo, Hans', row);
         assert.match(seen[row].mail.html, /^<h1>Hello Hans!<\/h1>/, row);
       }
-      for (const row of LEYYO_ROWS) {
-        assert.doesNotMatch(seen[row].output, /"level":"(warn|error)".*(greeting|"de")/, row);
-      }
+      // Since `@leyyo/template` 2.0.18; up to 2.0.17 the plain row logged no line either. The
+      // subject is no text of the template (`texts.find` in the worker) and is not warned about.
+      const words = ['subject', 'greeting', 'body', 'footer', '"de"'];
+      assert.deepEqual(
+        warningsNaming(seen.leyyo.output, words),
+        ['greeting', 'body', 'footer'].map((key) => textMissing(key, 'de')),
+      );
+      assert.deepEqual(warningsNaming(seen.leyyoLocale.output, words), []);
       assert.doesNotMatch(seen.nest.output, /WARN|ERROR/);
     },
     TEST_TIMEOUT_MS,
@@ -521,27 +571,30 @@ describe.skipIf(HOST === undefined)('signup-email', () => {
   );
 
   test(
-    '[nvl-t610] the SMTP server refuses the address with 550: Leyyo tries four times, NestJS once (the handler of its documentation rethrows a permanent error)',
+    '[nvl-t610] the SMTP server refuses the address with 550: one try on every row, then the mail is in the list of failed mails; Leyyo by the client status of its error class (since @leyyo/queue 2.0.72) and without a reason in its list, NestJS by the handler of its documentation, which rethrows a permanent error',
     async () => {
-      const seen = await onRows(ROWS, (stage) =>
-        failing(stage, 'refuse', -1, (_, failed) => failed.length > 0),
-      );
+      const seen = await onRows(ROWS, async (stage) => {
+        const first = await failing(stage, 'refuse', -1, (_, failed) => failed.length > 0);
+        // A second try would follow a second later, on both sides.
+        await sleep(QUIET_MS);
+        return { ...first, state: await stage.fake.state() };
+      });
       for (const row of LEYYO_ROWS) {
-        assert.equal(seen[row].state.attempts, 4, row);
+        assert.equal(seen[row].state.attempts, 1, row);
         assert.deepEqual(
           seen[row].failed.map((f) => [f.attempts, f.reason]),
-          [[4, 'leyyo.email.EmailRejectedError']],
-          row,
+          [[1, undefined]],
+          `${row} ${JSON.stringify(seen[row].failed)}`,
         );
+        // The list of the queue keeps no reason for it: `@leyyo/queue-pgboss` 2.0.44 cancels a job
+        // that an error ended, and a cancelled job has no output. After four tries the reason is
+        // there (nvl-t609).
+        assert.deepEqual(Object.keys(seen[row].failed[0] ?? {}).sort(), ['attempts', 'id'], row);
         assert.match(seen[row].output, /550 5\.1\.1 No such user here/, row);
+        // The first try is the last: up to `@leyyo/queue` 2.0.71 the error was tried four times.
         assert.deepEqual(
           jobFailures(seen[row].output).map((f) => [f.message, f.attempt, f.isFinal, f.name]),
-          [1, 2, 3, 4].map((n) => [
-            n === 4 ? JOB_GIVEN_UP : JOB_FAILED,
-            n,
-            n === 4,
-            'leyyo.email.EmailRejectedError',
-          ]),
+          [[JOB_GIVEN_UP, 1, true, 'leyyo.email.EmailRejectedError']],
           row,
         );
       }
@@ -993,19 +1046,22 @@ describe.skipIf(HOST === undefined)('signup-email', () => {
   );
 
   test(
-    '[nvl-t620] production and no outbox table yet: Leyyo starts, answers 500 to every sign-up, saves nothing and warns once a second until `leyyo run core.schema` made the table, then 201 and the mail without a restart; NestJS does not start and names its migrate command',
+    '[nvl-t620] production and no outbox table yet: no row starts and each names its command. Leyyo (since @leyyo/outbox 2.0.5) logs `application start failed` with the developer error leyyo.outbox.missing-table and starts after `leyyo run core.schema` made the table, then 201 and the mail; NestJS names its migrate command',
     async () => {
       const PRODUCTION = { DEPLOY_ENV: 'production', NODE_ENV: 'production' };
-      const isSaved = async (email: string): Promise<number> =>
-        (await pool.query('SELECT 1 FROM signup_email_customers WHERE email = $1', [email])).rows
-          .length;
       const leyyo = await onRows(['leyyo'], async (stage, row) => {
         const email = 'leyyo.production@example.com';
-        const app = await stage.start(PRODUCTION, false);
-        const reply = await signUp(app, { email, name: 'Ada', language: 'en' });
-        const saved = await isSaved(email);
-        await sleep(QUIET_MS);
-        const output = app.output;
+        // The server listens a few milliseconds before the start fails, so the suite may see the
+        // port open; either way the process is gone and its output is what is read.
+        let output: string;
+        let exit: { code: number | null; signal: string | null } | undefined;
+        try {
+          const app = await stage.start(PRODUCTION, false);
+          exit = await Promise.race([app.exited(), sleep(QUIET_MS).then(() => undefined)]);
+          output = app.output;
+        } catch (e) {
+          output = String(e);
+        }
         // The deploy step of the README of `@leyyo/core`, with the environment of the application.
         const task = await new Promise<{ code: number; stdout: string }>((resolve) => {
           execFile(
@@ -1021,34 +1077,59 @@ describe.skipIf(HOST === undefined)('signup-email', () => {
           );
         });
         await outboxTable(stage.schema);
+        const app = await stage.start(PRODUCTION);
         const again = await signUp(app, { email, name: 'Ada', language: 'en' });
         const state = await smtpState(stage.fake, (s) => s.messages.length > 0);
-        return { reply, saved, output, task, again, state };
+        return { output, exit, task, again, state, started: app.output };
       });
       {
-        const { reply, saved, output, task, again, state } = leyyo.leyyo;
+        const { output, exit, task, again, state, started } = leyyo.leyyo;
+        // Seen as a process that never listened, or as one that listened and then left with 1.
+        assert.ok(
+          output.startsWith('Error: leyyo main did not start:') || exit?.code === 1,
+          output,
+        );
         const lines = logLines(output);
         const messages = lines.map((l) => l['message']);
-        assert.ok(messages.includes('outbox started'), output);
-        assert.ok(messages.includes('application started'), output);
-        assert.equal(reply.status, 500, output);
-        assert.equal((reply.body as { name: string }).name, 'leyyo.core.InternalError');
-        assert.equal(saved, 0);
-        assert.match(
+        assert.ok(!messages.includes('outbox started'), output);
+        assert.ok(!messages.includes('application started'), output);
+        const failures = lines.filter((l) => l['level'] === 'error' || l['level'] === 'fatal');
+        assert.deepEqual(
+          failures.map((l) => [l['level'], l['logger'], l['message']]),
+          [['error', 'leyyo.core.Lifecycle', 'application start failed']],
           output,
-          /"target":"CustomersController\.add","status":500\},"error":\{"name":"leyyo\.sql\.SqlQueryError"/,
         );
-        assert.match(output, /relation \\"leyyo_outbox\\" does not exist/);
-        const rounds = lines.filter((l) => l['logger'] === 'leyyo.outbox.OutboxRelay');
-        assert.ok(rounds.length >= 2, output);
-        for (const line of rounds) {
-          assert.equal(line['level'], 'warn');
-          assert.equal(line['message'], 'outbox round failed');
-          assert.equal((line['error'] as { name: string }).name, 'leyyo.sql.SqlQueryError');
-        }
+        const error = failures[0]?.['error'] as {
+          name: string;
+          code: string;
+          message: string;
+          params: Record<string, string>;
+        };
+        assert.equal(error.name, 'leyyo.core.DeveloperError');
+        assert.equal(error.code, 'leyyo.outbox.missing-table');
+        assert.equal(
+          error.message,
+          'The table of the outbox main is missing in its store sql:main',
+        );
+        assert.deepEqual(error.params, {
+          outbox: 'main',
+          store: 'sql:main',
+          hint: 'The outbox table is made by the schema command, never on connect; without it every write of the outbox fails and the relay fails every round.',
+          fix: 'Run leyyo run core.schema (its step outbox) against this database before starting the service, or set SCHEMA_ON_START=true (development and tests make it by default).',
+        });
+        // The server listened before the outbox was asked for its table (the order of finding 11).
+        assert.ok(
+          messages.includes('http server listening') &&
+            messages.indexOf('http server listening') <
+              messages.indexOf('application start failed'),
+          output,
+        );
         assert.equal(task.code, 0, task.stdout);
         assert.match(task.stdout, /outbox: ensured/);
-        assert.equal(again.status, 201);
+        const startedMessages = logLines(started).map((l) => l['message']);
+        assert.ok(startedMessages.includes('outbox started'), started);
+        assert.ok(startedMessages.includes('application started'), started);
+        assert.equal(again.status, 201, started);
         assert.equal(state.messages.length, 1);
       }
 

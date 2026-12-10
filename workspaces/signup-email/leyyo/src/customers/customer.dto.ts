@@ -33,7 +33,10 @@ export class WelcomeMailInput {
   language!: string;
 }
 
-/** A welcome e-mail the queue gave up. */
+/**
+ * A welcome e-mail the queue gave up. `reason` is the name of the error's class; a job that an
+ * error ended at once (a refused address, since `@leyyo/queue` 2.0.72) has none in the queue's list.
+ */
 @Fqn(FQN.of('FailedMail'))
 @Dto()
 export class FailedMailDto {
@@ -41,6 +44,6 @@ export class FailedMailDto {
   id!: string;
   @Field('leyyo.core.Integer')
   attempts!: number;
-  @Field('leyyo.core.PlainText')
-  reason!: string;
+  @Field('leyyo.core.PlainText | undefined')
+  reason?: string;
 }

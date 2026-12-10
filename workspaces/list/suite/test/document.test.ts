@@ -8,6 +8,7 @@ import {
   documentOf,
   errorOf,
   filter,
+  idsOf,
   list,
   objectOf,
   sizeOf,
@@ -159,7 +160,7 @@ describe('the OpenAPI document of a list', () => {
   );
 
   test(
-    '[nvl-t400] the filter and the answer in the documents: Leyyo types the envelope and both error answers but leaves the field, the operator and the direction as any text; the NestJS document lists them as enums, as written by hand; nestjs-paginate has one parameter per allowed column',
+    '[nvl-t400] the filter and the answer in the documents: Leyyo types the envelope and both error answers but leaves the field, the operator and the direction as any text, and its where takes a condition or a group of conditions joined with OR (since @leyyo/common-http 2.0.68), which the route runs and the NestJS rows refuse; the NestJS document lists them as enums, as written by hand; nestjs-paginate has one parameter per allowed column',
     async () => {
       const schemas = objectOf(at(leyyo, 'components', 'schemas'));
       assert.deepEqual(
@@ -177,9 +178,15 @@ describe('the OpenAPI document of a list', () => {
           type: 'object',
           properties: {
             query: { type: 'string', minLength: 1 },
+            // A condition or, since `@leyyo/common-http` 2.0.68, a group of conditions joined with OR.
             where: {
               type: 'array',
-              items: { $ref: '#/components/schemas/leyyo.http.HttpFilterCondition' },
+              items: {
+                oneOf: [
+                  { $ref: '#/components/schemas/leyyo.http.HttpFilterCondition' },
+                  { $ref: '#/components/schemas/leyyo.http.HttpFilterGroup' },
+                ],
+              },
             },
             orderBy: {
               type: 'array',
@@ -197,6 +204,58 @@ describe('the OpenAPI document of a list', () => {
         },
         required: ['name', 'op'],
       });
+      assert.deepEqual(schemas['leyyo.http.HttpFilterGroup'], {
+        type: 'object',
+        properties: {
+          or: {
+            type: 'array',
+            items: { $ref: '#/components/schemas/leyyo.http.HttpFilterCondition' },
+          },
+        },
+        required: ['or'],
+      });
+      // The group of the document is a filter the route takes: one of its conditions holds, next
+      // to the other conditions. That a group needs two conditions is not in the document.
+      const members = { name: 'isMember', op: 'true' };
+      const inBerlin = { name: 'address.city', op: 'eq', values: ['Berlin'] };
+      const rich = { name: 'points', op: 'gte', values: [200] };
+      const grouped = await Promise.all(
+        [
+          { where: [{ or: [inBerlin, rich] }] },
+          { where: [members, { or: [inBerlin, rich] }] },
+          { where: [{ or: [rich] }] },
+          { where: [{ or: [inBerlin, { name: 'points', op: 'starts', values: ['2'] }] }] },
+          { where: [{ or: [inBerlin, { or: [rich, members] }] }] },
+        ].map(async (body) => {
+          const reply = await filter(shop.leyyo, body);
+          return reply.status === 200 ? `200 ${idsOf(reply)}` : errorOf(reply);
+        }),
+      );
+      assert.deepEqual(grouped, [
+        '200 01 04 06 08 11 15 16 21 22',
+        '200 01 04 16 22',
+        '400 leyyo.core.BadRequestError {"field":"where.0.or","count":1}',
+        '400 leyyo.core.BadRequestError {"field":"where.0.or.1.op","value":"starts"}',
+        '422 leyyo.core.ValidationError {"type":"leyyo.http.HttpFilterRequest"}',
+      ]);
+      // The first answer is the customers of the one condition and of the other, each asked alone.
+      const alone = await Promise.all(
+        [inBerlin, rich].map(async (c) =>
+          idsOf(await filter(shop.leyyo, { where: [c] })).split(' '),
+        ),
+      );
+      assert.equal([...new Set(alone.flat())].sort().join(' '), '01 04 06 08 11 15 16 21 22');
+      assert.ok(alone.every((ids) => ids.length > 0 && ids.length < 9));
+      // The NestJS rows were written for conditions only; a group is answered as a wrong condition.
+      const group = { where: [{ or: [inBerlin, rich] }] };
+      assert.match(
+        errorOf(await filter(shop.nest, group)),
+        /^400 \["where\.0\.name must be one of the following values: [^"]+","where\.0\.op must be one of the following values: [^"]+"\]$/,
+      );
+      assert.equal(
+        errorOf(await filter(shop.naive, group)),
+        '400 ["where.0.name must be a string","where.0.op must be a string"]',
+      );
       assert.deepEqual(at(schemas['leyyo.http.HttpFilterOrder'], 'properties', 'direction'), {
         type: 'string',
         minLength: 1,
