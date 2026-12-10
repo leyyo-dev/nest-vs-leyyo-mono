@@ -34,6 +34,14 @@ const TEST_TIMEOUT_MS = 60_000;
 const AT_ONCE = 20;
 /** More writers at once than the entity repository tries a write again for. */
 const MANY_AT_ONCE = 100;
+/** How often the entity repository tries a conflicting write again (`RevisionSettings.conflictRetries`). */
+const CONFLICT_RETRIES = 5;
+/**
+ * The writers at once whose unconditional writes of one entity record always land: a write has
+ * `CONFLICT_RETRIES` + 1 tries, a try fails only when another writer's write landed since its
+ * read, and each of the others lands once, so with 5 others the sixth try has nobody left to meet.
+ */
+const SURE_AT_ONCE = CONFLICT_RETRIES + 1;
 /** The stock a bike has before the sales at once. */
 const FULL_STOCK = 100;
 /** How long the suite holds a row lock before it looks at who answered. */
@@ -736,7 +744,7 @@ describe.skipIf(HOST === undefined)('a lost update on PostgreSQL', () => {
     );
 
     test(
-      '[nvl-t719] no writer names a revision: Leyyo on statements, NestJS update() and the Leyyo entity route (PATCH and PUT) answer 200 twenty times, and the entity revision is 21, one per write; the entity repository tries a write again 5 times, so of 100 PATCHes at once some are still 409 "changed since it was read" while the statements and update() take all 100',
+      '[nvl-t719] no writer names a revision: Leyyo on statements and NestJS update() answer 200 to 20 and to 100 PATCHes at once; the Leyyo entity route (PATCH and PUT) tries a write again 5 times, so 6 at once always land (revision 7), while of 20 and of 100 at once each is a 200 with a revision of its own or a 409 "changed since it was read", the stored revision is 1 plus the 200s and the stored price is the last 200\'s; of 100 some are 409',
       async () => {
         for (const [app, base] of [
           [leyyo, '/plain/bikes'],
@@ -750,9 +758,17 @@ describe.skipIf(HOST === undefined)('a lost update on PostgreSQL', () => {
             assert.deepEqual(statusesOf(replies), { 200: writers }, base);
           }
         }
-        for (const method of ['PATCH', 'PUT'] as const) {
+
+        /**
+         * `writers` unconditional writes of one new entity bike at once, and what holds whatever the
+         * timing: every answer is a 200 or the documented 409, every 200 is a revision of its own
+         * (2, 3, ... with no gap), the record is at the last of them with its price, and at least
+         * `SURE_AT_ONCE` land (all of them when there are no more). Returns how many landed.
+         */
+        const writeAtOnce = async (method: 'PATCH' | 'PUT', writers: number): Promise<number> => {
+          const label = `${method} x ${String(writers)}`;
           const { id } = await seedEntity();
-          const replies = await atOnce(AT_ONCE, (i) =>
+          const replies = await atOnce(writers, (i) =>
             call(
               leyyo,
               method,
@@ -760,27 +776,59 @@ describe.skipIf(HOST === undefined)('a lost update on PostgreSQL', () => {
               method === 'PUT' ? { ...B_PUT, price: 1000 + i } : { price: 1000 + i },
             ),
           );
-          assert.deepEqual(statusesOf(replies), { 200: AT_ONCE }, method);
-          // One revision per write: every one of the 20 was written, the last one stays.
+          const landed = replies.filter((r) => r.status === 200);
+          const refused = replies.filter((r) => r.status === 409);
+          assert.equal(
+            landed.length + refused.length,
+            writers,
+            `${label}: ${JSON.stringify(statusesOf(replies))}`,
+          );
+          // A refused caller is told so: the error by its name, the entity and the id, nothing vague.
+          for (const reply of refused) {
+            assert.deepEqual(stable(reply), revisionConflict(id), label);
+          }
+          // Each write that was answered 200 is one revision, and says which: none was overwritten
+          // unseen, none was answered 200 without being stored.
+          const revisions = landed.map((r) => (r.body as Json)['_revision'] as number);
+          assert.deepEqual(
+            revisions.toSorted((a, b) => a - b),
+            landed.map((_, index) => index + 2),
+            label,
+          );
+          assert.deepEqual(
+            landed.map((r) => r.etag),
+            revisions.map((r) => `"rev-${String(r)}"`),
+            label,
+          );
+          const last = landed.find((r) => (r.body as Json)['_revision'] === 1 + landed.length);
           const stored = fieldsOf(await entityOf(id));
-          assert.equal(stored['revision'], 1 + AT_ONCE);
-          const prices = replies.map((r) => (r.body as Json)['price']);
-          assert.ok(prices.includes(stored['price']));
+          assert.deepEqual(
+            [stored['revision'], stored['price']],
+            [1 + landed.length, (last?.body as Json | undefined)?.['price']],
+            label,
+          );
+          // A try fails only when another writer's write landed since its read, and every writer
+          // lands once: a refused writer saw 6 others land.
+          assert.ok(
+            landed.length >= Math.min(writers, SURE_AT_ONCE),
+            `${label}: ${String(landed.length)}`,
+          );
+          return landed.length;
+        };
+
+        for (const method of ['PATCH', 'PUT'] as const) {
+          // No more writers than the tries of one write: nobody can run out of tries.
+          assert.equal(await writeAtOnce(method, SURE_AT_ONCE), SURE_AT_ONCE, method);
+          // 20 at once: all land when the timing is kind, some are 409 when it is not (4 and 5 of
+          // 20 on a busy machine, 2026-12-07 and 2026-12-10); what holds either way is in writeAtOnce.
+          await writeAtOnce(method, AT_ONCE);
         }
 
-        // Past the tries of the repository (`RevisionSettings.conflictRetries`, 5): 100 at once.
-        const { id } = await seedEntity();
-        const replies = await atOnce(MANY_AT_ONCE, (i) =>
-          call(leyyo, 'PATCH', `/entity/bikes/${id}`, { price: 1000 + i }),
-        );
-        const counts = statusesOf(replies);
-        const written = counts[200] ?? 0;
-        const refused = counts[409] ?? 0;
-        assert.ok(written >= AT_ONCE && refused >= 1, JSON.stringify(counts));
-        assert.equal(written + refused, MANY_AT_ONCE, JSON.stringify(counts));
-        assert.deepEqual(stable(withStatus(replies, 409)), revisionConflict(id));
-        // One revision per write that was answered 200: none of them was overwritten unseen.
-        assert.equal(fieldsOf(await entityOf(id))['revision'], 1 + written);
+        // Far past the tries of the repository: of 100 at once some are refused. How many land
+        // is timing again (most of them on a quiet machine, 11 to 15 beside twelve busy processes);
+        // writeAtOnce holds the floor of 6.
+        const written = await writeAtOnce('PATCH', MANY_AT_ONCE);
+        assert.ok(written < MANY_AT_ONCE, `written: ${String(written)}`);
       },
       TEST_TIMEOUT_MS,
     );

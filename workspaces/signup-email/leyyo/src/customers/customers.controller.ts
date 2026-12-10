@@ -21,7 +21,7 @@ export class CustomersController {
 
   /**
    * Writes the customer and the job of the welcome e-mail in one transaction: the job waits in the
-   * outbox of the queue (`.outbox({ sql })` of the entry) and its relay adds it to the queue.
+   * outbox the entry attaches (`OutboxSql` of `@leyyo/outbox-sql`) and its relay adds it to the queue.
    */
   @Post()
   @Input(NewCustomerInput)

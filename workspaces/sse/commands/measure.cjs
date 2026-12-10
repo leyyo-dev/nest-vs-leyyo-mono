@@ -56,6 +56,12 @@ const PARAMS = isQuick
       shared: { count: 3000, bytes: EVENT_BYTES, everyMs: 1, watchMs: 75000 },
     };
 
+/** The longest a row may take before the run fails instead of waiting on dead sockets. */
+const ROW_TIMEOUT_MS = isQuick ? 60000 : 300000;
+
+/** How many readers connect at once; under the listen queue of macOS (128). */
+const OPEN_BATCH = 50;
+
 const SIDES = [
   { key: 'leyyo', label: 'Leyyo', folder: 'leyyo', entry: 'main' },
   { key: 'nest-express', label: 'NestJS, Express', folder: 'nest', entry: 'main' },
@@ -137,6 +143,10 @@ class App {
     this.output = '';
     this.peakRss = 0;
     this.sampler = undefined;
+    this.exit = undefined;
+    child.once('exit', (code, signal) => {
+      this.exit = { code, signal };
+    });
     const collect = (chunk) => {
       this.output += chunk.toString('utf8');
     };
@@ -185,6 +195,15 @@ class App {
     }, 100);
   }
 
+  /** What the process wrote last, and how it ended if it did; for the error of a failed row. */
+  describe() {
+    const ended =
+      this.exit === undefined
+        ? 'still running'
+        : `exited with code ${this.exit.code}, signal ${this.exit.signal}`;
+    return `the application ${ended}; its last output:\n${this.output.slice(-4000)}`;
+  }
+
   rssPeak() {
     clearInterval(this.sampler);
     return this.peakRss;
@@ -225,6 +244,26 @@ class Reader {
       );
       request.once('error', reject);
     });
+  }
+
+  /**
+   * Opens `count` readers, `OPEN_BATCH` at a time: 200 connects at once overflow the listen queue
+   * of macOS (`kern.ipc.somaxconn`, 128) and the kernel resets some of them, NestJS and Leyyo
+   * alike, while the application is fine. The readers stay open; only their connects are paced.
+   */
+  static async openMany(app, count, pathOf, isReading) {
+    const readers = [];
+    for (let start = 0; start < count; start += OPEN_BATCH) {
+      const end = Math.min(count, start + OPEN_BATCH);
+      readers.push(
+        ...(await Promise.all(
+          Array.from({ length: end - start }, (_, k) =>
+            Reader.open(app, pathOf(start + k), isReading),
+          ),
+        )),
+      );
+    }
+    return readers;
   }
 
   constructor(request, response, isReading) {
@@ -303,10 +342,11 @@ const keepUp = async (app) => {
   const group = runName();
   const started = Date.now();
   app.watchRss();
-  const readers = await Promise.all(
-    Array.from({ length: feed.readers }, (_, i) =>
-      Reader.open(app, feedPath('ticks', `${group}r${i}`, feed), true),
-    ),
+  const readers = await Reader.openMany(
+    app,
+    feed.readers,
+    (i) => feedPath('ticks', `${group}r${i}`, feed),
+    true,
   );
   let heldPeak = 0;
   const deadline = Date.now() + feed.count * feed.everyMs * 4 + 30000;
@@ -376,10 +416,11 @@ const manyStopped = async (app, side) => {
   const warnings = app.times(warningOf(side));
   const group = runName();
   app.watchRss();
-  const readers = await Promise.all(
-    Array.from({ length: feed.readers }, (_, i) =>
-      Reader.open(app, feedPath('ticks', `${group}r${i}`, feed), false),
-    ),
+  const readers = await Reader.openMany(
+    app,
+    feed.readers,
+    (i) => feedPath('ticks', `${group}r${i}`, feed),
+    false,
   );
   // Until no producer makes an event any more: it waits for its reader, or it is done.
   let produced = -1;
@@ -508,6 +549,31 @@ const ROWS = [
   { key: 'slow', run: slow },
   { key: 'shared', run: shared },
 ];
+
+/**
+ * Fails a row that takes longer than `ROW_TIMEOUT_MS`, and tells for every failure how the
+ * application stands, so a dead application never leaves the run waiting.
+ */
+const withTimeout = async (promise, app, what) => {
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => {
+      reject(new Error(`timed out after ${ROW_TIMEOUT_MS / 1000} s`));
+    }, ROW_TIMEOUT_MS);
+  });
+  try {
+    return await Promise.race([promise, timeout]);
+  } catch (error) {
+    clearInterval(app.sampler);
+    // Give a dying process a moment to write its last words and exit.
+    await sleep(500);
+    throw new Error(`${what} failed: ${error.code ?? ''} ${error.message}\n${app.describe()}`, {
+      cause: error,
+    });
+  } finally {
+    clearTimeout(timer);
+  }
+};
 
 const median = (values) => {
   const sorted = values.filter((v) => typeof v === 'number').sort((a, b) => a - b);
@@ -662,7 +728,7 @@ const main = async () => {
         const runs = [];
         for (let i = 0; i < PARAMS.runs; i++) {
           process.stderr.write(`${side.label}: ${row.key}, run ${i + 1} of ${PARAMS.runs}\n`);
-          runs.push(await row.run(app, side));
+          runs.push(await withTimeout(row.run(app, side), app, `${side.label}: ${row.key}, run ${i + 1}`));
           await sleep(500);
         }
         results[side.key][row.key] = runs;
@@ -710,5 +776,6 @@ const main = async () => {
 
 main().catch((error) => {
   console.error(error);
-  process.exitCode = 1;
+  // Readers of a failed row may still hold sockets; never wait on them.
+  process.exit(1);
 });

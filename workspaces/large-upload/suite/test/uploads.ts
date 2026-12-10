@@ -18,6 +18,8 @@ export const CHUNK_BYTES = 8 * MIB;
 /** What a run needs free in the temp folder: the videos of a test file, twice over. */
 const FREE_BYTES_NEEDED = 2 * 1024 * MIB;
 const WRITE_BYTES = 64 * 1024;
+/** How often a chunked upload asks where it stands and goes on before it gives up. */
+const RESUME_TRIES = 8;
 const BLOCK = randomBytes(MIB);
 
 /** The first bytes of an MP4 file: an `ftyp` box of the brand `isom`. */
@@ -380,6 +382,14 @@ const tusCall = (
   return answer;
 };
 
+/** A `PATCH` of a chunked upload that failed at the server, and where the upload stood afterwards. */
+export interface Retried {
+  /** The answer of the `PATCH`, a 5xx. */
+  readonly answer: Answer;
+  /** The offset the `HEAD` after it answered. */
+  readonly stoodAt: number;
+}
+
 /**
  * A chunked upload by the tus protocol 1.0, as tus-js-client runs it with a `chunkSize`: a
  * creation, then a `PATCH` per chunk at the offset the server holds.
@@ -391,6 +401,8 @@ export class TusUpload {
   created: Answer = {};
   /** The answer of the last `PATCH` sent whole. */
   last: Answer = {};
+  /** The `PATCH`es `finish` went on after, in their order. */
+  readonly retried: Retried[] = [];
   private _offset = 0;
   private _open: ClientRequest | undefined;
 
@@ -427,22 +439,49 @@ export class TusUpload {
   async sendTo(end = this._video.size): Promise<Answer> {
     while (this._offset < end) {
       const chunk = this._video.read(this._offset, Math.min(CHUNK_BYTES, end - this._offset));
-      this.last = await tusCall(
-        this.location,
-        'PATCH',
-        {
-          'Upload-Offset': String(this._offset),
-          'Content-Type': 'application/offset+octet-stream',
-          'Content-Length': String(chunk.length),
-        },
-        chunk,
-      );
+      await this.patch(chunk);
       if (this.last.status !== 204 && this.last.status !== 200) {
         break;
       }
       this._offset += chunk.length;
     }
     return this.last;
+  }
+
+  /** Sends bytes at the offset the client stands at; an empty `PATCH` without any. */
+  private async patch(bytes: Buffer): Promise<Answer> {
+    this.last = await tusCall(
+      this.location,
+      'PATCH',
+      {
+        'Upload-Offset': String(this._offset),
+        'Content-Type': 'application/offset+octet-stream',
+        'Content-Length': String(bytes.length),
+      },
+      bytes,
+    );
+    return this.last;
+  }
+
+  /**
+   * Sends the file to its end as a client that retries does: after a `PATCH` the server fails
+   * (5xx) it asks where the upload stands (`HEAD`) and goes on from there, at most eight times;
+   * every such `PATCH` is in `retried`. When the server holds every byte already and has not
+   * answered the end of the upload yet, the next `PATCH` is an empty one at the length.
+   */
+  async finish(): Promise<Answer> {
+    for (let tries = 0; ; tries += 1) {
+      const answer =
+        this._offset < this._video.size ? await this.sendTo() : await this.patch(Buffer.alloc(0));
+      if ((answer.status ?? 500) < 500 || tries === RESUME_TRIES) {
+        return answer;
+      }
+      const head = await this.resume();
+      this.retried.push({ answer, stoodAt: this._offset });
+      if (head.status !== 200) {
+        return answer;
+      }
+    }
   }
 
   /**
@@ -508,16 +547,28 @@ export const buffersOf = async (app: ShopApp): Promise<number> => (await probeOf
 export interface Cost {
   /** The processor time it used, in milliseconds: not the time on the clock. */
   readonly cpuMs: number;
-  /** By how much its resident memory was larger afterwards, in bytes. */
+  /** By how much its resident memory was larger after a step, at most, in bytes. */
   readonly rssBytes: number;
 }
 
-/** What `work` costs the process of an application: its processor time and its resident memory. */
-export const costOf = async (app: ShopApp, work: () => Promise<unknown>): Promise<Cost> => {
+/**
+ * What a piece of work costs the process of an application: its processor time, and its resident
+ * memory read after every step of the work, of which the largest counts (the system may take
+ * pages back from a process later, sooner on a busy machine).
+ */
+export const costOf = async (
+  app: ShopApp,
+  ...steps: readonly (() => Promise<unknown>)[]
+): Promise<Cost> => {
   const before = await probeOf(app);
-  await work();
-  const after = await probeOf(app);
-  return { cpuMs: after.cpuMs - before.cpuMs, rssBytes: after.rss - before.rss };
+  let after = before;
+  let rss = before.rss;
+  for (const step of steps) {
+    await step();
+    after = await probeOf(app);
+    rss = Math.max(rss, after.rss);
+  }
+  return { cpuMs: after.cpuMs - before.cpuMs, rssBytes: rss - before.rss };
 };
 
 /**

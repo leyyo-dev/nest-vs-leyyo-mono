@@ -65,7 +65,8 @@
 # @leyyo/nest-vs-leyyo-signup-email-leyyo
 
 An e-mail after sign-up: the Leyyo application of the topic: Leyyo on the `node:http` server, the
-queue on pg-boss (`@leyyo/queue-pgboss`), the mail over SMTP (`@leyyo/email-smtp`), its body from a
+queue on pg-boss (`@leyyo/queue-pgboss`), the job written with the customer into the outbox of
+`@leyyo/outbox` on `@leyyo/outbox-sql`, the mail over SMTP (`@leyyo/email-smtp`), its body from a
 Mustache template (`@leyyo/template-mustache`).
 
 ```sh
@@ -74,9 +75,17 @@ npm start -w @leyyo/nest-vs-leyyo-signup-email-leyyo   # PRJ_PORT, 7261 by defau
 ```
 
 It reads `SQL_POSTGRES_*`, `QUEUE_PGBOSS_SCHEMA` and `EMAIL_SMTP_HOST`, `EMAIL_SMTP_PORT`,
-`EMAIL_SMTP_FROM`. Four entry files are four rows of the topic: `main.ts` (as the READMEs give
-it, the job written with the customer through the outbox of the queue), `locale.main.ts` (with
-`@leyyo/i18n-locale`), `set.main.ts` (a worker that sets the stored language without asking the
-policy) and `direct.main.ts` (the job added to the queue directly, as before the outbox).
+`EMAIL_SMTP_FROM`. The outbox keeps its jobs in the table `leyyo_outbox` of the SQL connection: in
+`development` and `test` the start makes it, elsewhere the deploy step does:
+
+```sh
+npx leyyo run core.schema -w @leyyo/nest-vs-leyyo-signup-email-leyyo
+```
+
+Five entry files are five rows of the topic: `main.ts` (as the READMEs give it, the job written
+with the customer through the outbox), `locale.main.ts` (with `@leyyo/i18n-locale`), `set.main.ts`
+(a worker that sets the stored language without asking the policy), `direct.main.ts` (the job added
+to the queue directly, as before the outbox) and `memory.main.ts` (the line that attaches the outbox
+forgotten).
 
 The suite of the topic, `../suite`, runs it next to the other framework's application.

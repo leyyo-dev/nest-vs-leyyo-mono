@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-shutdown-leyyo",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "private": true,
   "description": "Graceful shutdown: the Leyyo application of the topic",
   "keywords": [

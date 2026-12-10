@@ -1,6 +1,6 @@
 // The application as it was before the outbox of `@leyyo/queue` 2.0.67: `POST /customers` writes
 // the customer, then adds the job to the queue itself, two writes on two connections. Kept as the
-// "before" row; only nvl-t617 runs it.
+// "before" row; nvl-t617 and nvl-t618 run it.
 import './shop/guard.ts';
 import '@leyyo/common-i18n';
 import './shop/app-setup.service.ts';

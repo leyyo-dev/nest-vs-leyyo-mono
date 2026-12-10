@@ -23,18 +23,18 @@ the cache keys and of the BullMQ keys. At its end it drops the schema, deletes t
 consumer groups and removes the Redis keys of its prefix. No credential is in the repository; the
 only token is the test value `Foobar123!!`.
 
-Tested (2026-12-04, macOS): Node.js 24.22.1, TypeScript 6.0.3, PostgreSQL 16, Apache Kafka 4.1.0,
+Tested (2026-12-10, macOS): Node.js 24.22.1, TypeScript 6.0.3, PostgreSQL 16, Apache Kafka 4.1.0,
 Redis; `@nestjs/core`, `@nestjs/common` and `@nestjs/microservices` 12.6.3 on Express with kafkajs
 2.2.4, `@nestjs/bullmq` 12.0.2 with bullmq 6.7.12, `@nestjs/cache-manager` 12.0.5 with
 cache-manager 7.2.9, keyv 5.6.0 and `@keyv/redis` 5.1.6, `@nestjs/schedule` 12.0.4,
 `@nestjs/typeorm` 12.0.3 with TypeORM 1.1.4 and pg 8.23.1, `@willsoto/nestjs-prometheus` 7.0.0
-with `@prometheus-io/client` 0.16.1, `@nestjs/observe` 0.3.30; `@leyyo/core` 2.0.167,
-`@leyyo/server` 2.0.77 on `@leyyo/server-node` 2.0.22, `@leyyo/app-infra` 2.0.31
-(`@prometheus-io/client` 0.16.1), `@leyyo/broker` 2.0.66 with `@leyyo/broker-kafka` 2.0.35,
-`@leyyo/queue` 2.0.67 with
-`@leyyo/queue-bullmq` 2.0.40 on `@leyyo/cache-ioredis` 2.0.21, `@leyyo/cache` 2.0.29 with
-`@leyyo/cache-redis` 2.0.20, `@leyyo/sql` 2.0.37 with `@leyyo/sql-postgres` 2.0.31,
-`@leyyo/scheduler` 2.0.55 with `@leyyo/scheduler-croner` 2.0.17.
+with `@prometheus-io/client` 0.16.1, `@nestjs/observe` 0.3.30; `@leyyo/core` 2.0.168,
+`@leyyo/server` 2.0.78 on `@leyyo/server-node` 2.0.23, `@leyyo/app-infra` 2.0.32
+(`@prometheus-io/client` 0.16.1), `@leyyo/broker` 2.0.68 with `@leyyo/broker-kafka` 2.0.37,
+`@leyyo/queue` 2.0.70 (with `@leyyo/outbox` 2.0.2 under it) with `@leyyo/queue-bullmq` 2.0.41 on
+`@leyyo/cache-ioredis` 2.0.23, `@leyyo/cache` 2.0.32 with `@leyyo/cache-redis` 2.0.22,
+`@leyyo/sql` 2.0.38 with `@leyyo/sql-postgres` 2.0.31, `@leyyo/scheduler` 2.0.58 with
+`@leyyo/scheduler-croner` 2.0.22.
 
 ## The rows
 
@@ -74,14 +74,14 @@ until the three events and the three jobs were handled and the cron job ran twic
 
 ## The headline
 
-| Row                       | Metric code written                                            | `GET /metrics`                | Families of the shop that filled                                | Series of the shop | Process series | Who may scrape                                         | Tests              |
-| ------------------------- | -------------------------------------------------------------- | ----------------------------- | --------------------------------------------------------------- | ------------------ | -------------- | ------------------------------------------------------ | ------------------ |
-| NestJS, as documented     | none                                                           | 404                           | none                                                            | 0                  | 0              | nobody: no route                                       | nvl-t770           |
-| NestJS, module registered | 4 lines                                                        | 200                           | none                                                            | 0                  | 109            | anyone                                                 | nvl-t771, nvl-t772 |
-| NestJS, written           | 114 lines, 4 new files                                         | 200 with the token            | 4: the HTTP handlers and the Kafka handlers                     | 77                 | 109            | the holder of the token the developer's guard checks   | nvl-t773 to t775   |
-| NestJS, `@nestjs/observe` | 11 lines, 1 new file                                           | 404                           | no series; batches to a collector that name all six parts       | none               | none           | nobody: the agent pushes to its collector              | nvl-t776           |
-| Leyyo                     | 1 line (`import '@leyyo/app-infra'`) and `INFRA_METRICS_TOKEN` | `/infra/metrics`, 200 with it | 17: the server, the broker, the queue, SQL, the cache, the jobs | 187                | 118            | the holder of `INFRA_METRICS_TOKEN`; closed without it | nvl-t762 to t769   |
-| Leyyo, without the import | none                                                           | 404                           | none                                                            | 0                  | 0              | nobody: no route                                       | nvl-t769           |
+| Row                       | Metric code written                                            | `GET /metrics`                | Families of the shop that filled                                                                             | Series of the shop | Process series | Who may scrape                                         | Tests              |
+| ------------------------- | -------------------------------------------------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------ | -------------- | ------------------------------------------------------ | ------------------ |
+| NestJS, as documented     | none                                                           | 404                           | none                                                                                                         | 0                  | 0              | nobody: no route                                       | nvl-t770           |
+| NestJS, module registered | 4 lines                                                        | 200                           | none                                                                                                         | 0                  | 109            | anyone                                                 | nvl-t771, nvl-t772 |
+| NestJS, written           | 114 lines, 4 new files                                         | 200 with the token            | 4: the HTTP handlers and the Kafka handlers                                                                  | 77                 | 109            | the holder of the token the developer's guard checks   | nvl-t773 to t775   |
+| NestJS, `@nestjs/observe` | 11 lines, 1 new file                                           | 404                           | no series; batches to a collector that name all six parts                                                    | none               | none           | nobody: the agent pushes to its collector              | nvl-t776           |
+| Leyyo                     | 1 line (`import '@leyyo/app-infra'`) and `INFRA_METRICS_TOKEN` | `/infra/metrics`, 200 with it | 18: the server, the broker, the queue, SQL, the cache, the jobs, and one gauge of the core for deferred work | 188                | 118            | the holder of `INFRA_METRICS_TOKEN`; closed without it | nvl-t762 to t769   |
+| Leyyo, without the import | none                                                           | 404                           | none                                                                                                         | 0                  | 0              | nobody: no route                                       | nvl-t769           |
 
 The lines are counted against the row's plain entry (`nest` `main`, 4 lines; `leyyo` `bare.main`,
 3 lines), without blanks and comments; "Code counted" has the files. The process series are the
@@ -108,16 +108,26 @@ What a scrape (or, for `@nestjs/observe`, a batch) holds for each part of the mi
 | The process         | — / 29 families of `@prometheus-io/client` 0.16.1    | the same 29                                                                                             | runtime samples, by its README (not asserted)               | the same 29 (27 of prom-client 15.1.3 up to `@leyyo/app-infra` 2.0.30)                                                                                                                                                                            |
 
 No part of the mix is without metrics on both sides: Leyyo fills every one, and on NestJS every one
-is empty until code is written or `@nestjs/observe` is wired.
+is empty until code is written or `@nestjs/observe` is wired. Next to the parts the Leyyo scrape
+holds one family that belongs to none of them, `background_work_pending` of `@leyyo/core` (the
+work deferred after an answer that has not settled yet; 0 here, no code of the shop defers work).
 
 ### Leyyo
 
-- **Families** (nvl-t762). After the mix the scrape holds 17 families of the shop, each created at
+- **Families** (nvl-t762). After the mix the scrape holds 18 families of the shop, each created at
   its first use: `http_server_*` by `@leyyo/server`, `broker_*` by `@leyyo/broker`, `queue_*` by
   `@leyyo/queue`, `sql_*` by `@leyyo/sql`, `cache_*` by `@leyyo/cache`, `scheduler_*` by
-  `@leyyo/scheduler`. The counters read what the mix did: 3 messages published and 3 consumed
-  (`result="ok"`), 3 jobs added and 3 processed (`result="completed"`), 5 cache hits, 6 misses and
-  5 sets, one query per miss and per run of the job, 10 answers `200` of `/bikes/:bikeId`.
+  `@leyyo/scheduler`: 17 for the six parts of the shop. The eighteenth is the gauge
+  `background_work_pending` of `@leyyo/core` ("Work handed to backgroundWork.defer (asl.defer)
+  that has not settled yet", its `# HELP` line), the count `/infra/info` answers as
+  `backgroundWorkPending`; the READMEs of `@leyyo/core` and of `@leyyo/app-infra` name it. It is
+  created at the first deferred work, which since `@leyyo/queue` 2.0.70 is the start of the outbox
+  relays of `@leyyo/outbox` at the start of the service, so it is in the first scrape; up to
+  `@leyyo/queue` 2.0.67 the two rounds of the mix ended before any work was deferred and the
+  scrape held 17 families. Its value was 0 after each round: no code of the shop defers work.
+  The counters read what the mix did: 3 messages published and 3 consumed (`result="ok"`), 3 jobs
+  added and 3 processed (`result="completed"`), 5 cache hits, 6 misses and 5 sets, one query per
+  miss and per run of the job, 10 answers `200` of `/bikes/:bikeId`.
 - **Names** (nvl-t763). Every counter of the shop ends in `_total`, every histogram in `_seconds`,
   no name carries another unit. The only names off the practice are four of the Prometheus client
   itself: three gauges that end in `_total` (`nodejs_active_handles_total`,
@@ -132,11 +142,13 @@ is empty until code is written or `@nestjs/observe` is wired.
   took. No label value of the whole scrape holds a bike id, an order id or a made-up path. `job` is
   the class name of the scheduler, `queue` the queue's name, `topic` the topic's name, `connection`
   the name of the connection (`main`), `group` the consumer group
-  (`nest-vs-leyyo-metrics-leyyo.stock`).
-- **Series** (nvl-t765). 187 series of the shop: 92 for HTTP (6 routes with their statuses), 31
-  for the cache, 17 each for the broker and the queue, 15 each for SQL and the scheduler. A
-  histogram is 14 series per label set (12 buckets, the sum, the count). The same mix a second
-  time adds no series. Up to `@leyyo/broker` 2.0.59 and `@leyyo/queue` 2.0.64 the count was 185:
+  (`nest-vs-leyyo-metrics-leyyo.stock`). `background_work_pending` has no label besides `service`
+  and `env`.
+- **Series** (nvl-t765). 188 series of the shop: 92 for HTTP (6 routes with their statuses), 31
+  for the cache, 17 each for the broker and the queue, 15 each for SQL and the scheduler, 1 for
+  the deferred work. A histogram is 14 series per label set (12 buckets, the sum, the count). The
+  same mix a second time adds no series. Up to `@leyyo/queue` 2.0.67 the count was 187, without
+  `background_work_pending`; up to `@leyyo/broker` 2.0.59 and `@leyyo/queue` 2.0.64 it was 185:
   the two gauges below had no sample. Next to them the scrape holds the 29 process families of
   `@prometheus-io/client`, `nodejs_eventloop_utilization_summary` and
   `nodejs_eventloop_utilization_histogram` among them (118 series in the runs measured).
@@ -273,14 +285,25 @@ a producer of their own, a DTO for the path parameter). No line of either shop n
    (`npm ls prom-client`: empty). The scrape shows it: 29 process families with the two of the
    event loop utilization, where prom-client 15.1.3 had 27 (nvl-t765). On 2.0.30 it ran on
    prom-client 15.1.3, which carries the notice "prom-client has been replaced by
-   @prometheus-io/client" (`npm view prom-client deprecated`, 2026-12-04). The shop's own 17
-   families, their names, labels and the 187 series did not change with the client (nvl-t762,
-   nvl-t764, nvl-t765).
+   @prometheus-io/client" (`npm view prom-client deprecated`, 2026-12-04). The shop's own
+   families, their names, labels and series (17 and 187 on that day) did not change with the
+   client (nvl-t762, nvl-t764, nvl-t765).
 5. **The quick setup of the scheduler warns at start**: with `CronerProvider.create().attach()` and
    the defaults, the application logs `a drain takes longer than the force exit allows`
    (`owner: scheduler`, `needMs: 60000`, `forceExitAfterMs: 10000`). Seen in the log while writing
    the topic, not asserted; the README of `@leyyo/app-infra` describes the warning and the two keys
    to raise.
+6. **`background_work_pending` is in the scrape only after the first deferred work** (nvl-t762):
+   `@leyyo/core` creates the gauge when work is first handed to `backgroundWork.defer`, not when
+   the metrics start. Here that is at the start of the service, since `@leyyo/queue` 2.0.70
+   brings `@leyyo/outbox`, whose host defers the start of its relays; the scheduler defers work
+   too, at its first heartbeat 10 seconds after the start (read in a run with a hook on
+   `backgroundWork.defer`, not asserted). On `@leyyo/queue` 2.0.67 the scrapes of the suite, all
+   within those 10 seconds, held no such family. A service without the queue and the scheduler
+   was not measured; by the code of `@leyyo/core` 2.0.168 its scrape has no
+   `background_work_pending` line until its first `asl.defer`, where the two gauges of finding 1
+   now answer 0. The family is documented (the READMEs of `@leyyo/core` and `@leyyo/app-infra`),
+   carries `service` and `env`, and read 0 in every scrape of the suite.
 
 ## Not measured
 
@@ -295,4 +318,5 @@ a producer of their own, a DTO for the path parameter). No line of either shop n
 - A business metric on either side, and `defaultLabels` on the NestJS side: from the READMEs.
 - A consumer lag or a waiting count above 0, failed jobs, retries, dead letters and failing
   queries: the mix has only successes besides the 4xx answers.
+- `background_work_pending` above 0: no code of the shop calls `asl.defer`.
 - More than one replica, and the cost of the metrics per request.

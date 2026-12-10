@@ -1,0 +1,21 @@
+{
+  "velo.shop.Extra": "2.0.0",
+  "velo.shop.Extra.name": "2.0.0",
+  "velo.shop.Extra.priceCents": "2.0.0",
+  "velo.shop.PrjConfig": "2.0.0",
+  "velo.shop.PrjConfig.host": "2.0.0",
+  "velo.shop.PrjConfig.port": "2.0.0",
+  "velo.shop.Reservation": "2.0.0",
+  "velo.shop.Reservation.bikeId": "2.0.0",
+  "velo.shop.Reservation.currency": "2.0.0",
+  "velo.shop.Reservation.customerId": "2.0.0",
+  "velo.shop.Reservation.quantity": "2.0.0",
+  "velo.shop.Reservation.totalCents": "2.0.0",
+  "velo.shop.ReserveBike": "2.0.0",
+  "velo.shop.ReserveBike.bikeId": "2.0.0",
+  "velo.shop.ReserveBike.customerId": "2.0.0",
+  "velo.shop.ReserveBike.extras": "2.0.0",
+  "velo.shop.ReserveBike.quantity": "2.0.0",
+  "velo.shop.ShopConfig": "2.0.0",
+  "velo.shop.ShopConfig.currency": "2.0.0"
+}

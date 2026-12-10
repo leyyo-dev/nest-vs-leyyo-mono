@@ -1,0 +1,14 @@
+{
+  "velo.shop.Customer": "2.0.0",
+  "velo.shop.Customer.familyName": "2.0.0",
+  "velo.shop.Customer.givenName": "2.0.0",
+  "velo.shop.Customer.id": "2.0.0",
+  "velo.shop.Order": "2.0.0",
+  "velo.shop.Order.customerId": "2.0.0",
+  "velo.shop.Order.id": "2.0.0",
+  "velo.shop.Order.internalNote": "2.0.0",
+  "velo.shop.Order.totalCents": "2.0.0",
+  "velo.shop.PrjConfig": "2.0.0",
+  "velo.shop.PrjConfig.host": "2.0.0",
+  "velo.shop.PrjConfig.port": "2.0.0"
+}

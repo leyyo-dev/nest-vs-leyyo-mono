@@ -16,35 +16,43 @@ It needs a PostgreSQL (the container `ly-postgres` of the leyyo catalog); withou
 `SQL_POSTGRES_HOST` every test is skipped. The suite creates the table `signup_email_customers` and,
 per scenario and row, a schema `signup_email_<run>_<n>_<row>` for the queue or the outbox, and drops
 them at its end; it touches nothing else of the database. No credential is in the repository.
-Leyyo's outbox table, `leyyo_queue_outbox`, is written without a schema; the suite starts every
-Leyyo process with `PGOPTIONS=-c search_path=<its schema>,public` (read by pg), so each row of each
-scenario has the table in its own schema, and it waits until the relay has created the table
-before it signs a customer up (finding 11).
+Leyyo's outbox table, `leyyo_outbox`, is written without a schema; the suite starts every Leyyo
+process with `PGOPTIONS=-c search_path=<its schema>,public` (read by pg), so each row of each
+scenario has the table in its own schema, and it waits until the start has made the table before
+it signs a customer up (finding 11).
 
 No mail leaves the machine: the SMTP server is `suite/test/fake-smtp.ts`, a process of the suite on
 `node:net` that keeps the messages it took and can be told to answer the next ones with `451`
 (after DATA), with `550` (on RCPT), to take the message and drop the connection, or to stop
 answering.
 
-Tested (2026-12-04, macOS): Node.js 24.22.1, TypeScript 6.0.3, PostgreSQL 16 (`postgres:16-alpine`),
+Tested (2026-12-10, macOS): Node.js 24.22.1, TypeScript 6.0.3, PostgreSQL 16 (`postgres:16-alpine`),
 pg 8.23.1; `@nestjs/core` and `@nestjs/common` 12.6.3 on Express, `@nestjs/outbox` 0.1.4,
 `@nestjs/mail` 0.0.2, `@nestjs/i18n` 0.0.3, `@nestjs/typeorm` 12.0.3 with TypeORM 1.1.4,
-class-validator 0.14.4 (see "Installing"); `@leyyo/core` 2.0.167, `@leyyo/server` 2.0.77 on
-`@leyyo/server-node` 2.0.22, `@leyyo/queue` 2.0.67 with `@leyyo/queue-pgboss` 2.0.41 (pg-boss
-12.40.1), `@leyyo/email` 0.1.24 with `@leyyo/email-smtp` 0.1.19 (nodemailer 10.6.1),
-`@leyyo/template` 2.0.17 with `@leyyo/template-mustache` 2.0.14 (mustache 4.2.0),
-`@leyyo/common-i18n` 2.0.55, `@leyyo/i18n-locale` 2.0.18, `@leyyo/sql` 2.0.37 with
-`@leyyo/sql-postgres` 2.0.31.
+class-validator 0.14.4 (see "Installing"); `@leyyo/core` 2.0.168, `@leyyo/server` 2.0.78 on
+`@leyyo/server-node` 2.0.23, `@leyyo/queue` 2.0.70 with `@leyyo/queue-pgboss` 2.0.43 (pg-boss
+12.40.1), `@leyyo/outbox` 2.0.2 with `@leyyo/outbox-sql` 0.1.1, `@leyyo/email` 0.1.24 with
+`@leyyo/email-smtp` 0.1.19 (nodemailer 10.6.1), `@leyyo/template` 2.0.17 with
+`@leyyo/template-mustache` 2.0.14 (mustache 4.2.0), `@leyyo/common-i18n` 2.0.57,
+`@leyyo/i18n-locale` 2.0.18, `@leyyo/sql` 2.0.38 with `@leyyo/sql-postgres` 2.0.31; the schema step
+of nvl-t620 runs on `@leyyo/cli` 2.0.116.
 
 ## The rows
 
-| Row                          | Entry                      | What it is                                                                                                                                                                                                                                                                       |
-| ---------------------------- | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Leyyo                        | `leyyo/src/main.ts`        | `@leyyo/queue` on pg-boss with its outbox (`.outbox({ sql: 'main' })`, the job added with `{ tx }` in the transaction of the customer, since `@leyyo/queue` 2.0.67), `@leyyo/email` over SMTP, a Mustache template with `{{#t}}` texts, as the READMEs of the packages give them |
-| Leyyo with i18n-locale       | `leyyo/src/locale.main.ts` | the same application plus `locales.configure({ allowed: ['en', 'tr'] }); locales.attach();` of `@leyyo/i18n-locale` (three more lines)                                                                                                                                           |
-| Leyyo, language set directly | `leyyo/src/set.main.ts`    | the row above with a worker that calls `callLanguage.set(data.language)` instead of asking `languagePolicy.negotiate` first; only nvl-t616 runs it                                                                                                                               |
-| Leyyo, job added directly    | `leyyo/src/direct.main.ts` | the Leyyo row as it was measured up to `@leyyo/queue` 2.0.66, the "before" of the outbox: no `.outbox(...)`, the controller writes the customer and then adds the job; only nvl-t617 runs it                                                                                     |
-| NestJS                       | `nest/src/main.ts`         | the documented stack: `@nestjs/outbox` on PostgreSQL (through `@nestjs/typeorm`), `@nestjs/mail` with its `SmtpTransport` and `FileTemplateEngine`, `@nestjs/i18n`                                                                                                               |
+| Row                          | Entry                      | What it is                                                                                                                                                                                                                                                                                                                                                                           |
+| ---------------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Leyyo                        | `leyyo/src/main.ts`        | `@leyyo/queue` on pg-boss, the job added with `{ tx }` in the transaction of the customer into the outbox of `@leyyo/outbox` on `@leyyo/outbox-sql` (`OutboxSql.create().configure({ sql: 'main' }).attach()`, the way of the queue README since `@leyyo/queue` 2.0.69), `@leyyo/email` over SMTP, a Mustache template with `{{#t}}` texts, as the READMEs of the packages give them |
+| Leyyo with i18n-locale       | `leyyo/src/locale.main.ts` | the same application plus `locales.configure({ allowed: ['en', 'tr'] }); locales.attach();` of `@leyyo/i18n-locale` (three more lines)                                                                                                                                                                                                                                               |
+| Leyyo, language set directly | `leyyo/src/set.main.ts`    | the row above with a worker that calls `callLanguage.set(data.language)` instead of asking `languagePolicy.negotiate` first; only nvl-t616 runs it                                                                                                                                                                                                                                   |
+| Leyyo, job added directly    | `leyyo/src/direct.main.ts` | the Leyyo row as it was measured up to `@leyyo/queue` 2.0.66, the "before" of the outbox: no outbox, the controller writes the customer and then adds the job; nvl-t617 and nvl-t618 run it                                                                                                                                                                                          |
+| Leyyo, outbox line forgotten | `leyyo/src/memory.main.ts` | the Leyyo row without the `OutboxSql` line of its entry, the controller still adding the job with `{ tx }`; only nvl-t621 runs it                                                                                                                                                                                                                                                    |
+| NestJS                       | `nest/src/main.ts`         | the documented stack: `@nestjs/outbox` on PostgreSQL (through `@nestjs/typeorm`), `@nestjs/mail` with its `SmtpTransport` and `FileTemplateEngine`, `@nestjs/i18n`                                                                                                                                                                                                                   |
+
+The Leyyo rows were first measured with the outbox of the queue itself (`@leyyo/queue` 2.0.67:
+`QueuePgboss.configure(...).outbox({ sql: 'main' })`, the table `leyyo_queue_outbox`). 2.0.69
+deprecated that table and 2.0.70 removed it: `.outbox()` now takes the name of an outbox of
+`@leyyo/outbox`, and the sample written for 2.0.67 no longer compiled (TS2345). It was rewritten
+the documented way on 2026-12-10; where a number changed, the one of 2.0.67 is kept as "before".
 
 The NestJS documentation of version 12 has its own chapters for this scenario (Application > Mail,
 Application > Internationalization, Reliability > Transactional outbox), and the outbox runs on
@@ -129,24 +137,28 @@ new `Message-ID` on each try.
 
 ## A process is killed
 
-|                                                                                     | Leyyo (both rows)                                                                                                                                                                                                                                                                                                                   | NestJS                                                                       |
-| ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| the web process is killed after its 201, no worker ran yet (nvl-t611)               | a worker started later sends the mail, one copy                                                                                                                                                                                                                                                                                     | the same                                                                     |
-| the worker is killed while it sends (nvl-t612)                                      | another worker sends it after the heartbeat is missed; run with `QUEUE_PGBOSS_HEARTBEAT_SECONDS=10`                                                                                                                                                                                                                                 | another process sends it when the lease of 30 seconds ends; on its defaults  |
-| the queue cannot be reached at sign-up (nvl-t617)                                   | 201: the customer and the job are saved in one transaction, the job in the outbox table of the SQL database (since `@leyyo/queue` 2.0.67); the relay logs the warning `outbox round failed` (`leyyo.queue.QueueUnavailableError`) while it cannot reach the queue, and the mail is sent, one copy, once a process reaches the queue | no such case: the outbox table is the queue, in the database of the customer |
-| the same, the job added directly (the sample up to `@leyyo/queue` 2.0.66; nvl-t617) | 503 `leyyo.core.ServiceUnavailableError`; the customer is saved, no mail follows, also not when a process reaches the queue later                                                                                                                                                                                                   | –                                                                            |
-| the table the job is written to is gone at sign-up (nvl-t617)                       | 500 `leyyo.core.InternalError`; nothing is saved                                                                                                                                                                                                                                                                                    | 500; nothing is saved                                                        |
+|                                                                                                    | Leyyo (both rows)                                                                                                                                                                                                                                                                                                                                                                                    | NestJS                                                                                    |
+| -------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| the web process is killed after its 201, no worker ran yet (nvl-t611)                              | a worker started later sends the mail, one copy                                                                                                                                                                                                                                                                                                                                                      | the same                                                                                  |
+| the worker is killed while it sends (nvl-t612)                                                     | another worker sends it after the heartbeat is missed; run with `QUEUE_PGBOSS_HEARTBEAT_SECONDS=10`                                                                                                                                                                                                                                                                                                  | another process sends it when the lease of 30 seconds ends; on its defaults               |
+| the queue cannot be reached at sign-up (nvl-t617)                                                  | 201: the customer and the job are saved in one transaction, the job as a row of `leyyo_outbox` in the SQL database (`@leyyo/outbox`; with the queue's own table since `@leyyo/queue` 2.0.67); the relay logs the warning `outbox round failed` (`leyyo.queue.QueueUnavailableError`) once a second while it cannot reach the queue, and the mail is sent, one copy, once a process reaches the queue | no such case: the outbox table is the queue, in the database of the customer              |
+| the same, the job added directly (the sample up to `@leyyo/queue` 2.0.66; nvl-t617)                | 503 `leyyo.core.ServiceUnavailableError`; the customer is saved, no mail follows, also not when a process reaches the queue later                                                                                                                                                                                                                                                                    | –                                                                                         |
+| the table the job is written to is gone at sign-up (nvl-t617)                                      | 500 `leyyo.core.InternalError`; nothing is saved                                                                                                                                                                                                                                                                                                                                                     | 500; nothing is saved                                                                     |
+| from the 201 to the mail at the SMTP server, ten sign-ups (nvl-t618)                               | 32 to 900 ms, median about 630 ms: the relay reads the outbox once a second (`intervalMs`); adding directly: 6 to 32 ms                                                                                                                                                                                                                                                                              | 6 to 49 ms                                                                                |
+| the relay dies after it added the job to the queue and before it deleted the outbox row (nvl-t619) | the next relay adds the job again when the lease of 60 seconds ends (`leaseMs`); the worker runs both, the customer gets two mails with two `Message-ID`s; both jobs carry one `event-id` header                                                                                                                                                                                                     | no relay between two stores; a handler that dies after its send is nvl-t612 and nvl-t613  |
+| production, the outbox table not made yet (nvl-t620)                                               | the process starts and logs `outbox started`; every sign-up answers 500 `leyyo.core.InternalError` and saves nothing, the relay warns once a second; after `leyyo run core.schema` the same process answers 201 and mails                                                                                                                                                                            | the process does not start: `OutboxSchemaError`, which names `npx @nestjs/outbox migrate` |
 
 On its defaults Leyyo's queue has no heartbeat; a job whose worker died is handed out again when
 `QUEUE_PGBOSS_JOB_TIMEOUT_MS` (15 minutes) and its grace have passed, as the README of
 `@leyyo/queue-pgboss` says. That wait was not run; the suite sets the heartbeat to its smallest
 value instead.
 
-Since `@leyyo/queue` 2.0.67 the Leyyo controller writes the customer and adds the job in one
-transaction of the SQL connection: the entry says `QueuePgboss.configure(QUEUE_PGBOSS_CONFIG).outbox({
-sql: 'main' })`, the controller wraps the two writes in `this._db.transaction(async (tx) => ...)`
-and passes `{ tx }` to the dispatcher, whose method hands its options to `enqueued(data, options)`.
-The job waits in `leyyo_queue_outbox` and a relay of the process adds it to the queue. NestJS's
+The Leyyo controller writes the customer and adds the job in one transaction of the SQL connection:
+the entry says `OutboxSql.create().configure({ sql: 'main' }).attach()`, the controller wraps the
+two writes in `this._db.transaction(async (tx) => ...)` and passes `{ tx }` to the dispatcher,
+whose method hands its options to `enqueued(data, options)`. The job waits as a row of
+`leyyo_outbox` (its target `queue`, its connection `main`, its destination the queue's name) and
+the relay of `@leyyo/outbox`, which runs in every process, adds it to the queue. NestJS's
 `outbox.add(manager, …)` writes the message in the transaction of the customer the same way; there
 the outbox table is what the relay delivers from, with no second store behind it.
 
@@ -155,29 +167,59 @@ answer 201, the customer and one row of the outbox are saved, no mail is sent an
 line at `error`; a second process of the application that reaches the queue sends the mail, and the
 outbox is empty afterwards. The application without the outbox (`direct.main.ts`, two statements on
 two connections) answers 503 `leyyo.core.ServiceUnavailableError`, "Service unavailable", has saved
-the customer, and no mail follows. Its log names the queue since `@leyyo/queue` 2.0.67:
-`leyyo.queue.QueueUnavailableError`, "Queue connection main is unavailable (connect)", with
-`leyyo.sql.SqlUnavailableError` as its cause (up to 2.0.66 the logged error was the SQL one alone).
-With the table of the job dropped after the start (`leyyo_queue_outbox` on Leyyo, the outbox's
+the customer, and no mail follows. Its log names the queue: `leyyo.queue.QueueUnavailableError`,
+"Queue connection main is unavailable (connect)", with `leyyo.sql.SqlUnavailableError` as its
+cause. With the table of the job dropped after the start (`leyyo_outbox` on Leyyo, the outbox's
 `messages` on NestJS) both sides answer 500 and have saved nothing; Leyyo's log says
 `leyyo.sql.SqlQueryError`.
+
+The relay costs time (nvl-t618). The SQL outbox is not told about a commit; its relay looks every
+`intervalMs` (1000 by default, a setting of `leyyo.outbox.OutboxSettings` or an option of
+`configure`). Ten sign-ups in one run, from the 201 to the first SMTP command of the mail, sorted:
+32, 186, 355, 451, 615, 638, 717, 766, 798, 900 ms. The application that adds the job directly:
+6, 6, 6, 7, 7, 7, 7, 10, 13, 32 ms; NestJS: 6, 6, 6, 13, 13, 14, 14, 15, 15, 49 ms. The three rows
+ran at once on a machine that ran other suites; the suite asserts only that the slowest Leyyo
+sign-up waited more than 100 ms and less than 3 seconds, and that its median is above the two
+others, which stay below 500 ms. The relay of the queue's own table (2.0.67) was not timed before
+it was removed.
+
+Delivery from the outbox is at least once (nvl-t619). The relay adds the job, then deletes the
+row. The suite makes that delete fail (a trigger on the table) and kills the process; a second
+process adds the job again 60 seconds later, when the claim of the dead relay ends. pg-boss holds
+two jobs with one `event-id` header (the id of the outbox row), the worker of the sample runs both
+and the customer gets two mails. The READMEs say so ("a handler drops a second copy"); no package
+of the sample drops it, and the worker of the sample does not either: it would need a store of the
+ids it has seen, which was not written.
+
+Who makes the table (nvl-t620): in `development` and `test` the start of the process
+(`SCHEMA_ON_START`), a few milliseconds after the server listens (finding 11). Everywhere else,
+and a process that states no environment in Kubernetes counts as production, the deploy step
+`leyyo run core.schema` (in this repository with `-w @leyyo/nest-vs-leyyo-signup-email-leyyo`); it
+printed `outbox: ensured`. Without the step the process starts all the same. NestJS's store has the
+same rule (migrations at the start except with `NODE_ENV=production`, then `npx @nestjs/outbox
+migrate`), and refuses to start without them. The table is `leyyo_outbox` in the connection's
+default schema: `seq` (identity), `id`, `outbox`, `target`, `connection`, `destination`, `payload`
+(text), `order_key`, `correlation_id`, `created_at`, `attempts`, `retry_at`, `parked_at`, `failure`,
+`claimed_by`, `claimed_until`, and two indexes; a sent row is deleted.
 
 Neither side warns that a mail waits while no worker runs. Leyyo's web process logs `workers held
 back until workers.start(...)` at its start when `QUEUE_LISTENERS=off` (nvl-t611).
 
 ## What is checked and what silently breaks
 
-| Step forgotten or wrong                                                                                                    | Leyyo                                                                                                                                                                                                                                                                                           | NestJS                                                                                                       |
-| -------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| the output type of the worker's method (`@OnJob` and `@Input`, `Promise<void>`, the form of the queue README up to 2.0.64) | the process does not start: `leyyo.core.handler.untyped-output`, "The output of WelcomeMailWorker.send is unknown; nothing would whitelist it" (seen while building; `@Output('undefined')` or `leyyo gen` fixes it, and the README has the line since `@leyyo/queue` 2.0.65)                   | no such check                                                                                                |
-| a translation of one language                                                                                              | silent: the key is mailed (nvl-t605); with i18n-locale the fallback is mailed, silent                                                                                                                                                                                                           | the fallback is mailed, with a warning (nvl-t605)                                                            |
-| a language nobody translated                                                                                               | silent: the keys are mailed (nvl-t606); with i18n-locale the default language, silent                                                                                                                                                                                                           | the default language, silent (nvl-t606)                                                                      |
-| the stored language given to the call as it is, with i18n-locale                                                           | no mail: `leyyo.core.DeveloperError` (`leyyo.core.language.invalid`, "Not a language the service accepts: de"), tried four times, logged as given up, then in the failed list (nvl-t616)                                                                                                        | `locale: 'de'` falls back to English (nvl-t606)                                                              |
-| the SMTP port                                                                                                              | found at the first mail, not at the start; the mail ends in the failed list (nvl-t615)                                                                                                                                                                                                          | the same (nvl-t615)                                                                                          |
-| a permanent refusal told apart from a temporary one                                                                        | not told apart; four tries (nvl-t610)                                                                                                                                                                                                                                                           | told apart by the five lines of the documented handler; without them it would be retried too (read, not run) |
-| the customer and the mail saved together                                                                                   | together when the job is added with `{ tx }` on a queue that has `.outbox({ sql })` (nvl-t617; since `@leyyo/queue` 2.0.67); `{ tx }` without the outbox is the developer error `leyyo.queue.no-outbox` (read, not run); without `{ tx }` not together (nvl-t617, the row "job added directly") | together when `outbox.add` gets the transaction's manager (nvl-t617)                                         |
-| an invalid address                                                                                                         | 422 before anything is saved (nvl-t614)                                                                                                                                                                                                                                                         | 400 before anything is saved (nvl-t614), given the `ValidationPipe` and the DTO's decorators                 |
-| the template file's name                                                                                                   | not run                                                                                                                                                                                                                                                                                         | not run                                                                                                      |
+| Step forgotten or wrong                                                                                                    | Leyyo                                                                                                                                                                                                                                                                                                                                                                                 | NestJS                                                                                                       |
+| -------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| the output type of the worker's method (`@OnJob` and `@Input`, `Promise<void>`, the form of the queue README up to 2.0.64) | the process does not start: `leyyo.core.handler.untyped-output`, "The output of WelcomeMailWorker.send is unknown; nothing would whitelist it" (seen while building; `@Output('undefined')` or `leyyo gen` fixes it, and the README has the line since `@leyyo/queue` 2.0.65)                                                                                                         | no such check                                                                                                |
+| a translation of one language                                                                                              | silent: the key is mailed (nvl-t605); with i18n-locale the fallback is mailed, silent                                                                                                                                                                                                                                                                                                 | the fallback is mailed, with a warning (nvl-t605)                                                            |
+| a language nobody translated                                                                                               | silent: the keys are mailed (nvl-t606); with i18n-locale the default language, silent                                                                                                                                                                                                                                                                                                 | the default language, silent (nvl-t606)                                                                      |
+| the stored language given to the call as it is, with i18n-locale                                                           | no mail: `leyyo.core.DeveloperError` (`leyyo.core.language.invalid`, "Not a language the service accepts: de"), tried four times, logged as given up, then in the failed list (nvl-t616)                                                                                                                                                                                              | `locale: 'de'` falls back to English (nvl-t606)                                                              |
+| the SMTP port                                                                                                              | found at the first mail, not at the start; the mail ends in the failed list (nvl-t615)                                                                                                                                                                                                                                                                                                | the same (nvl-t615)                                                                                          |
+| a permanent refusal told apart from a temporary one                                                                        | not told apart; four tries (nvl-t610)                                                                                                                                                                                                                                                                                                                                                 | told apart by the five lines of the documented handler; without them it would be retried too (read, not run) |
+| the customer and the mail saved together                                                                                   | together when the job is added with `{ tx }` and an outbox is attached (nvl-t617); without `{ tx }` not together (nvl-t617, the row "job added directly")                                                                                                                                                                                                                             | together when `outbox.add` gets the transaction's manager (nvl-t617)                                         |
+| the line that attaches the outbox, with `{ tx }` still passed (nvl-t621)                                                   | in `test` and `development` it works: 201 and the mail, the job kept in the memory of the process, one developer warning `leyyo.outbox.memory` at the first sign-up, which names the line to add; a process that dies loses its jobs (read, not run). In production the process starts, and every sign-up answers 500 with `leyyo.outbox.memory-refused` in the log; nothing is saved | not run                                                                                                      |
+| the table of the outbox in production (nvl-t620)                                                                           | found at the first sign-up, not at the start: 500 for every sign-up, a warning of the relay every second                                                                                                                                                                                                                                                                              | the start fails with `OutboxSchemaError` and the command to run                                              |
+| an invalid address                                                                                                         | 422 before anything is saved (nvl-t614)                                                                                                                                                                                                                                                                                                                                               | 400 before anything is saved (nvl-t614), given the `ValidationPipe` and the DTO's decorators                 |
+| the template file's name                                                                                                   | not run                                                                                                                                                                                                                                                                                                                                                                               | not run                                                                                                      |
 
 ## Code counted
 
@@ -186,22 +228,31 @@ Files and lines without blank lines and comments, of `src/` of each application.
 |                         | Leyyo | Leyyo with i18n-locale | NestJS |
 | ----------------------- | ----- | ---------------------- | ------ |
 | TypeScript files        | 12    | 12                     | 10     |
-| TypeScript lines        | 191   | 194                    | 215    |
+| TypeScript lines        | 193   | 196                    | 215    |
 | template and text files | 3     | 3                      | 3      |
 | template and text lines | 18    | 18                     | 14     |
 
 The parts, in lines: on Leyyo the DTOs 38, the controller 35, the dispatcher 11, the worker 27, the
-store 14, the list of failed mails 21, the start and setup files 45; on NestJS the module 55, the
+store 14, the list of failed mails 21, the start and setup files 47; on NestJS the module 55, the
 entity and the DTO 23, the controller 12, the service 31, the mailable 21, the handler 32, the list
 of failed mails 22, the environment and the start 19. The Leyyo application reads its connections
 from the environment through the packages' own keys; the NestJS application writes `env.ts` (16
 lines) for them.
 
-The outbox costs the Leyyo application five lines and two changed ones: in the controller an import,
-the SQL connection injected (two lines) and the transaction around the two writes (two lines); the
-entry's `QueuePgboss.configure(...)` gets `.outbox({ sql: 'main' })`, and the dispatcher's method
-takes `options?: DispatchOptions` and passes them on. Before it (the row "job added directly",
-`@leyyo/queue` up to 2.0.66) the rows were 186 and 189 lines, the controller 30.
+What the outbox costs the Leyyo application, and how that moved:
+
+|                                       | job added directly (up to `@leyyo/queue` 2.0.66) | the queue's own outbox (2.0.67 and 2.0.68)              | `@leyyo/outbox` (2.0.69 and later)                       |
+| ------------------------------------- | ------------------------------------------------ | ------------------------------------------------------- | -------------------------------------------------------- |
+| lines (Leyyo, with i18n-locale)       | 186, 189                                         | 191, 194                                                | 193, 196                                                 |
+| the controller                        | 30                                               | 35                                                      | 35                                                       |
+| lines of the entry for it             | 0                                                | 0 (`.outbox({ sql: 'main' })` on a line that was there) | 2 (an import, the `OutboxSql` line)                      |
+| `@leyyo/*` packages in `package.json` | 15                                               | 15                                                      | 17 (`@leyyo/outbox`, `@leyyo/outbox-sql`)                |
+| a deploy step for the table           | none                                             | none (the relay made the table)                         | `leyyo run core.schema` outside `development` and `test` |
+
+In the controller: an import, the SQL connection injected (two lines) and the transaction around
+the two writes (two lines); the dispatcher's method takes `options?: DispatchOptions` and passes
+them on. The line counts leave out `direct.main.ts`, `memory.main.ts`, `set.main.ts` and their two
+classes, which are rows of their own.
 
 ## Installing
 
@@ -224,6 +275,17 @@ topic therefore depends on class-validator `^0.14.4`, a copy of its own.
   (nvl-t612).
 - Ahead: the copies of a mail sent twice carry one `Message-ID` (nvl-t613).
 - Ahead: the mail has a text part next to the HTML without a line of code (nvl-t603).
+- Ahead: the mail leaves 6 to 49 ms after the 201; Leyyo's outbox is read once a second, 32 to 900
+  ms in the same run, where Leyyo adding the job directly took 6 to 32 ms (nvl-t618; one run, a
+  busy machine).
+- Ahead: in production a missing outbox table stops the start with the command to run; Leyyo
+  starts, answers 500 to every sign-up and warns once a second (nvl-t620).
+- Ahead: one store. Leyyo's job crosses two (the outbox table, then pg-boss), each delivering at
+  least once: a relay that dies between its add and its delete gives the customer a second mail a
+  minute later (nvl-t619).
+- Ahead: the outbox table exists before the server listens; on Leyyo the first sign-up of an empty
+  database in `development` or `test` can answer 500 while the start makes the table (finding 11:
+  17 of 48 starts by hand, not in the suite).
 - Equal: the request does not wait for the mail (nvl-t602); the English and the Turkish mail
   (nvl-t603, nvl-t604); the name escaped in the body (nvl-t607); two failures retried, the mail sent
   on the third try (nvl-t608); four tries and a list of the failed mails over a few lines of code,
@@ -233,11 +295,12 @@ topic therefore depends on class-validator `^0.14.4`, a copy of its own.
   connection (nvl-t613); an invalid address refused (nvl-t614); a wrong SMTP port found only at the
   first mail (nvl-t615); the customer and the mail written in one transaction, and nothing saved
   when that write fails (nvl-t617; NestJS was ahead up to `@leyyo/queue` 2.0.66, which had no
-  outbox: the customer was saved, the request answered 503 and no mail followed).
-- Ahead: the outbox table is made before the first request; on Leyyo the first sign-up of an empty
-  database can fail while the relay creates its table (finding 11, seen by hand, not in the suite).
-- Leyyo ahead: fewer lines (191 against 215); the retry limit of four is its default, where NestJS
-  needed a `retry` option for the same run; a worker method without a known output stops the start.
+  outbox: the customer was saved, the request answered 503 and no mail followed); the outbox table
+  made at the start outside production and by a command of the package in production (nvl-t620).
+- Leyyo ahead: fewer lines (193 against 215; 191 with the queue's own outbox of 2.0.67); the retry
+  limit of four is its default, where NestJS needed a `retry` option for the same run; a worker
+  method without a known output stops the start; a forgotten outbox line is warned about in
+  development and refused in production (nvl-t621).
 
 ## Findings against Leyyo
 
@@ -262,14 +325,13 @@ again` with `"attempt":4,"isFinal":true` (nvl-t609, nvl-t610, nvl-t616). Up to 2
    (read, not run). The sample up to 2.0.64 (`@OnJob`, `@Input`, a method returning
    `Promise<void>`) did not start: `leyyo.core.handler.untyped-output`, "The output of
    WelcomeMailWorker.send is unknown; nothing would whitelist it".
-8. Fixed in `@leyyo/queue` 2.0.67: the customer and the job are saved together through the outbox
-   of the queue (`.outbox({ sql })`, `add(..., { tx })`); with the queue unreachable the request
-   answers 201 and the mail is sent once a process reaches the queue (nvl-t617). Up to 2.0.66 the
-   request answered 503 `leyyo.core.ServiceUnavailableError` and the customer existed without a
-   mail; the application written that way still does (nvl-t617, the row "job added directly"). Its
-   logged error names the queue now, `leyyo.queue.QueueUnavailableError` with
-   `leyyo.sql.SqlUnavailableError` as its cause; up to 2.0.66 it was `leyyo.sql.SqlUnavailableError`,
-   "SQL database main is unavailable (connect)", alone.
+8. Fixed in `@leyyo/queue` 2.0.67, rebuilt in 2.0.69: the customer and the job are saved together,
+   the job in the outbox of `@leyyo/outbox` (`OutboxSql...attach()`, `add(..., { tx })`); with the
+   queue unreachable the request answers 201 and the mail is sent once a process reaches the queue
+   (nvl-t617). Up to 2.0.66 the request answered 503 `leyyo.core.ServiceUnavailableError` and the
+   customer existed without a mail; the application written that way still does (nvl-t617, the row
+   "job added directly"). Its logged error names the queue, `leyyo.queue.QueueUnavailableError`
+   with `leyyo.sql.SqlUnavailableError` as its cause.
 9. The README of `@leyyo/template` has no sample of a render outside a request (a worker); the way
    used here, `TemplateMustache.create().attach()` and `render` on the result, was found in a
    comment of the source.
@@ -278,23 +340,41 @@ again` with `"attempt":4,"isFinal":true` (nvl-t609, nvl-t610, nvl-t616). Up to 2
     object literal is used where an instance of class `WelcomeMailInput` is expected"); the
     controller builds the instance field by field.
 
-11. New with the outbox (`@leyyo/queue` 2.0.67): the first sign-up of a database that has no
-    `leyyo_queue_outbox` yet can fail. The relay creates the table on its first round and a job
-    written before that creates it in the caller's transaction; when the two meet, the request
-    answers 409 `leyyo.sql.SqlDuplicateError`, "SQL database main rejected the statement: the key is
-    taken (transaction)", with `pg_class` or `pg_type` as the table in its params, or 500
-    `leyyo.core.InternalError` (logged: `relation "leyyo_queue_outbox" already exists`), and the
-    customer is not saved. Seen by hand, not in the suite: of 16 starts on an empty schema with one
-    sign-up sent the moment the server listened, 10 answered 409, 2 answered 500 and 4 answered 201.
-    The suite waits for the table before it signs up. A second request, or a database that has the
-    table (the `CREATE TABLE` of the queue README run as a migration), is not affected (read, not
-    run).
-12. The outbox table has no schema, no environment key and one name for every application
-    (`leyyo_queue_outbox`; another only by `.outbox({ sql, table })` in the code); its rows are
-    told apart by the name of the queue connection. Two processes whose queue connection is `main`
-    with different `QUEUE_PGBOSS_SCHEMA` values in one database would relay each other's jobs (read
-    in the README and the source, not run); the suite gives every row a `search_path` of its own for
-    this.
+11. Narrower since `@leyyo/queue` 2.0.69, not gone: the first sign-up of a database that has no
+    outbox table yet can fail in `development` and `test`. The start makes `leyyo_outbox`, but the
+    server listens first: the log has `http server listening` about 20 ms before `outbox started`.
+    A sign-up in between answers 500 `leyyo.core.InternalError` and the customer is not saved.
+    Seen by hand, not in the suite: with one sign-up sent the moment the server listened, 7, 6 and
+    4 of 16 starts on an empty schema answered 500 (17 of 48). With the queue's own table (2.0.67)
+    it was 12 of 16, as 409 `leyyo.sql.SqlDuplicateError` or 500. The suite waits for the table.
+    A database that has the table is not affected.
+12. The outbox table has no schema and no environment key, and one name for every application
+    (`leyyo_outbox`; another only by `configure({ sql, table })` in the code, and the name takes
+    no dot). Its rows are told apart by the name of the outbox, `main` by default. Two
+    applications with an outbox `main` in one database would claim each other's rows and add them
+    to their own queue connection `main` (read in the README and the source, not run); the suite
+    gives every row a `search_path` of its own for this.
+13. New with `@leyyo/outbox`: the mail leaves up to a second after the 201 (nvl-t618: 32 to 900 ms
+    where the direct add took 6 to 32 ms and NestJS 6 to 49 ms). The relay of the SQL store is not
+    woken by a commit of its own process (the memory outbox is); it reads the table every
+    `intervalMs`.
+14. New with `@leyyo/outbox`: in production the table is not made at the start, and a process
+    without it starts, logs `outbox started` and `application started`, then answers 500 to every
+    sign-up while the relay logs `outbox round failed` at `warn` every second (nvl-t620). The
+    README of `@leyyo/outbox` says "a store that cannot open fails" the start; a missing table is
+    not found by that. `leyyo run core.schema --dry-run` printed `outbox --dry-run: nothing
+changed` while the table was missing (seen by hand); the run without the flag printed `outbox:
+ensured` and made it (nvl-t620).
+15. New with `@leyyo/outbox`: a job can reach the queue twice (nvl-t619), and nothing of the sample
+    drops the copy: the customer gets two mails, a minute apart. Both jobs carry the `event-id`
+    header; the queue README leaves the drop to the handler and shows no code for it. The changelog
+    of `@leyyo/queue` 2.0.68 says its outbox "never sends a job twice"; that outbox was removed in
+    2.0.70 and the sentence was not tested.
+16. The outbox moved twice in three days: `.outbox({ sql })` of `@leyyo/queue` 2.0.67 was
+    deprecated in 2.0.69 and removed in 2.0.70, all patch releases; the sample of 2.0.67 stopped
+    compiling (TS2345 on `.outbox({ sql: 'main' })`). Neither the README nor the changelog says
+    what happens to jobs still waiting in `leyyo_queue_outbox` at the upgrade; no code of 2.0.70
+    names that table (read, not run).
 
 ## Not measured
 
@@ -304,9 +384,14 @@ again` with `"attempt":4,"isFinal":true` (nvl-t609, nvl-t610, nvl-t616). Up to 2
 - Leyyo's default wait for a killed worker's job (15 minutes) and NestJS's default of 20 attempts
   with a backoff up to five minutes: both read in the documentation, not run.
 - A process killed between the commit of the customer and the relay's add to the queue; nvl-t617
-  keeps the queue unreachable instead and lets a second process deliver. A job the relay parks
-  after `maxAttempts`, the outbox on MySQL and SQLite, and the outbox of `@leyyo/entity` were not
-  tried.
+  keeps the queue unreachable instead and lets a second process deliver, and nvl-t619 kills the
+  relay after its add. A job the relay parks after `maxAttempts`, the outbox on MySQL and SQLite,
+  a smaller `intervalMs` or `leaseMs`, a handler that drops a second copy by its `event-id`, and
+  the outbox of `@leyyo/entity` were not tried.
+- The relay of the queue's own outbox table (`@leyyo/queue` 2.0.67 and 2.0.68) was not timed before
+  it was removed, so nvl-t618 has no "before" other than the direct add.
+- NestJS in production with its migrations applied, a NestJS consumer that sees a message twice,
+  and a NestJS module without a store.
 - Putting a failed mail back (`retryFailed` of the queue, the requeue of `OutboxDeadLetters`).
 - A wrong template name, a broken template, attachments, TLS and SMTP authentication (the fake
   server speaks neither).

@@ -1,0 +1,8 @@
+{
+  "velo.shop.OrderLine": "2.0.0",
+  "velo.shop.OrderLine.bikeId": "2.0.0",
+  "velo.shop.OrderLine.quantity": "2.0.0",
+  "velo.shop.PrjConfig": "2.0.0",
+  "velo.shop.PrjConfig.host": "2.0.0",
+  "velo.shop.PrjConfig.port": "2.0.0"
+}

@@ -1,0 +1,20 @@
+{
+  "velo.shop.Bike": "2.0.0",
+  "velo.shop.Bike.category": "2.0.0",
+  "velo.shop.Bike.id": "2.0.0",
+  "velo.shop.Bike.inStock": "2.0.0",
+  "velo.shop.Bike.isElectric": "2.0.0",
+  "velo.shop.Bike.model": "2.0.0",
+  "velo.shop.Bike.name": "2.0.0",
+  "velo.shop.Bike.priceCents": "2.0.0",
+  "velo.shop.Customer": "2.0.0",
+  "velo.shop.Customer.email": "2.0.0",
+  "velo.shop.Customer.familyName": "2.0.0",
+  "velo.shop.Customer.givenName": "2.0.0",
+  "velo.shop.Customer.id": "2.0.0",
+  "velo.shop.Customer.isAdmin": "2.0.0",
+  "velo.shop.Customer.nickname": "2.0.0",
+  "velo.shop.PrjConfig": "2.0.0",
+  "velo.shop.PrjConfig.host": "2.0.0",
+  "velo.shop.PrjConfig.port": "2.0.0"
+}

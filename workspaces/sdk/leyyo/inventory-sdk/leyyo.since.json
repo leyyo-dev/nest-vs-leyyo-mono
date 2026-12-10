@@ -1,0 +1,22 @@
+{
+  "velo.inventory.OutOfStockError": "2.0.0",
+  "velo.inventory.OutOfStockError.available": "2.0.0",
+  "velo.inventory.OutOfStockError.sku": "2.0.0",
+  "velo.inventory.Reservation": "2.0.0",
+  "velo.inventory.Reservation.quantity": "2.0.0",
+  "velo.inventory.Reservation.reservationId": "2.0.0",
+  "velo.inventory.Reservation.sku": "2.0.0",
+  "velo.inventory.Reserve": "2.0.0",
+  "velo.inventory.Reserve.quantity": "2.0.0",
+  "velo.inventory.Reserve.sku": "2.0.0",
+  "velo.inventory.Sku": "2.0.0",
+  "velo.inventory.Sku.sku": "2.0.0",
+  "velo.inventory.SkuNotFoundError": "2.0.0",
+  "velo.inventory.SkuRetiredError": "2.0.0",
+  "velo.inventory.SkuRetiredError.replacedBy": "2.0.0",
+  "velo.inventory.Stock": "2.0.0",
+  "velo.inventory.Stock.available": "2.0.0",
+  "velo.inventory.Stock.inStock": "2.0.0",
+  "velo.inventory.Stock.sku": "2.0.0",
+  "velo.inventory.Stock.warehouse": "2.0.0"
+}

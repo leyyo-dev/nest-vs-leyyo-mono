@@ -26,6 +26,11 @@ Tested (2026-12-04, macOS): Node.js 24.22.1, TypeScript 6.0.3, PostgreSQL 16.15,
 Re-run (2026-12-07) after the record stores moved out of `@leyyo/entity`: `@leyyo/record-postgres` 0.1.0
 on `@leyyo/record-sql` 0.1.0 in place of `@leyyo/entity-postgres` and `@leyyo/entity-sql`,
 `@leyyo/entity` 2.0.75; every test passed as before.
+Re-run (2026-12-10, Node.js 24.22.1) for nvl-t719, which had said that 20 unconditional entity writes
+at once always land and failed twice on a busy machine: `@leyyo/core` 2.0.168, `@leyyo/server`
+2.0.78 on `@leyyo/server-node` 2.0.23, `@leyyo/sql` 2.0.38, `@leyyo/entity` 2.0.75 with
+`@leyyo/entity-http` 2.0.48, `@leyyo/record` 0.1.2, `@leyyo/security` 2.0.34; the NestJS side,
+TypeORM 1.1.4 and pg 8.23.1 as above.
 
 The unique conflict on the same database is `workspaces/conflict` (nvl-t302 to nvl-t318): what a
 taken email answers, the race of 8 inserts (nvl-t316) and an update to a taken value (nvl-t317).
@@ -129,11 +134,11 @@ The bodies of the refused write (`...` of a Leyyo body is `time` and `correlatio
 
 ## Each client sends only what it changed (PATCH)
 
-| Row               | `PATCH { stock }` then `PATCH { price }` | Both at once                     | Test     |
-| ----------------- | ---------------------------------------- | -------------------------------- | -------- |
-| Leyyo, statements | both kept                                | both kept                        | nvl-t709 |
-| NestJS, `update`  | both kept                                | both kept                        | nvl-t709 |
-| Leyyo, entity     | both kept, `_revision` 3                 | both kept (20 at once: nvl-t719) | nvl-t709 |
+| Row               | `PATCH { stock }` then `PATCH { price }` | Both at once                    | Test     |
+| ----------------- | ---------------------------------------- | ------------------------------- | -------- |
+| Leyyo, statements | both kept                                | both kept                       | nvl-t709 |
+| NestJS, `update`  | both kept                                | both kept                       | nvl-t709 |
+| Leyyo, entity     | both kept, `_revision` 3                 | both kept (6 at once: nvl-t719) | nvl-t709 |
 
 A `PATCH` of different fields loses nothing on any row, with no code for it: `update(id, dto)` of
 TypeORM and the statement of the Leyyo repository set only the given columns. The Leyyo repository
@@ -200,17 +205,18 @@ The stock is 100; 20 requests sell one bike each.
 
 ## 20 writers of one bike at once
 
-| Row                                                    | Answers                                                                                                            | Lost without a word                | Test     |
-| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ | ---------------------------------- | -------- |
-| Leyyo, entity, all with `If-Match: "rev-1"`            | 1 × 200, 19 × 412                                                                                                  | none                               | nvl-t717 |
-| Leyyo, entity, all with `?revision=1`                  | 1 × 200, 19 × 409                                                                                                  | none                               | nvl-t717 |
-| Leyyo, check by hand, all with `version: 1`            | 1 × 200, 19 × 409                                                                                                  | none                               | nvl-t717 |
-| NestJS, check by hand, all with `version: 1`           | 1 × 200, 19 × 409                                                                                                  | none                               | nvl-t717 |
-| NestJS, optimistic lock on read, all with `version: 1` | more than one 200 (20 × 200 in the runs here), the rest 500                                                        | all but the last                   | nvl-t718 |
-| Leyyo, statements, `PATCH` without a revision          | 20 × 200                                                                                                           | last one wins                      | nvl-t719 |
-| NestJS, `update`, `PATCH` without a revision           | 20 × 200                                                                                                           | last one wins                      | nvl-t719 |
-| Leyyo, entity, `PATCH` or `PUT` without a revision     | 20 × 200, `_revision` 21 (since `@leyyo/entity` 2.0.73; before: 1 × 200 and 19 × 409 in the runs)                  | last one wins                      | nvl-t719 |
-| The same with 100 writers at once                      | Leyyo statements and NestJS `update`: 100 × 200; Leyyo entity: most 200 (84 and 88 in the runs here), the rest 409 | entity: none, one revision per 200 | nvl-t719 |
+| Row                                                           | Answers                                                                                                                                                               | Lost without a word                            | Test     |
+| ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- | -------- |
+| Leyyo, entity, all with `If-Match: "rev-1"`                   | 1 × 200, 19 × 412                                                                                                                                                     | none                                           | nvl-t717 |
+| Leyyo, entity, all with `?revision=1`                         | 1 × 200, 19 × 409                                                                                                                                                     | none                                           | nvl-t717 |
+| Leyyo, check by hand, all with `version: 1`                   | 1 × 200, 19 × 409                                                                                                                                                     | none                                           | nvl-t717 |
+| NestJS, check by hand, all with `version: 1`                  | 1 × 200, 19 × 409                                                                                                                                                     | none                                           | nvl-t717 |
+| NestJS, optimistic lock on read, all with `version: 1`        | more than one 200 (20 × 200 in the runs here), the rest 500                                                                                                           | all but the last                               | nvl-t718 |
+| Leyyo, statements, `PATCH` without a revision                 | 20 × 200                                                                                                                                                              | last one wins                                  | nvl-t719 |
+| NestJS, `update`, `PATCH` without a revision                  | 20 × 200                                                                                                                                                              | last one wins                                  | nvl-t719 |
+| Leyyo, entity, `PATCH` or `PUT` without a revision, 6 at once | 6 × 200, `_revision` 7, always: a write has 6 tries and only 5 others can come between                                                                                | last one wins                                  | nvl-t719 |
+| The same, 20 at once                                          | each 200 or 409 `RevisionConflictError`; 20 × 200 on a quiet machine, 13 to 19 × 200 beside twelve busy processes (with `@leyyo/entity` 2.0.72: 1 × 200 and 19 × 409) | none: one revision per 200, the last 200 stays | nvl-t719 |
+| The same with 100 writers at once                             | Leyyo statements and NestJS `update`: 100 × 200; Leyyo entity: 84 and 88 × 200 on a quiet machine, 11 to 15 × 200 beside twelve busy processes, the rest 409          | entity: none, one revision per 200             | nvl-t719 |
 
 - **A check in the `WHERE` of the write holds under 20 writers on both sides, and no answer is a
   500** (nvl-t717): the entity routes of Leyyo with no code, and both hand-written rows.
@@ -219,17 +225,42 @@ The stock is 100; 20 requests sell one bike each.
   version 1 all passed in the runs here, each answered 200, and 19 prices were overwritten. The
   stored version afterwards was between 1 and 4, not 21, because each `save` also writes the
   version its entity carries.
-- **Since `@leyyo/entity` 2.0.73 the entity routes of Leyyo take 20 writers that named no
-  revision** (nvl-t719). Twenty `PATCH`es, and twenty `PUT`s, at once without `If-Match` and
-  without `?revision` are all answered 200 and the record is at revision 21: when another write
-  came between its read and its write, the repository reads the record again and tries again, up
-  to 5 more times (`RevisionSettings.conflictRetries`), waiting a random time that doubles per
-  try. With 2.0.72 one or a few were written and the others got 409 `RevisionConflictError`,
-  "changed since it was read".
-- **Past those tries the 409 is back.** Of 100 unconditional `PATCH`es of one bike at once, 12 to
-  16 were answered 409 "changed since it was read" in the runs here (of 50, 1 or 2; of 200, 72 to
-  80, probed, not asserted), although no revision was sent; nothing is lost (the revision moves
-  once per 200). The rows on statements and on TypeORM accept all 100.
+- **Up to 6 writers at once that named no revision always land on the entity routes of Leyyo;
+  beyond 6 it depends on timing** (nvl-t719). Since `@leyyo/entity` 2.0.73, when another write
+  came between the read and the write of a `PATCH` or `PUT` without `If-Match` and without
+  `?revision`, the repository reads the record again and tries again, up to 5 more times
+  (`RevisionSettings.conflictRetries`), waiting a random time before each (at most 20 ms before
+  the first, doubled per try, at most 500 ms). A try fails only when another writer's write
+  landed since its read, and every writer lands once, so a writer runs out of its 6 tries only
+  when 6 others landed in between: with 6 at once that cannot happen, whatever the timing, and
+  the suite asserts 6 × 200 and revision 7. With 7 or more it can.
+- **Of 20 at once all were 200 on a quiet machine, and 4 and 5 were refused with 409 in two runs
+  on a busy one** (2026-12-07 and 2026-12-10, load average 15 to 35; beside twelve processes
+  that only burn CPU, 1 to 7 of 20 were refused in six runs, and 85 to 89 of 100). The random
+  wait spreads the writers out only when the machine has time for them. With 2.0.72 one was
+  written and 19 refused. What the suite asserts for 20 and for 100 at once is what holds either
+  way: each answer is a 200 or the 409 below, every 200 carries a revision of its own (2, 3, ...
+  with no gap, in the body and in `ETag`), the record ends at 1 plus the number of 200s with the
+  price of the last 200, at least 6 land, and of 100 at least one is refused. Nothing is lost
+  without a word: a writer that was not written is told so.
+- **The refused caller gets a clear error with a wrong reason.** The body is
+  `{"name":"leyyo.entity.RevisionConflictError","message":"velo.shop.Bike <id> changed since it was read","params":{"entity":"velo.shop.Bike","id":"<id>"},"status":409,...}`:
+  the name, the entity and the id are there and a client can match on the name and send the
+  write again. The message says "changed since it was read" to a caller that read nothing and
+  named no revision, and neither the body nor the README of `@leyyo/entity` says that the tries
+  ran out or that sending the same request again is safe. The tries are a documented setting:
+  `{ "leyyo.entity.RevisionSettings": { "conflictRetries": 5, "retryDelayMs": 20, "maxRetryDelayMs": 500 } }`
+  (read from the package, other values not run here); 0 refuses at the first conflict.
+- **`update()` of TypeORM and Leyyo's own statements answer 200 to all 20 and all 100, on a busy
+  machine too**, because they compare nothing: one `UPDATE` each, queued by the row lock of
+  PostgreSQL, the last one wins. That is the same outcome the entity routes reach for the writes
+  they accept (the last 200 stays); the difference is that the entity routes read, build the
+  record and write it under a revision check, and refuse a writer whose tries ran out instead of
+  queueing it. A caller of the entity routes that sends unconditional writes in bursts has to
+  expect a 409 and send again; a caller of the other two rows never sees one.
+- **The README of `@leyyo/entity` 2.0.75 says more than holds**: "so 20 concurrent `PATCH`es
+  without a revision all land, the last one winning (nvl-t716, nvl-t719; entity-t785)". That is
+  true for 6; for 20 it is what a quiet machine shows.
 
 ## The row is locked by another transaction
 
@@ -257,7 +288,8 @@ The suite holds `SELECT ... FOR UPDATE` on the row in a transaction of its own.
 - **`@leyyo/entity`**: every record has `_revision`, moved on by every write. `update`, `replace`,
   `trash` and `remove` take `{ revision }` and throw `RevisionConflictError` (409) at another one,
   checked in the write's transaction. A write without a revision is tried again after a conflict
-  (`RevisionSettings.conflictRetries`, 5). Run here: nvl-t716, nvl-t719.
+  (`RevisionSettings.conflictRetries`, 5), so up to 6 at once always land and more may be
+  refused with 409. Run here: nvl-t716, nvl-t719.
 - **`@leyyo/entity-http`**: `ETag: "rev-N"` on every single record, 304 for `If-None-Match`,
   `If-Match` on `PUT`, `PATCH` and `DELETE` (412), `?revision` on `PUT`, `PATCH` and `DELETE`
   (409); `requireRevision` on the API or the entity for 428 without one. Run here: nvl-t706,
@@ -314,10 +346,13 @@ only when they are served. With 2.0.41 the start asked for a provider with a sch
   (nvl-t714).
 - **Equal: a locked row**: both wait, both go on afterwards, both fail the statement at a timeout
   that is one option (nvl-t720, nvl-t721).
-- **Equal: 20 writers that name no revision are all written** (nvl-t719), since `@leyyo/entity`
-  2.0.73; before, the entity routes of Leyyo answered 409 to most of them. **Ahead: with 100 at
-  once** `update` of TypeORM, like Leyyo's own statements, still accepts all, and the entity
-  routes answer 409 to some (12 to 16 in the runs here) once the repository's 5 tries are used.
+- **Equal: up to 6 writers at once that name no revision are all written** (nvl-t719), since
+  `@leyyo/entity` 2.0.73; before, the entity routes of Leyyo answered 409 to all but one.
+  **Ahead: past 6 at once** `update` of TypeORM, like Leyyo's own statements, accepts every
+  write whatever the load (20 of 20, 100 of 100, the last one wins), and the entity routes
+  answer 409 to those whose 5 tries were used: none of 20 on a quiet machine, 4 and 5 of 20 in
+  two runs on a busy one (2026-12-07, 2026-12-10), 12 to 16 of 100 quiet and 85 to 89 of 100
+  busy.
 - **Equal: an entity needs no security provider to start.** The NestJS application starts with
   its module; since `@leyyo/entity-http` 2.0.44 the Leyyo entity row starts without one too
   (before, it needed 13 lines for a scheme no call reached).
@@ -343,11 +378,13 @@ only when they are served. With 2.0.41 the start asked for a provider with a sch
    `params` are `{ entity, id }`, and the answer has no `ETag`. The client reads the record again
    to learn it; the hand-written rows of both sides say it (`current: 2`, nvl-t708).
 4. **Changed in `@leyyo/entity` 2.0.73: an unconditional entity write is tried again, and is
-   refused only past 5 tries** (nvl-t719). Of 20 `PATCH`es at once without a revision all 20 are
-   200 (with 2.0.72: 19 answered
-   `{"name":"leyyo.entity.RevisionConflictError","message":"velo.shop.Bike <id> changed since it was read",...,"status":409}`).
-   Of 100 at once some still get that 409 (12 to 16 in the runs here), although the caller read
-   nothing and named no revision.
+   refused only past 5 tries** (nvl-t719). Of 6 `PATCH`es at once without a revision all 6 are
+   always 200; of 20 all were 200 on a quiet machine (with 2.0.72: 19 answered
+   `{"name":"leyyo.entity.RevisionConflictError","message":"velo.shop.Bike <id> changed since it was read",...,"status":409}`)
+   and 4 and 5 got that 409 in two runs on a busy one; of 100 at once 12 to 16 got it quiet and
+   85 to 89 busy, although the caller read nothing and named no revision. The message does not
+   say that the tries ran out, and the README of `@leyyo/entity` 2.0.75 states "20 concurrent
+   `PATCH`es without a revision all land" without the condition.
 5. **`repo.update(id, changes)` without `{ revision }` in a handler that read first loses the
    update, and since `@leyyo/entity` 2.0.73 it loses more of them without a word** (nvl-t716):
    two overlapping sales are both 201, stock 99, as before; 20 sales at once are now 20 × 201 with
@@ -403,10 +440,12 @@ only when they are served. With 2.0.41 the start asked for a provider with a sch
 - **Prisma, MikroORM and Sequelize** on the NestJS side: TypeORM is the documented default; the
   unique conflict with Prisma is in `workspaces/conflict`.
 - **How often a race is lost**: the counts "in the runs here" (17 and more lost sales of 20, 12
-  to 16 refused entity writes of 100, 20 of 20 passed optimistic reads) are what this machine
+  to 16 refused entity writes of 100 and none of 20 on a quiet machine, 85 to 89 of 100 and 1 to
+  7 of 20 beside twelve busy processes, 20 of 20 passed optimistic reads) are what this machine
   showed; the tests assert only that sales are lost, that at least one of 100 unconditional
-  entity writes is refused and that more than one optimistic read passes (nvl-t713, nvl-t718,
-  nvl-t719). The 20 sales of nvl-t716 and the 20 writers of nvl-t719 are asserted exactly.
+  entity writes is refused, that at least 6 of 20 and of 100 land and that more than one
+  optimistic read passes (nvl-t713, nvl-t718, nvl-t719). The 20 sales of nvl-t716 and the 6
+  writers of nvl-t719 are asserted exactly.
 - **`@Entity(fqn, { requireRevision: true })`**, `requireRevision` over GraphQL, and other values
   of `RevisionSettings` (`conflictRetries`, `retryDelayMs`): read, not run.
 - Timings.

@@ -3,7 +3,7 @@
 // the content is checked against the declared type.
 import { strict as assert } from 'node:assert';
 import { join } from 'node:path';
-import { afterAll, afterEach, beforeAll, describe, test } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, test } from 'vitest';
 import type { ShopApp } from '@leyyo/nest-vs-leyyo-shared/testing';
 import {
   buffersOf,
@@ -27,6 +27,7 @@ import {
 } from './uploads.ts';
 
 const TEST_TIMEOUT_MS = 120_000;
+const DAY_MS = 24 * 3_600_000;
 const PNG = { filename: 'poster.png', type: 'image/png' };
 
 /** The answer to an uploaded video. */
@@ -53,6 +54,8 @@ describe('Leyyo: a large upload', () => {
   const hash = video.hash();
   const forms: FormUpload[] = [];
   const chunked: TusUpload[] = [];
+  /** The parts in the bucket's folder when a test starts: an earlier test's, never this one's. */
+  let partsBefore: readonly Kept[] = [];
 
   /** A form sent as a stream; its connection is gone when its test ends, however it ends. */
   const form = (path: string, content = video): FormUpload => {
@@ -68,9 +71,15 @@ describe('Leyyo: a large upload', () => {
   };
   /** The temp folder once it is empty, or what it still holds after 5 s. */
   const tempLeft = (): Promise<Kept[]> => filesWhen(dir.temp, (files) => files.length === 0);
-  /** The parts of chunked uploads on their way into the bucket. */
-  const partsNow = async (): Promise<Kept[]> =>
+  /** The parts and records of all chunked uploads on their way into the bucket. */
+  const partsOnDisk = async (): Promise<Kept[]> =>
     (await filesOf(dir.parts)).filter((f) => f.name.startsWith('mp-'));
+  /**
+   * The parts of the chunked uploads of the test that runs. What a test leaves in the bucket's
+   * folder is asserted by that test; it never reaches the count of the next one.
+   */
+  const partsNow = async (): Promise<Kept[]> =>
+    (await partsOnDisk()).filter((f) => !partsBefore.some((k) => k.name === f.name));
   /** The objects of the bucket that are not in `known`. */
   const newObjects = async (known: readonly Kept[]): Promise<Kept[]> =>
     (await filesOf(dir.objects)).filter((f) => !known.some((k) => k.name === f.name));
@@ -82,6 +91,10 @@ describe('Leyyo: a large upload', () => {
       await dir.remove();
       throw e;
     });
+  });
+
+  beforeEach(async () => {
+    partsBefore = await partsOnDisk();
   });
 
   afterEach(async () => {
@@ -162,7 +175,10 @@ describe('Leyyo: a large upload', () => {
       assert.equal(created.headers['tus-max-size'], String(2 * 1024 * MIB));
       assert.match(created.headers.location ?? '', /^\/videos\/chunked\/[\w-]{32}$/);
       // Six chunks of 8 MiB: every one answers 204 with the offset.
-      const chunks = await costOf(app, () => upload.sendTo(6 * CHUNK_BYTES));
+      const chunks = await costOf(
+        app,
+        ...[1, 2, 3, 4, 5, 6].map((n) => () => upload.sendTo(n * CHUNK_BYTES)),
+      );
       const sixth = upload.last;
       assert.equal(sixth.status, 204);
       assert.equal(sixth.headers?.['upload-offset'], String(6 * CHUNK_BYTES));
@@ -190,7 +206,7 @@ describe('Leyyo: a large upload', () => {
       assert.deepEqual(await partsNow(), []);
       // Finding: every chunk costs the server processor time and memory outside the buffers. The
       // 48 MiB of the six chunks take more than ten times the processor time of a form of 64 MiB
-      // on the temp storage, and leave the process more than 128 MiB larger.
+      // on the temp storage, and the process is more than 128 MiB larger after one of them.
       const whole = await costOf(app, () => postForm(app, '/videos/temp', video));
       assert.ok(
         chunks.cpuMs > 10 * whole.cpuMs,
@@ -255,7 +271,7 @@ describe('Leyyo: a large upload', () => {
   );
 
   test(
-    '[nvl-t876] Leyyo: a chunked upload cut at 60 % goes on from its last whole chunk; a terminated one leaves no part behind',
+    '[nvl-t876] Leyyo: a chunked upload cut at 60 % goes on from its last whole chunk; one left alone keeps its part for 24 hours, a terminated one leaves none behind',
     async () => {
       // 48 MiB here, since every chunk costs the server seconds (nvl-t873): 60 % are 28.8 MiB.
       const ride = new Video(48 * MIB);
@@ -279,7 +295,23 @@ describe('Leyyo: a large upload', () => {
       const dropped = tus(ride);
       await dropped.create();
       await dropped.sendTo(CHUNK_BYTES);
-      assert.ok((await partsNow()).length > 0);
+      // An upload the client leaves stays open with what it sent: one part of 5 MiB and the
+      // record of its multipart upload in the bucket's folder, until the upload expires 24 hours
+      // after its last chunk (`expiresInMs`), or the client terminates it.
+      const left = await partsNow();
+      assert.deepEqual(
+        left.filter((p) => !p.name.endsWith('.json')).map((p) => p.size),
+        [5 * MIB],
+      );
+      assert.equal(left.filter((p) => p.name.endsWith('.json')).length, 1);
+      const standing = await dropped.resume();
+      assert.equal(standing.status, 200);
+      assert.equal(dropped.offset, CHUNK_BYTES);
+      const expiresInMs = Date.parse(String(standing.headers?.['upload-expires'])) - Date.now();
+      assert.ok(
+        expiresInMs > DAY_MS - 600_000 && expiresInMs <= DAY_MS,
+        `expires in ${String(expiresInMs)} ms`,
+      );
       assert.equal((await dropped.terminate()).status, 204);
       assert.deepEqual(await partsNow(), []);
       assert.equal((await dropped.resume()).status, 404);
@@ -289,7 +321,7 @@ describe('Leyyo: a large upload', () => {
   );
 
   test(
-    '[nvl-t877] Leyyo: three videos at once are all kept whole, 64 MiB each on the temp storage and 16 MiB each in chunks, with buffers far below their sum',
+    '[nvl-t877] Leyyo: three videos at once are all kept whole, 64 MiB each on the temp storage and 16 MiB each in chunks, with buffers far below their sum; a last chunk answered 504 by the time limit of the bucket is finished by a HEAD and an empty PATCH',
     async () => {
       const before = await buffersOf(app);
       let answers: { status?: number; body?: unknown }[] = [];
@@ -311,7 +343,36 @@ describe('Leyyo: a large upload', () => {
       const known = await filesOf(dir.objects);
       const uploads = [tus(clip), tus(clip), tus(clip)];
       await Promise.all(uploads.map((u) => u.create()));
-      await Promise.all(uploads.map((u) => u.sendTo()));
+      // The client goes on after a 5xx as a tus client does: `HEAD`, then `PATCH` from there.
+      await Promise.all(uploads.map((u) => u.finish()));
+      // Finding: on a machine that is busy the last chunk of one or two of the three answers 504.
+      // While the chunks of the other uploads hold the one thread (nvl-t873), a write of the
+      // folder bucket passes its own time limit (`requestTimeoutMs`, 5 s by default,
+      // `BUCKET_FS_VIDEOS_REQUEST_TIMEOUT_MS` here), the completion fails and the answer is the
+      // hidden form of `leyyo.bucket.BucketTimeoutError`. The chunk was taken all the same: the
+      // upload stands at its length, with no object yet, and an empty `PATCH` there completes it.
+      // How often it happens is the machine's; what it looks like when it does is asserted.
+      const retried = uploads.flatMap((u) => u.retried);
+      for (const { answer, stoodAt } of retried) {
+        assert.equal(answer.status, 504);
+        const refusal = answer.body as Refusal;
+        assert.equal(refusal.name, 'leyyo.core.GatewayTimeoutError');
+        assert.equal(refusal.message, 'Gateway timeout');
+        assert.equal(stoodAt, clip.size);
+      }
+      if (retried.length > 0) {
+        const output = await app.outputMatching(/The request took more than 5000 ms/);
+        const failed = logLines(output, 'error').filter((l) => l.includes('"status":504'));
+        assert.ok(
+          failed.some(
+            (l) =>
+              l.includes('"name":"leyyo.bucket.BucketTimeoutError"') &&
+              l.includes('Bucket videos did not finish the request in time (multipart)') &&
+              l.includes('The request took more than 5000 ms'),
+          ),
+          failed.join('\n'),
+        );
+      }
       assert.deepEqual(
         uploads.map((u) => u.last.status),
         [200, 200, 200],

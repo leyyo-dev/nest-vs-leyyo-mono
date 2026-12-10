@@ -186,25 +186,99 @@ the platform, the CPU model, the package versions and the parameters. It writes 
 node workspaces/hung-downstream/commands/measure.cjs [--quick] [--runs 3] [--no-build] [--only leyyo-breaker,nest-none] [--rate 20] [--load-s 40]
 ```
 
+Run alone on 2026-12-06: Node.js 24.22.1, darwin 24.2.0 arm64, Apple M3 Max (16 cores, 64 GB); the package versions are those of "Tested" above. The warehouse holds a request 30 s; 20 calls a second for 40 s (800 calls a run); time limit 2000 ms a try; retry delay 200 ms; circuit open 10 s; 3 runs a row. A cell is the median of the runs, with the lowest and highest in brackets when they differ. Every run: `results/hung-downstream-2026-12-06.json`.
+
 ### What the callers of the shop get
 
-RESULTS-PENDING
+| Protection                             | Row                           | Answers by status                            | Median wait (ms)       | 95th percentile (ms)   | Longest (ms)           |
+| -------------------------------------- | ----------------------------- | -------------------------------------------- | ---------------------- | ---------------------- | ---------------------- |
+| no time limit written                  | Leyyo                         | 500: 800                                     | 2 (2 to 3)             | 5 (5 to 7)             | 13 (11 to 15)          |
+| no time limit written                  | Nest                          | 200: 800                                     | 30003 (30003 to 30005) | 30007 (30005 to 30008) | 30023 (30019 to 30023) |
+| time limit                             | Leyyo                         | 504: 800                                     | 2004 (2002 to 2004)    | 2009 (2006 to 2009)    | 2017 (2014 to 2036)    |
+| time limit                             | Nest                          | 500: 800                                     | 2002 (2002 to 2004)    | 2006 (2003 to 2009)    | 2020 (2005 to 2033)    |
+| time limit, 2 retries                  | Leyyo                         | 504: 800                                     | 6314 (6305 to 6319)    | 6521 (6512 to 6539)    | 6599 (6595 to 6606)    |
+| time limit, 2 retries                  | Nest, rxjs by hand            | 500: 800                                     | 6316 (6314 to 6323)    | 6515 (6512 to 6526)    | 6598 (6591 to 6603)    |
+| time limit, 2 retries                  | Nest, axios-retry             | 500: 800                                     | 6666 (6665 to 6669)    | 6709 (6705 to 6711)    | 6725 (6725 to 6736)    |
+| time limit, 2 retries, circuit breaker | Leyyo                         | 503: 800                                     | 2 (1 to 3)             | 2054 (2040 to 2057)    | 4450 (4236 to 4473)    |
+| time limit, 2 retries, circuit breaker | Nest, axios-retry and opossum | 500: 230 (230 to 231), 503: 570 (569 to 570) | 2                      | 6692 (6692 to 6695)    | 6722 (6718 to 6728)    |
+
+- Without a time limit the two sides do opposite things: Leyyo answers all 800 calls with a 500 in 2 ms and sends nothing; NestJS answers all 800 with a 200, each after the whole hang of 30 s.
+- With a time limit the wait is equal: a median of 2004 ms on Leyyo and 2002 ms on NestJS, the ranges overlapping (2002 to 2004 on both). The status differs: 504 on Leyyo, 500 on NestJS.
+- With two retries Leyyo and the hand-written rxjs retry are equal: 6314 ms (6305 to 6319) and 6316 ms (6314 to 6323). axios-retry takes 6666 ms, about 350 ms longer: its waits are 200 ms and 400 ms plus up to 20 %, not a random time up to them (see the last table).
+- With the breaker half of the callers have their answer in 2 ms on both sides (the median). The slower callers differ: the 95th percentile is 2054 ms on Leyyo and 6692 ms with opossum, the longest wait 4450 ms and 6722 ms. Every Leyyo call is a 503, also the calls that waited a time limit first (finding 5); with opossum 230 calls went through their three tries and got a 500, and 570 were refused with a 503.
 
 ### What piles up
 
-RESULTS-PENDING
+| Protection                             | Row                           | Most calls waiting in the shop | Most requests held at the warehouse | Requests at the warehouse per call | Canceled by the shop | Answered by the warehouse after the hang | Still held when the last caller had its answer |
+| -------------------------------------- | ----------------------------- | ------------------------------ | ----------------------------------- | ---------------------------------- | -------------------- | ---------------------------------------- | ---------------------------------------------- |
+| no time limit written                  | Leyyo                         | 1                              | 0                                   | 0                                  | 0                    | 0                                        | 0                                              |
+| no time limit written                  | Nest                          | 601                            | 600                                 | 1                                  | 0                    | 800                                      | 0                                              |
+| time limit                             | Leyyo                         | 41                             | 41                                  | 1                                  | 800                  | 0                                        | 0                                              |
+| time limit                             | Nest                          | 41                             | 41 (40 to 41)                       | 1                                  | 800                  | 0                                        | 0                                              |
+| time limit, 2 retries                  | Leyyo                         | 130                            | 125 (124 to 125)                    | 3                                  | 2400                 | 0                                        | 0                                              |
+| time limit, 2 retries                  | Nest, rxjs by hand            | 130 (130 to 131)               | 125 (125 to 126)                    | 3                                  | 2400                 | 0                                        | 0                                              |
+| time limit, 2 retries                  | Nest, axios-retry             | 135                            | 123 (122 to 123)                    | 3                                  | 2400                 | 0                                        | 0                                              |
+| time limit, 2 retries, circuit breaker | Leyyo                         | 45 (45 to 46)                  | 42 (41 to 42)                       | 0.07                               | 53 (53 to 54)        | 0                                        | 0                                              |
+| time limit, 2 retries, circuit breaker | Nest, axios-retry and opossum | 135                            | 122                                 | 0.86 (0.86 to 0.87)                | 690 (690 to 693)     | 0                                        | 0                                              |
+
+- Without a time limit NestJS holds 600 requests at the warehouse and 601 callers in the shop: 20 a second for the 30 s of the hang. All 800 were answered by the warehouse after the hang, none canceled. The Leyyo row sent nothing.
+- With a time limit the pile is equal: 41 callers waiting and 41 requests held on both sides, all 800 canceled by the shop.
+- With retries the pile is equal between Leyyo and the rxjs retry (130 waiting, 125 held, 2400 requests, all canceled); axios-retry has 135 waiting, as its calls take longer, and 123 held.
+- With the breaker Leyyo sent 53 requests for 800 calls (0.07 a call) and its pile stopped at 45 waiting and 42 held, the size of the pile of the time limit row. opossum sent 690 requests (0.86 a call) and its pile reached 135 waiting and 122 held, the same as the axios-retry row without a breaker: it opened after the pile was full (see "Failing fast and coming back").
+- No row left a request held at the warehouse once the last caller had its answer.
 
 ### Memory and log of the shop
 
-RESULTS-PENDING
+| Protection                             | Row                           | RSS before the load (MiB) | Highest RSS (MiB)      | RSS after the recovery (MiB) | Log written per call (bytes) |
+| -------------------------------------- | ----------------------------- | ------------------------- | ---------------------- | ---------------------------- | ---------------------------- |
+| no time limit written                  | Leyyo                         | 112.9 (112.5 to 115.3)    | 165.7 (159.5 to 178.6) | 149.1 (145.2 to 158.2)       | 2529                         |
+| no time limit written                  | Nest                          | 127.9 (126.8 to 129)      | 190.3 (183.6 to 194.1) | 177.7 (173.3 to 183.6)       | 0                            |
+| time limit                             | Leyyo                         | 144.7 (144.6 to 149.1)    | 198.6 (195.6 to 225.5) | 190.1 (185.3 to 225.9)       | 1010                         |
+| time limit                             | Nest                          | 126.6 (126.5 to 127.4)    | 175.1 (173.9 to 184)   | 171.4 (149.3 to 175.1)       | 17715 (17714 to 17718)       |
+| time limit, 2 retries                  | Leyyo                         | 147.6 (142.7 to 149.5)    | 237.4 (234.5 to 292.9) | 237.2 (233.8 to 292.9)       | 1002                         |
+| time limit, 2 retries                  | Nest, rxjs by hand            | 126.9 (125.5 to 128.3)    | 242.2 (239.8 to 250.9) | 238.5 (229.8 to 239.7)       | 18944 (18938 to 18948)       |
+| time limit, 2 retries                  | Nest, axios-retry             | 128.7 (125.8 to 133.4)    | 238.5 (233 to 246.8)   | 237.4 (233 to 238.5)         | 19771 (19770 to 19774)       |
+| time limit, 2 retries, circuit breaker | Leyyo                         | 146.7 (144.5 to 150.5)    | 202.2 (195.5 to 205.6) | 167.6 (149 to 202.5)         | 2092 (2091 to 2093)          |
+| time limit, 2 retries, circuit breaker | Nest, axios-retry and opossum | 128.5 (128.1 to 130.3)    | 183.4 (180.7 to 184.3) | 172.2 (169.1 to 184.3)       | 5566 (5562 to 5590)          |
+
+- Before the load the NestJS process is the smaller one in every row that sends a call: 126.6 to 128.7 MiB against 144.7 to 147.6 MiB on Leyyo, 18 to 21 MiB less, the ranges apart. (The Leyyo row without a time limit starts at 112.9 MiB: its warm-up calls were refused too, so it had sent nothing.)
+- Highest RSS: NestJS is lower with a time limit (175.1 MiB against 198.6 MiB, the ranges apart) and with the breaker (183.4 MiB against 202.2 MiB, the ranges apart, while it held 122 requests against 42). With retries the three rows are equal: 237.4 MiB on Leyyo, 242.2 MiB and 238.5 MiB on NestJS, the ranges overlapping.
+- After the recovery: NestJS is lower with a time limit (171.4 MiB against 190.1 MiB, the ranges apart); with retries and with the breaker the ranges overlap. No row is back at its start within the run; the highest value of any run is 292.9 MiB (one Leyyo run with retries, 2.05 times its start).
+- The Leyyo ranges are the wider ones: one run of three is 27 MiB (time limit) and 55 MiB (retries) above the other two at the highest RSS, and the RSS after the recovery of the Leyyo breaker row runs from 149 to 202.5 MiB. Three runs do not say what that run did differently.
+- Log per call: with a time limit Leyyo writes 1010 bytes and NestJS 17715, the whole `AxiosError`; over the 800 calls of a run that is 0.8 MB against 14.2 MB. With retries 1002 bytes against 18944 (rxjs) and 19771 (axios-retry): the tries add no line on either side (finding 1). Without a time limit NestJS writes nothing and Leyyo 2529 bytes for every refused call. With the breaker Leyyo writes 2092 bytes for every call, all of them refused (finding 3); opossum 5566 bytes a call on average, which is the `AxiosError` of the 230 calls that ran out of time and nothing for the 570 refused ones.
 
 ### Failing fast and coming back
 
-RESULTS-PENDING
+| Protection                             | Row                           | First call refused without being sent (ms after the load began) | First 200 after the warehouse answers again (ms) | Time until the last caller had its answer after the load ended (ms) |
+| -------------------------------------- | ----------------------------- | --------------------------------------------------------------- | ------------------------------------------------ | ------------------------------------------------------------------- |
+| no time limit written                  | Leyyo                         | 2                                                               | no 200                                           | 2 (2 to 4)                                                          |
+| no time limit written                  | Nest                          | none                                                            | 2 (1 to 3)                                       | 30003 (30003 to 30005)                                              |
+| time limit                             | Leyyo                         | none                                                            | 4 (1 to 6)                                       | 2008 (2002 to 2008)                                                 |
+| time limit                             | Nest                          | none                                                            | 1 (1 to 4)                                       | 2003 (2002 to 2006)                                                 |
+| time limit, 2 retries                  | Leyyo                         | none                                                            | 3 (1 to 3)                                       | 6484 (6418 to 6489)                                                 |
+| time limit, 2 retries                  | Nest, rxjs by hand            | none                                                            | 1 (1 to 4)                                       | 6368 (6366 to 6592)                                                 |
+| time limit, 2 retries                  | Nest, axios-retry             | none                                                            | 2                                                | 6639 (6618 to 6705)                                                 |
+| time limit, 2 retries, circuit breaker | Leyyo                         | 2249 (2201 to 2251)                                             | 8384 (8379 to 8594)                              | 1 (1 to 2)                                                          |
+| time limit, 2 retries, circuit breaker | Nest, axios-retry and opossum | 11400 (11400 to 11450)                                          | 10125 (9836 to 10134)                            | 4822 (4791 to 4873)                                                 |
+
+- Leyyo's circuit refused its first call 2249 ms after the load began, one time limit and a few failed tries later; opossum's 11400 ms after it began, 9.2 s later. What each breaker counts is in "What the numbers do not say".
+- Without a breaker every row answers 200 at the first call after the warehouse answers again (1 to 4 ms, the ranges overlapping). With a breaker the first 200 waits for the open time to pass: 8384 ms on Leyyo, 10125 ms with opossum. That time depends on when the circuit last opened before the warehouse came back, not only on the breaker.
+- After the load ended the last caller waited as long as one call takes: 2008 ms and 2003 ms with a time limit (equal), 6484 ms (6418 to 6489) on Leyyo and 6368 ms (6366 to 6592) with rxjs for the retries (equal, the ranges overlap), 6639 ms with axios-retry. With the breaker Leyyo had no caller waiting when the load ended (1 ms); the last caller of the opossum row had its answer 4822 ms after it.
 
 ### The waits between the tries (jitter)
 
-RESULTS-PENDING
+| Protection                             | Row                           | Wait before the second try (ms) | Wait before the third try (ms) |
+| -------------------------------------- | ----------------------------- | ------------------------------- | ------------------------------ |
+| time limit, 2 retries                  | Leyyo                         | 0 to 207, median 103            | 0 to 402, median 209           |
+| time limit, 2 retries                  | Nest, rxjs by hand            | 0 to 206, median 104            | 0 to 426, median 210           |
+| time limit, 2 retries                  | Nest, axios-retry             | 199 to 253, median 222          | 397 to 488, median 442         |
+| time limit, 2 retries, circuit breaker | Leyyo                         | 39 to 115, median 80            | no such try                    |
+| time limit, 2 retries, circuit breaker | Nest, axios-retry and opossum | 199 to 247, median 222          | 401 to 488, median 438         |
+
+- Leyyo's default and the jitter line written by hand for rxjs give the same waits: anything from 0 to the delay (200 ms, then 400 ms), with the median at half of it (103 and 209 ms, 104 and 210 ms).
+- `exponentialDelay` of axios-retry waits the delay plus up to 20 %: 199 to 253 ms and 397 to 488 ms. Its callers are spread over about 50 and 90 ms, those of full jitter over 200 and 400 ms; it waits about 120 and 230 ms longer at the median.
+- The waits are read from the arrivals at the warehouse, so they hold the lateness of the timers too: a few values lie above the nominal top (207 for 200, 426 for 400, 253 for 240, 488 for 480).
+- In the Leyyo breaker row two calls a run had a second try before the circuit opened (39 to 115 ms after the time limit over the three runs), and no call had a third: the range is that of six waits, not of the jitter.
 
 ### What the numbers do not say
 
@@ -243,7 +317,12 @@ RESULTS-PENDING
   against 199 in 13, before the breaker.
 - **Ahead: a refused call writes no log line** with opossum and the mapping to a 503 (nvl-t918);
   Leyyo writes an `error` line with a stack for every call an open circuit refuses (nvl-t908).
-- The measured rows where NestJS is ahead or equal: RESULTS-PENDING
+- **Equal, measured: a time limit.** The callers wait 2004 ms on Leyyo and 2002 ms on NestJS (ranges 2002 to 2004 on both), 41 callers wait and 41 requests are held on both sides, all 800 requests are canceled, and the last caller has its answer 2008 ms and 2003 ms after the load ended.
+- **Equal, measured: the hand-written rxjs retry and Leyyo's option.** 6316 ms and 6314 ms at the median (the ranges overlap), 130 callers waiting and 125 requests held on both, 2400 requests all canceled, the same waits between the tries (0 to about 200 ms, then 0 to about 400 ms), and the highest RSS within each other's range (242.2 MiB and 237.4 MiB).
+- **Equal, measured: coming back without a breaker.** Every row answers 200 at the first call after the warehouse answers again, 1 to 4 ms.
+- **Ahead, measured: the memory of the process.** Before the load NestJS has 126.6 to 128.7 MiB against 144.7 to 147.6 MiB on Leyyo. Its highest RSS is lower with a time limit (175.1 MiB against 198.6 MiB) and with the breaker (183.4 MiB against 202.2 MiB), and its RSS after the recovery is lower with a time limit (171.4 MiB against 190.1 MiB); in these the ranges do not overlap. With retries the highest RSS and the RSS after the recovery are equal, and with the breaker the RSS after the recovery is.
+- **Ahead, measured: the log of a refused call.** The 570 calls opossum refused wrote nothing; each of the 800 calls Leyyo's open circuit refused wrote 2092 bytes. Over the whole run the Leyyo row still wrote less (2092 bytes a call against 5566), because the 230 NestJS calls that ran out of time wrote their `AxiosError`.
+- **Different, measured: no time limit written.** All 800 NestJS callers got their 200, each after 30 s, with 600 requests held at the warehouse and no log line; all 800 Leyyo callers got a 500 in 2 ms and 2529 bytes of log each.
 
 ## Findings on the Leyyo side
 

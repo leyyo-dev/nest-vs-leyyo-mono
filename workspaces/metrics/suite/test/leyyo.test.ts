@@ -60,12 +60,13 @@ describe.skipIf(IS_SERVER_MISSING)('leyyo', () => {
     await fixtures.drop([GROUP]);
   });
 
-  test('[nvl-t762] Leyyo, no metric code: after the mix the server, the broker, the queue, the database, the cache and the scheduler each filled their families', () => {
+  test('[nvl-t762] Leyyo, no metric code: after the mix the server, the broker, the queue, the database, the cache and the scheduler each filled their families, next to the one gauge of @leyyo/core for deferred work', () => {
     assert.deepEqual(
       statuses,
       [200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 404, 422, 404, 404, 404, 204, 204, 204],
     );
     assert.deepEqual(ownFamilies(first), [
+      'background_work_pending gauge',
       'broker_consumer_lag_messages gauge',
       'broker_message_duration_seconds histogram',
       'broker_messages_consumed_total counter',
@@ -108,6 +109,20 @@ describe.skipIf(IS_SERVER_MISSING)('leyyo', () => {
       valueOf(first, 'http_server_requests_total', { route: '/bikes/:bikeId', status: '200' }),
       10,
     );
+    // `background_work_pending` is `@leyyo/core`'s own: the work handed to `backgroundWork.defer`
+    // that has not settled. It is created at the first deferred work, which since `@leyyo/queue`
+    // 2.0.70 is the start of the outbox relays (`@leyyo/outbox`) at the start of the service. No
+    // code of the shop defers work, so it reads 0 after each round of the mix.
+    assert.match(
+      firstText,
+      /^# HELP background_work_pending Work handed to backgroundWork\.defer \(asl\.defer\) that has not settled yet$/m,
+    );
+    const pending = { env: 'production', service: SERVICE };
+    for (const round of [first, second]) {
+      assert.deepEqual(round.get('background_work_pending')?.samples, [
+        { name: 'background_work_pending', labels: pending, value: 0 },
+      ]);
+    }
   });
 
   test("[nvl-t763] Leyyo, names: every counter of the shop ends in _total and every histogram in _seconds; the three gauges that end in _total and the histogram of a ratio are the Prometheus client's own, the same four as on NestJS", () => {
@@ -141,6 +156,7 @@ describe.skipIf(IS_SERVER_MISSING)('leyyo', () => {
       ]),
     );
     assert.deepEqual(names, {
+      background_work_pending: '',
       broker_consumer_lag_messages: 'connection,group',
       broker_message_duration_seconds: 'connection,topic',
       broker_messages_consumed_total: 'connection,result,topic',
@@ -175,8 +191,9 @@ describe.skipIf(IS_SERVER_MISSING)('leyyo', () => {
     ]);
   });
 
-  test('[nvl-t765] Leyyo, series: 187 series of its own after the mix, and the same mix again adds none; the 29 process families of @prometheus-io/client next to them', () => {
+  test('[nvl-t765] Leyyo, series: 188 series of its own after the mix, and the same mix again adds none; the 29 process families of @prometheus-io/client next to them', () => {
     assert.deepEqual(seriesCounts(first, isOwn), {
+      background_work_pending: 1,
       broker_consumer_lag_messages: 1,
       broker_message_duration_seconds: 14,
       broker_messages_consumed_total: 1,
@@ -195,7 +212,7 @@ describe.skipIf(IS_SERVER_MISSING)('leyyo', () => {
       sql_queries_total: 1,
       sql_query_duration_seconds: 14,
     });
-    assert.equal(seriesOf(first, isOwn).length, 187);
+    assert.equal(seriesOf(first, isOwn).length, 188);
     assert.deepEqual(seriesOf(second, isOwn), seriesOf(first, isOwn));
     // The process metrics of the Prometheus client come on top: 29 families, the two of the
     // event loop utilization among them (prom-client 15.1.3, under `@leyyo/app-infra` 2.0.30,

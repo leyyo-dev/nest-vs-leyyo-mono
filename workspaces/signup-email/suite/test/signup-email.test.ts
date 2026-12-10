@@ -2,12 +2,13 @@
 // without it) and a fake SMTP server of the suite. `POST /customers` answers at once; a welcome
 // e-mail is rendered from a template in the customer's language, kept in PostgreSQL and sent by a
 // worker, tried again when the server fails and given up after the limit. Leyyo: `@leyyo/queue`
-// on pg-boss with its outbox (the job is written in the transaction of the customer),
-// `@leyyo/template-mustache`, `@leyyo/common-i18n` and `@leyyo/email-smtp`, without
-// and with `@leyyo/i18n-locale`. NestJS: `@nestjs/outbox`, `@nestjs/mail` and `@nestjs/i18n`, as
+// on pg-boss, the job written in the transaction of the customer into `@leyyo/outbox` on
+// `@leyyo/outbox-sql` (since `@leyyo/queue` 2.0.69), `@leyyo/template-mustache`,
+// `@leyyo/common-i18n` and `@leyyo/email-smtp`, without and with `@leyyo/i18n-locale`. NestJS: `@nestjs/outbox`, `@nestjs/mail` and `@nestjs/i18n`, as
 // its Mail chapter sets them up. Every test runs in schemas of its own.
 import { afterAll, beforeAll, describe, test } from 'vitest';
 import { strict as assert } from 'node:assert';
+import { execFile } from 'node:child_process';
 import { createServer } from 'node:net';
 import pg from 'pg';
 import {
@@ -27,13 +28,14 @@ import {
 } from './fake-smtp.ts';
 
 /** A row of the result tables: one built application. */
-type Row = 'leyyo' | 'leyyoLocale' | 'leyyoSet' | 'leyyoDirect' | 'nest';
+type Row = 'leyyo' | 'leyyoLocale' | 'leyyoSet' | 'leyyoDirect' | 'leyyoMemory' | 'nest';
 
 const ENTRIES: Readonly<Record<Row, readonly [Framework, string]>> = {
   leyyo: ['leyyo', 'main'],
   leyyoLocale: ['leyyo', 'locale.main'],
   leyyoSet: ['leyyo', 'set.main'],
   leyyoDirect: ['leyyo', 'direct.main'],
+  leyyoMemory: ['leyyo', 'memory.main'],
   nest: ['nest', 'main'],
 };
 /** The rows every scenario runs on. */
@@ -55,15 +57,17 @@ const WORKER_OFF: Readonly<Record<Row, Readonly<Record<string, string>>>> = {
   leyyoLocale: { QUEUE_LISTENERS: 'off' },
   leyyoSet: { QUEUE_LISTENERS: 'off' },
   leyyoDirect: { QUEUE_LISTENERS: 'off' },
+  leyyoMemory: { QUEUE_LISTENERS: 'off' },
   nest: { OUTBOX_RELAY: 'off' },
 };
 
-/** The rows whose queue has an outbox in the SQL database. */
+/** The rows that attach an outbox in the SQL database (`OutboxSql` of `@leyyo/outbox-sql`). */
 const HAS_OUTBOX: Readonly<Record<Row, boolean>> = {
   leyyo: true,
   leyyoLocale: true,
   leyyoSet: true,
   leyyoDirect: false,
+  leyyoMemory: false,
   nest: false,
 };
 
@@ -93,8 +97,8 @@ const envOf = (row: Row, schema: string, smtpPort: number): Record<string, strin
   ENTRIES[row][0] === 'leyyo'
     ? {
         QUEUE_PGBOSS_SCHEMA: schema,
-        // The outbox of the queue is the table `leyyo_queue_outbox` of the SQL connection, without
-        // a schema; pg reads PGOPTIONS, so every row of every scenario has the table in its own.
+        // The outbox is the table `leyyo_outbox` of the SQL connection, without a schema; pg reads
+        // PGOPTIONS, so every row of every scenario has the table in its own.
         PGOPTIONS: `-c search_path=${schema},public`,
         EMAIL_SMTP_HOST: '127.0.0.1',
         EMAIL_SMTP_PORT: String(smtpPort),
@@ -108,16 +112,16 @@ const envOf = (row: Row, schema: string, smtpPort: number): Record<string, strin
       };
 
 /**
- * Waits until the relay of a Leyyo row has created the outbox table on its first round. A sign-up
- * that writes the first job of an empty database during that round fails (409
- * `leyyo.sql.SqlDuplicateError` or 500, see the README), so no scenario signs up before it.
+ * Waits until a Leyyo row has made the outbox table. In `test` the start makes it, a few
+ * milliseconds after the server listens; a sign-up in between fails with 500 (see the README,
+ * finding 11), so no scenario signs up before the table is there.
  */
 const outboxTable = async (schema: string): Promise<void> => {
   await until(
     async () =>
       (
         await pool.query<{ name: string | null }>('SELECT to_regclass($1) AS name', [
-          `${schema}.leyyo_queue_outbox`,
+          `${schema}.leyyo_outbox`,
         ])
       ).rows[0]?.name ?? null,
     (name) => name !== null,
@@ -128,8 +132,13 @@ const outboxTable = async (schema: string): Promise<void> => {
 /** What a scenario holds for a row: how to start its application, and its SMTP server. */
 interface Stage {
   readonly fake: FakeSmtp;
-  /** Starts a process of the row's application; `env` adds to the row's own. */
-  start(env?: Readonly<Record<string, string>>): Promise<ShopApp>;
+  /** The schema of the row in this scenario: the queue's, and the outbox table's. */
+  readonly schema: string;
+  /**
+   * Starts a process of the row's application; `env` adds to the row's own. A row with an outbox
+   * waits for its table, unless `hasTable` says the scenario runs without one.
+   */
+  start(env?: Readonly<Record<string, string>>, hasTable?: boolean): Promise<ShopApp>;
 }
 
 /**
@@ -155,10 +164,11 @@ const onRows = async <T>(
         }
         const stage: Stage = {
           fake,
-          start: async (extra = {}) => {
+          schema,
+          start: async (extra = {}, hasTable = true) => {
             const app = await apps.start(ENTRIES[row][0], ENTRIES[row][1], { ...env, ...extra });
             started.push(app);
-            if (HAS_OUTBOX[row]) {
+            if (HAS_OUTBOX[row] && hasTable) {
               await outboxTable(schema);
             }
             return app;
@@ -274,14 +284,15 @@ describe.skipIf(HOST === undefined)('signup-email', () => {
       `CREATE TABLE IF NOT EXISTS signup_email_customers (id uuid PRIMARY KEY, email text NOT NULL,
         name text NOT NULL, language text NOT NULL)`,
     );
-    const [leyyo, leyyoLocale, leyyoSet, leyyoDirect, nest] = await Promise.all([
+    const [leyyo, leyyoLocale, leyyoSet, leyyoDirect, leyyoMemory, nest] = await Promise.all([
+      FakeSmtp.start(),
       FakeSmtp.start(),
       FakeSmtp.start(),
       FakeSmtp.start(),
       FakeSmtp.start(),
       FakeSmtp.start(),
     ]);
-    fakes = { leyyo, leyyoLocale, leyyoSet, leyyoDirect, nest };
+    fakes = { leyyo, leyyoLocale, leyyoSet, leyyoDirect, leyyoMemory, nest };
   }, SETUP_TIMEOUT_MS);
 
   afterAll(async () => {
@@ -729,7 +740,7 @@ describe.skipIf(HOST === undefined)('signup-email', () => {
   );
 
   test(
-    '[nvl-t617] the mail cannot be added at sign-up. The port of the queue is closed: Leyyo with the outbox answers 201, keeps the job with the customer and mails once a process reaches the queue; Leyyo adding the job directly answers 503 leyyo.core.ServiceUnavailableError, has saved the customer and never mails. The outbox table is gone: Leyyo and NestJS answer 500 and have saved nothing',
+    '[nvl-t617] the mail cannot be added at sign-up. The port of the queue is closed: Leyyo with the outbox answers 201, keeps the job with the customer in leyyo_outbox and mails once a process reaches the queue; Leyyo adding the job directly answers 503 leyyo.core.ServiceUnavailableError, has saved the customer and never mails. The outbox table is gone: Leyyo and NestJS answer 500 and have saved nothing',
     async () => {
       const schemaOf = (row: Row): string =>
         `signup_email_${run}_${String(scenario)}_${row.toLowerCase()}`;
@@ -739,7 +750,7 @@ describe.skipIf(HOST === undefined)('signup-email', () => {
       const outboxOf = async (row: Row): Promise<unknown[]> =>
         (
           await pool.query<Record<string, unknown>>(
-            `SELECT queue, attempts, parked_at FROM "${schemaOf(row)}".leyyo_queue_outbox`,
+            `SELECT outbox, target, connection, destination, attempts, parked_at FROM "${schemaOf(row)}".leyyo_outbox`,
           )
         ).rows;
 
@@ -771,12 +782,21 @@ describe.skipIf(HOST === undefined)('signup-email', () => {
         assert.equal(saved, 1, row);
         assert.deepEqual(
           waiting,
-          [{ queue: 'customers.send-welcome', attempts: 0, parked_at: null }],
+          [
+            {
+              outbox: 'main',
+              target: 'queue',
+              connection: 'main',
+              destination: 'customers.send-welcome',
+              attempts: 0,
+              parked_at: null,
+            },
+          ],
           row,
         );
         assert.equal(quiet.attempts, 0, row);
         const lines = logLines(output);
-        const rounds = lines.filter((l) => l['logger'] === 'leyyo.queue.QueueOutbox');
+        const rounds = lines.filter((l) => l['logger'] === 'leyyo.outbox.OutboxRelay');
         assert.ok(rounds.length > 0, row);
         for (const line of rounds) {
           assert.equal(line['level'], 'warn', row);
@@ -816,7 +836,7 @@ describe.skipIf(HOST === undefined)('signup-email', () => {
         if (row === 'nest') {
           await pool.query(`DROP TABLE "${schemaOf(row)}".messages CASCADE`);
         } else {
-          await pool.query(`DROP TABLE "${schemaOf(row)}".leyyo_queue_outbox`);
+          await pool.query(`DROP TABLE "${schemaOf(row)}".leyyo_outbox`);
         }
         const email = `${row.toLowerCase()}.unwritten@example.com`;
         const reply = await signUp(app, { email, name: 'Ada', language: 'en' });
@@ -842,6 +862,271 @@ describe.skipIf(HOST === undefined)('signup-email', () => {
         assert.equal(gone[row].saved, 0, row);
         assert.equal(gone[row].state.attempts, 0, row);
       }
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  test(
+    '[nvl-t618] how long after the 201 the mail reaches the SMTP server: Leyyo with the outbox up to the relay interval of one second, Leyyo adding directly and NestJS within the same half second; the job of the Leyyo outbox carries its outbox id as the event-id header',
+    async () => {
+      const rows: readonly Row[] = ['leyyo', 'leyyoDirect', 'nest'];
+      const SIGN_UPS = 10;
+      const seen = await onRows(rows, async (stage, row) => {
+        const app = await stage.start();
+        const waits: number[] = [];
+        for (let n = 0; n < SIGN_UPS; n++) {
+          // Not in step with the relay's interval of one second.
+          await sleep(137 * (n + 1));
+          const before = (await stage.fake.state()).attempts;
+          const email = `relay${String(n)}.${row.toLowerCase()}@example.com`;
+          const reply = await signUp(app, { email, name: 'Ada', language: 'en' });
+          assert.equal(reply.status, 201, row);
+          const answeredAt = performance.now();
+          while ((await stage.fake.state()).attempts === before) {
+            await sleep(5);
+          }
+          waits.push(Math.round(performance.now() - answeredAt));
+        }
+        const eventIds =
+          row === 'nest'
+            ? []
+            : (
+                await pool.query<{ id: string | null }>(
+                  `SELECT data->'h'->>'event-id' AS id FROM "${stage.schema}".job`,
+                )
+              ).rows.map((r) => r.id);
+        return { waits: waits.toSorted((a, b) => a - b), eventIds };
+      });
+      const said = JSON.stringify(Object.fromEntries(rows.map((row) => [row, seen[row].waits])));
+      // Loose bounds: the machine runs other suites. The outbox is polled every second, so some of
+      // ten sign-ups wait well over 100 ms and none much longer than the interval.
+      assert.ok((seen.leyyo.waits.at(-1) ?? 0) > 100, said);
+      assert.ok((seen.leyyo.waits.at(-1) ?? 0) < 3_000, said);
+      assert.ok((seen.leyyo.waits[5] ?? 0) > (seen.leyyoDirect.waits[5] ?? 0), said);
+      assert.ok((seen.leyyo.waits[5] ?? 0) > (seen.nest.waits[5] ?? 0), said);
+      for (const row of ['leyyoDirect', 'nest'] as const) {
+        assert.ok((seen[row].waits[5] ?? 0) < 500, said);
+      }
+      assert.equal(seen.leyyo.eventIds.length, SIGN_UPS);
+      assert.equal(new Set(seen.leyyo.eventIds).size, SIGN_UPS);
+      for (const id of seen.leyyo.eventIds) {
+        assert.match(id ?? '', /^[0-9a-f-]{36}$/);
+      }
+      assert.deepEqual(
+        seen.leyyoDirect.eventIds,
+        Array.from({ length: SIGN_UPS }, () => null),
+      );
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  test(
+    '[nvl-t619] Leyyo, the relay dies after it added the job and before it deleted the outbox row: the next relay adds the job again when the lease of 60 seconds ends; the worker runs both, the customer gets two mails; both jobs carry one event-id',
+    async () => {
+      const seen = await onRows(['leyyo'], async (stage) => {
+        const table = `"${stage.schema}".leyyo_outbox`;
+        const first = await stage.start();
+        // The delete after the add fails, as if the database were gone at that moment.
+        await pool.query(
+          `CREATE FUNCTION "${stage.schema}".hold() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'held by the suite'; END $$`,
+        );
+        await pool.query(
+          `CREATE TRIGGER hold BEFORE DELETE ON ${table} FOR EACH ROW EXECUTE FUNCTION "${stage.schema}".hold()`,
+        );
+        const reply = await signUp(first, ADA);
+        await smtpState(stage.fake, (s) => s.messages.length > 0);
+        await until(
+          () => Promise.resolve(first.output),
+          (o) => o.includes('outbox round failed'),
+          MAIL_TIMEOUT_MS,
+        );
+        const held = (
+          await pool.query<{ id: string; claimed_by: string | null }>(
+            `SELECT id, claimed_by FROM ${table}`,
+          )
+        ).rows;
+        const firstOutput = first.output;
+        first.signal('SIGKILL');
+        await first.exited();
+        await pool.query(`DROP TRIGGER hold ON ${table}`);
+        const killedAt = performance.now();
+        await stage.start();
+        const state = await smtpState(stage.fake, (s) => s.messages.length > 1, 150_000);
+        const waitedMs = performance.now() - killedAt;
+        const left = await until(
+          async () => (await pool.query<{ id: string }>(`SELECT id FROM ${table}`)).rows,
+          (r) => r.length === 0,
+          MAIL_TIMEOUT_MS,
+        );
+        const jobs = (
+          await pool.query<{ id: string; event: string | null }>(
+            `SELECT id, data->'h'->>'event-id' AS event FROM "${stage.schema}".job`,
+          )
+        ).rows;
+        return { reply, held, firstOutput, state, waitedMs, left, jobs };
+      });
+      const { reply, held, firstOutput, state, waitedMs, left, jobs } = seen.leyyo;
+      assert.equal(reply.status, 201);
+      assert.equal(held.length, 1);
+      assert.notEqual(held[0]?.claimed_by, null);
+      const failedRounds = logLines(firstOutput).filter(
+        (l) => l['logger'] === 'leyyo.outbox.OutboxRelay',
+      );
+      assert.ok(failedRounds.length > 0);
+      assert.equal(failedRounds[0]?.['level'], 'warn');
+      assert.equal(failedRounds[0]['message'], 'outbox round failed');
+      // The second copy: after the lease of the dead relay (`leaseMs`, 60 seconds), not before.
+      assert.ok(waitedMs > 30_000, String(waitedMs));
+      assert.equal(state.messages.length, 2);
+      assert.equal(state.attempts, 2);
+      assert.equal(jobs.length, 2);
+      assert.notEqual(jobs[0]?.id, jobs[1]?.id);
+      assert.deepEqual(
+        jobs.map((j) => j.event),
+        [held[0]?.id, held[0]?.id],
+      );
+      const [one, two] = state.messages.map((m) => readMail(m).messageId);
+      assert.notEqual(one, two);
+      assert.deepEqual(left, []);
+    },
+    KILL_TIMEOUT_MS,
+  );
+
+  test(
+    '[nvl-t620] production and no outbox table yet: Leyyo starts, answers 500 to every sign-up, saves nothing and warns once a second until `leyyo run core.schema` made the table, then 201 and the mail without a restart; NestJS does not start and names its migrate command',
+    async () => {
+      const PRODUCTION = { DEPLOY_ENV: 'production', NODE_ENV: 'production' };
+      const isSaved = async (email: string): Promise<number> =>
+        (await pool.query('SELECT 1 FROM signup_email_customers WHERE email = $1', [email])).rows
+          .length;
+      const leyyo = await onRows(['leyyo'], async (stage, row) => {
+        const email = 'leyyo.production@example.com';
+        const app = await stage.start(PRODUCTION, false);
+        const reply = await signUp(app, { email, name: 'Ada', language: 'en' });
+        const saved = await isSaved(email);
+        await sleep(QUIET_MS);
+        const output = app.output;
+        // The deploy step of the README of `@leyyo/core`, with the environment of the application.
+        const task = await new Promise<{ code: number; stdout: string }>((resolve) => {
+          execFile(
+            'npx',
+            ['leyyo', 'run', 'core.schema', '-w', '@leyyo/nest-vs-leyyo-signup-email-leyyo'],
+            {
+              cwd: apps.folderOf('leyyo'),
+              env: { ...process.env, ...envOf(row, stage.schema, stage.fake.port), ...PRODUCTION },
+            },
+            (error, stdout) => {
+              resolve({ code: typeof error?.code === 'number' ? error.code : 0, stdout });
+            },
+          );
+        });
+        await outboxTable(stage.schema);
+        const again = await signUp(app, { email, name: 'Ada', language: 'en' });
+        const state = await smtpState(stage.fake, (s) => s.messages.length > 0);
+        return { reply, saved, output, task, again, state };
+      });
+      {
+        const { reply, saved, output, task, again, state } = leyyo.leyyo;
+        const lines = logLines(output);
+        const messages = lines.map((l) => l['message']);
+        assert.ok(messages.includes('outbox started'), output);
+        assert.ok(messages.includes('application started'), output);
+        assert.equal(reply.status, 500, output);
+        assert.equal((reply.body as { name: string }).name, 'leyyo.core.InternalError');
+        assert.equal(saved, 0);
+        assert.match(
+          output,
+          /"target":"CustomersController\.add","status":500\},"error":\{"name":"leyyo\.sql\.SqlQueryError"/,
+        );
+        assert.match(output, /relation \\"leyyo_outbox\\" does not exist/);
+        const rounds = lines.filter((l) => l['logger'] === 'leyyo.outbox.OutboxRelay');
+        assert.ok(rounds.length >= 2, output);
+        for (const line of rounds) {
+          assert.equal(line['level'], 'warn');
+          assert.equal(line['message'], 'outbox round failed');
+          assert.equal((line['error'] as { name: string }).name, 'leyyo.sql.SqlQueryError');
+        }
+        assert.equal(task.code, 0, task.stdout);
+        assert.match(task.stdout, /outbox: ensured/);
+        assert.equal(again.status, 201);
+        assert.equal(state.messages.length, 1);
+      }
+
+      const nest = await onRows(['nest'], async (stage) => {
+        try {
+          await stage.start(PRODUCTION);
+          return 'started';
+        } catch (e) {
+          return String(e);
+        }
+      });
+      assert.match(nest.nest, /nest main did not start/);
+      assert.match(
+        nest.nest,
+        /OutboxSchemaError: PostgresOutboxStore: schema "signup_email_\w+_nest" is at version 0, and this version of @nestjs\/outbox needs version 1\. Apply its migrations: set `migrate: true` to apply them at startup, run `npx @nestjs\/outbox migrate --url <database url> --schema signup_email_\w+_nest`/,
+      );
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  test(
+    '[nvl-t621] Leyyo with the line of the outbox forgotten and the job still added with { tx }: in test 201 and the mail, the job kept in memory with the developer warning leyyo.outbox.memory; in production the process starts and every sign-up answers 500 (leyyo.outbox.memory-refused in the log), nothing saved',
+    async () => {
+      const seen = await onRows(['leyyoMemory'], async (stage) => {
+        const app = await stage.start();
+        const reply = await signUp(app, ADA);
+        const state = await smtpState(stage.fake, (s) => s.messages.length > 0);
+        const output = app.output;
+        await app.stop();
+        const table = (
+          await pool.query<{ name: string | null }>('SELECT to_regclass($1) AS name', [
+            `${stage.schema}.leyyo_outbox`,
+          ])
+        ).rows[0]?.name;
+        const email = 'memory.production@example.com';
+        const production = await stage.start({ DEPLOY_ENV: 'production' });
+        const refused = await signUp(production, { email, name: 'Ada', language: 'en' });
+        const saved = (
+          await pool.query('SELECT 1 FROM signup_email_customers WHERE email = $1', [email])
+        ).rows.length;
+        await sleep(QUIET_MS);
+        return {
+          reply,
+          state,
+          output,
+          table,
+          refused,
+          saved,
+          productionOutput: production.output,
+          productionState: await stage.fake.state(),
+        };
+      });
+      const d = seen.leyyoMemory;
+      assert.equal(d.reply.status, 201, d.output);
+      assert.equal(d.state.messages.length, 1);
+      assert.equal(d.table, null);
+      const warnings = logLines(d.output)
+        .filter((l) => l['logger'] === 'leyyo.core.DeveloperWarning')
+        .map((l) => l['error'] as { code: string; message: string; params: { fix: string } })
+        .filter((e) => e.code === 'leyyo.outbox.memory');
+      assert.equal(warnings.length, 1, d.output);
+      assert.equal(warnings[0]?.message, 'The outbox main keeps its messages in memory');
+      assert.equal(
+        warnings[0].params.fix,
+        "Attach a store: OutboxSql.create('main').configure({ sql: 'main' }).attach() of @leyyo/outbox-sql.",
+      );
+      assert.ok(
+        logLines(d.productionOutput).some((l) => l['message'] === 'application started'),
+        d.productionOutput,
+      );
+      assert.equal(d.refused.status, 500, d.productionOutput);
+      assert.equal((d.refused.body as { name: string }).name, 'leyyo.core.InternalError');
+      assert.match(
+        d.productionOutput,
+        /"target":"CustomersController\.add","status":500\},"error":\{"name":"leyyo\.core\.DeveloperError","code":"leyyo\.outbox\.memory-refused"/,
+      );
+      assert.equal(d.saved, 0);
+      assert.equal(d.productionState.attempts, 1);
     },
     TEST_TIMEOUT_MS,
   );

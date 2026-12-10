@@ -150,7 +150,10 @@ describe('NestJS: a large upload', () => {
       assert.equal(created.headers?.['tus-resumable'], '1.0.0');
       assert.match(created.headers.location ?? '', /^\/videos\/tus\/[0-9a-f]{32}$/);
       // Six chunks of 8 MiB: every one answers 204 with the offset.
-      const chunks = await costOf(app, () => upload.sendTo(6 * CHUNK_BYTES));
+      const chunks = await costOf(
+        app,
+        ...[1, 2, 3, 4, 5, 6].map((n) => () => upload.sendTo(n * CHUNK_BYTES)),
+      );
       const sixth = upload.last;
       assert.equal(sixth.status, 204);
       assert.equal(sixth.headers?.['upload-offset'], String(6 * CHUNK_BYTES));
@@ -178,7 +181,7 @@ describe('NestJS: a large upload', () => {
         [partial.name, `${partial.name}.json`],
       );
       // The 48 MiB of the six chunks take less than ten times the processor time of a form of
-      // 64 MiB on the disk storage and leave the process less than 128 MiB larger: the two
+      // 64 MiB on the disk storage and the process is never 128 MiB larger after one: the two
       // facts Leyyo's chunks miss (nvl-t873).
       const whole = await costOf(app, () => postForm(app, '/videos/disk', video));
       assert.ok(
@@ -238,7 +241,7 @@ describe('NestJS: a large upload', () => {
   );
 
   test(
-    '[nvl-t884] NestJS: a chunked upload cut at 60 % goes on from the byte the server got last; a terminated one leaves no file behind',
+    '[nvl-t884] NestJS: a chunked upload cut at 60 % goes on from the byte the server got last; one left alone keeps its file with no expiry, a terminated one leaves none behind',
     async () => {
       // The same 48 MiB as on the Leyyo side (nvl-t876): 60 % are 28.8 MiB.
       const ride = new Video(48 * MIB);
@@ -265,6 +268,12 @@ describe('NestJS: a large upload', () => {
       await dropped.create();
       await dropped.sendTo(CHUNK_BYTES);
       assert.equal((await tusFiles()).length, 2);
+      // An upload the client leaves stays open with its 8 MiB, and the store as the sample sets
+      // it up (`new FileStore({ directory })`) gives it no expiry.
+      const standing = await dropped.resume();
+      assert.equal(standing.status, 200);
+      assert.equal(dropped.offset, CHUNK_BYTES);
+      assert.equal(standing.headers?.['upload-expires'], undefined);
       assert.equal((await dropped.terminate()).status, 204);
       assert.deepEqual(
         (await filesOf(dir.tus)).map((f) => f.name),
@@ -276,7 +285,7 @@ describe('NestJS: a large upload', () => {
   );
 
   test(
-    '[nvl-t885] NestJS: three videos at once are all kept whole, 64 MiB each on the disk storage and 16 MiB each in chunks, with buffers far below their sum',
+    '[nvl-t885] NestJS: three videos at once are all kept whole, 64 MiB each on the disk storage and 16 MiB each in chunks, with buffers far below their sum; no chunk is answered 5xx',
     async () => {
       const before = await buffersOf(app);
       let answers: { status?: number; body?: unknown }[] = [];
@@ -296,7 +305,13 @@ describe('NestJS: a large upload', () => {
       const clip = new Video(2 * CHUNK_BYTES);
       const uploads = [tus(clip), tus(clip), tus(clip)];
       await Promise.all(uploads.map((u) => u.create()));
-      await Promise.all(uploads.map((u) => u.sendTo()));
+      // The same client as on the Leyyo side, which goes on after a 5xx: here none comes, on a
+      // busy machine either, since no time limit stands between a chunk and its file.
+      await Promise.all(uploads.map((u) => u.finish()));
+      assert.deepEqual(
+        uploads.map((u) => u.retried.length),
+        [0, 0, 0],
+      );
       assert.deepEqual(
         uploads.map((u) => u.last.status),
         [200, 200, 200],
