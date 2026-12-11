@@ -2,13 +2,27 @@
 
 // Measures what a server holds for the readers of an event stream: readers that keep up, a
 // reader that stops reading, many readers that stop reading, a reader slower than the feed, and
-// a shared source with one stalled reader. It starts the built applications ONE AT A TIME
-// (Leyyo, NestJS on Express, NestJS on Fastify), samples the resident set size with `ps` and the
-// heap after a collection from `/probe/memory` of the sample, writes
-// `results/sse-<yyyy-mm-dd>.json` and prints the tables of the README.
+// a shared source with one stalled reader. It starts the built applications ONE AT A TIME, never
+// together: Leyyo, NestJS on Express, NestJS on Fastify, each with its defaults; and for the
+// shared source only, the same Leyyo build with the queue of its push routes turned off
+// (`SERVER_EVENT_STREAM_MAX_QUEUED_BYTES=0`).
 //
-//   node workspaces/sse/commands/measure.cjs            the real run (about 20 minutes)
-//   node workspaces/sse/commands/measure.cjs --quick    seconds, to see that it works
+// Leyyo pulls an event stream (`@leyyo/server` 2.0.90): the producer of a feed of the reader's
+// own waits for its reader (backpressure), and only the stall limit cuts a reader, one that took
+// nothing for `eventStreamWriteStallMs`. The shared ticker of the sample says `source: 'push'`:
+// the server reads it ahead into a queue and cuts a reader more than `eventStreamMaxQueuedBytes`
+// behind (1 MiB by default) at once; with that queue off its events pile up inside the handler
+// until the stall limit. The queue changes no other row, so the side without it runs only the
+// shared source. NestJS cuts by the characters queued for a reader (`maxPendingDataLength` of
+// `@Sse()`). Every row tells which limit cut, from the warning the application logged, and when
+// that warning arrived.
+//
+// It samples the resident set size with `ps` and the heap after a collection from
+// `/probe/memory` of the sample, writes `results/sse-<yyyy-mm-dd>.json` and prints the tables of
+// the README.
+//
+//   node workspaces/sse/commands/measure.cjs            the real run (about 10 minutes)
+//   node workspaces/sse/commands/measure.cjs --quick    about a minute, to see that it works
 //   node workspaces/sse/commands/measure.cjs --runs 3   runs per row (5 by default, 1 with --quick)
 //   node workspaces/sse/commands/measure.cjs --rows slow,shared   only these rows (keepUp, stopped,
 //                                                        manyStopped, slow, shared); no file written
@@ -38,6 +52,7 @@ const RUNS = runsArg >= 0 ? Number(args[runsArg + 1]) : isQuick ? 1 : 5;
 const PARAMS = isQuick
   ? {
       runs: RUNS,
+      // Under `eventStreamWriteStallMs`, so this limit acts as the stall limit of the quick run.
       leyyoStallMs: 2000,
       keepUp: { readers: 20, count: 50, bytes: 1024, everyMs: 20 },
       stopped: { count: 600, bytes: EVENT_BYTES, everyMs: 1, watchMs: 6000 },
@@ -48,7 +63,8 @@ const PARAMS = isQuick
   : {
       runs: RUNS,
       // `streamWriteStallMs` by default; the applications run with their defaults, so an event
-      // stream is cut after `eventStreamWriteStallMs`, 5 seconds by default (since 2.0.79).
+      // stream is cut after `eventStreamWriteStallMs`, 5 seconds by default (since 2.0.79); a
+      // push route also when more than `eventStreamMaxQueuedBytes` wait for its reader.
       leyyoStallMs: 60000,
       keepUp: { readers: 200, count: 300, bytes: 1024, everyMs: 20 },
       stopped: { count: 3000, bytes: EVENT_BYTES, everyMs: 1, watchMs: 75000 },
@@ -63,10 +79,63 @@ const ROW_TIMEOUT_MS = isQuick ? 60000 : 300000;
 /** How many readers connect at once; under the listen queue of macOS (128). */
 const OPEN_BATCH = 50;
 
+/** How often the held memory is sampled while a row waits (each sample collects first). */
+const HELD_SAMPLE_MS = 250;
+
+/** How long a reader that was cut may take to read what its connection still holds. */
+const DRAIN_MS = 5000;
+
+/**
+ * The warnings an application logs when it cuts a reader, by the limit that acted. Leyyo:
+ * `queue` is `eventStreamMaxQueuedBytes` (the reader of a push route fell behind), `stall` the
+ * smaller of `eventStreamWriteStallMs` and `streamWriteStallMs` (the reader took nothing for
+ * that long). NestJS: `pending` is `maxPendingDataLength` of `@Sse()`.
+ */
+const LEYYO_CUTS = [
+  { limit: 'queue', text: 'a stream was stopped, its client fell behind' },
+  { limit: 'stall', text: 'a stream was stopped, its client read nothing' },
+];
+const NEST_CUTS = [{ limit: 'pending', text: 'The client is not reading its events' }];
+
+const LIMIT_LABELS = {
+  queue: 'the queue limit',
+  stall: 'the stall limit',
+  pending: 'the pending limit',
+  mixed: 'several limits',
+};
+
+/**
+ * `env` is what a side is started with besides the defaults of its application; `rows` the rows
+ * it runs, every row without it. The queue of Leyyo's push routes acts only on the shared
+ * ticker, so the side without it runs that row alone: its other rows would repeat Leyyo's.
+ */
 const SIDES = [
-  { key: 'leyyo', label: 'Leyyo', folder: 'leyyo', entry: 'main' },
-  { key: 'nest-express', label: 'NestJS, Express', folder: 'nest', entry: 'main' },
-  { key: 'nest-fastify', label: 'NestJS, Fastify', folder: 'nest', entry: 'fastify.main' },
+  { key: 'leyyo', label: 'Leyyo', folder: 'leyyo', entry: 'main', env: {}, cuts: LEYYO_CUTS },
+  {
+    key: 'leyyo-queue-off',
+    label: 'Leyyo, queue off',
+    folder: 'leyyo',
+    entry: 'main',
+    env: { SERVER_EVENT_STREAM_MAX_QUEUED_BYTES: '0' },
+    cuts: LEYYO_CUTS,
+    rows: ['shared'],
+  },
+  {
+    key: 'nest-express',
+    label: 'NestJS, Express',
+    folder: 'nest',
+    entry: 'main',
+    env: {},
+    cuts: NEST_CUTS,
+  },
+  {
+    key: 'nest-fastify',
+    label: 'NestJS, Fastify',
+    folder: 'nest',
+    entry: 'fastify.main',
+    env: {},
+    cuts: NEST_CUTS,
+  },
 ];
 
 const sleep = (ms) =>
@@ -113,6 +182,7 @@ class App {
       NO_COLOR: '1',
       PORT: String(port),
       PRJ_PORT: String(port),
+      ...side.env,
     };
     if (PARAMS.leyyoStallMs !== 60000) {
       env.SERVER_STREAM_WRITE_STALL_MS = String(PARAMS.leyyoStallMs);
@@ -142,14 +212,20 @@ class App {
     this.child = child;
     this.port = port;
     this.output = '';
+    this.chunks = [];
     this.peakRss = 0;
     this.sampler = undefined;
+    this.peakHeld = 0;
+    this.isWatchingHeld = false;
+    this.heldWatch = undefined;
     this.exit = undefined;
     child.once('exit', (code, signal) => {
       this.exit = { code, signal };
     });
     const collect = (chunk) => {
       this.output += chunk.toString('utf8');
+      // When each piece of the output arrived, so a warning in it has a time.
+      this.chunks.push({ end: this.output.length, at: Date.now() });
     };
     child.stdout.on('data', collect);
     child.stderr.on('data', collect);
@@ -210,9 +286,45 @@ class App {
     return this.peakRss;
   }
 
-  /** How often a text is in what the process wrote. */
-  times(text) {
-    return this.output.split(text).length - 1;
+  /**
+   * Samples the held memory every `HELD_SAMPLE_MS` beside the row until `heldPeak()`, so a row
+   * that opens many readers or waits sees the peak and not only the value at its end.
+   */
+  watchHeld() {
+    this.peakHeld = 0;
+    this.isWatchingHeld = true;
+    this.heldWatch = (async () => {
+      while (this.isWatchingHeld) {
+        try {
+          this.peakHeld = Math.max(this.peakHeld, (await this.memory()).held);
+        } catch {
+          // An application that died fails the row through the row's own calls.
+        }
+        await sleep(HELD_SAMPLE_MS);
+      }
+    })();
+  }
+
+  async heldPeak() {
+    this.isWatchingHeld = false;
+    await this.heldWatch;
+    return this.peakHeld;
+  }
+
+  /** When the piece of the output that holds the character at `position` arrived. */
+  arrivedAt(position) {
+    return (this.chunks.find((c) => c.end > position) ?? this.chunks[this.chunks.length - 1])?.at;
+  }
+
+  /** When each `text` written since `from` (a length of the output) had arrived whole. */
+  momentsOf(text, from) {
+    const moments = [];
+    let index = this.output.indexOf(text, from);
+    while (index >= 0) {
+      moments.push(this.arrivedAt(index + text.length - 1));
+      index = this.output.indexOf(text, index + text.length);
+    }
+    return moments;
   }
 
   stop() {
@@ -311,6 +423,21 @@ class Reader {
     }, everyMs);
   }
 
+  /**
+   * Reads what the connection still holds after the server cut it, for at most `timeoutMs`: a
+   * reader that reads nothing learns of the cut only when it reads again.
+   */
+  async drain(timeoutMs) {
+    this.response.on('data', (chunk) => {
+      this.take(chunk);
+    });
+    this.response.resume();
+    const deadline = Date.now() + timeoutMs;
+    while (!this.isClosed && Date.now() < deadline) {
+      await sleep(50);
+    }
+  }
+
   leave() {
     clearInterval(this.timer);
     this.request.destroy();
@@ -323,11 +450,26 @@ const feedPath = (route, run, feed) =>
 let runSeq = 0;
 const runName = () => `m${++runSeq}`;
 
-const WARNINGS = {
-  leyyo: 'a stream was stopped, its client read nothing',
-  nest: 'The client is not reading its events',
+/**
+ * The readers an application cut since `mark` (a length of its output), the first one first:
+ * the limit that acted and when its warning arrived.
+ */
+const cutsSince = (app, side, mark) =>
+  side.cuts
+    .flatMap(({ limit, text }) => app.momentsOf(text, mark).map((at) => ({ limit, at })))
+    .sort((a, b) => a.at - b.at);
+
+/** The limit that made every cut, `mixed` when they differ, nothing without a cut. */
+const limitOf = (cuts) => {
+  const limits = [...new Set(cuts.map((c) => c.limit))];
+  return limits.length > 1 ? 'mixed' : limits[0];
 };
-const warningOf = (side) => (side.key === 'leyyo' ? WARNINGS.leyyo : WARNINGS.nest);
+
+/** How many of the cuts each limit of a side made. */
+const countByLimit = (side, cuts) =>
+  Object.fromEntries(
+    side.cuts.map(({ limit }) => [limit, cuts.filter((c) => c.limit === limit).length]),
+  );
 
 /** The memory before a row: after a collection, and what `ps` says. */
 const baseline = async (app) => {
@@ -370,31 +512,39 @@ const keepUp = async (app) => {
   };
 };
 
-/** Row B: one reader that stops reading a feed of its own, watched until it is cut. */
+/**
+ * Row B: one reader that stops reading a feed of its own, watched until it is cut; then it reads
+ * what its connection still holds.
+ */
 const stopped = async (app, side) => {
   const feed = PARAMS.stopped;
   const before = await baseline(app);
-  const warnings = app.times(warningOf(side));
+  const mark = app.output.length;
   const run = runName();
   const started = Date.now();
   app.watchRss();
   const reader = await Reader.open(app, feedPath('ticks', run, feed), false);
   let heldPeak = 0;
-  let cutAfterMs;
+  let cut;
   let producedAtFirstSecond;
   while (Date.now() - started < feed.watchMs) {
-    await sleep(250);
+    await sleep(HELD_SAMPLE_MS);
     heldPeak = Math.max(heldPeak, (await app.memory()).held);
+    // Only a producer that is still watched after a second has this value: one that waits for
+    // its reader (Leyyo), or one whose limit is not reached yet.
     if (producedAtFirstSecond === undefined && Date.now() - started >= 1000) {
       producedAtFirstSecond = (await app.run(run)).produced;
     }
-    if (app.times(warningOf(side)) > warnings) {
-      cutAfterMs = Date.now() - started;
+    [cut] = cutsSince(app, side, mark);
+    if (cut !== undefined) {
       break;
     }
   }
   const record = await app.run(run);
   const rssPeak = app.rssPeak();
+  if (cut !== undefined) {
+    await reader.drain(DRAIN_MS);
+  }
   reader.leave();
   await sleep(500);
   const after = await app.memory();
@@ -402,28 +552,38 @@ const stopped = async (app, side) => {
     offered: feed.count,
     produced: record.produced,
     producedAtFirstSecond,
-    isCut: cutAfterMs !== undefined,
-    cutAfterMs,
+    isProducerStopped: record.isStopped === true,
+    isCut: cut !== undefined,
+    cutBy: cut?.limit,
+    cutAfterMs: cut === undefined ? undefined : cut.at - started,
+    receivedAfterCut: cut === undefined ? undefined : reader.events,
     rssPeakGrowth: rssPeak - before.rss,
     heldPeakGrowth: heldPeak - before.held,
     heldAfterGrowth: after.held - before.held,
   };
 };
 
-/** Row C: many readers that stop reading a feed that stays under the limit of `@Sse()`. */
+/**
+ * Row C: many readers that stop reading a feed that stays under the limit of `@Sse()`. The held
+ * memory is sampled from the first connect on, so the peak is seen whether a side cuts its
+ * readers at once, after its stall limit or never.
+ */
 const manyStopped = async (app, side) => {
   const feed = PARAMS.manyStopped;
   const before = await baseline(app);
-  const warnings = app.times(warningOf(side));
+  const mark = app.output.length;
   const group = runName();
+  const started = Date.now();
   app.watchRss();
+  app.watchHeld();
   const readers = await Reader.openMany(
     app,
     feed.readers,
     (i) => feedPath('ticks', `${group}r${i}`, feed),
     false,
   );
-  // Until no producer makes an event any more: it waits for its reader, or it is done.
+  const openMs = Date.now() - started;
+  // Until no producer makes an event any more: it waits for its reader, it was cut, or it is done.
   let produced = -1;
   for (;;) {
     await sleep(500);
@@ -439,9 +599,10 @@ const manyStopped = async (app, side) => {
   const settled = await app.memory();
   await sleep(feed.holdMs);
   const held = await app.memory();
+  const heldPeak = Math.max(await app.heldPeak(), settled.held, held.held);
   const rssPeak = app.rssPeak();
   const first = await app.run(`${group}r0`);
-  const dropped = app.times(warningOf(side)) - warnings;
+  const cuts = cutsSince(app, side, mark);
   for (const reader of readers) {
     reader.leave();
   }
@@ -450,9 +611,16 @@ const manyStopped = async (app, side) => {
   return {
     readers: feed.readers,
     offeredPerReader: feed.count,
+    openMs,
     producedForFirst: first.produced,
     producersWaiting: settled.producers,
-    cut: dropped,
+    cut: cuts.length,
+    cutBy: limitOf(cuts),
+    cutByLimit: countByLimit(side, cuts),
+    firstCutAfterMs: cuts.length === 0 ? undefined : cuts[0].at - started,
+    lastCutAfterMs: cuts.length === 0 ? undefined : cuts[cuts.length - 1].at - started,
+    heldPeakGrowth: heldPeak - before.held,
+    heldPeakPerReader: (heldPeak - before.held) / feed.readers,
     heldGrowth: held.held - before.held,
     heldPerReader: (held.held - before.held) / feed.readers,
     rssPeakGrowth: rssPeak - before.rss,
@@ -464,7 +632,7 @@ const manyStopped = async (app, side) => {
 const slow = async (app, side) => {
   const feed = PARAMS.slow;
   const before = await baseline(app);
-  const warnings = app.times(warningOf(side));
+  const mark = app.output.length;
   const run = runName();
   const started = Date.now();
   app.watchRss();
@@ -473,30 +641,37 @@ const slow = async (app, side) => {
   let heldPeak = 0;
   while (!reader.isClosed && Date.now() - started < feed.limitMs) {
     heldPeak = Math.max(heldPeak, (await app.memory()).held);
-    await sleep(250);
+    await sleep(HELD_SAMPLE_MS);
   }
   const durationMs = Date.now() - started;
   // What the connection still holds on the reader's side.
   await sleep(feed.readEveryMs * 3);
   const record = await app.run(run);
   const rssPeak = app.rssPeak();
+  const [cut] = cutsSince(app, side, mark);
   reader.leave();
   return {
     offered: feed.count,
     produced: record.produced,
     received: reader.events,
-    isCut: app.times(warningOf(side)) > warnings,
+    isWhole: reader.events === feed.count,
+    isCut: cut !== undefined,
+    cutBy: cut?.limit,
+    cutAfterMs: cut === undefined ? undefined : cut.at - started,
     durationMs,
     rssPeakGrowth: rssPeak - before.rss,
     heldPeakGrowth: heldPeak - before.held,
   };
 };
 
-/** Row E: one ticker for every reader; one reader stops reading, one reads. */
+/**
+ * Row E: one ticker for every reader; one reader stops reading, one reads. After the cut the
+ * stalled reader reads what its connection still holds.
+ */
 const shared = async (app, side) => {
   const feed = PARAMS.shared;
   const before = await baseline(app);
-  const warnings = app.times(warningOf(side));
+  const mark = app.output.length;
   const slowRun = runName();
   const goodRun = runName();
   const opening = Promise.all([
@@ -511,12 +686,12 @@ const shared = async (app, side) => {
   app.watchRss();
   await app.burst({ count: feed.count, bytes: feed.bytes, everyMs: feed.everyMs });
   let heldPeak = 0;
-  let cutAfterMs;
+  let cut;
   while (Date.now() - started < feed.watchMs) {
-    await sleep(250);
+    await sleep(HELD_SAMPLE_MS);
     heldPeak = Math.max(heldPeak, (await app.memory()).held);
-    if (app.times(warningOf(side)) > warnings) {
-      cutAfterMs = Date.now() - started;
+    [cut] = cutsSince(app, side, mark);
+    if (cut !== undefined) {
       break;
     }
   }
@@ -527,16 +702,22 @@ const shared = async (app, side) => {
   while (reading.events < feed.count + 1 && Date.now() < deadline) {
     await sleep(100);
   }
+  if (cut !== undefined) {
+    await stalled.drain(DRAIN_MS);
+  }
   stalled.leave();
   reading.leave();
   await sleep(1000);
   const after = await app.memory();
   return {
     offered: feed.count,
+    // With the first small event that brought the head of the answer.
     takenForStalled: taken.produced,
+    receivedByStalledAfterCut: cut === undefined ? undefined : stalled.events,
     receivedByReading: reading.events - 1,
-    isCut: cutAfterMs !== undefined,
-    cutAfterMs,
+    isCut: cut !== undefined,
+    cutBy: cut?.limit,
+    cutAfterMs: cut === undefined ? undefined : cut.at - started,
     rssPeakGrowth: rssPeak - before.rss,
     heldPeakGrowth: heldPeak - before.held,
     heldAfterGrowth: after.held - before.held,
@@ -566,6 +747,7 @@ const withTimeout = async (promise, app, what) => {
     return await Promise.race([promise, timeout]);
   } catch (error) {
     clearInterval(app.sampler);
+    app.isWatchingHeld = false;
     // Give a dying process a moment to write its last words and exit.
     await sleep(500);
     throw new Error(`${what} failed: ${error.code ?? ''} ${error.message}\n${app.describe()}`, {
@@ -605,6 +787,20 @@ const all = (runs, field) => {
   return yes === runs.length ? 'yes' : yes === 0 ? 'no' : `${yes} of ${runs.length} runs`;
 };
 
+/** The limit that cut, over the runs: one name, or each with its number of runs. */
+const which = (runs, field) => {
+  const limits = runs.map((r) => r[field]).filter((v) => typeof v === 'string');
+  const names = [...new Set(limits)];
+  if (names.length === 0) {
+    return '–';
+  }
+  return names.length === 1 && limits.length === runs.length
+    ? LIMIT_LABELS[names[0]]
+    : names
+        .map((n) => `${LIMIT_LABELS[n]} (${limits.filter((l) => l === n).length} of ${runs.length} runs)`)
+        .join(', ');
+};
+
 const versionOf = (name) => {
   try {
     return JSON.parse(readFileSync(path.join(ROOT, 'node_modules', name, 'package.json'), 'utf8'))
@@ -619,11 +815,23 @@ const table = (head, lines) =>
 
 const print = (results) => {
   const p = PARAMS;
-  const of = (row) => SIDES.map((side) => ({ side, runs: results[side.key][row] }));
+  const of = (row) =>
+    SIDES.filter((side) => results[side.key][row] !== undefined).map((side) => ({
+      side,
+      runs: results[side.key][row],
+    }));
   const has = (row) => ONLY === undefined || ONLY.includes(row);
   const out = [];
   out.push(
     `Measured with \`node workspaces/sse/commands/measure.cjs${isQuick ? ' --quick' : ''}\`: ${p.runs} run(s) per row, the median and (the smallest to the largest). "Held" is the heap in use plus the memory outside it after a collection (\`/probe/memory\`), "RSS" the resident set size \`ps\` reports; both as growth over the value before the row.`,
+  );
+  out.push('');
+  out.push(
+    `The applications run one at a time, a process of its own per row, with their defaults. Leyyo pulls an event stream: the producer of a feed of the reader's own waits for its reader, and a reader that takes nothing for ${seconds(Math.min(5000, p.leyyoStallMs))} is cut by the stall limit (${p.leyyoStallMs < 5000 ? `\`SERVER_STREAM_WRITE_STALL_MS=${p.leyyoStallMs}\` here` : '\`eventStreamWriteStallMs\`'}). The shared ticker of the Leyyo sample is a route with \`source: 'push'\`: the server reads it ahead into a queue and cuts a reader more than \`eventStreamMaxQueuedBytes\` (1 MiB) behind at once (the queue limit). "Leyyo, queue off" is the same build started with \`SERVER_EVENT_STREAM_MAX_QUEUED_BYTES=0\`, where only the stall limit cuts a reader of the ticker; it runs the shared ticker alone, since the queue acts on no other row. NestJS cuts a reader when more characters are queued for it than \`maxPendingDataLength\` of \`@Sse()\` (4M by default; the pending limit).`,
+  );
+  out.push('');
+  out.push(
+    `"Cut by" is the limit whose warning the application logged, "Cut after" the time from the request to the arrival of that warning in the application's output. The held memory is sampled every ${HELD_SAMPLE_MS} ms, each sample after a collection, and the resident set size every 100 ms: a cut that comes sooner is over before the first sample, so its peak is what was still held then.`,
   );
   out.push('');
   if (has('keepUp')) {
@@ -644,15 +852,15 @@ const print = (results) => {
   }
   if (has('stopped')) {
     out.push(
-      `### One reader that stops reading: ${p.stopped.count} events of ${p.stopped.bytes} bytes (${mib(p.stopped.count * p.stopped.bytes)}), one every ${p.stopped.everyMs} ms, watched for ${seconds(p.stopped.watchMs)}`,
+      `### One reader that stops reading: ${p.stopped.count} events of ${p.stopped.bytes} bytes (${mib(p.stopped.count * p.stopped.bytes)}), one every ${p.stopped.everyMs} ms, watched until it is cut (at most ${seconds(p.stopped.watchMs)}); then the reader reads what its connection still holds`,
     );
     out.push('');
     out.push(
       table(
-        ['Side', 'Events made after 1 s', 'Events made in all', 'Cut by the server', 'Cut after', 'Held, peak', 'RSS, peak', 'Held after it left'],
+        ['Side', 'Events made until the cut or the end of the watch', 'Producer stopped', 'Cut by the server', 'Cut by', 'Cut after', 'Events the reader could still read', 'Held, peak', 'RSS, peak', 'Held after it left'],
         of('stopped').map(
           ({ side, runs }) =>
-            `| ${side.label} | ${spread(runs, 'producedAtFirstSecond', count)} | ${spread(runs, 'produced', count)} of ${runs[0].offered} | ${all(runs, 'isCut')} | ${spread(runs, 'cutAfterMs', seconds)} | ${spread(runs, 'heldPeakGrowth', mib)} | ${spread(runs, 'rssPeakGrowth', mib)} | ${spread(runs, 'heldAfterGrowth', mib)} |`,
+            `| ${side.label} | ${spread(runs, 'produced', count)} of ${runs[0].offered} | ${all(runs, 'isProducerStopped')} | ${all(runs, 'isCut')} | ${which(runs, 'cutBy')} | ${spread(runs, 'cutAfterMs', seconds)} | ${spread(runs, 'receivedAfterCut', count)} | ${spread(runs, 'heldPeakGrowth', mib)} | ${spread(runs, 'rssPeakGrowth', mib)} | ${spread(runs, 'heldAfterGrowth', mib)} |`,
         ),
       ),
     );
@@ -660,15 +868,15 @@ const print = (results) => {
   }
   if (has('manyStopped')) {
     out.push(
-      `### Many readers that stop reading: ${p.manyStopped.readers} readers, ${p.manyStopped.count} events of ${p.manyStopped.bytes} bytes each (${mib(p.manyStopped.count * p.manyStopped.bytes)} per reader, under the 4M characters of \`@Sse()\`), read ${seconds(p.manyStopped.holdMs)} after the last event was made`,
+      `### Many readers that stop reading: ${p.manyStopped.readers} readers, ${p.manyStopped.count} events of ${p.manyStopped.bytes} bytes each (${mib(p.manyStopped.count * p.manyStopped.bytes)} per reader, under the 4M characters of \`@Sse()\`); the held memory is sampled from the first connect until ${seconds(p.manyStopped.holdMs)} after the last event was made (the peak) and read once more at that moment (after the wait)`,
     );
     out.push('');
     out.push(
       table(
-        ['Side', 'Events made for the first reader', 'Producers that wait', 'Readers cut', 'Held', 'Held per reader', 'RSS, peak', 'Held after they left'],
+        ['Side', 'Events made for the first reader', 'Producers that wait', 'Readers cut', 'Cut by', 'First cut after', 'Last cut after', 'Held, peak', 'Held per reader, peak', 'Held after the wait', 'RSS, peak', 'Held after they left'],
         of('manyStopped').map(
           ({ side, runs }) =>
-            `| ${side.label} | ${spread(runs, 'producedForFirst', count)} of ${runs[0].offeredPerReader} | ${spread(runs, 'producersWaiting', count)} | ${spread(runs, 'cut', count)} | ${spread(runs, 'heldGrowth', mib)} | ${spread(runs, 'heldPerReader', mib)} | ${spread(runs, 'rssPeakGrowth', mib)} | ${spread(runs, 'heldAfterGrowth', mib)} |`,
+            `| ${side.label} | ${spread(runs, 'producedForFirst', count)} of ${runs[0].offeredPerReader} | ${spread(runs, 'producersWaiting', count)} | ${spread(runs, 'cut', count)} of ${runs[0].readers} | ${which(runs, 'cutBy')} | ${spread(runs, 'firstCutAfterMs', seconds)} | ${spread(runs, 'lastCutAfterMs', seconds)} | ${spread(runs, 'heldPeakGrowth', mib)} | ${spread(runs, 'heldPeakPerReader', mib)} | ${spread(runs, 'heldGrowth', mib)} | ${spread(runs, 'rssPeakGrowth', mib)} | ${spread(runs, 'heldAfterGrowth', mib)} |`,
         ),
       ),
     );
@@ -681,10 +889,10 @@ const print = (results) => {
     out.push('');
     out.push(
       table(
-        ['Side', 'Events made', 'Events received', 'Cut by the server', 'Time', 'Held, peak', 'RSS, peak'],
+        ['Side', 'Events made', 'Events received', 'Cut by the server', 'Cut by', 'Cut after', 'Time', 'Held, peak', 'RSS, peak'],
         of('slow').map(
           ({ side, runs }) =>
-            `| ${side.label} | ${spread(runs, 'produced', count)} of ${runs[0].offered} | ${spread(runs, 'received', count)} | ${all(runs, 'isCut')} | ${spread(runs, 'durationMs', seconds)} | ${spread(runs, 'heldPeakGrowth', mib)} | ${spread(runs, 'rssPeakGrowth', mib)} |`,
+            `| ${side.label} | ${spread(runs, 'produced', count)} of ${runs[0].offered} | ${spread(runs, 'received', count)} of ${runs[0].offered} | ${all(runs, 'isCut')} | ${which(runs, 'cutBy')} | ${spread(runs, 'cutAfterMs', seconds)} | ${spread(runs, 'durationMs', seconds)} | ${spread(runs, 'heldPeakGrowth', mib)} | ${spread(runs, 'rssPeakGrowth', mib)} |`,
         ),
       ),
     );
@@ -692,15 +900,15 @@ const print = (results) => {
   }
   if (has('shared')) {
     out.push(
-      `### One ticker for every reader, one reader stops reading: a burst of ${p.shared.count} events of ${p.shared.bytes} bytes (${mib(p.shared.count * p.shared.bytes)}), one every ${p.shared.everyMs} ms, watched for ${seconds(p.shared.watchMs)}`,
+      `### One ticker for every reader, one reader stops reading: a burst of ${p.shared.count} events of ${p.shared.bytes} bytes (${mib(p.shared.count * p.shared.bytes)}), one every ${p.shared.everyMs} ms, watched until the stalled reader is cut (at most ${seconds(p.shared.watchMs)}); then the stalled reader reads what its connection still holds`,
     );
     out.push('');
     out.push(
       table(
-        ['Side', 'Events taken for the stalled reader', 'Events the other reader got', 'Stalled reader cut', 'Cut after', 'Held, peak', 'RSS, peak', 'Held after both left'],
+        ['Side', 'Events taken for the stalled reader', 'Events the other reader got', 'Stalled reader cut', 'Cut by', 'Cut after', 'Events the stalled reader could still read', 'Held, peak', 'RSS, peak', 'Held after both left'],
         of('shared').map(
           ({ side, runs }) =>
-            `| ${side.label} | ${spread(runs, 'takenForStalled', count)} | ${spread(runs, 'receivedByReading', count)} of ${runs[0].offered} | ${all(runs, 'isCut')} | ${spread(runs, 'cutAfterMs', seconds)} | ${spread(runs, 'heldPeakGrowth', mib)} | ${spread(runs, 'rssPeakGrowth', mib)} | ${spread(runs, 'heldAfterGrowth', mib)} |`,
+            `| ${side.label} | ${spread(runs, 'takenForStalled', count)} | ${spread(runs, 'receivedByReading', count)} of ${runs[0].offered} | ${all(runs, 'isCut')} | ${which(runs, 'cutBy')} | ${spread(runs, 'cutAfterMs', seconds)} | ${spread(runs, 'receivedByStalledAfterCut', count)} | ${spread(runs, 'heldPeakGrowth', mib)} | ${spread(runs, 'rssPeakGrowth', mib)} | ${spread(runs, 'heldAfterGrowth', mib)} |`,
         ),
       ),
     );
@@ -713,7 +921,12 @@ const main = async () => {
   const results = {};
   for (const side of SIDES) {
     results[side.key] = {};
-    for (const row of ROWS.filter((r) => ONLY === undefined || ONLY.includes(r.key))) {
+    const rows = ROWS.filter(
+      (r) =>
+        (ONLY === undefined || ONLY.includes(r.key)) &&
+        (side.rows === undefined || side.rows.includes(r.key)),
+    );
+    for (const row of rows) {
       // A process of its own per row, so one row's leftovers are not the next row's baseline.
       const app = await App.start(side);
       try {
@@ -763,6 +976,15 @@ const main = async () => {
       ].map((name) => [name, versionOf(name)]),
     ),
     params: PARAMS,
+    // What each side is started with besides its defaults, the rows it runs, and the limits
+    // its cuts are told by.
+    sides: SIDES.map((side) => ({
+      key: side.key,
+      label: side.label,
+      env: side.env,
+      rows: side.rows ?? ROWS.map((r) => r.key),
+      limits: side.cuts.map((c) => c.limit),
+    })),
     results,
   };
   print(results);

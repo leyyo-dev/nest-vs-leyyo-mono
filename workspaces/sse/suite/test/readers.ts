@@ -16,8 +16,57 @@ export const MIB = 1_048_576;
 export const LEYYO_STALL_MS = 3_000;
 /** `eventStreamWriteStallMs` of `@leyyo/server` when nothing sets it. */
 export const LEYYO_DEFAULT_STALL_MS = 5_000;
+/**
+ * `eventStreamMaxQueuedBytes` of `@leyyo/server` when nothing sets it: the bytes the server reads
+ * ahead for a reader whose socket is full, 1 MiB, on a route that says `source: 'push'` (the
+ * shared ticker here); a reader further behind is cut at once. A route that does not say so is
+ * pulled: nothing is read ahead, its producer waits. `0` turns the queue of the push routes off.
+ */
+export const LEYYO_QUEUE_LIMIT = 1024 * 1024;
+/**
+ * The events of 16 KiB that pass `LEYYO_QUEUE_LIMIT`: an event is sent as 16431 bytes (`id:`,
+ * `event:`, `data:` with the JSON of the tick), so 63 wait under 1 MiB and the 64th cuts.
+ */
+export const LEYYO_QUEUE_EVENTS = 64;
 /** `maxPendingDataLength` of `@Sse()` when the route sets none: 4M characters. */
 export const NEST_PENDING_LIMIT = 4 * MIB;
+
+/** The warning of a reader cut because it took no byte for the stall limit. */
+export const STALL_WARNING = /a stream was stopped, its client read nothing/;
+/** The warning of a reader cut because more than the queue limit waited for it. */
+export const BEHIND_WARNING = /a stream was stopped, its client fell behind/;
+
+/** What every warning of a cut reader ends with: the context of its call, and its route. */
+const inCallOf = (route: string): string =>
+  `"bufferedBytes":\\d+\\},"context":\\{"kind":"http","contextId":\\d+,"correlationId":"[^"]+"\\}[^\\n]*"http\\.route":"${route}"`;
+
+/**
+ * The warning of a reader cut after `stallMs`, in the context of its call, with its route. Its
+ * only limit field is `eventStreamWriteStallMs`, the option that acted, and nothing was queued
+ * for it: the route is pulled, or the queue of the push routes is off.
+ */
+export const stallLine = (stallMs: number, route: string): RegExp =>
+  new RegExp(
+    `"level":"warn","logger":"leyyo\\.http\\.ReplyStream","message":"a stream was stopped, its client read nothing","fields":\\{"eventStreamWriteStallMs":${String(stallMs)},${inCallOf(route)}`,
+  );
+
+/**
+ * The same warning for a reader of a push route: it also says how many bytes were read ahead
+ * for the reader and waited in the queue when it was cut (the first group).
+ */
+export const pushStallLine = (stallMs: number, route: string): RegExp =>
+  new RegExp(
+    `"level":"warn","logger":"leyyo\\.http\\.ReplyStream","message":"a stream was stopped, its client read nothing","fields":\\{"eventStreamWriteStallMs":${String(stallMs)},"queuedBytes":(\\d+),${inCallOf(route)}`,
+  );
+
+/**
+ * The warning of a reader cut because it fell behind, in the context of its call, with its
+ * route: the limit that acted by its name, and the bytes that waited (the first group).
+ */
+export const behindLine = (route: string): RegExp =>
+  new RegExp(
+    `"level":"warn","logger":"leyyo\\.http\\.ReplyStream","message":"a stream was stopped, its client fell behind","fields":\\{"eventStreamMaxQueuedBytes":${String(LEYYO_QUEUE_LIMIT)},"queuedBytes":(\\d+),${inCallOf(route)}`,
+  );
 
 /** One event as the reader received it; the text itself is not kept, only its length. */
 export interface Received {
@@ -181,19 +230,31 @@ export const feedPath = (
 ): string =>
   `/feed/${route}?run=${feed.run}&count=${String(feed.count)}&bytes=${String(feed.bytes)}&everyMs=${String(feed.everyMs)}`;
 
+/** What the Leyyo application of a scenario is started with. */
+export interface StartOptions {
+  /** Keeps the stall limits of `@leyyo/server` (5 seconds for an event stream). */
+  readonly hasDefaultStall?: boolean;
+  /** `SERVER_EVENT_STREAM_MAX_QUEUED_BYTES=0`: nothing is read ahead on a push route either. */
+  readonly isQueueOff?: boolean;
+}
+
 /**
- * Starts an application as in production, with `--expose-gc` so its probe collects first. With
- * `hasDefaultStall` the Leyyo application keeps its own stall limits.
+ * Starts an application as in production, with `--expose-gc` so its probe collects first. The
+ * Leyyo application gets the stall limit of the suite unless `hasDefaultStall`, and keeps the
+ * default queue of its push routes unless `isQueueOff`.
  */
 export const startApp = (
   framework: Framework,
   entry = 'main',
-  hasDefaultStall = false,
+  options: StartOptions = {},
 ): Promise<ShopApp> =>
   apps.start(framework, entry, {
     NODE_OPTIONS: '--expose-gc',
     NODE_ENV: 'production',
-    ...(hasDefaultStall ? {} : { SERVER_EVENT_STREAM_WRITE_STALL_MS: String(LEYYO_STALL_MS) }),
+    ...(options.hasDefaultStall === true
+      ? {}
+      : { SERVER_EVENT_STREAM_WRITE_STALL_MS: String(LEYYO_STALL_MS) }),
+    ...(options.isQueueOff === true ? { SERVER_EVENT_STREAM_MAX_QUEUED_BYTES: '0' } : {}),
   });
 
 /** How far the producer of a run came, read once. */
@@ -236,6 +297,10 @@ export const burst = async (
 ): Promise<void> => {
   await app.send({ method: 'POST', path: '/ticker/bursts', body });
 };
+
+/** The events the shared ticker made since the application started. */
+export const tickerOf = async (app: ShopApp): Promise<number> =>
+  ((await app.send({ method: 'GET', path: '/ticker' })).body as { produced: number }).produced;
 
 /** How often a pattern is in the output of an application. */
 export const timesIn = (app: ShopApp, pattern: RegExp): number =>

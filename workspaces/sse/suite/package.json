@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-sse",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "private": true,
   "description": "Server-sent events with a slow reader, NestJS next to Leyyo: whether the producer waits, what the server holds for a reader that stopped reading, when it is cut, and what a reader that left leaves behind",
   "keywords": [

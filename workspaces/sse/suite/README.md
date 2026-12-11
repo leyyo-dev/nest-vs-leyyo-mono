@@ -45,5 +45,7 @@ what a reader that left leaves behind.
 npm test -w @leyyo/nest-vs-leyyo-sse
 ```
 
-Test ids nvl-t935 to nvl-t950. The results are in `../README.md`; the numbers come from
+Test ids nvl-t935 to nvl-t950, nvl-t989 (the push route of the Leyyo application with
+`SERVER_EVENT_STREAM_MAX_QUEUED_BYTES=0`, `test/leyyo-queue-off.test.ts`) and nvl-t990 (a slow
+push source). The results are in `../README.md`; the numbers come from
 `../commands/measure.cjs`.

@@ -61,11 +61,13 @@ export class FeedController {
   }
 
   /**
-   * The events of the one ticker every reader shares, from the moment the reader came.
-   * @yields {Tick} The next event of the ticker that the reader has room for.
+   * The events of the one ticker every reader shares, from the moment the reader came. Nobody
+   * can pause the ticker, so the route says `source: 'push'`: the server reads the events ahead
+   * into its queue, where they are counted, and cuts a reader too far behind.
+   * @yields {Tick} The next event of the ticker.
    */
   @Get('/shared')
-  @EventStream({ id: 'seq', event: 'tick' })
+  @EventStream({ id: 'seq', event: 'tick', source: 'push' })
   @Input(RunQueryDto)
   @Output(TickDto)
   async *shared(input: RunQueryDto, ctx: HandlerContext): AsyncGenerator<Tick> {
