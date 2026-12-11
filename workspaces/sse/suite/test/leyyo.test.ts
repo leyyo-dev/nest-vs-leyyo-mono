@@ -164,7 +164,7 @@ describe('server-sent events on Leyyo', () => {
   );
 
   test(
-    '[nvl-t938] a reader that reads nothing for eventStreamWriteStallMs (3 s set here, 5 s with nothing set) is cut, with one warning in the context of its call that names eventStreamWriteStallMs; its producer waited until then',
+    '[nvl-t938] a reader that reads nothing for eventStreamWriteStallMs (3 s set here, 5 s with nothing set) is cut, with one warning in the context of its call that names eventStreamWriteStallMs and, since @leyyo/server 2.0.92, its source (`eventSource` pull) with the hint of a pulled stream; its producer waited until then',
     async () => {
       // The same reader on the application of the suite (3 seconds) and on one started with no
       // limit set: `eventStreamWriteStallMs` 5 seconds, `streamWriteStallMs` 60 seconds.
@@ -196,9 +196,14 @@ describe('server-sent events on Leyyo', () => {
           // `app` context) and carries the route. Fixed in 2.0.80: its field is named after the
           // limit that acted, `eventStreamWriteStallMs`, with the value that acted (it was
           // `streamWriteStallMs`, which stays at 60 seconds here). A pulled route has no queue:
-          // the line has no `queuedBytes`.
+          // the line has no `queuedBytes`. Since 2.0.92 it says `"eventSource":"pull"` and the
+          // hint of a pulled stream (a handler that keeps events of its own belongs in
+          // `source: 'push'`), whole and between the limit and `bufferedBytes`.
           assert.match(target.output.slice(mark), stallLine(stallMs, '/feed/ticks'));
-          assert.doesNotMatch(target.output.slice(mark), /"streamWriteStallMs"|"queuedBytes"/);
+          assert.doesNotMatch(
+            target.output.slice(mark),
+            /"streamWriteStallMs"|"queuedBytes"|"eventSource":"push"/,
+          );
           assert.equal(timesIn(target, BEHIND_WARNING), 0, 'no reader is cut for being behind');
           assert.doesNotMatch(target.output, NODE_WARNING);
           // The connection was destroyed: a reader that reads again finds it closed, the rest
@@ -268,7 +273,7 @@ describe('server-sent events on Leyyo', () => {
   );
 
   test(
-    '[nvl-t941] many readers: 100 that keep up get everything; 40 that stop reading a fast feed keep 40 producers waiting, cost under 24 MiB and are cut at the stall limit with a warning each',
+    '[nvl-t941] many readers: 100 that keep up get everything; 40 that stop reading a fast feed keep 40 producers waiting, cost under 24 MiB and are cut at the stall limit with a warning each, all 40 with `eventSource` pull and its hint',
     async () => {
       const group = runName();
       const readers = await Promise.all(
@@ -337,7 +342,12 @@ describe('server-sent events on Leyyo', () => {
       assert.equal(await seen(app, STALL_WARNING, stalls + 40), stalls + 40);
       await sleep(500);
       assert.equal(timesIn(app, STALL_WARNING), stalls + 40);
-      assert.match(app.output.slice(mark), stallLine(LEYYO_STALL_MS, '/feed/ticks'));
+      // Every one of the 40 is the whole line of a pulled route (2.0.92: source and hint).
+      assert.equal(
+        app.output.slice(mark).match(new RegExp(stallLine(LEYYO_STALL_MS, '/feed/ticks'), 'g'))
+          ?.length,
+        40,
+      );
       assert.equal(timesIn(app, BEHIND_WARNING), 0);
     },
     TIMEOUT_MS,
@@ -416,7 +426,7 @@ describe('server-sent events on Leyyo', () => {
   );
 
   test(
-    '[nvl-t990] a push source that is slow (32 KiB every 125 ms): a reader that reads nothing stays under 1 MiB behind, so it is cut after eventStreamWriteStallMs, with one warning whose `queuedBytes` says what was read ahead for it meanwhile; those events are not sent, and the reader that reads gets every event',
+    '[nvl-t990] a push source that is slow (32 KiB every 125 ms): a reader that reads nothing stays under 1 MiB behind, so it is cut after eventStreamWriteStallMs, with one warning whose `queuedBytes` says what was read ahead for it meanwhile and, since @leyyo/server 2.0.92, `eventSource` push with no hint; those events are not sent, and the reader that reads gets every event',
     async () => {
       const BYTES = 2 * EVENT_BYTES;
       const COUNT = 80;
@@ -441,7 +451,12 @@ describe('server-sent events on Leyyo', () => {
       assert.ok(record.produced < COUNT, `cut after ${String(record.produced)} events`);
       assert.equal(await seen(app, STALL_WARNING, stalls + 1), stalls + 1);
       const line = pushStallLine(LEYYO_STALL_MS, '/feed/shared').exec(app.output.slice(mark));
-      assert.ok(line !== null, 'no warning of a stalled reader with queuedBytes on /feed/shared');
+      assert.ok(
+        line !== null,
+        'no warning of a stalled reader with queuedBytes and eventSource push on /feed/shared',
+      );
+      // A bounded push stream gets no hint: the server counted what waited.
+      assert.doesNotMatch(app.output.slice(mark), /"hint"|"eventSource":"pull"/);
       // At least 4 events waited (24 at this pace), and less than the limit of the queue.
       const queuedBytes = Number(line[1]);
       assert.ok(

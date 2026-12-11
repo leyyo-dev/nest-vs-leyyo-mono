@@ -167,7 +167,7 @@ describe('NestJS: a file upload', () => {
   );
 
   test(
-    '[nvl-t815] Nest: a file past limits.fileSize is refused on the stream with 413; its part stays on disk until the request ends',
+    '[nvl-t815] Nest: a file past limits.fileSize is refused on the stream with 413 once the client sent all of it, 4 MiB or 16 MiB past the limit, on a connection that stays; its part stays on disk until the request ends',
     async () => {
       const known = await photoNames();
       const tooLarge = { message: 'File too large', error: 'Payload Too Large', statusCode: 413 };
@@ -186,6 +186,7 @@ describe('NestJS: a file upload', () => {
       assert.equal(answer.status, 413);
       assert.deepEqual(answer.body, tooLarge);
       assert.equal(answer.sentWhenAnswered, form.body.length);
+      assert.equal(answer.connection, 'keep-alive');
       assert.deepEqual(await newLeft(known), []);
       // A client that sends the form whole gets the same answer, in memory too.
       for (const route of ['disk', 'memory']) {
@@ -203,6 +204,7 @@ describe('NestJS: a file upload', () => {
       assert.equal(late.status, 413);
       assert.equal(late.sentWhenAnswered, larger.body.length);
       assert.equal(late.connection, 'keep-alive');
+      assert.equal(await second.closedWithin(500), false);
       assert.deepEqual(await newLeft(known), []);
     },
     TEST_TIMEOUT_MS,

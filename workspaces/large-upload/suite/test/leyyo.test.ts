@@ -245,9 +245,22 @@ describe('Leyyo: a large upload', () => {
   test(
     '[nvl-t874] Leyyo: 64 MiB against a limit of 16 MiB: a form is refused while the client still sends, a chunked upload before its first byte',
     async () => {
-      const upload = form('/videos/clip');
-      void upload.sendTo();
-      const answer = await upload.answer();
+      // Since @leyyo/server 2.0.91 the server closes the connection once the 413 is sent; a
+      // client that is still writing may get a reset in place of the answer (the first finding
+      // of the upload topic, nvl-t805). Such a try is sent again; the answer has to come once.
+      let answer: Awaited<ReturnType<ReturnType<typeof form>['answer']>> | undefined;
+      const resets: string[] = [];
+      for (let attempt = 0; attempt < 5 && answer === undefined; attempt++) {
+        const upload = form('/videos/clip');
+        upload.sendTo().catch(() => undefined);
+        answer = await upload.answer().catch((e: unknown) => {
+          const code = (e as { code?: string }).code ?? String(e);
+          assert.ok(code === 'ECONNRESET' || code === 'EPIPE', code);
+          resets.push(code);
+          return undefined;
+        });
+      }
+      assert.ok(answer !== undefined, `no answer in five tries: ${resets.join(', ')}`);
       assert.equal(answer.status, 413);
       const refusal = answer.body as Refusal;
       assert.equal(refusal.name, 'leyyo.http.UploadTooLargeError');

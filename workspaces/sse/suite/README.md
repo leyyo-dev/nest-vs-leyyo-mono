@@ -47,5 +47,9 @@ npm test -w @leyyo/nest-vs-leyyo-sse
 
 Test ids nvl-t935 to nvl-t950, nvl-t989 (the push route of the Leyyo application with
 `SERVER_EVENT_STREAM_MAX_QUEUED_BYTES=0`, `test/leyyo-queue-off.test.ts`) and nvl-t990 (a slow
-push source). The results are in `../README.md`; the numbers come from
-`../commands/measure.cjs`.
+push source). The warnings of a cut reader are matched whole by the helpers of
+`test/readers.ts`: `stallLine` (a pulled route: the limit, `eventSource` `pull`, its hint),
+`pushStallLine` (a push route: `queuedBytes`, `eventSource` `push`, no hint), `queueOffStallLine`
+(a push route with the queue off: `eventSource` `push`, its hint) and `behindLine`; the hints
+are the texts of `@leyyo/server` 2.0.92 (`PULL_HINT`, `QUEUE_OFF_HINT`). The results are in
+`../README.md`; the numbers come from `../commands/measure.cjs`.

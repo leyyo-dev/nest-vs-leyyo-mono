@@ -64,11 +64,11 @@ node dist/optional.main.js                        # in this folder: another entr
 It reads `SQL_POSTGRES_HOST`, `_PORT`, `_DATABASE`, `_USER` and `SQL_POSTGRES_PASSWORD=...`, and
 `SAMPLE_SCHEMA`, the schema of the table `bikes` (`nvl_db_down` by default).
 
-| Entry point (`src/*.main.ts`) | Row                                                                               |
-| ----------------------------- | --------------------------------------------------------------------------------- |
-| `main`                        | the defaults; `SQL_POSTGRES_EAGER=true` and `INFRA_CRITICAL_REQUIRED=true` by env |
-| `optional.main`               | the connection marked `.optional()`                                               |
-| `bare.main`                   | without `@leyyo/app-infra`: readiness not wired                                   |
+| Entry point (`src/*.main.ts`) | Row                                                                                                                                                                           |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `main`                        | the defaults; `SQL_POSTGRES_EAGER=true`, `CONNECTIONS_START_TRIES` (how often the eager connection is tried at start, 4 by default) and `INFRA_CRITICAL_REQUIRED=true` by env |
+| `optional.main`               | the connection marked `.optional()`                                                                                                                                           |
+| `bare.main`                   | without `@leyyo/app-infra`: readiness not wired                                                                                                                               |
 
 Routes: `GET /bikes` and `GET /bikes/count` (a statement of two seconds) need the database,
 `GET /about` does not; the probes are `/infra/live`, `/infra/startup` and `/infra/ready`.

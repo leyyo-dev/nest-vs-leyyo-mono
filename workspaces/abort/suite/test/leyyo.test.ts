@@ -21,7 +21,7 @@ interface LogLine {
     readonly name: string;
     readonly message: string;
     readonly stack?: string;
-    readonly causes?: object[];
+    readonly causes?: { readonly name?: string; readonly message?: string }[];
   };
   readonly attributes?: Readonly<Record<string, unknown>>;
 }
@@ -35,6 +35,14 @@ const GATEWAY_TIMEOUT = {
   message: 'Gateway timeout',
   params: {},
   status: 504,
+};
+
+/** The body of a masked 500, without its time and correlation. */
+const INTERNAL = {
+  name: 'leyyo.core.InternalError',
+  message: 'Internal error',
+  params: {},
+  status: 500,
 };
 
 /** The error body of an answer, the four parts that are the same on every call. */
@@ -69,12 +77,20 @@ describe('Leyyo: the client leaves mid-request', () => {
     assert.ok(seen.steps < ALL_STEPS);
   });
 
-  test('[nvl-t543] Leyyo: the client leaves and the outgoing call without the signal runs to its end at the warehouse', async () => {
+  test('[nvl-t543] Leyyo: the client leaves and the outgoing call that got no signal is canceled at the warehouse too: the client takes the signal of the call; a call that got a signal of its own that never aborts runs to its end', async () => {
+    // Since `@leyyo/core` 2.0.184 and `@leyyo/http` 2.0.51; before, this call did all 12 steps.
     const run = runName();
     assert.equal(await leave(app, { path: `/quotes/${run}/warehouse-forgotten` }), 'left');
     const seen = await warehouse.settled(run);
-    assert.deepEqual(cut(seen), { isCanceled: false, isFinished: true });
-    assert.equal(seen.steps, ALL_STEPS);
+    assert.deepEqual(cut(seen), { isCanceled: true, isFinished: false });
+    assert.ok(seen.steps < ALL_STEPS);
+
+    // The way out for work that must outlive its caller: `{ signal }` of a new AbortController.
+    const detached = runName();
+    assert.equal(await leave(app, { path: `/quotes/${detached}/warehouse-detached` }), 'left');
+    const whole = await warehouse.settled(detached);
+    assert.deepEqual(cut(whole), { isCanceled: false, isFinished: true });
+    assert.equal(whole.steps, ALL_STEPS);
   });
 
   test('[nvl-t544] Leyyo: the client leaves and the step work that checks ctx.signal stops', async () => {
@@ -112,27 +128,36 @@ describe('Leyyo: the client leaves mid-request', () => {
     assert.ok(steps <= 3, `stopped after ${String(steps)} steps`);
   });
 
-  test('[nvl-t547] Leyyo: @Timeout(300) answers 504 as leyyo.core.GatewayTimeoutError and aborts ctx.signal: the outgoing call and the step work that got it stop, the call without it goes on', async () => {
-    const [withSignal, forgotten, counted] = [runName(), runName(), runName()];
+  test('[nvl-t547] Leyyo: @Timeout(300) answers 504 as leyyo.core.GatewayTimeoutError and aborts ctx.signal: the outgoing call stops with the signal passed on and with none given, the step work that got it stops; only the call with a signal of its own that never aborts goes on', async () => {
+    const [withSignal, forgotten, counted, detached] = [runName(), runName(), runName(), runName()];
     const replies = await Promise.all([
       app.send({ method: 'GET', path: `/deadline/${withSignal}/warehouse` }),
       app.send({ method: 'GET', path: `/deadline/${forgotten}/warehouse-forgotten` }),
       app.send({ method: 'GET', path: `/deadline/${counted}/steps` }),
+      app.send({ method: 'GET', path: `/deadline/${detached}/warehouse-detached` }),
     ]);
     assert.deepEqual(
       replies.map((r) => r.status),
-      [504, 504, 504],
+      [504, 504, 504, 504],
     );
     // Since `@leyyo/core` 2.0.165 the masked 504 has its own name (up to 2.0.164 `InternalError`).
-    assert.deepEqual(replies.map(named), [GATEWAY_TIMEOUT, GATEWAY_TIMEOUT, GATEWAY_TIMEOUT]);
+    assert.deepEqual(replies.map(named), [
+      GATEWAY_TIMEOUT,
+      GATEWAY_TIMEOUT,
+      GATEWAY_TIMEOUT,
+      GATEWAY_TIMEOUT,
+    ]);
     assert.deepEqual(cut(await warehouse.settled(withSignal)), {
       isCanceled: true,
       isFinished: false,
     });
-    assert.deepEqual(cut(await warehouse.settled(forgotten)), {
-      isCanceled: false,
-      isFinished: true,
-    });
+    // Since `@leyyo/http` 2.0.51 a call that got no signal takes the call's; before, it went on.
+    const taken = await warehouse.settled(forgotten);
+    assert.deepEqual(cut(taken), { isCanceled: true, isFinished: false });
+    assert.ok(taken.steps <= 5, `canceled after ${String(taken.steps)} steps`);
+    const whole = await warehouse.settled(detached);
+    assert.deepEqual(cut(whole), { isCanceled: false, isFinished: true });
+    assert.equal(whole.steps, ALL_STEPS);
     const { steps, isDone } = await stoppedRun(app, counted);
     assert.equal(isDone, false);
     assert.ok(steps <= 5, `stopped after ${String(steps)} steps`);
@@ -149,39 +174,89 @@ describe('Leyyo: the client leaves mid-request', () => {
     }
   });
 
-  test('[nvl-t548] Leyyo: Request-Timeout of the caller cancels the outgoing call that got no signal and goes on to the warehouse, the 504 is leyyo.core.GatewayTimeoutError; step work that ignores the signal still answers 200', async () => {
+  test('[nvl-t548] Leyyo: Request-Timeout of the caller cancels the outgoing call at the warehouse and goes on to it; a call that got no signal is answered 500 leyyo.core.InternalError when the aborted signal of the call ends it first, 504 leyyo.core.GatewayTimeoutError when its own time left does; a call with a signal of its own is always the 504; step work that ignores the signal still answers 200', async () => {
     const headers = { 'Request-Timeout': '0.3' };
-    const [called, counted, ignored] = [runName(), runName(), runName()];
+    const [called, detached, counted, ignored] = [runName(), runName(), runName(), runName()];
     const replies = await Promise.all([
       app.send({ method: 'GET', path: `/quotes/${called}/warehouse-forgotten`, headers }),
+      app.send({ method: 'GET', path: `/quotes/${detached}/warehouse-detached`, headers }),
       app.send({ method: 'GET', path: `/quotes/${counted}/steps`, headers }),
       app.send({ method: 'GET', path: `/quotes/${ignored}/steps-forgotten`, headers }),
     ]);
+    const [taken] = replies;
     assert.deepEqual(
-      replies.map((r) => r.status),
+      replies.slice(1).map((r) => r.status),
       [504, 504, 200],
     );
-    assert.deepEqual(replies.slice(0, 2).map(named), [GATEWAY_TIMEOUT, GATEWAY_TIMEOUT]);
-    const seen = await warehouse.settled(called);
-    assert.deepEqual(cut(seen), { isCanceled: true, isFinished: false });
-    // The warehouse was told how long its caller still waits: at most the 0.3 seconds.
-    assert.ok(Number(seen.requestTimeout) > 0 && Number(seen.requestTimeout) <= 0.3);
+    assert.deepEqual(replies.slice(1, 3).map(named), [GATEWAY_TIMEOUT, GATEWAY_TIMEOUT]);
+    for (const run of [called, detached]) {
+      const seen = await warehouse.settled(run);
+      assert.deepEqual(cut(seen), { isCanceled: true, isFinished: false });
+      // The warehouse was told how long its caller still waits: at most the 0.3 seconds.
+      assert.ok(Number(seen.requestTimeout) > 0 && Number(seen.requestTimeout) <= 0.3);
+    }
     const stopped = await stoppedRun(app, counted);
     assert.equal(stopped.isDone, false);
     assert.deepEqual(await settledRun(app, ignored), { steps: ALL_STEPS, isDone: true });
-    const output = await app.outputMatching(/CallDeadlineError/);
+
+    const output = await app.outputMatching(new RegExp(`/stock/${called}[ "]`));
+    /** The one line of a run: its level, message, status, and the error with its first cause. */
+    const lineOf = (run: string): object[] =>
+      output
+        .split('\n')
+        .filter((line) => line.includes(`/quotes/${run}/`) && line.includes('"error":'))
+        .map((line) => JSON.parse(line) as LogLine)
+        .map(({ level, message, fields, error }) => ({
+          level,
+          message,
+          status: (fields as { status?: number }).status,
+          name: error?.name,
+          text: error?.message.replace(/^GET \S+ /, '').replace(/\d+ ms$/, 'N ms'),
+          cause: error?.causes?.[0]?.name,
+        }));
+    const cut504 = {
+      level: 'error',
+      message: 'handler failed',
+      status: 504,
+      name: 'leyyo.http.HttpClientTimeoutError',
+      text: 'did not answer within N ms',
+      cause: undefined,
+    };
+    // The signal of its own keeps the call from the signal of the call: only its time left ends it.
+    assert.deepEqual(lineOf(detached), [cut504]);
+    // Without one, two things end the call at 300 ms: the time left (the 504, as up to
+    // `@leyyo/http` 2.0.50) and, since 2.0.51, the signal of the call the deadline aborted. Which
+    // comes first differs from run to run; when the signal does, the canceled call is a 500.
+    if (taken.status === 504) {
+      assert.deepEqual(named(taken), GATEWAY_TIMEOUT);
+      assert.deepEqual(lineOf(called), [cut504]);
+    } else {
+      assert.equal(taken.status, 500);
+      assert.deepEqual(named(taken), INTERNAL);
+      assert.deepEqual(lineOf(called), [
+        {
+          level: 'error',
+          message: 'handler failed',
+          status: 500,
+          name: 'leyyo.http.HttpClientCanceledError',
+          text: 'was canceled',
+          cause: 'leyyo.core.CallDeadlineError',
+        },
+      ]);
+    }
     // The number is the time the call still had when it was made: the 300 ms less what passed.
     assert.match(output, /did not answer within (?:300|2\d\d) ms/);
-    assert.match(output, /The deadline of the call passed 300 ms after it was set/);
-    // A deadline that passed is a failed handler at error too.
-    const failed = output
-      .split('\n')
-      .filter((line) => /did not answer within|The deadline of the call passed/.test(line))
-      .map((line) => JSON.parse(line) as LogLine);
-    assert.equal(failed.length, 2);
-    for (const line of failed) {
-      assert.deepEqual([line.level, line.message], ['error', 'handler failed']);
-    }
+    // The stopped step work is a failed handler at error too, a 504 named by the deadline.
+    assert.deepEqual(lineOf(counted), [
+      {
+        level: 'error',
+        message: 'handler failed',
+        status: 504,
+        name: 'leyyo.core.CallDeadlineError',
+        text: 'The deadline of the call passed 300 ms after it was set',
+        cause: undefined,
+      },
+    ]);
   });
 
   test('[nvl-t549] Leyyo: a client that left writes no line, for stopped step work and for a canceled outgoing call alike; with LOG_LEVEL=debug each is one debug line, handler refused the call with status 400 and ClientGoneError as error.type; the line of the canceled call keeps that call (its message, its cause, its stack) and says recordedAs leyyo.http.ClientGoneError, the full name; the process goes on', async () => {

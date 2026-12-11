@@ -73,7 +73,11 @@ ahead into a queue while the reader's socket is full, and cuts a reader too far 
 `SERVER_EVENT_STREAM_MAX_QUEUED_BYTES` is how many bytes may wait in that queue for a reader of
 a push route before the server cuts it (1 MiB by default, `@leyyo/server` 2.0.90); `0` turns the
 queue off, so the events pile up inside the handler until the stall limit (the suite starts an
-application that way for nvl-t989).
+application that way for nvl-t989). The warning of a reader cut at the stall limit names the
+source of its stream since `@leyyo/server` 2.0.92 (`"eventSource":"pull"` or `"push"`) and has a
+hint where the server cannot see what waits: on a pulled stream that a handler that keeps
+events of its own belongs in `source: 'push'`, on a push stream with the queue off that
+`SERVER_EVENT_STREAM_MAX_QUEUED_BYTES` bounds it.
 
 The suite of the topic, `../suite`, runs it next to the other framework's application; the
 results are in `../README.md`.

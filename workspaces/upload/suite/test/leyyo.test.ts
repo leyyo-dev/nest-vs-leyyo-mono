@@ -28,6 +28,10 @@ import {
 
 const TEST_TIMEOUT_MS = 60_000;
 const TEMP_NAME = /^leyyo-upload-\d+-[\w-]{24}$/;
+/** The limit of the shop's forms and the 8 MiB the server reads past it before it stops. */
+const DRAINED_BYTES = 40 * MIB;
+/** What a client gets from a connection closed under its writes. */
+const RESET = /^(ECONNRESET|EPIPE|UND_ERR_SOCKET)$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 /** The answer to an uploaded photo. */
@@ -169,7 +173,7 @@ describe('Leyyo: a file upload', () => {
   );
 
   test(
-    '[nvl-t805] Leyyo: a form past uploadLimitBytes is refused on the stream: its temp file goes at once, the client gets 413',
+    '[nvl-t805] Leyyo: a form past uploadLimitBytes is refused on the stream and its temp file goes at once; up to 8 MiB past the limit the 413 comes once the body was read, on a connection that stays; further past it the server stops reading and closes: a 413 with Connection: close, or a reset with no answer',
     async () => {
       const known = await photoNames();
       const tooLarge = {
@@ -191,33 +195,75 @@ describe('Leyyo: a file upload', () => {
       assert.equal(answer.status, 413);
       assert.deepEqual(cut(answer.body as Refusal), tooLarge);
       assert.equal(answer.sentWhenAnswered, form.body.length);
+      // The body was read to its end, so the connection is in order and stays.
+      assert.equal(answer.connection, 'keep-alive');
+      assert.equal(await upload.closedWithin(500), false);
       // A client that sends the form whole gets the same answer, in memory too.
       for (const route of ['disk', 'memory']) {
         const whole = await post(app, `/photos/${route}`, form);
         assert.equal(whole.status, 413, route);
         assert.deepEqual(cut(whole.body as Refusal), tooLarge, route);
       }
-      // 48 MiB: more than 8 MiB past the limit. The answer comes while the client still sends,
-      // and the server reads no more: the connection stays open (`keep-alive`) with the rest of
-      // the body not taken, until the client gives up.
+      // A form of 40 MiB to the byte, 8 MiB past the limit (`BODY_DRAIN_LIMIT_BYTES`), is the
+      // last one read whole.
+      const overhead = photoForm(Buffer.alloc(0)).body.length;
+      const last = photoForm(pngOf(DRAINED_BYTES - overhead));
+      assert.equal(last.body.length, DRAINED_BYTES);
+      for (const route of ['disk', 'memory']) {
+        const drained = slow(`/photos/${route}`, last);
+        void drained.sendTo();
+        const whole = await drained.answer();
+        assert.equal(whole.status, 413, route);
+        assert.deepEqual(cut(whole.body as Refusal), tooLarge, route);
+        assert.equal(whole.sentWhenAnswered, DRAINED_BYTES, route);
+        assert.equal(whole.connection, 'keep-alive', route);
+        assert.equal(await drained.closedWithin(500), false, route);
+      }
+      // 48 MiB: more than 8 MiB past the limit. Since `@leyyo/server` 2.0.91 the server reads
+      // the 40 MiB, answers with `Connection: close` and closes the connection while the client
+      // still sends (up to 2.0.90 it said `keep-alive` and left the connection open, unread).
+      // What it left unread makes the close a reset, so the client gets the 413 or, when the
+      // reset is first, only a socket error. A client at 64 KiB a millisecond, five times:
       const larger = photoForm(pngOf(48 * MIB));
-      const second = slow('/photos/disk', larger);
-      let isSent = false;
-      void second.sendTo().then(() => {
-        isSent = true;
-      });
-      const early = await second.answer();
-      assert.equal(early.status, 413);
-      assert.deepEqual(cut(early.body as Refusal), tooLarge);
-      assert.ok(
-        early.sentWhenAnswered !== undefined && early.sentWhenAnswered < larger.body.length,
-        String(early.sentWhenAnswered),
-      );
-      assert.equal(early.connection, 'keep-alive');
-      assert.equal(await second.closedWithin(2_000), false);
-      assert.equal(isSent, false);
-      second.leave();
-      assert.equal((await post(app, '/photos/disk', larger)).status, 413);
+      let answered = 0;
+      for (let attempt = 0; attempt < 5; attempt += 1) {
+        const second = slow('/photos/disk', larger);
+        let isSent = false;
+        void second.sendTo(larger.body.length, 1).then(() => {
+          isSent = true;
+        });
+        const early = await second.answer();
+        if (early.status === undefined) {
+          assert.match(early.error ?? '', RESET, `attempt ${String(attempt)}`);
+        } else {
+          answered += 1;
+          assert.equal(early.status, 413);
+          assert.deepEqual(cut(early.body as Refusal), tooLarge);
+          assert.equal(early.connection, 'close');
+        }
+        // The server took the 8 MiB past the limit and no more: the client was at 40 MiB or
+        // more, and what it wrote past them is what the sockets held.
+        assert.ok(
+          second.sent >= DRAINED_BYTES && second.sent < DRAINED_BYTES + 4 * MIB,
+          `ended at ${String(second.sent)}`,
+        );
+        assert.equal(await second.closedWithin(2_000), true);
+        assert.equal(isSent, false);
+      }
+      // By hand the paced client got the 413 in 60 of 60 runs; one that writes as fast as the
+      // socket takes in 130 of 160, and `fetch` in 145 of 160.
+      assert.ok(answered >= 1, `answered ${String(answered)} of 5`);
+      for (const route of ['disk', 'memory']) {
+        const whole = await post(app, `/photos/${route}`, larger).catch(
+          (e: unknown) => (e as { cause?: { code?: string } }).cause?.code ?? String(e),
+        );
+        if (typeof whole === 'string') {
+          assert.match(whole, RESET, route);
+        } else {
+          assert.equal(whole.status, 413, route);
+          assert.deepEqual(cut(whole.body as Refusal), tooLarge, route);
+        }
+      }
       assert.deepEqual(await tempLeft(), []);
       assert.deepEqual(await photoNames(), known);
     },

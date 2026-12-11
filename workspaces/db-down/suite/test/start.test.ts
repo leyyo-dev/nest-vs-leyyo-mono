@@ -59,6 +59,32 @@ const assertUnavailable = (p: Probe): void => {
   );
 };
 
+/** A failed try of a required connection at start: its error and the wait before the next one. */
+const startTry = (attempt: number | string): RegExp =>
+  new RegExp(
+    `"message":"a required connection did not open at start; it is tried again","fields":\\{"area":"sql","connection":"main","attempt":${String(attempt)},"tries":4,"waitMs":(\\d+)\\},"error":\\{"name":"leyyo\\.sql\\.SqlUnavailableError"`,
+    'g',
+  );
+const START_TRY = startTry('\\d+');
+const START_FAILED = /"message":"application start failed"/g;
+const REFUSED = /Caused by: Error: connect ECONNREFUSED 127\.0\.0\.1:\d+/g;
+
+/** `durationMs` of the line `application start failed`. */
+const startDurationOf = (output: string): number =>
+  Number(/"message":"application start failed","fields":\{"durationMs":(\d+)\}/.exec(output)?.[1]);
+
+/** What the log of Leyyo says about a start that failed on its eager connection. */
+const assertStartFailure = (output: string): void => {
+  assert.match(
+    output,
+    /"name":"leyyo\.core\.LifecycleHookError","message":"bootstrap hook SqlHost\.connect failed"/,
+  );
+  assert.match(
+    output,
+    /Caused by: SqlUnavailableError: SQL database main is unavailable \(connect\)/,
+  );
+};
+
 /** The schema of this file; the other test file runs at the same time on its own. */
 const SCHEMA = 'nvl_db_down_start';
 
@@ -303,30 +329,71 @@ describe.skipIf(HOST === undefined)('db-down: at start', () => {
   );
 
   test(
-    '[nvl-t690] Leyyo with SQL_POSTGRES_EAGER=true: the start fails on the first try, exit 1, and the log names the hook and the refused connection',
+    '[nvl-t690] Leyyo with SQL_POSTGRES_EAGER=true: the start tries the connection 4 times (waits of 0.5 to 1 s, 1 to 2 s and 2 to 4 s, a warning per failed try), listens on nothing meanwhile and exits with 1; with CONNECTIONS_START_TRIES=1 it fails on the first try; a database that comes up during the tries lets the same process start',
     async () => {
+      // The default, `CONNECTIONS_START_TRIES` 4, and the database stays down.
       const proxy = await newProxy();
-      const app = await spawnApp(
-        'leyyo',
-        'main',
-        through(SCHEMA, proxy, { SQL_POSTGRES_EAGER: 'true' }),
-      );
+      const env = through(SCHEMA, proxy, { SQL_POSTGRES_EAGER: 'true' });
+      const app = await spawnApp('leyyo', 'main', env);
+      await app.outputMatching(new RegExp(startTry(2).source), 10_000);
+      // No port yet: liveness, readiness and every route are a refused connection.
+      assert.deepEqual(await probe(app, '/infra/live'), { error: 'ECONNREFUSED' });
+      assert.deepEqual(await probe(app, '/infra/ready'), { error: 'ECONNREFUSED' });
+      assert.deepEqual(await probe(app, '/about'), { error: 'ECONNREFUSED' });
       assert.deepEqual(await app.exited(), { code: 1, signal: null });
-      await app.outputMatching(/"message":"application start failed"/);
-      assert.equal(countOf(app.output, /"message":"application start failed"/g), 1);
-      assert.match(
-        app.output,
-        /"name":"leyyo\.core\.LifecycleHookError","message":"bootstrap hook SqlHost\.connect failed"/,
+      await app.outputMatching(START_FAILED);
+      assert.equal(countOf(app.output, START_TRY), 3);
+      // Each wait is half of its step (1 s, 2 s, 4 s) plus a random part of the other half.
+      const waits = [1, 2, 3].map((attempt) =>
+        Number(new RegExp(startTry(attempt).source).exec(app.output)?.[1]),
       );
-      assert.match(
-        app.output,
-        /Caused by: SqlUnavailableError: SQL database main is unavailable \(connect\)/,
-      );
-      assert.equal(
-        countOf(app.output, /Caused by: Error: connect ECONNREFUSED 127\.0\.0\.1:\d+/g),
-        1,
-      );
+      for (const [index, stepMs] of [1000, 2000, 4000].entries()) {
+        const waitMs = waits[index] ?? Number.NaN;
+        assert.ok(
+          waitMs >= stepMs / 2 && waitMs <= stepMs,
+          `wait ${String(index + 1)}: ${waits.join(', ')}`,
+        );
+      }
+      assert.equal(countOf(app.output, START_FAILED), 1);
+      assertStartFailure(app.output);
+      // The refused connection of every try: three warnings and the failure.
+      assert.equal(countOf(app.output, REFUSED), 4);
+      const totalMs = waits.reduce((sum, waitMs) => sum + waitMs, 0);
+      const tookMs = startDurationOf(app.output);
+      assert.ok(tookMs >= totalMs && tookMs >= 3500, `${String(tookMs)} of ${String(totalMs)}`);
+      assert.ok(tookMs < totalMs + 2000, `${String(tookMs)} of ${String(totalMs)}`);
       assert.doesNotMatch(app.output, /http server listening/);
+
+      // `CONNECTIONS_START_TRIES=1`: one try, as up to `@leyyo/core` 2.0.182.
+      const once = await spawnApp('leyyo', 'main', { ...env, CONNECTIONS_START_TRIES: '1' });
+      assert.deepEqual(await once.exited(), { code: 1, signal: null });
+      await once.outputMatching(START_FAILED);
+      assert.equal(countOf(once.output, START_TRY), 0);
+      assert.equal(countOf(once.output, START_FAILED), 1);
+      assertStartFailure(once.output);
+      assert.equal(countOf(once.output, REFUSED), 1);
+      assert.ok(startDurationOf(once.output) < 1000, String(startDurationOf(once.output)));
+      assert.doesNotMatch(once.output, /http server listening/);
+
+      // The database comes up after the second failed try: the third opens the connection.
+      const late = await spawnApp('leyyo', 'main', env);
+      try {
+        await late.outputMatching(new RegExp(startTry(2).source), 10_000);
+        assert.equal(await listensWithin(late, 300), false);
+        await proxy.open();
+        assert.equal(await listensWithin(late, START_MS), true);
+        assert.equal(countOf(late.output, START_TRY), 2);
+        assert.equal(countOf(late.output, START_FAILED), 0);
+        assert.deepEqual(await probe(late, '/infra/ready'), {
+          status: 200,
+          body: { status: 'UP' },
+        });
+        assert.deepEqual(await probe(late, '/bikes'), { status: 200, body: BIKES });
+        assert.equal(countOf(late.output, /"message":"handler failed"/g), 0);
+      } finally {
+        await late.stop();
+        await proxy.close();
+      }
     },
     TEST_MS,
   );

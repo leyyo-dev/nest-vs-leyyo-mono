@@ -100,7 +100,10 @@ through a route of the sample.
 | chunked | 413 `leyyo.file.chunked.ChunkedUploadTooLargeError`, `An upload may have at most 16777216 bytes`, at the creation, before a byte of the file; the answer carries `Tus-Max-Size: 16777216` (nvl-t874)                                                                                  | 413 `Maximum size exceeded` at the creation, before a byte of the file (nvl-t882)                                                                                                            |
 
 What the connection of Leyyo's refused form does afterwards is the first finding of the upload
-topic (nvl-t805): it stays open with the rest of the body not taken.
+topic (nvl-t805): since `@leyyo/server` 2.0.91 the server reads 8 MiB past the limit, answers with
+`Connection: close` and closes at once, so a client that is still writing gets the 413 most
+times and a bare reset otherwise (about one time in five by hand, on loopback); nvl-t874 sends
+such a try again and needs the answer once in five.
 
 ### The connection cut at 60 %
 

@@ -294,11 +294,17 @@ export class SlowUpload {
     return this._sentWhenAnswered !== undefined || this._request.destroyed;
   }
 
+  /** How many bytes of the body the client has written so far. */
+  get sent(): number {
+    return this._sent;
+  }
+
   /**
    * Writes the body up to `end` bytes (all of it by default) in chunks of 64 KiB, each once the
-   * socket took the one before; stops when the request is over.
+   * socket took the one before, with a pause of `pauseMs` after each; stops when the request is
+   * over.
    */
-  async sendTo(end = this._form.body.length): Promise<void> {
+  async sendTo(end = this._form.body.length, pauseMs = 0): Promise<void> {
     while (this._sent < end && !this._request.destroyed && !this._request.writableEnded) {
       const next = Math.min(end, this._sent + CHUNK_BYTES);
       const chunk = this._form.body.subarray(this._sent, next);
@@ -308,6 +314,9 @@ export class SlowUpload {
           resolve();
         });
       });
+      if (pauseMs > 0) {
+        await sleep(pauseMs);
+      }
     }
     if (this._sent >= this._form.body.length && !this._request.destroyed) {
       this._request.end();

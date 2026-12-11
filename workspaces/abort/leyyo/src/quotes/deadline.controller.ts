@@ -27,7 +27,7 @@ export class DeadlineController {
     return { run: input.run, available: body.available };
   }
 
-  /** Asks the warehouse within 300 ms; the developer forgot the signal. */
+  /** Asks the warehouse within 300 ms and passes no signal: the client takes the call's. */
   @Get('/:run/warehouse-forgotten')
   @Timeout(300)
   @Input(RunPathDto)
@@ -35,6 +35,18 @@ export class DeadlineController {
   async warehouseForgotten(input: RunPathDto): Promise<Quote> {
     const path = `/stock/${encodeURIComponent(input.run)}`;
     const { body } = await this._warehouse.http.get<Stock>(path);
+    return { run: input.run, available: body.available };
+  }
+
+  /** Asks the warehouse within 300 ms for work that must outlive the call: a signal that never aborts. */
+  @Get('/:run/warehouse-detached')
+  @Timeout(300)
+  @Input(RunPathDto)
+  @Output(QuoteDto)
+  async warehouseDetached(input: RunPathDto): Promise<Quote> {
+    const path = `/stock/${encodeURIComponent(input.run)}`;
+    const { signal } = new AbortController();
+    const { body } = await this._warehouse.http.get<Stock>(path, { signal });
     return { run: input.run, available: body.available };
   }
 

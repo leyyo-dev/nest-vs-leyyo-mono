@@ -36,27 +36,58 @@ export const STALL_WARNING = /a stream was stopped, its client read nothing/;
 /** The warning of a reader cut because more than the queue limit waited for it. */
 export const BEHIND_WARNING = /a stream was stopped, its client fell behind/;
 
+/**
+ * The hint of the stall warning of a pulled event stream, as `@leyyo/server` writes it (since
+ * 2.0.92): the server holds the producer and cannot see what a handler keeps of its own.
+ */
+const PULL_HINT =
+  'A pull stream holds its producer while the client reads nothing; a handler that keeps events of its own meanwhile (a shared ticker, a subscription) grows unseen here: declare it @EventStream({ source: "push" }) so eventStreamMaxQueuedBytes bounds it.';
+/**
+ * The hint of the stall warning of a push stream whose queue is turned off
+ * (`eventStreamMaxQueuedBytes` 0), as `@leyyo/server` writes it (since 2.0.92).
+ */
+const QUEUE_OFF_HINT =
+  'eventStreamMaxQueuedBytes is 0: the events of this push stream wait in the handler without a bound until this cut; set SERVER_EVENT_STREAM_MAX_QUEUED_BYTES to cut a reader that falls behind sooner.';
+
+/** A text as a pattern that matches it as a JSON string of a log line, quotes included. */
+const jsonTextOf = (text: string): string =>
+  JSON.stringify(text).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 /** What every warning of a cut reader ends with: the context of its call, and its route. */
 const inCallOf = (route: string): string =>
   `"bufferedBytes":\\d+\\},"context":\\{"kind":"http","contextId":\\d+,"correlationId":"[^"]+"\\}[^\\n]*"http\\.route":"${route}"`;
 
+/** The start of the warning of a reader cut after `stallMs`: the limit that acted, by its name. */
+const stallOf = (stallMs: number): string =>
+  `"level":"warn","logger":"leyyo\\.http\\.ReplyStream","message":"a stream was stopped, its client read nothing","fields":\\{"eventStreamWriteStallMs":${String(stallMs)},`;
+
 /**
- * The warning of a reader cut after `stallMs`, in the context of its call, with its route. Its
- * only limit field is `eventStreamWriteStallMs`, the option that acted, and nothing was queued
- * for it: the route is pulled, or the queue of the push routes is off.
+ * The warning of a reader of a pulled route cut after `stallMs`, in the context of its call,
+ * with its route. Its fields, in this order and no other: `eventStreamWriteStallMs`, the option
+ * that acted; `eventSource` `pull`; the hint of a pulled stream, whole (`PULL_HINT`);
+ * `bufferedBytes` of the socket. Nothing was queued for it, so no `queuedBytes`.
  */
 export const stallLine = (stallMs: number, route: string): RegExp =>
   new RegExp(
-    `"level":"warn","logger":"leyyo\\.http\\.ReplyStream","message":"a stream was stopped, its client read nothing","fields":\\{"eventStreamWriteStallMs":${String(stallMs)},${inCallOf(route)}`,
+    `${stallOf(stallMs)}"eventSource":"pull","hint":${jsonTextOf(PULL_HINT)},${inCallOf(route)}`,
   );
 
 /**
- * The same warning for a reader of a push route: it also says how many bytes were read ahead
- * for the reader and waited in the queue when it was cut (the first group).
+ * The same warning for a reader of a push route with the queue on: it says how many bytes were
+ * read ahead for the reader and waited in the queue when it was cut (the first group), then
+ * `eventSource` `push`, and no hint: the server counted what waited.
  */
 export const pushStallLine = (stallMs: number, route: string): RegExp =>
+  new RegExp(`${stallOf(stallMs)}"queuedBytes":(\\d+),"eventSource":"push",${inCallOf(route)}`);
+
+/**
+ * The same warning for a reader of a push route with the queue off: no `queuedBytes`, the
+ * server had no queue to count; `eventSource` `push` and the hint that says where the events
+ * waited and which variable bounds them, whole (`QUEUE_OFF_HINT`).
+ */
+export const queueOffStallLine = (stallMs: number, route: string): RegExp =>
   new RegExp(
-    `"level":"warn","logger":"leyyo\\.http\\.ReplyStream","message":"a stream was stopped, its client read nothing","fields":\\{"eventStreamWriteStallMs":${String(stallMs)},"queuedBytes":(\\d+),${inCallOf(route)}`,
+    `${stallOf(stallMs)}"eventSource":"push","hint":${jsonTextOf(QUEUE_OFF_HINT)},${inCallOf(route)}`,
   );
 
 /**

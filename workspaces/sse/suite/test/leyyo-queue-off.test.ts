@@ -17,7 +17,7 @@ import {
   runOf,
   sleep,
   STALL_WARNING,
-  stallLine,
+  queueOffStallLine,
   startApp,
   stopped,
   tickerOf,
@@ -38,7 +38,7 @@ describe('server-sent events on Leyyo, the queue of a push route turned off', ()
   });
 
   test(
-    '[nvl-t989] the push route with eventStreamMaxQueuedBytes 0: what a stalled reader did not take of a source nobody can pause piles up inside the handler (`on` of node:events), more than the 64 events of 1 MiB the queue lets wait, and the process holds it until the reader is cut after eventStreamWriteStallMs; the warning has no `queuedBytes`, and the reader that reads gets every event',
+    '[nvl-t989] the push route with eventStreamMaxQueuedBytes 0: what a stalled reader did not take of a source nobody can pause piles up inside the handler (`on` of node:events), more than the 64 events of 1 MiB the queue lets wait, and the process holds it until the reader is cut after eventStreamWriteStallMs; the warning has no `queuedBytes` but, since @leyyo/server 2.0.92, `eventSource` push and a hint that says the events waited in the handler without a bound and names SERVER_EVENT_STREAM_MAX_QUEUED_BYTES; the reader that reads gets every event',
     async () => {
       const slow = runName();
       const good = runName();
@@ -90,10 +90,12 @@ describe('server-sent events on Leyyo, the queue of a push route turned off', ()
       const record = await runOf(app, slow);
       assert.ok(record.produced < 750, `took ${String(record.produced)} events`);
       // One warning, of the stall limit, with no `queuedBytes`: the server had no queue to
-      // count, and `bufferedBytes` is the socket's. No reader is cut for being behind.
+      // count, and `bufferedBytes` is the socket's. Since 2.0.92 the line says so: its source
+      // is `push` and its hint, whole, tells that the events waited in the handler without a
+      // bound and which variable bounds them. No reader is cut for being behind.
       assert.equal(timesIn(app, STALL_WARNING), 1);
-      assert.match(app.output.slice(mark), stallLine(LEYYO_STALL_MS, '/feed/shared'));
-      assert.doesNotMatch(app.output.slice(mark), /"queuedBytes"/);
+      assert.match(app.output.slice(mark), queueOffStallLine(LEYYO_STALL_MS, '/feed/shared'));
+      assert.doesNotMatch(app.output.slice(mark), /"queuedBytes"|"eventSource":"pull"/);
       assert.equal(timesIn(app, BEHIND_WARNING), 0);
       assert.equal(await reading.received(1501, 20_000), 1501);
       assert.equal(
