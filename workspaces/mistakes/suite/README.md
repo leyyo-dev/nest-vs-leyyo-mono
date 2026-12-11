@@ -47,7 +47,7 @@ Everyday mistakes, NestJS next to Leyyo: what a developer sees after ten mistake
 
 The scenarios of the topic: they build `../leyyo` and `../nest` (and the shared workspace), start
 each entry point from its build in a process of its own on a free port, and assert how it ended,
-what it printed, what it answered and whether it wrote a `.TODO.md`.
+what it printed, what it answered and what it wrote to `.TODO.md`.
 
 ```sh
 npm test -w @leyyo/nest-vs-leyyo-mistakes

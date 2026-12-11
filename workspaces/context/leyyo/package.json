@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-context-leyyo",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "The context of a call across two services: the Leyyo orders and stock services of the topic",
   "keywords": [

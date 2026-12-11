@@ -1,7 +1,7 @@
 // The caller of the scenarios: a POST with an `Idempotency-Key`, the answer with the headers a
 // replay carries, and the books of the shop.
 import { createHmac, randomBytes } from 'node:crypto';
-import type { Framework, ShopApp } from '@leyyo/nest-vs-leyyo-shared/testing';
+import type { Framework, ShopApp, ShopExit } from '@leyyo/nest-vs-leyyo-shared/testing';
 import { apps } from './apps.ts';
 
 type Json = Record<string, unknown>;
@@ -88,6 +88,33 @@ export const withShops = async (
     await Promise.all(shops.map((s) => s.stop()));
   }
 };
+
+/**
+ * Runs `main` of an application that is expected to stop on its own, with `env` added to the
+ * environment for that run only (the processes of `apps.exit` take the environment of the suite).
+ */
+export const exitWith = async (
+  framework: Framework,
+  env: Readonly<Record<string, string>>,
+): Promise<ShopExit> => {
+  const before = Object.keys(env).map((name) => [name, process.env[name]] as const);
+  Object.assign(process.env, env);
+  try {
+    return await apps.exit(framework, 'main');
+  } finally {
+    for (const [name, value] of before) {
+      if (value === undefined) {
+        Reflect.deleteProperty(process.env, name);
+      } else {
+        process.env[name] = value;
+      }
+    }
+  }
+};
+
+/** The log lines of an application that are a warning or an error. */
+export const alarmsOf = (output: string): string[] =>
+  output.split('\n').filter((l) => /"level":"(warn|error)"/.test(l));
 
 /** The three rows that answer `POST /charges` without a token. */
 export const ROWS: readonly Start[] = [['leyyo'], ['nest'], ['nest', 'hand.main']];

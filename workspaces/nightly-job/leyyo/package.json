@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-nightly-job-leyyo",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "private": true,
   "description": "A nightly job across pods: the Leyyo application of the topic",
   "keywords": [

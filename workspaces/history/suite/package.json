@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-history",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "private": true,
   "description": "The history of a record, NestJS next to Leyyo: who changed a bike, when, and what",
   "keywords": [

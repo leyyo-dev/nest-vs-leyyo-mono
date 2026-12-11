@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-nightly-job",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "private": true,
   "description": "A nightly job across pods, NestJS next to Leyyo: once a night on two pods, a dead pod, a missed night, a long run, the time zone",
   "keywords": [

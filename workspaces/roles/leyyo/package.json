@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-roles-leyyo",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Roles and the current user: the Leyyo applications of the topic",
   "keywords": [

@@ -118,8 +118,14 @@ describe.skipIf(HOST === undefined)('a nightly job across pods', () => {
   }, 150_000);
 
   test(
-    '[nvl-t585] Leyyo without the shared store (forgotten): both pods run the night and nothing warns',
+    '[nvl-t585] Leyyo without the shared store (forgotten): under test both pods run the night and each warns once; as production the start is refused until a reason is stated',
     async () => {
+      const loudOf = (output: string): string[] =>
+        output
+          .split('\n')
+          .filter((line) => /"level":"(warn|error)"/.test(line) && !isOfTheEnvironment(line));
+      // The suite's own environment (`NODE_ENV=test`): the night runs once per pod, and each pod
+      // says so once at start, in a developer warning whose fix is the line to add.
       const night = Stage.nightIn(AHEAD_MS);
       const pods = await stage.pods('leyyo', 'memory.main', 2, stage.env(night.pattern));
       await Stage.until(night.at, 2_000);
@@ -127,19 +133,61 @@ describe.skipIf(HOST === undefined)('a nightly job across pods', () => {
       assert.equal(rows.length, 2, JSON.stringify(rows));
       assert.equal(new Set(rows.map((r) => r.pid)).size, 2);
       for (const pod of pods) {
-        // The only trace is a field of an info line at start.
         assert.match(pod.output, /"message":"scheduler opened","fields":\{"store":"memory"/);
-        const loud = pod.output
-          .split('\n')
-          .filter((line) => /"level":"(warn|error)"/.test(line) && !isOfTheEnvironment(line));
-        assert.deepEqual(loud, []);
+        const loud = loudOf(pod.output);
+        assert.equal(loud.length, 1, JSON.stringify(loud));
+        assert.match(
+          loud[0] ?? '',
+          /"level":"warn","logger":"leyyo\.core\.DeveloperWarning".*"code":"leyyo\.scheduler\.memory".*"message":"The scheduler store main keeps its runs in memory"/,
+        );
+        assert.match(
+          loud[0] ?? '',
+          /"fix":"Attach a store: SchedulerRecords\.create\('main'\)\.configure\(\{ store: 'main' \}\)\.attach\(\) of @leyyo\/scheduler-records\."/,
+        );
+      }
+      await stage.stop();
+      await stage.clear();
+      // The same entry as a deployment states itself: no pod starts, so no night runs twice.
+      const production = { DEPLOY_ENV: 'production', NODE_ENV: 'production' };
+      const exit = await exitOf('leyyo', 'memory.main', stage.env('0 2 * * *', production));
+      assert.notEqual(exit.code, 0);
+      assert.match(exit.output, /"code":"leyyo\.scheduler\.memory-refused"/);
+      assert.match(
+        exit.output,
+        /"message":"The scheduler store main would keep its runs in memory in production"/,
+      );
+      assert.match(
+        exit.output,
+        /"fix":"Attach a store \(SchedulerRecords\.create\('main'\)\.configure\(\{ store: 'main' \}\)\.attach\(\) of @leyyo\/scheduler-records\), or state why memory is fine: [^"]*SCHEDULER_MEMORY_REASON\."/,
+      );
+      assert.doesNotMatch(exit.output, /"message":"scheduler opened"/);
+      // With a stated reason it starts in production: one report per pod again, and each pod
+      // warns once: the reason as given, one pod only, and that the reason cannot be checked.
+      const again = Stage.nightIn(AHEAD_MS);
+      const excused = await stage.pods(
+        'leyyo',
+        'memory.main',
+        2,
+        stage.env(again.pattern, { ...production, SCHEDULER_MEMORY_REASON: 'a single pod' }),
+      );
+      await Stage.until(again.at, 2_000);
+      const twice = await stage.rows('leyyo');
+      assert.equal(twice.length, 2, JSON.stringify(twice));
+      assert.equal(new Set(twice.map((r) => r.pid)).size, 2);
+      for (const pod of excused) {
+        const loud = loudOf(pod.output);
+        assert.equal(loud.length, 1, JSON.stringify(loud));
+        assert.match(
+          loud[0] ?? '',
+          /"code":"leyyo\.scheduler\.memory\.exception".*"message":"The scheduler store main keeps its runs in memory in production: run one pod only, as every pod runs every job","params":\{"name":"main","environment":"production","reason":"a single pod","hint":"The reason is taken as given and cannot be checked: two pods with it run the nightly job twice, each with this one warning\."\}\}/,
+        );
       }
     },
     TEST_TIMEOUT_MS,
   );
 
   test(
-    '[nvl-t586] Leyyo without the shared store and a job that asks for a takeover: the start fails and names the store to plug in',
+    '[nvl-t586] Leyyo without the shared store and a job that asks for a takeover: the start fails and names the store to attach; as production the memory store is refused first, and with a stated reason the job is refused again',
     async () => {
       const exit = await exitOf('leyyo', 'memory-recover.main', stage.env('0 2 * * *'));
       assert.notEqual(exit.code, 0);
@@ -148,12 +196,44 @@ describe.skipIf(HOST === undefined)('a nightly job across pods', () => {
         exit.output,
         /"message":"RecoveringReportScheduler is at least once, and the store is not shared"/,
       );
-      // The fix names the store of the README; it named a replaced package on 2.0.42.
+      // The fix is the line of the README; it named a replaced package on 2.0.42 and a function
+      // that is gone (`recordsSchedulerStore`) until 2.0.58.
       assert.match(
         exit.output,
-        /Plug in a shared store \(recordsSchedulerStore of @leyyo\/scheduler-records\)/,
+        /"fix":"Attach a shared store in the setup: SchedulerRecords\.create\(\)\.configure\(\{ store: 'main' \}\)\.attach\(\) of @leyyo\/scheduler-records; or leave delivery out for at most once\."/,
       );
-      assert.doesNotMatch(exit.output, /scheduler-sql/);
+      assert.doesNotMatch(exit.output, /scheduler-sql|recordsSchedulerStore/);
+      // Outside development and test the memory store itself stops the start, before the job is looked at.
+      const production = await exitOf(
+        'leyyo',
+        'memory-recover.main',
+        stage.env('0 2 * * *', { DEPLOY_ENV: 'production', NODE_ENV: 'production' }),
+      );
+      assert.notEqual(production.code, 0);
+      assert.match(production.output, /"code":"leyyo\.scheduler\.memory-refused"/);
+      assert.doesNotMatch(production.output, /at-least-once-without-store/);
+      // With a stated reason the memory store passes with its warning, and the job stops the
+      // start as under test: a reason does not make memory a shared store.
+      const excused = await exitOf(
+        'leyyo',
+        'memory-recover.main',
+        stage.env('0 2 * * *', {
+          DEPLOY_ENV: 'production',
+          NODE_ENV: 'production',
+          SCHEDULER_MEMORY_REASON: 'a single pod',
+        }),
+      );
+      assert.notEqual(excused.code, 0);
+      assert.match(
+        excused.output,
+        /"level":"warn"[^\n]*"code":"leyyo\.scheduler\.memory\.exception"[^\n]*"reason":"a single pod"/,
+      );
+      assert.doesNotMatch(excused.output, /"code":"leyyo\.scheduler\.memory-refused"/);
+      assert.match(excused.output, /"code":"leyyo\.scheduler\.at-least-once-without-store"/);
+      assert.match(
+        excused.output,
+        /"message":"RecoveringReportScheduler is at least once, and the store is not shared","params":\{"jobs":\["RecoveringReportScheduler"\],"store":"memory"/,
+      );
     },
     TEST_TIMEOUT_MS,
   );
@@ -515,7 +595,7 @@ describe.skipIf(HOST === undefined)('a nightly job across pods', () => {
   );
 
   test(
-    '[nvl-t597] Leyyo with the shared store and the lock store forgotten: the start fails and names the two lock stores',
+    '[nvl-t597] Leyyo with the shared store and the lock store forgotten: the start fails and names the two lock stores to attach, or canOverlap',
     async () => {
       const exit = await exitOf('leyyo', 'lockless.main', stage.env('0 2 * * *'));
       assert.notEqual(exit.code, 0);
@@ -524,8 +604,14 @@ describe.skipIf(HOST === undefined)('a nightly job across pods', () => {
         exit.output,
         /"message":"NightlyReportScheduler cannot overlap, and no lock store is attached"/,
       );
-      assert.match(exit.output, /"fix":"Attach one in the setup[^"]*recordsLockStore/);
-      assert.match(exit.output, /"fix":"[^"]*cacheLockStore/);
+      // The fix, in full: each store as the line to add, and the way out for a job that may
+      // overlap. Until 2.0.62 it began with an import of `locks` the lines do not use.
+      const fix =
+        "Attach one in the setup, before the scheduler starts: LockRecords.create().configure({ store: 'main' }).attach() of @leyyo/lock-records (a record store, the one of the scheduler's records does), or LockCache.create().configure({ cache: 'main' }).attach() of @leyyo/lock-cache (Redis). Or let the jobs overlap: @Scheduler({ canOverlap: true }).";
+      assert.ok(exit.output.includes(`"fix":${JSON.stringify(fix)}`), exit.output);
+      assert.doesNotMatch(exit.output, /import \{ locks \}/);
+      // Nothing of the API that is gone.
+      assert.doesNotMatch(exit.output, /recordsLockStore|cacheLockStore|locks\.use/);
       // Nothing ran: the job never got a night.
       assert.deepEqual(await stage.rows('leyyo'), []);
     },

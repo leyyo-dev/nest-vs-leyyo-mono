@@ -16,8 +16,8 @@ It needs no container.
 
 Tested (2026-12-11): Node.js 24.22.1, TypeScript 6.0.3; `@nestjs/core`, `@nestjs/common`,
 `@nestjs/platform-express` (Express 5.3.0) and `@nestjs/platform-fastify` (Fastify 5.12.8) 12.6.3,
-`@nestjs/axios` 12.0.2 on axios 1.22.0, rxjs 7.8.2; `@leyyo/core` 2.0.184, `@leyyo/server` 2.0.92
-on `@leyyo/server-node` 2.0.26, `@leyyo/http` 2.0.51 on `@leyyo/http-fetch` 2.0.27,
+`@nestjs/axios` 12.0.2 on axios 1.22.0, rxjs 7.8.2; `@leyyo/core` 2.0.194, `@leyyo/server` 2.0.96
+on `@leyyo/server-node` 2.0.27, `@leyyo/http` 2.0.52 on `@leyyo/http-fetch` 2.0.27,
 `@leyyo/common-http` 2.0.70, `@leyyo/security` 2.0.34.
 
 ## What each side writes
@@ -74,12 +74,12 @@ so the mistake shows only on the first route with a body. Leyyo's server watches
 
 ## The caller's deadline: `Request-Timeout: 0.3`
 
-| The handler                                              | Leyyo                                                                                                                                                                                                                                                                                                                                                                                                                                       | Nest                                                                             |
-| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| awaits the outgoing call, no signal written              | canceled at the warehouse at 300 ms, and the warehouse got `Request-Timeout` of at most `0.3` itself; the answer is **500** `leyyo.core.InternalError` when the signal of the call, aborted by the deadline, ends the call first, and 504 `leyyo.core.GatewayTimeoutError` when the call's own time left does: of 30 calls sent by hand one after another 28 were the 500, 2 the 504 (up to `@leyyo/http` 2.0.50 always the 504) (nvl-t548) | the header is not read: 200 after the whole work, no deadline sent on (nvl-t559) |
-| awaits a call with a signal of its own that never aborts | canceled at the warehouse at 300 ms by the time left, the same header sent on; always 504 `leyyo.core.GatewayTimeoutError` (nvl-t548; 30 of 30 calls sent by hand)                                                                                                                                                                                                                                                                          | 200 after the whole work (nvl-t559)                                              |
-| step work, signal checked                                | stops, 504 (nvl-t548)                                                                                                                                                                                                                                                                                                                                                                                                                       | 200 after all 12 steps (nvl-t559)                                                |
-| step work, signal forgotten                              | 200 after all 12 steps, long after the deadline: the deadline aborts the signal and cuts outgoing calls, it does not answer by itself (nvl-t548)                                                                                                                                                                                                                                                                                            | 200 after all 12 steps                                                           |
+| The handler                                              | Leyyo                                                                                                                                                                                                                                                                                                                                                                                                                                 | Nest                                                                             |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| awaits the outgoing call, no signal written              | canceled at the warehouse at 300 ms, and the warehouse got `Request-Timeout` of at most `0.3` itself; always 504 `leyyo.core.GatewayTimeoutError` since `@leyyo/http` 2.0.52, whether the call's own time left or the signal of the call, aborted by the deadline, ends it first (2.0.51 answered **500** `leyyo.core.InternalError` when the signal came first, 28 of 30 calls sent by hand; up to 2.0.50 always the 504) (nvl-t548) | the header is not read: 200 after the whole work, no deadline sent on (nvl-t559) |
+| awaits a call with a signal of its own that never aborts | canceled at the warehouse at 300 ms by the time left, the same header sent on; always 504 `leyyo.core.GatewayTimeoutError` (nvl-t548)                                                                                                                                                                                                                                                                                                 | 200 after the whole work (nvl-t559)                                              |
+| step work, signal checked                                | stops, 504 (nvl-t548)                                                                                                                                                                                                                                                                                                                                                                                                                 | 200 after all 12 steps (nvl-t559)                                                |
+| step work, signal forgotten                              | 200 after all 12 steps, long after the deadline: the deadline aborts the signal and cuts outgoing calls, it does not answer by itself (nvl-t548)                                                                                                                                                                                                                                                                                      | 200 after all 12 steps                                                           |
 
 NestJS has no deadline of a call; it would take a middleware that reads the header into an
 `AbortSignal.timeout`, the hand-written signal joined with it, and an axios interceptor that
@@ -93,7 +93,7 @@ writes the time left into each outgoing request.
 | the client left, the outgoing call was canceled | nothing, since `@leyyo/core` 2.0.162 (up to 2.0.160 one `error` line, `handler failed`); with `LOG_LEVEL=debug` one `debug` line, `handler refused the call`, status 400 and `error.type` `leyyo.http.ClientGoneError` as above; since `@leyyo/core` 2.0.164 its error is the canceled call, `leyyo.http.HttpClientCanceledError`: `GET .../stock/{run} was canceled` with its stack and the `ClientGoneError` as its cause, and the line says `recordedAs: leyyo.http.ClientGoneError` (the full name since `@leyyo/core` 2.0.165; 2.0.164: the bare `ClientGoneError`; 2.0.163: the `ClientGoneError` alone, the call named in no line; 2.0.162: status 500) (nvl-t549) | `ERROR [ExceptionsHandler] <ref *1> CanceledError: canceled` followed by the whole axios error: about 550 lines for one request (nvl-t560) |
 | the client left, the returned observable ended  | no such form                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | nothing (nvl-t552)                                                                                                                         |
 | the time limit passed                           | `error`, `handler failed`, `leyyo.core.HandlerTimeoutError`: `The call took longer than 300 ms` (nvl-t547)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | nothing: a 408 is an `HttpException` (nvl-t557)                                                                                            |
-| the caller's deadline passed                    | `error`, `handler failed`. For an outgoing call cut by its time left, status 504, `leyyo.http.HttpClientTimeoutError`: `... did not answer within 300 ms` (the time it still had when it was made: 299 in some runs); for one ended by the signal of the call, status 500, `leyyo.http.HttpClientCanceledError`: `... was canceled`, with `leyyo.core.CallDeadlineError` as its cause; for the step work, status 504, `leyyo.core.CallDeadlineError`: `The deadline of the call passed 300 ms after it was set` (nvl-t548)                                                                                                                                                | no such feature                                                                                                                            |
+| the caller's deadline passed                    | `error`, `handler failed`. For an outgoing call cut by its time left, status 504, `leyyo.http.HttpClientTimeoutError`: `... did not answer within 300 ms` (the time it still had when it was made: 299 in some runs); for one ended by the signal of the call the same line since `@leyyo/http` 2.0.52, with the canceled call (`leyyo.http.HttpClientCanceledError`: `... was canceled`) and `leyyo.core.CallDeadlineError` as its causes (2.0.51: status 500, the canceled call as the error itself); for the step work, status 504, `leyyo.core.CallDeadlineError`: `The deadline of the call passed 300 ms after it was set` (nvl-t548)                               | no such feature                                                                                                                            |
 
 A client that closed its tab while a call was out is no failure of the service. Since
 `@leyyo/core` 2.0.162 Leyyo writes no line for it at the default level, whether step work stopped
@@ -171,10 +171,11 @@ per request (30 seconds by default) that aborts the same signal.
   was equal up to `@leyyo/http` 2.0.50.
 - **Ahead: a call that must outlive its caller takes nothing in NestJS**, the awaited call
   without a signal (nvl-t551); in Leyyo it takes a signal of its own (nvl-t543, nvl-t547).
-- **Ahead on one point: the status of NestJS's time limit is always the same**, 408
-  (nvl-t557). Leyyo's `@Timeout` is always 504 (nvl-t547), but a caller's `Request-Timeout`,
-  which NestJS does not read at all (nvl-t559), is answered 500 or 504 for the same call from
-  run to run since `@leyyo/http` 2.0.51 (nvl-t548).
+- **No longer ahead, equal: the status of a time limit is the same on every run**, 408 in
+  NestJS (nvl-t557), 504 in Leyyo for `@Timeout` (nvl-t547) and, since `@leyyo/http` 2.0.52,
+  for a caller's `Request-Timeout` (nvl-t548), which NestJS does not read at all (nvl-t559).
+  With `@leyyo/http` 2.0.51 NestJS was ahead here: Leyyo answered 500 or 504 for the same call
+  from run to run.
 - **Equal: passed on by hand, both stop the same work**: the outgoing call (nvl-t542, nvl-t550)
   and the steps (nvl-t544, nvl-t553), and step work runs on the same way when the signal is
   forgotten (nvl-t545, nvl-t554).
@@ -219,17 +220,18 @@ per request (30 seconds by default) that aborts the same signal.
    so a client can decide about a retry by the name (nvl-t547, nvl-t548). The message is still
    masked: which limit passed is only in the log.
 
-5. New with `@leyyo/http` 2.0.51: **a passed `Request-Timeout` is answered 500 instead of 504,
-   most of the time, when the handler awaits an outgoing call** (nvl-t548). The deadline aborts
-   the signal of the call and the call's own time left ends at the same 300 ms; the call now
-   listens to both. When the signal comes first the call fails as
+5. Fixed in `@leyyo/http` 2.0.52: **a passed `Request-Timeout` was answered 500 instead of
+   504, most of the time, when the handler awaited an outgoing call** (nvl-t548). The deadline
+   aborts the signal of the call and the call's own time left ends at the same 300 ms; since
+   2.0.51 the call listens to both. In 2.0.51 a call ended by the signal failed as
    `leyyo.http.HttpClientCanceledError` (a 500, masked as `leyyo.core.InternalError`, with
-   `leyyo.core.CallDeadlineError`, a 504, only as its cause); when the time left comes first it
-   is `leyyo.http.HttpClientTimeoutError`, the 504 `leyyo.core.GatewayTimeoutError` of before.
-   Sent by hand one after another, 28 of 30 calls were the 500 and 2 the 504, with the signal passed on
-   by hand and with none alike; a call with a signal of its own was the 504 in 30 of 30. A
-   caller that decides about a retry by the name (finding 4) gets `InternalError` for its own
-   deadline.
+   `leyyo.core.CallDeadlineError`, a 504, only as its cause): sent by hand one after another,
+   28 of 30 calls were the 500 and 2 the 504. Now a call whose signal was aborted by the
+   deadline is a time limit like the one its time left ends: `leyyo.http.HttpClientTimeoutError`,
+   the 504 `leyyo.core.GatewayTimeoutError`, 9 of 9 runs of the test by hand (the signal first
+   in 6 of them, the time left in 3). Which came first shows only in the log line: with the
+   signal first the error has the canceled call and the `CallDeadlineError` as its causes, with
+   the time left first it has none.
 
 ## Not measured
 

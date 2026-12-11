@@ -50,7 +50,7 @@
 
 # @leyyo/nest-vs-leyyo-cron-leyyo
 
-Cron jobs: the Leyyo application of the topic: Leyyo on the `node:http` server, the scheduler's store and the lock store on PostgreSQL.
+Cron jobs: the Leyyo application of the topic: Leyyo on the `node:http` server, the scheduler's store (`SchedulerRecords` of `@leyyo/scheduler-records`) and the lock store (`LockRecords` of `@leyyo/lock-records`) on the system records in PostgreSQL.
 
 ```sh
 npm run build -w @leyyo/nest-vs-leyyo-cron-leyyo

@@ -29,13 +29,16 @@ The small uploads, the limits and the storage of `@leyyo/server` and multer are 
 [`../upload`](../upload/README.md) (nvl-8) with files of 10 kB to 48 MiB; this topic refers to
 its results and does not repeat them.
 
-Tested (2026-12-10, the suite): Node.js 24.22.1, TypeScript 6.0.3; `@nestjs/core`,
+Tested (2026-12-11, the suite): Node.js 24.22.1, TypeScript 6.0.3; `@nestjs/core`,
 `@nestjs/common` and `@nestjs/platform-express` 12.6.3 (Express 5.3.0) with multer 2.5.0 on busboy
-1.6.0, file-type 22.3.0, `@tus/server` 2.4.7 with `@tus/file-store` 2.1.2; `@leyyo/core` 2.0.175,
+1.6.0, file-type 22.3.0, `@tus/server` 2.4.7 with `@tus/file-store` 2.1.2; `@leyyo/core` 2.0.196,
+`@leyyo/server` 2.0.101 on `@leyyo/server-node` 2.0.27, `@leyyo/common-http` 2.0.72,
+`@leyyo/security` 2.0.35, `@leyyo/file-chunked` 0.2.18, `@leyyo/file-probe` 0.1.8,
+`@leyyo/file-upload` 0.1.6, `@leyyo/bucket` 2.0.43 with `@leyyo/bucket-fs` 2.0.29. The measured
+tables below are of 2026-12-10 and of the packages of that day: `@leyyo/core` 2.0.175,
 `@leyyo/server` 2.0.86 on `@leyyo/server-node` 2.0.25, `@leyyo/common-http` 2.0.67,
-`@leyyo/security` 2.0.34, `@leyyo/file-chunked` 0.2.14, `@leyyo/file-probe` 0.1.8,
-`@leyyo/file-upload` 0.1.6, `@leyyo/bucket` 2.0.42 with `@leyyo/bucket-fs` 2.0.29. The measured
-tables below are of the same day and the same packages.
+`@leyyo/security` 2.0.34, `@leyyo/file-chunked` 0.2.14, `@leyyo/bucket` 2.0.42, the others as
+here.
 
 ## The rows
 
@@ -51,28 +54,35 @@ tables below are of the same day and the same packages.
 
 The chunked rows get the same client on both sides: a creation, then one `PATCH` of 8 MiB per
 chunk. Leyyo's row runs on a store the sample wrote itself, which keeps an upload in a folder: its
-record as `upload.json` and the chunks that wait for a whole part as files. `@leyyo/file-chunked`
-has two stores, and neither fits a sample without a database server: the store of a database
-(`@leyyo/file-chunked-records`, which replaced `@leyyo/file-chunked-sql` on 2026-12-02), and the
-memory store of the tests, which refuses to open in production since 0.2.13 (finding 3).
-`@tus/file-store` needs only a folder. With native parts the store holds about one part of an
-upload at a time, so the row is Leyyo's flow with the writes of a file store, not with those of a
-database: what it would cost with them is not measured.
+record as `upload.json` and the chunks that wait for a whole part as files. Since
+`@leyyo/file-chunked` 0.2.15 a store is attached by a name and the uploader names it
+(`chunkStores.attach('main', fileChunkStore())`, then `ChunkedUploader.create()`, whose
+`.store(name)` is `main` when left out); `.store()` took the store itself before, and the sample
+of 2026-12-10 no longer compiled. The stores of the framework: the store of a database
+(`@leyyo/file-chunked-records`, which replaced `@leyyo/file-chunked-sql` on 2026-12-02), the
+memory store, which refuses to open outside `development` and `test` unless a reason is given
+(`FILE_CHUNKED_MEMORY_REASON`; finding 3), and, named by the README of 0.2.15, a store on a
+folder for a service without a database, `ChunkedFiles` of `@leyyo/file-chunked-files`. That
+package is not installed in this repository and nothing here ran on it: the row is still the
+sample's own store, and the measured rows are of it. `@tus/file-store` needs only a folder. With
+native parts the store holds about one part of an upload at a time, so the row is Leyyo's flow
+with the writes of a file store, not with those of a database: what it would cost with them is
+not measured.
 
 ## What each side writes
 
-| Row                          | Leyyo                                                                                                                                                                                                                                                                                                                                                         | NestJS                                                                                                                                                                                                    |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| a form in memory             | a route of 6 lines and the form DTO; `uploadLimitBytes` of the server raised from its 10 MB to 2 GiB                                                                                                                                                                                                                                                          | a route of 8 lines with `FileInterceptor('video', { limits })` and a `ParseFilePipe`                                                                                                                      |
-| a form on disk               | one more line, `@UploadStorage('temp')` or `@UploadStorage({ spillBytes })`; the same handler                                                                                                                                                                                                                                                                 | `storage: diskStorage({ destination })` and a `fileFilter` of 7 lines in the options; another handler (`video.filename` instead of `video.buffer`)                                                        |
-| a limit of 16 MiB            | `@Upload({ maxSizeBytes })` on the field of a second DTO (13 lines)                                                                                                                                                                                                                                                                                           | `limits: { fileSize }` in a second set of options (1 line each)                                                                                                                                           |
-| the content against the type | nothing in a route: `@Upload({ types })` reads the first bytes of the file once the application imports `@leyyo/file-probe` (1 line of `main.ts`), on every storage                                                                                                                                                                                           | `new ParseFilePipe({ validators: [new FileTypeValidator({ fileType })] })`, 2 lines, on the memory storage only (nvl-t814 of the upload topic)                                                            |
-| chunked, resumable           | `@ChunkedUpload({ path, chunkSizeBytes, maxSizeBytes, rules })` on a method (42 lines for two routes), two rule classes (27 lines), and in `main.ts` a bucket and an uploader (5 lines); `bodyLimitBytes` of the server raised to one chunk                                                                                                                   | a service that makes a `Server` of `@tus/server` per size limit with `onUploadCreate` and `onUploadFinish` (45 lines) and a controller that passes `req` and `res` on (12 lines); two packages to install |
-| the chunk store              | **252 lines**: `fileChunkStore()` of the sample, the 17 calls of `ChunkStore` on a folder (a record per upload replaced by a rename, a queue per upload so two calls at once never both win), and 2 lines of config for its folder (`SHOP_CHUNK_DIR`); or a database: a record store and `@leyyo/file-chunked-records` (not written here, see "Not measured") | none to write: `new FileStore({ directory })`                                                                                                                                                             |
+| Row                          | Leyyo                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | NestJS                                                                                                                                                                                                    |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| a form in memory             | a route of 6 lines and the form DTO; `uploadLimitBytes` of the server raised from its 10 MB to 2 GiB                                                                                                                                                                                                                                                                                                                                                                                                                                           | a route of 8 lines with `FileInterceptor('video', { limits })` and a `ParseFilePipe`                                                                                                                      |
+| a form on disk               | one more line, `@UploadStorage('temp')` or `@UploadStorage({ spillBytes })`; the same handler                                                                                                                                                                                                                                                                                                                                                                                                                                                  | `storage: diskStorage({ destination })` and a `fileFilter` of 7 lines in the options; another handler (`video.filename` instead of `video.buffer`)                                                        |
+| a limit of 16 MiB            | `@Upload({ maxSizeBytes })` on the field of a second DTO (13 lines)                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | `limits: { fileSize }` in a second set of options (1 line each)                                                                                                                                           |
+| the content against the type | nothing in a route: `@Upload({ types })` reads the first bytes of the file once the application imports `@leyyo/file-probe` (1 line of `main.ts`), on every storage                                                                                                                                                                                                                                                                                                                                                                            | `new ParseFilePipe({ validators: [new FileTypeValidator({ fileType })] })`, 2 lines, on the memory storage only (nvl-t814 of the upload topic)                                                            |
+| chunked, resumable           | `@ChunkedUpload({ path, chunkSizeBytes, maxSizeBytes, rules })` on a method (42 lines for two routes), two rule classes (27 lines), and in `main.ts` a bucket, the chunk store under its name and an uploader (6 lines); `bodyLimitBytes` of the server raised to one chunk                                                                                                                                                                                                                                                                    | a service that makes a `Server` of `@tus/server` per size limit with `onUploadCreate` and `onUploadFinish` (45 lines) and a controller that passes `req` and `res` on (12 lines); two packages to install |
+| the chunk store              | **252 lines**: `fileChunkStore()` of the sample, the 17 calls of `ChunkStore` on a folder (a record per upload replaced by a rename, a queue per upload so two calls at once never both win), and 2 lines of config for its folder (`SHOP_CHUNK_DIR`); or, not written and not run here (see "Not measured"), the folder store of `@leyyo/file-chunked-files` (`ChunkedFiles.create().configure({ folder }).attach()`, as the README of `@leyyo/file-chunked` 0.2.15 gives it) or a database: a record store and `@leyyo/file-chunked-records` | none to write: `new FileStore({ directory })`                                                                                                                                                             |
 
 Lines without blanks and comments, the code of the video routes (`src/videos/`): Leyyo 430 lines
 in 9 files (the forms 109 in 5: two form DTOs 29, the answer DTO 22, the shelf 17, the controller
-41; the chunked uploads 321 in 4, of which the chunk store 252 in 1) and 9 lines of `main.ts`,
+41; the chunked uploads 321 in 4, of which the chunk store 252 in 1) and 10 lines of `main.ts`,
 the config and the server setup; NestJS 165 lines
 in 6 files (the forms 108 in 4: the form DTO 6, the multer options 27, the shelf service 30, the
 controller 45; tus 57 in 2) and 2 lines of the module.
@@ -94,16 +104,33 @@ through a route of the sample.
 
 ### A limit of 16 MiB against the 64 MiB
 
-| Row     | Leyyo                                                                                                                                                                                                                                                                                 | NestJS                                                                                                                                                                                       |
-| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| a form  | 413 `leyyo.http.UploadTooLargeError`, `The file of video is larger than 16777216 bytes`, **while the client still sends**: it has written between 16 and 48 MiB of the 64 when the answer comes (the server reads 8 MiB past the limit); no temp file and no video is left (nvl-t874) | 413 `File too large` **once the client sent all 64 MiB**, on the memory and on the disk storage: multer cuts the file at the limit and reads the rest to its end; nothing is left (nvl-t882) |
-| chunked | 413 `leyyo.file.chunked.ChunkedUploadTooLargeError`, `An upload may have at most 16777216 bytes`, at the creation, before a byte of the file; the answer carries `Tus-Max-Size: 16777216` (nvl-t874)                                                                                  | 413 `Maximum size exceeded` at the creation, before a byte of the file (nvl-t882)                                                                                                            |
+| Row     | Leyyo                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | NestJS                                                                                                                                                                                       |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| a form  | 413 `leyyo.http.UploadTooLargeError`, `The file of video is larger than 16777216 bytes`, **while the client still sends**, in five tries of five: a client that waits a millisecond after each 64 KiB, as a network makes it, has written between 16 and 48 MiB of the 64 when the answer comes (the server reads 8 MiB past the limit; on loopback a client writing as fast as the socket takes has often written all 64 MiB before it reads its answer, 7 tries of 20 by hand, and gets the same 413 in five tries of five). The answer says `Connection: keep-alive`; the client sends the rest, the server reads and drops it, and the next request of the client is answered over the same connection. A client that goes on slowly instead (64 KiB every 100 ms) is cut 5 s after the answer (asserted: 4 s to 8 s), far from the end of the video. No temp file and no video is left (nvl-t874) | 413 `File too large` **once the client sent all 64 MiB**, on the memory and on the disk storage: multer cuts the file at the limit and reads the rest to its end; nothing is left (nvl-t882) |
+| chunked | 413 `leyyo.file.chunked.ChunkedUploadTooLargeError`, `An upload may have at most 16777216 bytes`, at the creation, before a byte of the file; the answer carries `Tus-Max-Size: 16777216` (nvl-t874)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | 413 `Maximum size exceeded` at the creation, before a byte of the file (nvl-t882)                                                                                                            |
 
-What the connection of Leyyo's refused form does afterwards is the first finding of the upload
-topic (nvl-t805): since `@leyyo/server` 2.0.91 the server reads 8 MiB past the limit, answers with
-`Connection: close` and closes at once, so a client that is still writing gets the 413 most
-times and a bare reset otherwise (about one time in five by hand, on loopback); nvl-t874 sends
-such a try again and needs the answer once in five.
+What the connection of Leyyo's refused form does afterwards was the first finding of the upload
+topic (nvl-t805). `@leyyo/server` 2.0.91 and 2.0.92 answered with `Connection: close` and closed
+at once, so a client that was still writing got the 413 most times and a bare reset otherwise
+(about one time in five by hand, on loopback). Since 2.0.93 the close lingers: the 413 goes out
+once 8 MiB past the limit were read (`BODY_DRAIN_LIMIT_BYTES`), and the rest of the request is
+read and dropped as it comes for at most `BODY_LINGER_MS` (5 seconds), after which the socket is
+destroyed. Run by hand on 2.0.94 (2026-12-11, loopback, a client that never waits): 20 of 20
+tries of 64 MiB got the 413, after 10 ms to 21 ms and 25 MiB to 35 MiB sent, with
+`Connection: keep-alive` and `Keep-Alive: timeout=72`; all 64 MiB were written without an error
+and a second request on the same socket was answered 200 in all 20; 8 of 8 tries of 1000 MB the
+same (the 413 after 13 ms to 22 ms and 25 MiB to 30 MiB, the whole body written in about
+0.2 s). A client that sent 1 MiB every 150 ms got the 413 after 25 MiB and had its connection
+closed 5.0 s later, at 58 MiB of 64. nvl-t874 asserts all of it on five tries in a row with no
+try sent again, and the slow client once. So the answer comes early, and Leyyo then reads and
+drops what the client sends after it for at most 5 seconds, which for a fast client is the whole
+body: that is the price of an answer the client always reads. A bound in bytes was tried and
+removed: `@leyyo/server` 2.0.98 also stopped reading after `BODY_LINGER_BYTES` (8 MiB) and
+closed, and a close while the client still writes resets the connection, so the client lost the
+413 again (by hand on 2.0.98, a form of 64 MiB against 16 MiB got the 413 in 100 of 200 tries).
+2.0.101 has the bound in time alone, as 2.0.93 to 2.0.97 had: by hand on 2.0.101 (2026-12-11,
+loopback, a client that never waits) 200 of 200 tries of 64 MiB and 200 of 200 of 256 MiB got
+the 413. multer reads the rest to its end however long it takes, and answers only then.
 
 ### The connection cut at 60 %
 
@@ -421,12 +448,15 @@ asserts is of the packages of the "Tested" line.
   cut chunk and go on from that byte; cut at 60 % of 500 MB, both stand at 286.1 MiB and send
   nothing twice ("500 MB, the connection cut at 60 %"). Leyyo dropped the cut chunk whole
   before `@leyyo/server` 2.0.79 and `@leyyo/file-chunked` 0.2.13 and sent 6.1 MiB again.
-- **Ahead, the store of the chunked uploads**: `@tus/file-store` is a folder and one line
-  (`new FileStore({ directory })`); Leyyo's stores are a database (`@leyyo/file-chunked-records`)
-  or the memory store of the tests, which `@leyyo/file-chunked` 0.2.13 refuses to open in
-  production (finding 3). A sample without a database server writes its own: 252 lines here.
-  With it both sides keep an unfinished upload over a restart of the process (the next two
-  rows).
+- **Ahead as the sample stands, the store of the chunked uploads** (equal by Leyyo's
+  documentation since `@leyyo/file-chunked` 0.2.15, which is not run here): `@tus/file-store` is
+  a folder and one line (`new FileStore({ directory })`). The sample of Leyyo still writes its
+  own store on a folder, 252 lines, attached under a name. The README of 0.2.15 names a store on
+  a folder of the framework (`ChunkedFiles.create().configure({ folder }).attach()` of
+  `@leyyo/file-chunked-files`), which would be one line and one more package, as on tus; the
+  package is not installed in this repository, so no row and no test ran on it (finding 3).
+  With the sample's store both sides keep an unfinished upload over a restart of the process
+  (the next two rows).
 - **Equal, a restart between two chunks** (nvl-t983, nvl-t985; "The process stopped and started
   again"): after a `SIGTERM` the new process answers the 24 MiB the upload had on both sides,
   the client sends the rest and the finished file is the video byte for byte. Leyyo's process
@@ -453,7 +483,10 @@ ranges not overlapping; with three at once 1577 MiB against 2992 MiB, 1.3 s on b
 request waits 4 ms to 9 ms on both; since `@leyyo/server` 2.0.83, and NestJS was ahead in time
 and by 60 MiB and 80 MiB in the run on 2.0.82); a form past its limit is refused while the client still sends, not after
 all of it arrived (nvl-t874 against nvl-t882; with 1000 MB against 16 MiB, after 27 ms and
-29 MiB where multer answers after about 0.5 s and all 953.7 MiB); the content of a file is
+29 MiB where multer answers after about 0.5 s and all 953.7 MiB), and since `@leyyo/server`
+2.0.93 in every try and on a connection the client keeps; what a client sends after the answer
+is read and dropped for at most 5 seconds (a fast client's whole body), the price of an answer
+the client always reads, where multer reads the whole form before it answers; the content of a file is
 checked against its declared type on every storage and in the chunked upload, with one import and
 no line in a route (nvl-t878), where `FileTypeValidator` works on the memory storage only and the
 disk storage and tus keep a program as a PNG (nvl-t886); an MP4 declared as a PNG is refused as a
@@ -521,7 +554,20 @@ it (`@leyyo/server` 2.0.86, `@leyyo/file-chunked` 0.2.14).
    `The memory chunk store of the tests is attached in production` (run by hand, 2026-12-10;
    before 0.2.13 it attached in production without a word, and the command ran the chunked row
    so until 2026-12-10). There is no store on files or on a bucket and no way to opt in, so the sample writes
-   252 lines, `fileChunkStore()`, where `@tus/file-store` needs none. With it the application
+   252 lines, `fileChunkStore()`, where `@tus/file-store` needs none. That was 0.2.14. In 0.2.15
+   (read in its README and its types on 2026-12-11, not run): the README names a store on a
+   folder, `ChunkedFiles` of `@leyyo/file-chunked-files`, not installed here; a memory store may
+   be opted into with a reason (`chunkStores.attachMemory(name, { memory: { reason } })` or
+   `FILE_CHUNKED_MEMORY_REASON`) and is refused without one outside `development` and `test`
+   (`leyyo.file.chunked.memory-refused`); and `.store()` of the uploader takes the name of a
+   store attached with `chunkStores.attach(name, store)`, no longer the store, a change the
+   sample met as a compile error (TS2345, a `ChunkStore` where a `string` is expected) with no
+   note of it in the README of 0.2.15, which said of a store of one's own only that "a setup of
+   its own package" attaches it. Fixed in the README of 0.2.16 (read in 0.2.18): a store of its
+   own is added "by a setup of its own package, or by the application itself", with the three
+   lines of it, and `.store(name)` says that it took the store itself before 0.2.15. An
+   application's own store still attaches, in one line more. With the
+   sample's store the application
    starts under `NODE_ENV=production` and `DEPLOY_ENV=production` and takes a chunked upload
    (by hand, 2026-12-10), and an upload is still there after the process was stopped (`SIGTERM`)
    or killed (`SIGKILL`) and started again: `HEAD` answers where it stands and the upload
@@ -605,8 +651,13 @@ unavailable (multipart)`. Attached in `main.ts` before `lifecycle.start()`, as t
   whether the peak RSS stayed under 512 MiB.
 - **Leyyo's chunked upload on the store of a database** (`@leyyo/file-chunked-records` on
   PostgreSQL, the successor of `file-chunked-sql` the task names): it needs a database server.
-  What it takes: a record store (`@leyyo/record-postgres`), `recordsChunkStore({ store })` and
-  its schema; a chunk is then a row of the database, as base64.
+  What it takes: a record store (`@leyyo/record-postgres`) and
+  `ChunkedRecords.create().configure({ store: 'main' }).attach()`; a chunk is then a row of the
+  database.
+- **Leyyo's chunked upload on the folder store of the framework** (`@leyyo/file-chunked-files`,
+  named by the README of `@leyyo/file-chunked` 0.2.15): the package is not installed in this
+  repository. Until a row runs on it, the lines of the sample's store and every chunked number
+  of Leyyo here are of the sample's own store.
 - A chunked upload sent as one `PATCH` (tus-js-client without `chunkSize`, which Leyyo refuses
   with 413 and tus takes), chunk sizes other than 8 MiB, parallel chunks (the `concatenation`
   extension of tus).

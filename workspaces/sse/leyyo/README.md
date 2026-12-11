@@ -76,7 +76,8 @@ queue off, so the events pile up inside the handler until the stall limit (the s
 application that way for nvl-t989). The warning of a reader cut at the stall limit names the
 source of its stream since `@leyyo/server` 2.0.92 (`"eventSource":"pull"` or `"push"`) and has a
 hint where the server cannot see what waits: on a pulled stream that a handler that keeps
-events of its own belongs in `source: 'push'`, on a push stream with the queue off that
+events of its own belongs in `source: 'push'` (once per route since 2.0.98, on the first such
+warning of the route), on a push stream with the queue off that
 `SERVER_EVENT_STREAM_MAX_QUEUED_BYTES` bounds it.
 
 The suite of the topic, `../suite`, runs it next to the other framework's application; the

@@ -2,7 +2,7 @@
 // (so a file name is sent exactly as given) and a client that sends a form in parts.
 import { createHash, randomBytes } from 'node:crypto';
 import { mkdir, readdir, rm, stat, writeFile } from 'node:fs/promises';
-import { request, type ClientRequest } from 'node:http';
+import { request, type Agent, type ClientRequest } from 'node:http';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -244,6 +244,7 @@ export interface Answer {
 export class SlowUpload {
   private _sent = 0;
   private _sentWhenAnswered: number | undefined;
+  private _localPort = 0;
   private readonly _request: ClientRequest;
   private readonly _answer: Promise<Answer>;
 
@@ -251,6 +252,7 @@ export class SlowUpload {
     app: ShopApp,
     path: string,
     private readonly _form: Form,
+    agent?: Agent,
   ) {
     this._request = request(`${app.url}${path}`, {
       method: 'POST',
@@ -258,6 +260,17 @@ export class SlowUpload {
         'Content-Type': _form.contentType,
         'Content-Length': String(_form.body.length),
       },
+      ...(agent === undefined ? {} : { agent }),
+    });
+    this._request.once('socket', (socket) => {
+      const note = (): void => {
+        this._localPort = socket.localPort ?? 0;
+      };
+      if (socket.connecting) {
+        socket.once('connect', note);
+      } else {
+        note();
+      }
     });
     this._answer = new Promise((resolve) => {
       this._request.once('error', (e: NodeJS.ErrnoException) => {
@@ -294,6 +307,11 @@ export class SlowUpload {
     return this._sentWhenAnswered !== undefined || this._request.destroyed;
   }
 
+  /** The port of the client's end of the connection, to tell whether a later request reuses it. */
+  get localPort(): number {
+    return this._localPort;
+  }
+
   /** How many bytes of the body the client has written so far. */
   get sent(): number {
     return this._sent;
@@ -302,10 +320,15 @@ export class SlowUpload {
   /**
    * Writes the body up to `end` bytes (all of it by default) in chunks of 64 KiB, each once the
    * socket took the one before, with a pause of `pauseMs` after each; stops when the request is
-   * over.
+   * over or its connection is closed.
    */
   async sendTo(end = this._form.body.length, pauseMs = 0): Promise<void> {
-    while (this._sent < end && !this._request.destroyed && !this._request.writableEnded) {
+    while (
+      this._sent < end &&
+      !this._request.destroyed &&
+      !this._request.writableEnded &&
+      this._request.socket?.destroyed !== true
+    ) {
       const next = Math.min(end, this._sent + CHUNK_BYTES);
       const chunk = this._form.body.subarray(this._sent, next);
       this._sent = next;
@@ -349,6 +372,25 @@ export class SlowUpload {
     return this._answer;
   }
 }
+
+/** A `GET` through an agent: its status, and the port of the client's end of its connection. */
+export const getThrough = (
+  agent: Agent,
+  app: ShopApp,
+  path: string,
+): Promise<{ readonly status: number; readonly localPort: number }> =>
+  new Promise((resolve, reject) => {
+    const req = request(`${app.url}${path}`, { agent });
+    req.once('error', reject);
+    req.once('response', (response) => {
+      const localPort = response.socket.localPort ?? 0;
+      response.resume();
+      response.once('end', () => {
+        resolve({ status: response.statusCode ?? 0, localPort });
+      });
+    });
+    req.end();
+  });
 
 /** The bytes the process of an application holds in buffers now. */
 export const buffersOf = async (app: ShopApp): Promise<number> => {

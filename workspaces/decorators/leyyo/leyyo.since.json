@@ -1,0 +1,16 @@
+{
+  "velo.shop.AuditedClasses": "2.0.0",
+  "velo.shop.AuditedClasses.classes": "2.0.0",
+  "velo.shop.DecoratorUse": "2.0.0",
+  "velo.shop.DecoratorUse.className": "2.0.0",
+  "velo.shop.DecoratorUse.decorator": "2.0.0",
+  "velo.shop.DecoratorUse.format": "2.0.0",
+  "velo.shop.DecoratorUse.kind": "2.0.0",
+  "velo.shop.DecoratorUse.member": "2.0.0",
+  "velo.shop.DecoratorUse.roles": "2.0.0",
+  "velo.shop.DecoratorUses": "2.0.0",
+  "velo.shop.DecoratorUses.uses": "2.0.0",
+  "velo.shop.PrjConfig": "2.0.0",
+  "velo.shop.PrjConfig.host": "2.0.0",
+  "velo.shop.PrjConfig.port": "2.0.0"
+}

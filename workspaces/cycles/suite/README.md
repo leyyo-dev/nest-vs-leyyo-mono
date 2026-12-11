@@ -66,4 +66,10 @@ It needs no container.
 | `test/eager.test.ts`        | 5    | nvl-t100 to nvl-t102 |
 | `test/factories.test.ts`    | 6    | nvl-t103, nvl-t104   |
 
+`test/single-app.ts` copies one Leyyo variant of case 5 into `../.run-*/leyyo` (ignored by git),
+runs `leyyo gen` and `npm run build` there and removes the copy after the scenario: `leyyo gen`
+reads a package as one application, and `../leyyo` holds every variant, whose services share
+their class names and so get no records (`@leyyo/cli-manifest` 2.0.82). nvl-t101 also copies two
+variants into one application and asserts the warning `leyyo gen` prints for each shared name.
+
 The results, the messages and what was not measured are in `../README.md`.

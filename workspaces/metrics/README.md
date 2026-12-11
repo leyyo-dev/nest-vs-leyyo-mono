@@ -34,7 +34,9 @@ with `@prometheus-io/client` 0.16.1, `@nestjs/observe` 0.3.30; `@leyyo/core` 2.0
 `@leyyo/queue` 2.0.70 (with `@leyyo/outbox` 2.0.2 under it) with `@leyyo/queue-bullmq` 2.0.41 on
 `@leyyo/cache-ioredis` 2.0.23, `@leyyo/cache` 2.0.32 with `@leyyo/cache-redis` 2.0.22,
 `@leyyo/sql` 2.0.38 with `@leyyo/sql-postgres` 2.0.31, `@leyyo/scheduler` 2.0.58 with
-`@leyyo/scheduler-croner` 2.0.22.
+`@leyyo/scheduler-croner` 2.0.22. Run again on 2026-12-11 with `@leyyo/core` 2.0.194,
+`@leyyo/server` 2.0.96 and `@leyyo/scheduler` 2.0.62: the series and the families are the same
+(nvl-t762 to nvl-t769); the shop of Leyyo needed four lines more to start (finding 7).
 
 ## The rows
 
@@ -225,14 +227,16 @@ Lines without blanks and comments.
 | Row                       | Files                                                                        | Lines | More than the plain entry |
 | ------------------------- | ---------------------------------------------------------------------------- | ----- | ------------------------- |
 | The shop, NestJS          | `nest/src/shop`, `bikes`, `orders` (11 files) and `main.ts`                  | 219   |                           |
-| The shop, Leyyo           | `leyyo/src/shop`, `bikes`, `orders` (18 files), `shop.ts` and `bare.main.ts` | 259   |                           |
+| The shop, Leyyo           | `leyyo/src/shop`, `bikes`, `orders` (18 files), `shop.ts` and `bare.main.ts` | 263   |                           |
 | NestJS, module registered | `prom.main.ts`                                                               | 8     | 4                         |
 | NestJS, written           | `written.main.ts` (15) and `written/` (4 files: 18, 12, 50, 23)              | 118   | 114                       |
 | NestJS, `@nestjs/observe` | `observe.main.ts` (13) and `observe/observe.ts` (2)                          | 15    | 11                        |
 | Leyyo                     | `main.ts`                                                                    | 4     | 1                         |
 
-The shop itself is 40 lines longer on Leyyo: one class per file with its imports (a dispatcher and
-a producer of their own, a DTO for the path parameter). No line of either shop names a metric.
+The shop itself is 44 lines longer on Leyyo: one class per file with its imports (a dispatcher and
+a producer of their own, a DTO for the path parameter), and, since `@leyyo/scheduler` 2.0.62, the
+four lines of `shop.ts` that state why the runs of the job may be kept in memory (finding 7). No
+line of either shop names a metric.
 
 ## Where NestJS is ahead or equal
 
@@ -255,6 +259,10 @@ a producer of their own, a DTO for the path parameter). No line of either shop n
   more per request than a metric does: the provider methods a request went through, its query, its
   own address. It is another kind of tool: a push to a collector that needs an account of the
   hosted service (or a proxy to it), nothing a Prometheus server can scrape.
+- **The job starts in production without a word**: `ScheduleModule.forRoot()` keeps its jobs in
+  memory and asks for nothing; Leyyo's scheduler without a store refuses to start outside
+  development and test until a reason is stated, four lines here, and then warns at every start
+  (finding 7).
 - **The name of the label set is the team's**: on NestJS a team picks its own metric names and
   labels for every part; on Leyyo the names of the built-in families are fixed.
 
@@ -304,6 +312,16 @@ a producer of their own, a DTO for the path parameter). No line of either shop n
    `background_work_pending` line until its first `asl.defer`, where the two gauges of finding 1
    now answer 0. The family is documented (the READMEs of `@leyyo/core` and `@leyyo/app-infra`),
    carries `service` and `env`, and read 0 in every scrape of the suite.
+7. **Since `@leyyo/scheduler` 2.0.62 the shop as it was written does not start in production**:
+   with `CronerProvider.create().attach()` and no store, both entries (`main`, `bare.main`) fail
+   at the start with `leyyo.scheduler.memory-refused`, "The scheduler store main would keep its
+   runs in memory in production"; before, they started and warned. The error names both ways out
+   (`SchedulerRecords` of `@leyyo/scheduler-records`, or a stated reason); the sample states the
+   reason (`schedulers.attachMemory('main', { memory: { reason } })`, four lines of `shop.ts`),
+   and every start then writes the developer warning `leyyo.scheduler.memory.exception`. The
+   NestJS shop runs its job on `@nestjs/schedule`, in memory too, and starts without a word: no
+   line to write and no failed start there, and nothing that tells the reader that every pod
+   runs the job. The metrics of the job are the same with the stated reason (nvl-t762).
 
 ## Not measured
 

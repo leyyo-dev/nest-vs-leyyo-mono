@@ -71,6 +71,11 @@ stock service over HTTP (`StockRemote`, a `@Remote` of the contract) and over gR
 `ClientsSetup`), adds the job `orders.pack-order` to the queue (`@leyyo/queue-pgboss`) and
 triggers `RestockScheduler` three ways: `scheduler.trigger`, the same with `{ correlationId }`, and
 `scheduler.commands.trigger`.
+The entry of the orders service states why the runs of that job may be kept in memory
+(`schedulers.attachMemory('main', { memory: { reason } })`): since `@leyyo/scheduler` 2.0.62 a
+scheduler without a store does not start outside development and test without it
+(`leyyo.scheduler.memory-refused`), and with it every start writes the developer warning
+`leyyo.scheduler.memory.exception`.
 The stock service publishes `stock-reserved`, which `StockReservedListener` of the orders service
 hears.
 

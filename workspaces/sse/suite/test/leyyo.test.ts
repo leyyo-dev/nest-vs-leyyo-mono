@@ -273,7 +273,7 @@ describe('server-sent events on Leyyo', () => {
   );
 
   test(
-    '[nvl-t941] many readers: 100 that keep up get everything; 40 that stop reading a fast feed keep 40 producers waiting, cost under 24 MiB and are cut at the stall limit with a warning each, all 40 with `eventSource` pull and its hint',
+    '[nvl-t941] many readers: 100 that keep up get everything; 40 that stop reading a fast feed keep 40 producers waiting, cost under 24 MiB and are cut at the stall limit with a warning each, all 40 with `eventSource` pull; the hint of a pulled stream is on the first stalled one of each route only (since @leyyo/server 2.0.98): on the first of `/feed/ticks` in the process, and again on the first of `/feed/ticks-forgotten`, not on its second',
     async () => {
       const group = runName();
       const readers = await Promise.all(
@@ -342,12 +342,74 @@ describe('server-sent events on Leyyo', () => {
       assert.equal(await seen(app, STALL_WARNING, stalls + 40), stalls + 40);
       await sleep(500);
       assert.equal(timesIn(app, STALL_WARNING), stalls + 40);
-      // Every one of the 40 is the whole line of a pulled route (2.0.92: source and hint).
-      assert.equal(
-        app.output.slice(mark).match(new RegExp(stallLine(LEYYO_STALL_MS, '/feed/ticks'), 'g'))
-          ?.length,
-        40,
+      // Every one of the 40 is the whole line of a pulled route (2.0.92: its source). The hint is
+      // said once per route (since 2.0.98; once per process on 2.0.93 to 2.0.97): by the first
+      // stalled stream of `/feed/ticks` in this application, which is the first of these 40
+      // unless an earlier test stalled one there; the others have the same fields without it.
+      const isLine = (line: string, route: string, isHinted: boolean): boolean =>
+        stallLine(LEYYO_STALL_MS, route, isHinted).test(line);
+      const kindOf = (line: string, route: string): string =>
+        isLine(line, route, true) ? 'hint' : isLine(line, route, false) ? 'plain' : line;
+      const stallLinesOf = (text: string): string[] =>
+        text.split('\n').filter((line) => STALL_WARNING.test(line));
+      const ticksBefore = stallLinesOf(app.output.slice(0, mark)).filter(
+        (l) => kindOf(l, '/feed/ticks') !== l,
       );
+      const cuts = stallLinesOf(app.output.slice(mark));
+      assert.equal(cuts.length, 40);
+      assert.deepEqual(
+        cuts.map((l) => kindOf(l, '/feed/ticks')),
+        Array.from({ length: 40 }, (_, index) =>
+          index === 0 && ticksBefore.length === 0 ? 'hint' : 'plain',
+        ),
+      );
+      // Of all the stalled streams of the route in this process, the first one was told, alone.
+      assert.deepEqual(
+        [...ticksBefore, ...cuts].map((l) => kindOf(l, '/feed/ticks')).indexOf('hint'),
+        0,
+      );
+      assert.equal(timesIn(app, BEHIND_WARNING), 0);
+
+      // Another pulled route of the same process is told again: the first stalled stream of
+      // `/feed/ticks-forgotten` carries the hint although 40 lines of `/feed/ticks` came before
+      // it, and the second one of that route, opened half a second later, does not.
+      const otherMark = app.output.length;
+      const others: Reader[] = [];
+      for (const name of ['o0', 'o1']) {
+        others.push(
+          await Reader.open(
+            app,
+            feedPath('ticks-forgotten', {
+              run: `${group}${name}`,
+              count: 250,
+              bytes: EVENT_BYTES,
+              everyMs: 1,
+            }),
+            { isReading: false },
+          ),
+        );
+        await sleep(500);
+      }
+      assert.equal(
+        await until(
+          () => Promise.resolve(timesIn(app, STALL_WARNING)),
+          (n) => n >= stalls + 42,
+          LEYYO_STALL_MS + 15_000,
+        ),
+        stalls + 42,
+      );
+      await sleep(500);
+      assert.equal(timesIn(app, STALL_WARNING), stalls + 42);
+      assert.deepEqual(
+        stallLinesOf(app.output.slice(otherMark)).map((l) => kindOf(l, '/feed/ticks-forgotten')),
+        ['hint', 'plain'],
+      );
+      for (const reader of others) {
+        reader.read();
+      }
+      assert.equal((await Promise.all(others.map((r) => r.closed(5_000)))).every(Boolean), true);
+      assert.equal((await stopped(app, `${group}o1`, 5_000)).isStopped, true);
+      assert.equal((await memoryOf(app)).producers, before.producers);
       assert.equal(timesIn(app, BEHIND_WARNING), 0);
     },
     TIMEOUT_MS,

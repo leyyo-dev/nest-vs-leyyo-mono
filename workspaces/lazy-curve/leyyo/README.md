@@ -79,5 +79,9 @@ npm run start:jobs-plain -w @leyyo/nest-vs-leyyo-lazy-curve-leyyo
 
 The jobs attach `ManualSchedulerProvider` of `@leyyo/scheduler/testing`, which times nothing: under
 a parent with an IPC channel, `src/clock.ts` runs the job a message names with `scheduler.runDue`,
-so `../commands/curve.cjs` drives a compressed clock. The suite of the topic, `../suite`, and
+so `../commands/curve.cjs` drives a compressed clock. Their runs are kept in the memory store,
+attached with its reason (`schedulers.attachMemory('main', { memory: { reason } })`, the reason in
+`src/clock.ts`): the rows start as production, where `@leyyo/scheduler` refuses a memory store
+without one (`leyyo.scheduler.memory-refused`), and a shared store would add its driver to the
+packages the topic counts. The suite of the topic, `../suite`, and
 `../commands/curve.cjs` run them next to the NestJS applications.

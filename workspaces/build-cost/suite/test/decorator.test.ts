@@ -104,7 +104,7 @@ describe('a wrong decorator use', () => {
   );
 
   test(
-    '[nvl-t980] a misspelt name: @Field of an unknown type passes every step of the Leyyo build and the start, and the first request of that route is a 500; the misspelt validator of NestJS fails on tsc and on SWC with --type-check, and SWC alone builds an application that does not start',
+    '[nvl-t980] a misspelt name: @Field of an unknown type passes every step of the Leyyo build, and the start fails before the server listens with leyyo.core.handler.unknown-type, the handler, the field and the name, and no near name (a built-in type is not offered); the misspelt validator of NestJS fails on tsc and on SWC with --type-check, and SWC alone builds an application that does not start',
     async () => {
       const [leyyoBuild, nestTsc, nestSwc] = await Promise.all([
         name.npm('leyyo', 'build'),
@@ -116,23 +116,27 @@ describe('a wrong decorator use', () => {
         code: 0,
         output: '',
       });
-      const app = await name.apps.start('leyyo');
-      try {
-        assert.doesNotMatch(app.output, /Intger/);
-        assert.equal((await app.send({ method: 'GET', path: '/bikes' })).status, 200);
-        const reply = await app.send({
-          method: 'POST',
-          path: '/bikes',
-          body: { name: 'Gravel', price: 5 },
-        });
-        assert.equal(reply.status, 500);
-        assert.equal((reply.body as { name: string }).name, 'leyyo.core.InternalError');
-        const log = await app.outputMatching(/Unknown type/);
-        assert.match(log, /"code":"leyyo\.core\.type\.unknown"/);
-        assert.match(log, /"message":"Unknown type \\"leyyo\.core\.Intger\\""/);
-      } finally {
-        await app.stop();
-      }
+      assert.equal((await name.npm('leyyo', 'x:type')).code, 0);
+      // The start resolves the type names of every mounted handler: no route is served.
+      const start = await name.apps.exit('leyyo', 'main');
+      assert.equal(start.code, 1);
+      assert.match(
+        start.output,
+        /"message":"application start failed".*"code":"leyyo\.core\.handler\.unknown-type".*"message":"velo\.shop\.BikeController\.create names a type no loaded module defines: \\"leyyo\.core\.Intger\\" in the field NewBikeDto\.price","params":\{"handler":"velo\.shop\.BikeController\.create","part":"input","field":"NewBikeDto\.price","type":"leyyo\.core\.Intger","cause":\{"name":"leyyo\.core\.DeveloperError","message":"Unknown type \\"leyyo\.core\.Intger\\""\}/,
+      );
+      // The fix speaks of an import and of a renamed FQN and is the last of the params: it does
+      // not offer the name meant. The near names of `@leyyo/core` 2.0.195 (`near` in the params,
+      // "Near names registered now: …" at the end of the fix) are taken from the registered
+      // classes and types, not from the built-in types, so `leyyo.core.Integer` is not offered.
+      assert.ok(
+        start.output.includes(
+          `"fix":"Import the module that defines leyyo.core.Intger as a value (import { X } from '...', not import type) where velo.shop.BikeController.create is defined, or correct the FQN in the field NewBikeDto.price to the one the type has now (a renamed class or namespace); when the name comes from types.json, run leyyo gen again."},"stack":`,
+        ),
+        start.output,
+      );
+      assert.doesNotMatch(start.output, /leyyo\.core\.Integer|Did you mean|Near names|"near"/);
+      assert.doesNotMatch(start.output, /"message":"(application started|http server listening)"/);
+      assert.equal(start.output.match(/"level":"error"/g)?.length, 1);
 
       assert.notEqual(nestTsc.code, 0);
       assert.match(

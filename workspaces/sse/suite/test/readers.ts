@@ -65,11 +65,14 @@ const stallOf = (stallMs: number): string =>
  * The warning of a reader of a pulled route cut after `stallMs`, in the context of its call,
  * with its route. Its fields, in this order and no other: `eventStreamWriteStallMs`, the option
  * that acted; `eventSource` `pull`; the hint of a pulled stream, whole (`PULL_HINT`);
- * `bufferedBytes` of the socket. Nothing was queued for it, so no `queuedBytes`.
+ * `bufferedBytes` of the socket. Nothing was queued for it, so no `queuedBytes`. The hint is on
+ * the first such line of each route of a process only (since `@leyyo/server` 2.0.98; of the whole
+ * process on 2.0.93 to 2.0.97): `isHinted` `false` is the line of every later one of the route,
+ * the same fields without `hint`.
  */
-export const stallLine = (stallMs: number, route: string): RegExp =>
+export const stallLine = (stallMs: number, route: string, isHinted = true): RegExp =>
   new RegExp(
-    `${stallOf(stallMs)}"eventSource":"pull","hint":${jsonTextOf(PULL_HINT)},${inCallOf(route)}`,
+    `${stallOf(stallMs)}"eventSource":"pull",${isHinted ? `"hint":${jsonTextOf(PULL_HINT)},` : ''}${inCallOf(route)}`,
   );
 
 /**

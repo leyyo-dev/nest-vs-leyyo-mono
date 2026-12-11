@@ -1,0 +1,20 @@
+{
+  "velo.shop.Bike": "2.0.0",
+  "velo.shop.Bike.category": "2.0.0",
+  "velo.shop.Bike.id": "2.0.0",
+  "velo.shop.Bike.name": "2.0.0",
+  "velo.shop.Bike.priceCents": "2.0.0",
+  "velo.shop.Memory": "2.0.0",
+  "velo.shop.Memory.arrayBuffers": "2.0.0",
+  "velo.shop.Memory.external": "2.0.0",
+  "velo.shop.Memory.heapTotal": "2.0.0",
+  "velo.shop.Memory.heapUsed": "2.0.0",
+  "velo.shop.Memory.rss": "2.0.0",
+  "velo.shop.NewBike": "2.0.0",
+  "velo.shop.NewBike.category": "2.0.0",
+  "velo.shop.NewBike.name": "2.0.0",
+  "velo.shop.NewBike.priceCents": "2.0.0",
+  "velo.shop.PrjConfig": "2.0.0",
+  "velo.shop.PrjConfig.host": "2.0.0",
+  "velo.shop.PrjConfig.port": "2.0.0"
+}

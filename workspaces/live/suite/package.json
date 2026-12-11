@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-live",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "private": true,
   "description": "Changes while running, NestJS next to Leyyo: log levels, texts and config changed through a hook on two processes, without a restart",
   "keywords": [

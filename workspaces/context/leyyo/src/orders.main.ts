@@ -20,6 +20,7 @@ import './orders/restock.scheduler.ts';
 import { lifecycle } from '@leyyo/core';
 import { BROKER_KAFKA_CONFIG, BrokerKafka } from '@leyyo/broker-kafka';
 import { QUEUE_PGBOSS_CONFIG, QueuePgboss } from '@leyyo/queue-pgboss';
+import { schedulers } from '@leyyo/scheduler';
 import { CronerProvider } from '@leyyo/scheduler-croner';
 import { JwtSecurityProvider } from '@leyyo/security-jwt';
 import { SQL_POSTGRES_CONFIG, SqlPostgres } from '@leyyo/sql-postgres';
@@ -30,6 +31,11 @@ JwtSecurityProvider.create()
 BrokerKafka.configure(BROKER_KAFKA_CONFIG);
 SqlPostgres.configure(SQL_POSTGRES_CONFIG);
 QueuePgboss.configure(QUEUE_PGBOSS_CONFIG);
+// The runs of the one job are kept in memory, as the timeout of the NestJS rows is: outside
+// development and test the scheduler starts on a memory store only with its reason stated.
+schedulers.attachMemory('main', {
+  memory: { reason: 'one pod; the restock run is triggered by an order and keeps no history' },
+});
 CronerProvider.create().attach();
 
 await lifecycle.start();

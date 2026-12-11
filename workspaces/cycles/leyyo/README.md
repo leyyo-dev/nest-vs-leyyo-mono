@@ -70,12 +70,18 @@ node dist/eager.naive.main.js                    # in this folder: any other var
 | `eager.naive`, `eager.at-start`, `eager.named`, `eager.fixed`          | 5: `inject()` at construction                            |
 | `factories.naive`, `factories.fixed`                                   | 6: two async factories                                   |
 
-The `naive` variants of cases 1 to 3, `two-services.fixed.moved`, `eager.at-start`, `eager.named`
-and `factories.naive` stop on purpose; `eager.naive` starts and answers 500.
+The `naive` variants of cases 1 to 3, `two-services.fixed.moved`, `eager.at-start` and
+`factories.naive` stop on purpose; built here, `eager.naive` and `eager.named` start and answer 500.
 
-`src/assets/leyyo/types.json` is written by `npx leyyo gen` in this folder (`@leyyo/cli` 2.0.115)
-and committed; the build copies it to `dist/assets`. Run it again after a change to a class with
-`@Fqn` that calls `inject()`: `eager.named` stops at the start because of its `injects`.
+This folder keeps no `src/assets/leyyo/types.json`. Every variant has an `OrdersService` and a
+`PaymentsService` without `@Fqn`, and `leyyo gen` of `@leyyo/cli-manifest` 2.0.82 records no
+`inject()` of a class name that two such classes share: run here it warns "11 classes without an
+FQN are named OrdersService (...); their inject() reads are not recorded, so the start cannot
+check them for a cycle: give each an @Fqn" (and the same for `PaymentsService`) and writes the
+records of `eager.named` only, so `eager.naive` would still start. Before 2.0.82 the records of
+`eager.naive` made the variants without a cycle fail their start. The suite copies a variant of
+case 5 into an application of its own (`../.run-*/leyyo`), runs `leyyo gen` and the build there,
+and there `eager.naive` and `eager.named` stop at the start.
 
 The suite of the topic, `../suite`, runs it next to the other framework's application; the
 results are in `../README.md`.

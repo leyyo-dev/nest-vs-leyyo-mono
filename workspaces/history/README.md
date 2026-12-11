@@ -25,6 +25,17 @@ Tested (2026-12-03, macOS): Node.js 26.12.1, TypeScript 6.0.3, PostgreSQL 16.15,
 Re-run (2026-12-07) after the record stores moved out of `@leyyo/entity`: `@leyyo/record-postgres` 0.1.0
 in place of `@leyyo/entity-postgres`, `@leyyo/entity` 2.0.75, `@leyyo/protect-entity` 2.0.9; every
 test passed as before.
+Re-run (2026-12-11, Node.js 24.22.1) with `@leyyo/core` 2.0.191, `@leyyo/entity` 2.0.92,
+`@leyyo/outbox` 2.0.7, `@leyyo/protect` 2.0.20 and `@leyyo/protect-entity` 2.0.11. The set-up in
+`main.ts` moved to the new names (`EntityOutbox.create().configure({ handlers }).attach()` of
+`@leyyo/entity/outbox` for `new OutboxRelay({ handlers })`,
+`ProtectEntity.create().configure({ store: 'main' }).attach()` for `dataProtection.configure`), and
+`BikeRepo` lost its `eager: true`. One result changed: the schema task now makes the table of the
+key ring (nvl-t657). The other seventeen tests passed unchanged.
+Re-run (2026-12-11, later) with `@leyyo/core` 2.0.194, `@leyyo/entity` 2.0.94, `@leyyo/protect`
+2.0.21 and `@leyyo/protect-entity` 2.0.12: the dry run of the schema task on an empty schema shows
+the plan and exits 0, where it exited 1 (nvl-t657). Nothing else changed; `EntityOutbox.create()`
+with no name is the outbox `main`, as the README of `@leyyo/entity` now says.
 
 ## The rows
 
@@ -100,8 +111,9 @@ That is the same on every row: nobody's history sees SQL it did not run.
 `ownerEmail` is `@Pii` and `@InHistory` on Leyyo. The entity store keeps it as a protected value,
 and the event carries that payload, `{ isProtected: true, before: '<protected>', after:
 '<protected>' }`: no clear address is in the entry, in the table of the handler or in the outbox
-(nvl-t653). It takes `@leyyo/protect` with a key ring (`PROTECT_MASTER_KEYS`,
-`dataProtection.configure`) and one table.
+(nvl-t653). It takes `@leyyo/protect` with a key ring (`PROTECT_MASTER_KEYS`, one line of
+`ProtectEntity` in `main.ts`) and one table, `protection_keys`, which the schema task makes and
+its `--dry-run` shows before the deploy (nvl-t657).
 
 The subscriber as written keeps every column in clear; masking is more code in it. The package has
 `@AuditMask()`: `oldValues` and `newValues` hold `ada@***mple` and `grac***mple`, and the `diff`
@@ -125,14 +137,14 @@ function`. Every package result of the table is of that patched entry point.
 ## Code counted
 
 Lines without blanks and comments. The shop every NestJS row shares (`nest/src/shop/`) is 12
-files and 259 lines; the Leyyo application is 13 files and 319 lines in all.
+files and 259 lines; the Leyyo application is 13 files and 321 lines in all.
 
-| Row                | What a team writes for the history                                                                                                                                                                         | Files | Lines |
-| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- | ----- |
-| NestJS, documented | three decorated columns on the entity                                                                                                                                                                      | 0     | 6     |
-| NestJS, subscriber | the history entity (24), the subscriber (72), the CLS store type (5), a guard that fills it (23), the route (15), `ClsModule` and the providers in the module (10 more than the documented module)         | 5     | 149   |
-| NestJS, package    | `@Auditable()` and `@AuditMask()` on the entity (3), a guard that sets the user (15), the route (10), the module set-up (19 more than the documented module), the token module the build needs (8)         | 3     | 55    |
-| Leyyo              | `@InHistory` on three fields and `@Pii` on one (4), `entityContext.use`, the key ring and the relay in `main.ts` (3), the outbox handler (36), the route (31), and the table `histories` (12 lines of SQL) | 2     | 86    |
+| Row                | What a team writes for the history                                                                                                                                                                          | Files | Lines |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- | ----- |
+| NestJS, documented | three decorated columns on the entity                                                                                                                                                                       | 0     | 6     |
+| NestJS, subscriber | the history entity (24), the subscriber (72), the CLS store type (5), a guard that fills it (23), the route (15), `ClsModule` and the providers in the module (10 more than the documented module)          | 5     | 149   |
+| NestJS, package    | `@Auditable()` and `@AuditMask()` on the entity (3), a guard that sets the user (15), the route (10), the module set-up (19 more than the documented module), the token module the build needs (8)          | 3     | 55    |
+| Leyyo              | `@InHistory` on three fields and `@Pii` on one (4), `entityContext.use`, the key ring and the outbox in `main.ts` (5), the outbox handler (36), the route (31), and the table `histories` (12 lines of SQL) | 2     | 88    |
 
 The package row of this repository has more files than that (`audited-bike.entity.ts`,
 `audited-bikes.service.ts`, two modules): the audited entity is a copy, so that the other rows run
@@ -152,9 +164,13 @@ without the package.
 - **A package with the store and the reader.** After the patch the community package brings the
   table, the query service and the masking decorator in 55 lines of the team's own; Leyyo has no
   package for the store or the reader on PostgreSQL alone.
-- **No extra table to make by hand.** `synchronize` makes the NestJS tables; the Leyyo schema task
-  cannot make the key table it needs to start (nvl-t657).
-- **Equal:** a change that changes nothing writes nothing and leaves no entry on any row, since
+- **Equal:** no row needs a table of the framework made by hand: `synchronize` makes the NestJS
+  tables, and with `@leyyo/protect-entity` 2.0.11 `leyyo run entity.schema` makes the table of
+  the key ring with those of the entities (nvl-t657; before, the task failed until that table was
+  made by hand, and NestJS was ahead). Since `@leyyo/protect` 2.0.21 with `@leyyo/protect-entity`
+  2.0.12 its `--dry-run` prints that plan on an empty schema and makes nothing. The tables of the history itself are another matter: the
+  subscriber's and the package's come from `synchronize`, Leyyo's `histories` is 12 lines of SQL
+  of the team's own. A change that changes nothing writes nothing and leaves no entry on any row, since
   `@leyyo/entity` 2.0.72 (nvl-t659; before, Leyyo wrote a revision and an entry with no field);
   no row sees a statement of the service's own (nvl-t652); no row has a read of a
   record at a past time (nvl-t654); a job's entries carry no user on every row (nvl-t646); the
@@ -166,15 +182,28 @@ without the package.
 1. **No history store or reader as a package** (read from history-mono, not run):
    `@leyyo/history-service` is a private application behind a broker. The handler, the table and
    the route of this topic are hand-written.
-2. **The schema task cannot make the key table** (nvl-t657). With
-   `dataProtection.configure({ store: new EntityKeyStore() })`, `LEYYO_TASK=entity.schema` on an
-   empty schema ends with `"message":"task failed"`: `bootstrap hook ProtectionHost.load failed …
-relation "nvl_history.protection_keys" does not exist`. The table has to be made by hand first;
-   then the task prints `entity.schema: ensured`.
-3. **A repository nobody injected yet has no table** (seen while building, no test of its own):
-   `entity.schema` planned only `outbox` and `protection_keys` until `BikeRepo` became
-   `@Injectable({ eager: true })`; the first write then failed with `relation
-"nvl_history.bikes" does not exist`. `workspaces/soft-delete` uses the same `eager`.
+2. **Fixed, seen with `@leyyo/protect-entity` 2.0.11: the schema task makes the key table**
+   (nvl-t657). With `ProtectEntity.create().configure({ store: 'main' }).attach()`,
+   `LEYYO_TASK=entity.schema` on an empty schema exits 0, prints `collection protection_keys
+[leyyo.protect.ProtectionKey]` next to `bikes` and `outbox`, and leaves the tables `bikes`,
+   `outbox`, `protection_keys` and `trashes`; a second run exits 0 too. Before, it ended with
+   `"message":"task failed"` until the table was made by hand. **Fixed in `@leyyo/protect` 2.0.21
+   with `@leyyo/protect-entity` 2.0.12: the dry run** (nvl-t657). `LEYYO_TASK_ARGS='["--dry-run"]'`
+   on the empty schema exits 0, prints `entity.schema --dry-run: nothing changed` and the same
+   plan as the step itself (`protection_keys`, `outbox`, `bikes`, `trashes` with their indexes),
+   and makes no table. With 2.0.20 and 2.0.11 it exited 1 with `bootstrap hook ProtectionHost.load
+failed … relation "nvl_history.protection_keys" does not exist`, so the plan of a first deploy
+   could not be read before the deploy. The task also warned `a plain text field ends with Id; is
+it a relation?` for `ProtectionKey.masterId`, a field of the package; no run of the task says
+   so now.
+3. **No longer seen with `@leyyo/entity` 2.0.92: a repository nobody injected yet had no table**
+   (no test of its own). `entity.schema` used to plan only `outbox` and `protection_keys` until
+   `BikeRepo` became `@Injectable({ eager: true })`. Without `eager` the task now plans `bikes`
+   too and every test passes, so the sample dropped it. Started by hand with
+   `DEPLOY_ENV=production` after the schema task (`@leyyo/entity` 2.0.94), the application
+   listens and logs no error: `BikeRepo` is injected by a plain `@Controller`, not by an entity
+   controller. `workspaces/soft-delete` has the case of a repository that nothing injects behind
+   an entity controller, which starts as production too since `@leyyo/entity` 2.0.95 (nvl-t641).
 4. **Fixed in `@leyyo/entity` 2.0.72: a change that changes nothing is no change** (nvl-t659).
    `PATCH` with the price the bike has answers 200 and leaves the record as it was (`_revision`
    1, `updatedBy` and `updatedAt` of its creation) with no event and no entry. With 2.0.63 it
@@ -183,8 +212,8 @@ relation "nvl_history.protection_keys" does not exist`. The table has to be made
 6. **A field without `@InHistory` is named and not kept** (nvl-t645): `fields: ['frameNo']`, no
    values, and the created entry holds no frame number, so the history alone cannot say what it
    was.
-7. **`container.get`, not `registry.get` or `inject()`**, hands a handler to `new OutboxRelay({
-handlers })` in `main.ts`: `inject()` there throws `DeveloperError: inject() can only be used
+7. **`container.get`, not `registry.get` or `inject()`**, hands a handler to
+   `EntityOutbox.create().configure({ handlers })` in `main.ts`: `inject()` there throws `DeveloperError: inject() can only be used
 while the container creates an instance` (seen while building).
 
 ## Not measured

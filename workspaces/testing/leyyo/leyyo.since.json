@@ -1,0 +1,13 @@
+{
+  "velo.shop.ConfirmOrder": "2.0.0",
+  "velo.shop.ConfirmOrder.id": "2.0.0",
+  "velo.shop.ConfirmOrder.note": "2.0.0",
+  "velo.shop.Order": "2.0.0",
+  "velo.shop.Order.confirmedAt": "2.0.0",
+  "velo.shop.Order.id": "2.0.0",
+  "velo.shop.Order.note": "2.0.0",
+  "velo.shop.Order.status": "2.0.0",
+  "velo.shop.PrjConfig": "2.0.0",
+  "velo.shop.PrjConfig.host": "2.0.0",
+  "velo.shop.PrjConfig.port": "2.0.0"
+}

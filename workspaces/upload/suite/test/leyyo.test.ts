@@ -2,6 +2,7 @@
 // refuses it and what is left afterwards.
 import { strict as assert } from 'node:assert';
 import { readFile } from 'node:fs/promises';
+import { Agent } from 'node:http';
 import { join } from 'node:path';
 import { afterAll, afterEach, beforeAll, describe, test } from 'vitest';
 import type { ShopApp } from '@leyyo/nest-vs-leyyo-shared/testing';
@@ -10,6 +11,7 @@ import {
   filesOf,
   filesWhen,
   formOf,
+  getThrough,
   growthOf,
   hashOf,
   logLines,
@@ -28,10 +30,8 @@ import {
 
 const TEST_TIMEOUT_MS = 60_000;
 const TEMP_NAME = /^leyyo-upload-\d+-[\w-]{24}$/;
-/** The limit of the shop's forms and the 8 MiB the server reads past it before it stops. */
+/** The limit of the shop's forms and the 8 MiB the server reads past it before it answers. */
 const DRAINED_BYTES = 40 * MIB;
-/** What a client gets from a connection closed under its writes. */
-const RESET = /^(ECONNRESET|EPIPE|UND_ERR_SOCKET)$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 /** The answer to an uploaded photo. */
@@ -73,8 +73,8 @@ describe('Leyyo: a file upload', () => {
   const tempLeft = (): Promise<Kept[]> => filesWhen(dir.temp, (files) => files.length === 0);
 
   /** A client that sends in parts; it is gone when its test ends, however it ends. */
-  const slow = (path: string, form: Form): SlowUpload => {
-    const upload = new SlowUpload(app, path, form);
+  const slow = (path: string, form: Form, agent?: Agent): SlowUpload => {
+    const upload = new SlowUpload(app, path, form, agent);
     open.push(upload);
     return upload;
   };
@@ -173,7 +173,7 @@ describe('Leyyo: a file upload', () => {
   );
 
   test(
-    '[nvl-t805] Leyyo: a form past uploadLimitBytes is refused on the stream and its temp file goes at once; up to 8 MiB past the limit the 413 comes once the body was read, on a connection that stays; further past it the server stops reading and closes: a 413 with Connection: close, or a reset with no answer',
+    '[nvl-t805] Leyyo: a form past uploadLimitBytes is refused on the stream and its temp file goes at once; up to 8 MiB past the limit the 413 comes once the body was read, on a connection that stays; further past it the 413 comes once 8 MiB past the limit were read, every time, and the connection stays for a client that sends the rest and is cut 5 s after the answer for one that goes on slowly',
     async () => {
       const known = await photoNames();
       const tooLarge = {
@@ -219,51 +219,73 @@ describe('Leyyo: a file upload', () => {
         assert.equal(whole.connection, 'keep-alive', route);
         assert.equal(await drained.closedWithin(500), false, route);
       }
-      // 48 MiB: more than 8 MiB past the limit. Since `@leyyo/server` 2.0.91 the server reads
-      // the 40 MiB, answers with `Connection: close` and closes the connection while the client
-      // still sends (up to 2.0.90 it said `keep-alive` and left the connection open, unread).
-      // What it left unread makes the close a reset, so the client gets the 413 or, when the
-      // reset is first, only a socket error. A client at 64 KiB a millisecond, five times:
+      // 48 MiB: more than 8 MiB past the limit. Since `@leyyo/server` 2.0.93 the 413 goes out
+      // once the 40 MiB were read, with `Connection: keep-alive`, and the server keeps reading
+      // and dropping the rest for at most `BODY_LINGER_MS` (5 s): every client that sends on
+      // gets the answer (2.0.91 and 2.0.92 answered `Connection: close` and closed at once, and
+      // some clients got a reset in place of the 413). A client at 64 KiB a millisecond, five
+      // times over one connection, no try sent again:
       const larger = photoForm(pngOf(48 * MIB));
-      let answered = 0;
-      for (let attempt = 0; attempt < 5; attempt += 1) {
-        const second = slow('/photos/disk', larger);
-        let isSent = false;
-        void second.sendTo(larger.body.length, 1).then(() => {
-          isSent = true;
-        });
-        const early = await second.answer();
-        if (early.status === undefined) {
-          assert.match(early.error ?? '', RESET, `attempt ${String(attempt)}`);
-        } else {
-          answered += 1;
+      const agent = new Agent({ keepAlive: true, maxSockets: 1 });
+      try {
+        for (let attempt = 0; attempt < 5; attempt += 1) {
+          const second = slow('/photos/disk', larger, agent);
+          const sending = second.sendTo(larger.body.length, 1);
+          const early = await second.answer();
+          assert.equal(early.error, undefined, `try ${String(attempt)}`);
           assert.equal(early.status, 413);
           assert.deepEqual(cut(early.body as Refusal), tooLarge);
-          assert.equal(early.connection, 'close');
+          assert.equal(early.connection, 'keep-alive');
+          // The answer came while the client still sent: it was at the 40 MiB the server read,
+          // plus what the sockets held.
+          const sentAt = early.sentWhenAnswered ?? 0;
+          assert.ok(
+            sentAt >= DRAINED_BYTES && sentAt < DRAINED_BYTES + 4 * MIB,
+            `answered at ${String(sentAt)}`,
+          );
+          // The temp file went at the limit, not with the end of the request.
+          assert.deepEqual(await tempLeft(), []);
+          // The client sends its last 8 MiB after the answer and the server takes them: the
+          // next request goes over the same connection (the agent has one; the same port).
+          await sending;
+          assert.equal(second.sent, larger.body.length);
+          assert.ok(second.localPort > 0);
+          assert.deepEqual(await getThrough(agent, app, '/probe/memory'), {
+            status: 200,
+            localPort: second.localPort,
+          });
         }
-        // The server took the 8 MiB past the limit and no more: the client was at 40 MiB or
-        // more, and what it wrote past them is what the sockets held.
-        assert.ok(
-          second.sent >= DRAINED_BYTES && second.sent < DRAINED_BYTES + 4 * MIB,
-          `ended at ${String(second.sent)}`,
-        );
-        assert.equal(await second.closedWithin(2_000), true);
-        assert.equal(isSent, false);
+      } finally {
+        agent.destroy();
       }
-      // By hand the paced client got the 413 in 60 of 60 runs; one that writes as fast as the
-      // socket takes in 130 of 160, and `fetch` in 145 of 160.
-      assert.ok(answered >= 1, `answered ${String(answered)} of 5`);
-      for (const route of ['disk', 'memory']) {
-        const whole = await post(app, `/photos/${route}`, larger).catch(
-          (e: unknown) => (e as { cause?: { code?: string } }).cause?.code ?? String(e),
-        );
-        if (typeof whole === 'string') {
-          assert.match(whole, RESET, route);
-        } else {
-          assert.equal(whole.status, 413, route);
-          assert.deepEqual(cut(whole.body as Refusal), tooLarge, route);
+      // A client that writes as fast as the socket takes, and `fetch`, get the 413 as well,
+      // every time, on disk and in memory.
+      for (let attempt = 0; attempt < 5; attempt += 1) {
+        const fast = slow('/photos/disk', larger);
+        void fast.sendTo();
+        const whole = await fast.answer();
+        assert.equal(whole.error, undefined, `try ${String(attempt)}`);
+        assert.equal(whole.status, 413);
+        assert.equal(whole.connection, 'keep-alive');
+        for (const route of ['disk', 'memory']) {
+          const fetched = await post(app, `/photos/${route}`, larger);
+          assert.equal(fetched.status, 413, route);
+          assert.deepEqual(cut(fetched.body as Refusal), tooLarge, route);
         }
       }
+      // A client that goes on slowly after its answer (64 KiB every 100 ms, 13 s for its last
+      // 8 MiB) cannot keep the server reading: the connection is cut 5 s after the 413.
+      const crawling = slow('/photos/disk', larger);
+      await crawling.sendTo(DRAINED_BYTES + 64 * 1024);
+      const refused = await crawling.answer();
+      assert.equal(refused.status, 413);
+      assert.equal(refused.connection, 'keep-alive');
+      const answeredAt = Date.now();
+      void crawling.sendTo(larger.body.length, 100);
+      assert.equal(await crawling.closedWithin(10_000), true);
+      const cutAfterMs = Date.now() - answeredAt;
+      assert.ok(cutAfterMs >= 4_000 && cutAfterMs < 8_000, `cut after ${String(cutAfterMs)} ms`);
+      assert.ok(crawling.sent < larger.body.length, `sent ${String(crawling.sent)}`);
       assert.deepEqual(await tempLeft(), []);
       assert.deepEqual(await photoNames(), known);
     },
@@ -447,7 +469,7 @@ describe('Leyyo: a file upload', () => {
   );
 
   test(
-    '[nvl-t810] Leyyo: the text fields next to the file are checked by the same DTO: one 422 with a path per field, and the file is not kept',
+    '[nvl-t810] Leyyo: the text fields next to the file are checked by the same DTO: one 422 with a path per field, an empty caption named as such (got string (empty)), and the file is not kept',
     async () => {
       const known = await photoNames();
       const content = pngOf(50_000);
@@ -464,7 +486,7 @@ describe('Leyyo: a file upload', () => {
         assert.deepEqual(
           messagesOf(bad.body),
           [
-            'Expected leyyo.core.PlainText at $.caption, got string',
+            'Expected leyyo.core.PlainText at $.caption, got string (empty)',
             'Expected leyyo.core.Integer at $.position, got string',
           ],
           route,
@@ -495,7 +517,7 @@ describe('Leyyo: a file upload', () => {
         assert.equal(late.status, 422, route);
         assert.deepEqual(
           messagesOf(late.body),
-          ['Expected leyyo.core.PlainText at $.caption, got string'],
+          ['Expected leyyo.core.PlainText at $.caption, got string (empty)'],
           route,
         );
       }

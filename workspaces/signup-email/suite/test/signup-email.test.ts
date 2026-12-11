@@ -51,6 +51,7 @@ const KILL_TIMEOUT_MS = 240_000;
 const MAIL_TIMEOUT_MS = 40_000;
 /** A web pod without a worker is given this long to send nothing. */
 const QUIET_MS = 3_000;
+const DROPPED = 'a job whose event was finished or runs in another job is dropped';
 
 const WORKER_OFF: Readonly<Record<Row, Readonly<Record<string, string>>>> = {
   leyyo: { QUEUE_LISTENERS: 'off' },
@@ -918,7 +919,7 @@ describe.skipIf(HOST === undefined)('signup-email', () => {
   );
 
   test(
-    '[nvl-t618] how long after the 201 the mail reaches the SMTP server: Leyyo with the outbox up to the relay interval of one second, Leyyo adding directly and NestJS within the same half second; the job of the Leyyo outbox carries its outbox id as the event-id header',
+    '[nvl-t618] how long after the 201 the mail reaches the SMTP server: every row within a quarter of a second for nine of ten sign-ups, Leyyo with the outbox too, whose relay the commit wakes (since @leyyo/outbox 2.0.7; before, up to its interval of one second); the job of the Leyyo outbox carries its outbox id as the event-id header',
     async () => {
       const rows: readonly Row[] = ['leyyo', 'leyyoDirect', 'nest'];
       const SIGN_UPS = 10;
@@ -926,7 +927,7 @@ describe.skipIf(HOST === undefined)('signup-email', () => {
         const app = await stage.start();
         const waits: number[] = [];
         for (let n = 0; n < SIGN_UPS; n++) {
-          // Not in step with the relay's interval of one second.
+          // Not in step with the relay's interval of one second, the fallback of its wake.
           await sleep(137 * (n + 1));
           const before = (await stage.fake.state()).attempts;
           const email = `relay${String(n)}.${row.toLowerCase()}@example.com`;
@@ -949,14 +950,13 @@ describe.skipIf(HOST === undefined)('signup-email', () => {
         return { waits: waits.toSorted((a, b) => a - b), eventIds };
       });
       const said = JSON.stringify(Object.fromEntries(rows.map((row) => [row, seen[row].waits])));
-      // Loose bounds: the machine runs other suites. The outbox is polled every second, so some of
-      // ten sign-ups wait well over 100 ms and none much longer than the interval.
-      assert.ok((seen.leyyo.waits.at(-1) ?? 0) > 100, said);
-      assert.ok((seen.leyyo.waits.at(-1) ?? 0) < 3_000, said);
-      assert.ok((seen.leyyo.waits[5] ?? 0) > (seen.leyyoDirect.waits[5] ?? 0), said);
-      assert.ok((seen.leyyo.waits[5] ?? 0) > (seen.nest.waits[5] ?? 0), said);
-      for (const row of ['leyyoDirect', 'nest'] as const) {
-        assert.ok((seen[row].waits[5] ?? 0) < 500, said);
+      // The relay is woken by the commit (since `@leyyo/outbox` 2.0.7), so no row waits for an
+      // interval: a relay that only polled every second would keep half of ten sign-ups above
+      // 500 ms. Nine of ten on every row within a quarter of a second; the tenth (the first sign-up
+      // of a process, or a busy machine) has the loose bound it had.
+      for (const row of rows) {
+        assert.ok((seen[row].waits[SIGN_UPS - 2] ?? Infinity) < 250, said);
+        assert.ok((seen[row].waits.at(-1) ?? Infinity) < 3_000, said);
       }
       assert.equal(seen.leyyo.eventIds.length, SIGN_UPS);
       assert.equal(new Set(seen.leyyo.eventIds).size, SIGN_UPS);
@@ -972,7 +972,7 @@ describe.skipIf(HOST === undefined)('signup-email', () => {
   );
 
   test(
-    '[nvl-t619] Leyyo, the relay dies after it added the job and before it deleted the outbox row: the next relay adds the job again when the lease of 60 seconds ends; the worker runs both, the customer gets two mails; both jobs carry one event-id',
+    '[nvl-t619] Leyyo, the relay dies after it added the job and before it deleted the outbox row: the next relay adds the job again when the lease of 60 seconds ends; both jobs carry one event-id, and the worker drops the second by it (since @leyyo/queue 2.0.73): one mail, the copy logged at info as dropped and never run',
     async () => {
       const seen = await onRows(['leyyo'], async (stage) => {
         const table = `"${stage.schema}".leyyo_outbox`;
@@ -1001,22 +1001,49 @@ describe.skipIf(HOST === undefined)('signup-email', () => {
         await first.exited();
         await pool.query(`DROP TRIGGER hold ON ${table}`);
         const killedAt = performance.now();
-        await stage.start();
-        const state = await smtpState(stage.fake, (s) => s.messages.length > 1, 150_000);
-        const waitedMs = performance.now() - killedAt;
+        const second = await stage.start();
+        // The second relay takes the row when the claim of the dead one ends, adds the job again
+        // and deletes the row; the worker takes the copy and drops it.
         const left = await until(
           async () => (await pool.query<{ id: string }>(`SELECT id FROM ${table}`)).rows,
           (r) => r.length === 0,
+          150_000,
+        );
+        const waitedMs = performance.now() - killedAt;
+        await until(
+          () => Promise.resolve(second.output),
+          (o) => o.includes(DROPPED),
           MAIL_TIMEOUT_MS,
         );
+        await sleep(QUIET_MS);
+        const state = await stage.fake.state();
         const jobs = (
-          await pool.query<{ id: string; event: string | null }>(
-            `SELECT id, data->'h'->>'event-id' AS event FROM "${stage.schema}".job`,
+          await pool.query<{ id: string; event: string | null; state: string }>(
+            `SELECT id, data->'h'->>'event-id' AS event, state FROM "${stage.schema}".job ORDER BY created_on`,
           )
         ).rows;
-        return { reply, held, firstOutput, state, waitedMs, left, jobs };
+        const events = (
+          await pool.query<{
+            queue: string;
+            event_id: string;
+            holder: string | null;
+            expires_at: Date;
+          }>(`SELECT queue, event_id, holder, expires_at FROM "${stage.schema}".leyyo_event`)
+        ).rows;
+        return {
+          reply,
+          held,
+          firstOutput,
+          secondOutput: second.output,
+          state,
+          waitedMs,
+          left,
+          jobs,
+          events,
+        };
       });
-      const { reply, held, firstOutput, state, waitedMs, left, jobs } = seen.leyyo;
+      const { reply, held, firstOutput, secondOutput, state, waitedMs, left, jobs, events } =
+        seen.leyyo;
       assert.equal(reply.status, 201);
       assert.equal(held.length, 1);
       assert.notEqual(held[0]?.claimed_by, null);
@@ -1026,19 +1053,53 @@ describe.skipIf(HOST === undefined)('signup-email', () => {
       assert.ok(failedRounds.length > 0);
       assert.equal(failedRounds[0]?.['level'], 'warn');
       assert.equal(failedRounds[0]['message'], 'outbox round failed');
-      // The second copy: after the lease of the dead relay (`leaseMs`, 60 seconds), not before.
+      // The second add: after the lease of the dead relay (`leaseMs`, 60 seconds), not before.
       assert.ok(waitedMs > 30_000, String(waitedMs));
-      assert.equal(state.messages.length, 2);
-      assert.equal(state.attempts, 2);
+      assert.deepEqual(left, []);
+      // Two jobs of one event reached the queue, and both ended as completed.
       assert.equal(jobs.length, 2);
       assert.notEqual(jobs[0]?.id, jobs[1]?.id);
       assert.deepEqual(
-        jobs.map((j) => j.event),
-        [held[0]?.id, held[0]?.id],
+        jobs.map((j) => [j.event, j.state]),
+        [
+          [held[0]?.id, 'completed'],
+          [held[0]?.id, 'completed'],
+        ],
       );
-      const [one, two] = state.messages.map((m) => readMail(m).messageId);
-      assert.notEqual(one, two);
-      assert.deepEqual(left, []);
+      // The worker ran the first only: one mail, one SMTP conversation.
+      assert.equal(state.messages.length, 1);
+      assert.equal(state.attempts, 1);
+      // The copy is one line at `info` that names the second job and the event; no try, no warning.
+      const second = logLines(secondOutput);
+      const dropped = second.filter((l) => l['message'] === DROPPED);
+      assert.deepEqual(
+        dropped.map((l) => [l['level'], l['logger'], l['fields']]),
+        [
+          [
+            'info',
+            'leyyo.queue.QueueBase',
+            {
+              driver: 'pgboss',
+              queue: 'customers.send-welcome',
+              jobId: jobs[1]?.id,
+              eventId: held[0]?.id,
+            },
+          ],
+        ],
+      );
+      assert.deepEqual(
+        second.filter((l) => l['level'] !== 'info').map((l) => l['message']),
+        [],
+        secondOutput,
+      );
+      // What it is dropped by: the event's row in the table `leyyo_event` of the queue's schema,
+      // finished (no holder) and kept for the window of 24 hours (`eventWindowMs`).
+      assert.equal(events.length, 1);
+      assert.equal(events[0]?.queue, 'customers.send-welcome');
+      assert.equal(events[0].event_id, held[0]?.id);
+      assert.equal(events[0].holder, null);
+      const keptMs = events[0].expires_at.getTime() - Date.now();
+      assert.ok(keptMs > 23 * 3_600_000 && keptMs < 24 * 3_600_000, String(keptMs));
     },
     KILL_TIMEOUT_MS,
   );
@@ -1108,7 +1169,7 @@ describe.skipIf(HOST === undefined)('signup-email', () => {
         assert.equal(error.code, 'leyyo.outbox.missing-table');
         assert.equal(
           error.message,
-          'The table of the outbox main is missing in its store sql:main',
+          'The table of the outbox main is missing or outdated in its store sql:main',
         );
         assert.deepEqual(error.params, {
           outbox: 'main',

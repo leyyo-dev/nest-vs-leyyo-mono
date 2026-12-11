@@ -7,8 +7,9 @@
 // and `nvl_soft_delete_nest` and drops them; each application makes its own tables at its start.
 import { afterAll, beforeAll, describe, test } from 'vitest';
 import { strict as assert } from 'node:assert';
+import { spawn } from 'node:child_process';
 import pg from 'pg';
-import type { ShopApp, ShopReply } from '@leyyo/nest-vs-leyyo-shared/testing';
+import type { ShopApp, ShopExit, ShopReply } from '@leyyo/nest-vs-leyyo-shared/testing';
 import { apps } from './apps.ts';
 import {
   itemsOf,
@@ -26,6 +27,7 @@ import {
 const HOST = process.env['SQL_POSTGRES_HOST'];
 const SETUP_TIMEOUT_MS = 120_000;
 const TEST_TIMEOUT_MS = 30_000;
+const LAZY_EXIT_TIMEOUT_MS = 20_000;
 const LEYYO_SCHEMA = 'nvl_soft_delete_leyyo';
 const NEST_SCHEMA = 'nvl_soft_delete_nest';
 const NEST_500 = { statusCode: 500, message: 'Internal server error' };
@@ -37,6 +39,45 @@ let rows = {} as Record<RowName, Row>;
 /** The Leyyo application with a security provider (`staff.main.ts`), on the schema of the Leyyo row. */
 let staffApp: ShopApp;
 let sequence = 0;
+/** The entry point with a repository that is `@Injectable()` without `eager` (nvl-t641). */
+let lazyTask: ShopExit = { code: null, output: '' };
+let lazyTables: string[] = [];
+let lazyProduction = { output: '', status: 0 };
+let lazyDevelopment = { output: '', status: 0 };
+
+/**
+ * Runs `dist/lazy.main.js` of the Leyyo application with `env` until it stops on its own, as
+ * `apps.exit` does, which takes no environment.
+ */
+const lazyExit = (env: Readonly<Record<string, string>>): Promise<ShopExit> =>
+  new Promise((resolve) => {
+    const child = spawn(process.execPath, ['dist/lazy.main.js'], {
+      cwd: apps.folderOf('leyyo'),
+      env: { ...process.env, ...env, NO_COLOR: '1' },
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    let output = '';
+    child.stdout.on('data', (chunk: Buffer) => (output += chunk.toString()));
+    child.stderr.on('data', (chunk: Buffer) => (output += chunk.toString()));
+    const timer = setTimeout(() => {
+      child.kill('SIGKILL');
+    }, LAZY_EXIT_TIMEOUT_MS);
+    child.once('exit', (code) => {
+      clearTimeout(timer);
+      resolve({ code, output });
+    });
+  });
+
+/** Starts `dist/lazy.main.js` in an environment, asks for the bikes and stops it. */
+const lazyServed = async (deployEnv: string): Promise<{ output: string; status: number }> => {
+  const app = await apps.start('leyyo', 'lazy.main', { DEPLOY_ENV: deployEnv });
+  try {
+    const reply = await app.send({ method: 'GET', path: '/bikes' });
+    return { output: app.output, status: reply.status };
+  } finally {
+    await app.stop();
+  }
+};
 
 /** A bike nobody stored yet: its SKU and its model are new. */
 const fresh = (price = 900): NewBike => {
@@ -127,6 +168,17 @@ describe.skipIf(HOST === undefined)('soft delete and restore on PostgreSQL', () 
       await pool.query(`DROP SCHEMA IF EXISTS ${schema} CASCADE`);
       await pool.query(`CREATE SCHEMA ${schema}`);
     }
+    // The lazy entry first, on the empty schema (nvl-t641): its deploy step, then its start as
+    // production and as development.
+    lazyTask = await lazyExit({ DEPLOY_ENV: 'production', LEYYO_TASK: 'entity.schema' });
+    const tables = await pool.query<{ name: string }>(
+      `SELECT table_name AS name FROM information_schema.tables
+        WHERE table_schema = $1 ORDER BY table_name`,
+      [LEYYO_SCHEMA],
+    );
+    lazyTables = tables.rows.map((r) => r.name);
+    lazyProduction = await lazyServed('production');
+    lazyDevelopment = await lazyServed('development');
     // One after the other: the two NestJS rows synchronize the same tables.
     const leyyo = await startRow('leyyo');
     const nest = await startRow('nest');
@@ -762,24 +814,37 @@ describe.skipIf(HOST === undefined)('soft delete and restore on PostgreSQL', () 
     );
 
     test(
-      '[nvl-t641] a repository that is `@Injectable()` without `eager` is not found at the start although its module is imported: leyyo.entity.no-repository, whose fix names `@Injectable({ eager: true })` and creating it at import',
-      async () => {
-        const exit = await apps.exit('leyyo', 'lazy.main');
-        assert.notEqual(exit.code, 0);
-        assert.match(exit.output, /"code":"leyyo\.entity\.no-repository"/);
-        assert.match(exit.output, /velo\.shop\.Bike has no repository/);
-        assert.ok(
-          exit.output.includes(
-            'Import the module of its repository where the application starts (src/main.ts imports the file of BikeRepo); an @Injectable() repository is made only when something injects it, so mark it @Injectable({ eager: true }) or create it at import (export const bikeRepo = new BikeRepo()).',
-          ),
-          exit.output,
+      '[nvl-t641] a repository that is `@Injectable()` without `eager` is made by every start and by the deploy step: `leyyo run entity.schema` as production makes its table, a start as production and a start as development serve its routes, and no start says leyyo.entity.no-repository; the repositories of the row carry no `eager`',
+      () => {
+        // The deploy step as production, on the empty schema: the table of the bikes is made.
+        assert.equal(lazyTask.code, 0, lazyTask.output);
+        assert.match(lazyTask.output, /entity\.schema: ensured/);
+        assert.deepEqual(lazyTables, ['bikes', 'outbox', 'trashes']);
+        assert.doesNotMatch(lazyTask.output, /leyyo\.entity\.no-repository/);
+
+        // The start as production plans no table, and still makes the declared repository before
+        // the check of the entity controller: it starts and serves, on the tables of the task.
+        assert.match(lazyProduction.output, /"message":"application started"/);
+        assert.doesNotMatch(lazyProduction.output, /"message":"application start failed"/);
+        assert.doesNotMatch(lazyProduction.output, /"message":"collection ensured"/);
+        assert.doesNotMatch(lazyProduction.output, /leyyo\.entity\.no-repository/);
+        assert.doesNotMatch(lazyProduction.output, /has no repository/);
+        assert.equal(lazyProduction.status, 200);
+
+        // The start as development plans the tables itself, and serves too.
+        assert.match(lazyDevelopment.output, /"message":"application started"/);
+        assert.match(
+          lazyDevelopment.output,
+          /"message":"collection ensured","fields":\{"store":"main","collection":"bikes"/,
         );
-        assert.ok(
-          exit.output.includes(
-            'nor an @Injectable() one that nothing has asked the container for yet.',
-          ),
-          exit.output,
-        );
+        assert.doesNotMatch(lazyDevelopment.output, /leyyo\.entity\.no-repository/);
+        assert.equal(lazyDevelopment.status, 200);
+
+        // No repository of the sample is `eager`: the lazy entry's and the two of the row.
+        for (const file of ['lazy/bike.repo.ts', 'bikes/bike.repo.ts', 'rentals/rental.repo.ts']) {
+          assert.equal(linesMatching('leyyo', file, /^@Injectable\(\)$/), 1, file);
+          assert.equal(linesMatching('leyyo', file, /eager/), 0, file);
+        }
       },
       TEST_TIMEOUT_MS,
     );

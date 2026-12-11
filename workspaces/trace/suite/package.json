@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-trace",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "private": true,
   "description": "A 500 in production, NestJS next to Leyyo: whether one log line leads to the cause (the cause chain, the correlation id, the handler, what the client sees, masking)",
   "keywords": [

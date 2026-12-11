@@ -69,11 +69,11 @@ npm run build -w @leyyo/nest-vs-leyyo-soft-delete-leyyo
 npm start -w @leyyo/nest-vs-leyyo-soft-delete-leyyo   # dist/main.js; PRJ_PORT, 7261 by default; SQL_POSTGRES_*
 ```
 
-| Entry point (`src/*.main.ts`) | What it has                                                                                                                     |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `main`                        | `/bikes` and `/rentals` from `EntityController`; `/later/*`, the routes added later                                             |
-| `staff`                       | `main` with a security provider: the caller `staff` (`User-Id`) holds `velo.shop.Bike:trash`, which `GET /bikes/trash` asks for |
-| `lazy`                        | the bikes with a repository that is `@Injectable()` without `eager`; stops at its start on purpose                              |
+| Entry point (`src/*.main.ts`) | What it has                                                                                                                      |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `main`                        | `/bikes` and `/rentals` from `EntityController`; `/later/*`, the routes added later                                              |
+| `staff`                       | `main` with a security provider: the caller `staff` (`User-Id`) holds `velo.shop.Bike:trash`, which `GET /bikes/trash` asks for  |
+| `lazy`                        | the bikes alone, with a repository that is `@Injectable()` without `eager` and that nothing injects; starts in every environment |
 
 The connection is read from `SQL_POSTGRES_HOST`, `_PORT`, `_DATABASE`, `_USER` and `_PASSWORD`.
 The tables live in the schema `nvl_soft_delete_leyyo`, which the suite creates; with

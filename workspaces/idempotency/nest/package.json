@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-idempotency-nest",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Idempotency: the NestJS applications of the topic",
   "keywords": [

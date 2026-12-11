@@ -2,104 +2,288 @@
 // import: `inject()` at construction on Leyyo, constructor injection by token on NestJS.
 import { describe, test } from 'vitest';
 import { strict as assert } from 'node:assert';
-import { readFileSync } from 'node:fs';
 import { apps } from './apps.ts';
 import { RECEIPTS, receiptsOf, TEST_TIMEOUT_MS } from './receipts.ts';
+import { SingleApp } from './single-app.ts';
 
+/** The cycle as the first resolution finds it: the chain starts at the class the call asked for. */
 const LEYYO_CYCLE =
-  /"code":"leyyo\.core\.di\.cycle".*"message":"Dependency cycle: OrdersService → PaymentsService → OrdersService; break it with a lazy @Inject accessor"/;
+  /"code":"leyyo\.core\.di\.cycle","where":"dist\/eager\/(naive|at-start)\/payments\.service\.js:53".*"message":"Dependency cycle: OrdersService → PaymentsService → OrdersService; break it with a lazy @Inject accessor"/;
 
-/** The same cycle read at the start from the records of `leyyo gen`: the names are FQNs. */
-const LEYYO_CYCLE_AT_START =
-  /"message":"application start failed".*"code":"leyyo\.core\.di\.cycle".*"message":"Dependency cycle: velo\.shop\.PaymentsService → velo\.shop\.OrdersService → velo\.shop\.PaymentsService; break it with a lazy @Inject accessor"/;
+/** The fix of the first resolution: the accessor goes into the orders. */
+const LEYYO_FIX_IN_ORDERS =
+  'In one of the classes (OrdersService), take the other as a lazy accessor instead of a constructor-time value:\\n@Inject(PaymentsService) accessor other!: PaymentsService;\\n(@Inject(lazyRef(() => PaymentsService)) on both sides when their files import each other), or move what both use into a third class.';
 
-/** `injects` of the type records `leyyo gen` wrote, as the build copied them next to the code. */
-const recordedInjects = (): unknown =>
-  (
-    JSON.parse(
-      readFileSync(new URL('../../leyyo/dist/assets/leyyo/types.json', import.meta.url), 'utf8'),
-    ) as { injects?: unknown }
-  ).injects;
+/**
+ * The fix of the start check, from the records of `leyyo gen`: the accessor goes into the
+ * payments, and the line of code names classes whether the chain names classes or FQNs.
+ */
+const LEYYO_FIX_IN_PAYMENTS =
+  'In one of the classes (PaymentsService), take the other as a lazy accessor instead of a constructor-time value:\\n@Inject(OrdersService) accessor other!: OrdersService;\\n(@Inject(lazyRef(() => OrdersService)) on both sides when their files import each other), or move what both use into a third class.';
+
+const NEST_CYCLE =
+  /CircularDependencyException \[Error\]: A circular dependency has been detected inside "OrdersService"\. Please, make sure that each side of a bidirectional relationships are decorated with "forwardRef\(\)"\./;
+
+/** What `leyyo gen` prints when it wrote the records and has nothing to say about the code. */
+const GEN_WRITTEN =
+  /^\S+ +INFO +leyyo\.cli\.Cli +written +workspace=\. file=src\/assets\/leyyo\/types\.json\n$/;
+
+/**
+ * What `leyyo gen` prints for a class name that two classes without an FQN share in a package
+ * (`@leyyo/cli-manifest` 2.0.82), here the `fixed` and the `naive` variant in one application.
+ */
+const genShared = (name: string): string =>
+  `WARN   leyyo.cli.Cli  2 classes without an FQN are named ${name} (src/eager/fixed/${file(name)}:6, src/eager/naive/${file(name)}:6); their inject() reads are not recorded, so the start cannot check them for a cycle: give each an @Fqn  workspace=. file=src/eager/fixed/${file(name)}:6 member=${name}\n`;
+
+const file = (name: string): string => `${name.replace('Service', '').toLowerCase()}.service.ts`;
+
+/**
+ * `leyyo gen`, then the build, both of which must end well; the records of the build. `leyyo gen`
+ * prints nothing when the records it would write are the ones on disk.
+ */
+const generated = async (
+  app: SingleApp,
+  isWritten = true,
+): Promise<Readonly<Record<string, unknown>>> => {
+  const gen = await app.gen();
+  assert.equal(gen.code, 0, gen.output);
+  if (isWritten) {
+    assert.match(gen.output, GEN_WRITTEN);
+  } else {
+    assert.equal(gen.output, '');
+  }
+  const build = await app.build();
+  assert.equal(build.code, 0, build.output);
+  return app.records();
+};
+
+/** The build alone: `leyyo gen` never ran, so the application has no records. */
+const built = async (app: SingleApp): Promise<void> => {
+  const build = await app.build();
+  assert.equal(build.code, 0, build.output);
+  assert.equal(app.text('src/assets/leyyo/types.json'), undefined);
+  assert.equal(app.text('dist/assets/leyyo/types.json'), undefined);
+};
 
 describe('a cycle through eager resolution', () => {
   // With classes in the constructors NestJS never sees this cycle on ES modules: it is case 1
-  // (nvl-t89). By token it does, at the start. Leyyo creates a service on first use; the start
-  // check of `@leyyo/core` 2.0.167 reads what `leyyo gen` recorded, and it records only classes
-  // with an FQN. The services as first written are `@Injectable()` alone, as `leyyo generate
-  // service` writes one, so its start still succeeds and the first request finds the cycle.
+  // (nvl-t89). By token it does, at the start. Leyyo creates a service on first use; its start
+  // reads what `leyyo gen` recorded, and on these versions that holds a class that is
+  // `@Injectable()` alone, as `leyyo generate service` writes one, by its class name, unless
+  // another class without an FQN in the package has that name (`@leyyo/cli-manifest` 2.0.82).
   test(
-    '[nvl-t100] case 5 as first written: NestJS fails the start and names forwardRef; Leyyo still starts with the records of leyyo gen in its build (they hold no class without @Fqn), and the first request is a 500 with the chain in the log',
+    '[nvl-t100] case 5 as first written: both fail the start. NestJS names one class and forwardRef; Leyyo, @Injectable() alone with the records of leyyo gen in its build, names the chain, the line of the inject() and a fix in class names, before the server listens',
     async () => {
-      // The whole record of the package: the two services of the `named` variant, no other.
-      assert.deepEqual(recordedInjects(), {
-        'velo.shop.OrdersService': ['velo.shop.PaymentsService'],
-        'velo.shop.PaymentsService': ['velo.shop.OrdersService'],
-      });
-      const [nest, leyyo] = await Promise.all([
-        apps.exit('nest', 'eager.naive.main'),
-        receiptsOf('leyyo', 'eager.naive.main'),
-      ]);
-      assert.equal(nest.code, 1);
-      assert.match(
-        nest.output,
-        /CircularDependencyException \[Error\]: A circular dependency has been detected inside "OrdersService"\. Please, make sure that each side of a bidirectional relationships are decorated with "forwardRef\(\)"\./,
-      );
-      assert.doesNotMatch(nest.output, /PaymentsService/);
-      assert.match(leyyo.output, /"message":"application started"/);
-      assert.deepEqual(
-        leyyo.replies.map((r) => r.status),
-        [500, 500],
-      );
-      assert.equal((leyyo.replies[0]?.body as { name: string }).name, 'leyyo.core.InternalError');
-      assert.doesNotMatch(
-        JSON.stringify(leyyo.replies),
-        /Dependency cycle|di\.cycle|PaymentsService/,
-      );
-      // One error line per request: the cycle is found again each time.
-      assert.equal(leyyo.output.match(/"message":"handler failed"/g)?.length, 2);
-      assert.match(leyyo.output, LEYYO_CYCLE);
-      assert.match(
-        leyyo.output,
-        /In one of the classes \(OrdersService\), take the other as a lazy accessor/,
-      );
+      const single = new SingleApp('eager-naive', 'naive');
+      try {
+        const records = await generated(single);
+        assert.deepEqual(records['injects'], {
+          '#OrdersService': ['#PaymentsService'],
+          '#PaymentsService': ['#OrdersService'],
+        });
+        assert.deepEqual(records['injectSites'], {
+          '#OrdersService': { '#PaymentsService': 'src/eager/naive/orders.service.ts:8' },
+          '#PaymentsService': { '#OrdersService': 'src/eager/naive/payments.service.ts:8' },
+        });
+        const [nest, leyyo] = await Promise.all([
+          apps.exit('nest', 'eager.naive.main'),
+          single.apps.exit('leyyo', single.entry),
+        ]);
+        assert.equal(nest.code, 1);
+        assert.match(nest.output, NEST_CYCLE);
+        assert.doesNotMatch(nest.output, /PaymentsService/);
+        assert.equal(leyyo.code, 1);
+        assert.match(
+          leyyo.output,
+          /"message":"application start failed".*"code":"leyyo\.core\.di\.cycle","where":"src\/eager\/naive\/payments\.service\.ts:8".*"message":"Dependency cycle: PaymentsService → OrdersService → PaymentsService; break it with a lazy @Inject accessor","params":\{"chain":\["PaymentsService","OrdersService","PaymentsService"\],"where":"src\/eager\/naive\/payments\.service\.ts:8"/,
+        );
+        assert.ok(leyyo.output.includes(`"fix":"${LEYYO_FIX_IN_PAYMENTS}"`));
+        assert.doesNotMatch(
+          leyyo.output,
+          /"message":"(application started|http server listening)"/,
+        );
+        assert.equal(leyyo.output.match(/"code":"leyyo\.core\.di\.cycle"/g)?.length, 1);
+      } finally {
+        single.remove();
+      }
     },
     TEST_TIMEOUT_MS,
   );
 
   test(
-    '[nvl-t101] case 5 failing the start on Leyyo: with the service marked eager, the same chain; with @Fqn on both services and the records of leyyo gen, before the server listens, the chain and the code of its fix written with FQNs',
+    '[nvl-t101] case 5 around the start check of Leyyo: without the records of leyyo gen the application starts (on a developer machine with the warning leyyo.core.di.records.missing) and every request is a 500 with the chain in the log; marked eager it fails the start without records; with @Fqn on both services the chain is in FQNs and the fix still in class names; in one package with a second OrdersService and PaymentsService (the fixed variant) leyyo gen warns about each shared name and records no inject() of them, so the variant without a cycle starts and answers (it failed its start with a cycle it does not have before @leyyo/cli-manifest 2.0.82) and the one with the cycle starts too and answers 500',
     async () => {
-      const leyyo = await apps.exit('leyyo', 'eager.at-start.main');
-      assert.equal(leyyo.code, 1);
-      assert.match(leyyo.output, /"message":"application start failed"/);
-      assert.match(leyyo.output, LEYYO_CYCLE);
-      assert.doesNotMatch(leyyo.output, /"message":"application started"/);
-      // The services of `eager.naive` with `@Fqn(FQN)` on both and nothing else changed.
-      const named = await apps.exit('leyyo', 'eager.named.main');
-      assert.equal(named.code, 1);
-      assert.match(named.output, LEYYO_CYCLE_AT_START);
-      assert.doesNotMatch(named.output, /"message":"(application started|http server listening)"/);
-      assert.equal(named.output.match(/"code":"leyyo\.core\.di\.cycle"/g)?.length, 1);
-      // The line of code in the fix names FQNs where the code needs the classes; the error of
-      // the first request (nvl-t100) writes `@Inject(PaymentsService) accessor other!: …`.
-      assert.ok(
-        named.output.includes(
-          'In one of the classes (velo.shop.PaymentsService), take the other as a lazy accessor instead of a constructor-time value:\\n@Inject(velo.shop.OrdersService) accessor other!: velo.shop.OrdersService;',
-        ),
-      );
+      const bare = new SingleApp('eager-bare', 'naive');
+      const named = new SingleApp('eager-named', 'named');
+      const shared = new SingleApp('eager-shared', 'naive', 'fixed');
+      try {
+        const [, namedRecords, sharedGen] = await Promise.all([
+          built(bare),
+          generated(named),
+          shared.gen(),
+        ]);
+
+        // No records, not a developer machine: nothing at the start, the first request finds it.
+        const plain = await bare.apps.start('leyyo', bare.entry);
+        const replies = [
+          await plain.send({ method: 'GET', path: '/orders/order-000001/receipt' }),
+          await plain.send({ method: 'GET', path: '/orders/order-000002/receipt' }),
+        ];
+        await plain.stop();
+        assert.match(plain.output, /"message":"application started"/);
+        assert.doesNotMatch(plain.output, /records\.missing|"level":"warn".*types\.json/);
+        assert.deepEqual(
+          replies.map((r) => r.status),
+          [500, 500],
+        );
+        assert.equal((replies[0]?.body as { name: string }).name, 'leyyo.core.InternalError');
+        assert.doesNotMatch(JSON.stringify(replies), /Dependency cycle|di\.cycle|PaymentsService/);
+        // One error line per request: the cycle is found again each time.
+        assert.equal(plain.output.match(/"message":"handler failed"/g)?.length, 2);
+        assert.match(plain.output, LEYYO_CYCLE);
+        assert.ok(plain.output.includes(`"fix":"${LEYYO_FIX_IN_ORDERS}"`));
+
+        // The same build on a developer machine: a warning at the start, and it still starts.
+        const local = await bare.apps.start('leyyo', bare.entry, { IS_LOCAL: 'true' });
+        const first = await local.send({ method: 'GET', path: '/orders/order-000001/receipt' });
+        await local.stop();
+        assert.ok(
+          local.output.includes(
+            'DeveloperWarning [leyyo.core.di.records.missing, developer]: The application has no types.json of leyyo gen, so the start cannot find a cycle of inject() reads; the first call that creates its classes fails instead',
+          ),
+        );
+        assert.ok(
+          local.output.includes(
+            'fix:   Run leyyo gen in the application (npm run dev and npm run build run it) and keep src/assets/leyyo/types.json; the build copies it to dist/assets/leyyo.',
+          ),
+        );
+        assert.match(local.output, /application started/);
+        assert.equal(first.status, 500);
+        assert.match(bare.text('.TODO.md') ?? '', /- Key: `leyyo\.core\.di\.records\.missing`/);
+
+        // The orders marked `eager`, no records: created at the start, where the cycle is found.
+        const atStart = await apps.exit('leyyo', 'eager.at-start.main');
+        assert.equal(atStart.code, 1);
+        assert.match(atStart.output, /"message":"application start failed"/);
+        assert.match(atStart.output, LEYYO_CYCLE);
+        assert.ok(atStart.output.includes(`"fix":"${LEYYO_FIX_IN_ORDERS}"`));
+        assert.doesNotMatch(atStart.output, /"message":"application started"/);
+
+        // The services of `eager.naive` with `@Fqn(FQN)` on both and nothing else changed.
+        assert.deepEqual(namedRecords['injects'], {
+          'velo.shop.OrdersService': ['velo.shop.PaymentsService'],
+          'velo.shop.PaymentsService': ['velo.shop.OrdersService'],
+        });
+        const exit = await named.apps.exit('leyyo', named.entry);
+        assert.equal(exit.code, 1);
+        assert.match(
+          exit.output,
+          /"message":"application start failed".*"code":"leyyo\.core\.di\.cycle","where":"src\/eager\/named\/payments\.service\.ts:10".*"message":"Dependency cycle: velo\.shop\.PaymentsService → velo\.shop\.OrdersService → velo\.shop\.PaymentsService; break it with a lazy @Inject accessor"/,
+        );
+        assert.doesNotMatch(exit.output, /"message":"(application started|http server listening)"/);
+        assert.equal(exit.output.match(/"code":"leyyo\.core\.di\.cycle"/g)?.length, 1);
+        // The line of code in the fix names the classes, as the code needs them.
+        assert.ok(exit.output.includes(`"fix":"${LEYYO_FIX_IN_PAYMENTS}"`));
+
+        // Two variants in one package: each class name is shared by two classes without an FQN.
+        // `leyyo gen` says so and records neither, so the records hold no inject() at all.
+        assert.equal(sharedGen.code, 0, sharedGen.output);
+        const genLines = sharedGen.output.split(/(?<=\n)/).map((l) => l.replace(/^\S+ +/, ''));
+        // What it wrote to the standard output, then its warnings, of the standard error.
+        assert.deepEqual(genLines, [
+          'INFO   leyyo.cli.Cli  written  workspace=. file=src/assets/leyyo/types.json\n',
+          genShared('OrdersService'),
+          genShared('PaymentsService'),
+        ]);
+        const sharedBuild = await shared.build();
+        assert.equal(sharedBuild.code, 0, sharedBuild.output);
+        assert.deepEqual(
+          Object.keys(shared.records()).filter((k) => k.startsWith('inject')),
+          [],
+        );
+        // The variant without a cycle is not refused for the cycle of the other.
+        const fixed = await shared.apps.start('leyyo', 'eager.fixed.main');
+        const fixedReplies = [
+          await fixed.send({ method: 'GET', path: '/orders/order-000001/receipt' }),
+          await fixed.send({ method: 'GET', path: '/orders/order-000002/receipt' }),
+        ];
+        await fixed.stop();
+        assert.deepEqual(fixedReplies, RECEIPTS);
+        assert.doesNotMatch(fixed.output, /di\.cycle|"level":"(warn|error)"/);
+        // The cost: the variant with the cycle is not checked at the start either, records or
+        // not; the first request finds it, as with no records.
+        const unchecked = await shared.apps.start('leyyo', shared.entry);
+        const late = await unchecked.send({ method: 'GET', path: '/orders/order-000001/receipt' });
+        await unchecked.stop();
+        assert.match(unchecked.output, /"message":"application started"/);
+        assert.equal(late.status, 500);
+        assert.match(unchecked.output, LEYYO_CYCLE);
+        assert.equal(unchecked.output.match(/"code":"leyyo\.core\.di\.cycle"/g)?.length, 1);
+        // Only `leyyo gen` warned: the start says nothing, on a developer machine either, where
+        // an application without any records is warned.
+        const quiet = await shared.apps.start('leyyo', shared.entry, { IS_LOCAL: 'true' });
+        await quiet.stop();
+        assert.match(quiet.output, /application started/);
+        assert.doesNotMatch(quiet.output, /DeveloperWarning|records\.missing|without an FQN/);
+      } finally {
+        bare.remove();
+        named.remove();
+        shared.remove();
+      }
     },
     TEST_TIMEOUT_MS,
   );
 
   test(
-    '[nvl-t102] case 5 fixed: the accessor the Leyyo error names, forwardRef around both tokens on NestJS; both answer',
+    '[nvl-t102] case 5 fixed: the accessor of the Leyyo error in the orders, as the first request names it, answers; in the payments, as the start names it, the line of the fix stops the import with a ReferenceError of Node.js and its lazyRef form answers; forwardRef around both tokens on NestJS answers',
     async () => {
-      const [leyyo, nest] = await Promise.all([
-        receiptsOf('leyyo', 'eager.fixed.main'),
-        receiptsOf('nest', 'eager.fixed.main'),
-      ]);
-      assert.deepEqual(leyyo.replies, RECEIPTS);
-      assert.deepEqual(nest.replies, RECEIPTS);
+      const single = new SingleApp('eager-fixed', 'naive');
+      const service = 'src/eager/naive/payments.service.ts';
+      try {
+        // The line of code of the start error, typed into the class it names. The orders import
+        // the payments, so the payments are defined first and the decorator reads a class that
+        // is not there yet: case 1.
+        single.edit(service, 'import { inject, Injectable }', 'import { Inject, Injectable }');
+        single.edit(
+          service,
+          '  private readonly _orders = inject(OrdersService);',
+          '  @Inject(OrdersService)\n  private accessor _orders!: OrdersService;',
+        );
+        assert.deepEqual((await generated(single))['injects'], {
+          '#OrdersService': ['#PaymentsService'],
+        });
+        const asWritten = await single.apps.exit('leyyo', single.entry);
+        assert.equal(asWritten.code, 1);
+        assert.match(
+          asWritten.output,
+          /payments\.service\.js:\d+\n.*Inject\(OrdersService\).*\n.*\n\nReferenceError: Cannot access 'OrdersService' before initialization/,
+        );
+        assert.doesNotMatch(asWritten.output, /leyyo\.core\.|"message":/);
+        // The form the same fix gives in brackets, on this side only.
+        single.edit(
+          service,
+          'import { Inject, Injectable }',
+          'import { Inject, Injectable, lazyRef }',
+        );
+        single.edit(service, '@Inject(OrdersService)', '@Inject(lazyRef(() => OrdersService))');
+        // An accessor is not an `inject()` read: the records stay as they are.
+        await generated(single, false);
+        const app = await single.apps.start('leyyo', single.entry);
+        const inPayments = [
+          await app.send({ method: 'GET', path: '/orders/order-000001/receipt' }),
+          await app.send({ method: 'GET', path: '/orders/order-000002/receipt' }),
+        ];
+        await app.stop();
+        assert.deepEqual(inPayments, RECEIPTS);
+        const [leyyo, nest] = await Promise.all([
+          receiptsOf('leyyo', 'eager.fixed.main'),
+          receiptsOf('nest', 'eager.fixed.main'),
+        ]);
+        assert.deepEqual(leyyo.replies, RECEIPTS);
+        assert.deepEqual(nest.replies, RECEIPTS);
+      } finally {
+        single.remove();
+      }
     },
     TEST_TIMEOUT_MS,
   );

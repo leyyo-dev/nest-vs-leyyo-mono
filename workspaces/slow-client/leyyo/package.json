@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-slow-client-leyyo",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "private": true,
   "description": "A slow client: the Leyyo application of the topic",
   "keywords": [

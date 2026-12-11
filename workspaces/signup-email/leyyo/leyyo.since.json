@@ -1,0 +1,20 @@
+{
+  "velo.shop.Customer": "2.0.0",
+  "velo.shop.Customer.id": "2.0.0",
+  "velo.shop.FailedMail": "2.0.0",
+  "velo.shop.FailedMail.attempts": "2.0.0",
+  "velo.shop.FailedMail.id": "2.0.0",
+  "velo.shop.FailedMail.reason": "2.0.0",
+  "velo.shop.NewCustomer": "2.0.0",
+  "velo.shop.NewCustomer.email": "2.0.0",
+  "velo.shop.NewCustomer.language": "2.0.0",
+  "velo.shop.NewCustomer.name": "2.0.0",
+  "velo.shop.PrjConfig": "2.0.0",
+  "velo.shop.PrjConfig.host": "2.0.0",
+  "velo.shop.PrjConfig.port": "2.0.0",
+  "velo.shop.WelcomeMail": "2.0.0",
+  "velo.shop.WelcomeMail.customerId": "2.0.0",
+  "velo.shop.WelcomeMail.email": "2.0.0",
+  "velo.shop.WelcomeMail.language": "2.0.0",
+  "velo.shop.WelcomeMail.name": "2.0.0"
+}

@@ -94,12 +94,19 @@ the chunk store; the suite sets them all.
 The sessions of the chunked uploads and the chunks that wait for a part are in a chunk store of
 the sample, `fileChunkStore()` of `src/videos/file-chunk-store.ts` (252 lines): a folder per
 upload in `SHOP_CHUNK_DIR` (`chunks` by default) with its record, `upload.json`, and a file
-`<start>.chunk` per chunk. `@leyyo/file-chunked` has no store on files: the store of a database
-(`@leyyo/file-chunked-records`) needs a database server, which this topic does not start, and
-`memoryChunkStore()` of `@leyyo/file-chunked/testing` refuses to open in production (0.2.13). The
-store is written for one process on the folder: the changes of an upload run one after the other
-in that process, and a record is replaced by a rename, so an upload is still there after a
-restart; two processes on one folder are not covered.
+`<start>.chunk` per chunk. `main.ts` attaches it under the name `main`
+(`chunkStores.attach('main', fileChunkStore())`), and the uploader takes the store of that name
+(`ChunkedUploader.create().target('videos').attach()`; `.store(name)` names another): since
+`@leyyo/file-chunked` 0.2.15 an uploader names its store and no longer takes it, and since
+0.2.16 the README of the package says that an application may attach a store of its own this
+way. The store of a
+database (`@leyyo/file-chunked-records`) needs a database server, which this topic does not
+start; the memory store refuses to open outside `development` and `test` without a reason
+(`FILE_CHUNKED_MEMORY_REASON`); the folder store the README of 0.2.15 names,
+`@leyyo/file-chunked-files`, is not installed in this repository. The sample's store is written
+for one process on the folder: the changes of an upload run one after the other in that process,
+and a record is replaced by a rename, so an upload is still there after a restart; two processes
+on one folder are not covered.
 
 The suite of the topic, `../suite`, runs it next to the other framework's application; the
 results are in `../README.md`.

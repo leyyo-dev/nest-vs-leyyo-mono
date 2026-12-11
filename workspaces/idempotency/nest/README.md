@@ -68,7 +68,8 @@ node dist/hand.main.js                               # in this folder: any other
 | `unscoped.main`               | the same without the `scope` option                                                                                                  |
 
 `main` keeps its records in the default `InMemoryIdempotencyStore`; with `NODE_ENV=production`
-it does not start. `IDEMPOTENCY_TTL_MS` sets the `ttl` option (24 hours by default).
+it does not start, unless `IDEMPOTENCY_IN_MEMORY=true` sets the `allowInMemoryStorage` option.
+`IDEMPOTENCY_TTL_MS` sets the `ttl` option (24 hours by default).
 
 `GET /ledger` answers how many charges and refunds were booked; `POST /ledger/provider` with
 `{ "mode": "declined" | "down" | "late" }` makes the payment provider decline the next charge

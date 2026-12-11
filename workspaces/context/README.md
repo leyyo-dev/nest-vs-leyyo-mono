@@ -32,7 +32,9 @@ and `@nestjs/websockets` 12.6.3 on Express and `ws` 8.23.0, `@nestjs/axios` 12.0
 2.0.42 with `@leyyo/scheduler-croner` 2.0.17, `@leyyo/websocket` 2.0.39 with
 `@leyyo/websocket-ws` 2.0.25, `@leyyo/graphql` 2.0.44 with `@leyyo/graphql-http` 2.0.27,
 `@leyyo/caller` 2.0.16, `@leyyo/caller-language` 2.0.12, `@leyyo/security` 2.0.31 with
-`@leyyo/security-jwt` 2.0.19.
+`@leyyo/security-jwt` 2.0.19. Run again on 2026-12-11 with `@leyyo/core` 2.0.196, `@leyyo/server`
+2.0.98, `@leyyo/scheduler` 2.0.63 and `@leyyo/caller` 2.0.17; what changed with them is said
+where it is measured.
 
 ## The rows
 
@@ -211,29 +213,32 @@ caller because the service catches the Axios error and throws an `HttpException`
 
 ## The id the caller sent
 
-| Incoming `Correlation-Id` | Leyyo                                                                                                  | NestJS, the three rows                                                          | Test               |
-| ------------------------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------- | ------------------ |
-| none                      | a UUID is made, echoed in the header, the same at every hop                                            | the same: the middleware makes a UUID                                           | nvl-t746, nvl-t747 |
-| `nvl "722" <b>`           | not taken: 201, a new UUID in the header and at every hop; a line at debug names both ids              | kept as sent: in the header, at every hop of both services and in the log lines | nvl-t748, nvl-t749 |
-| 2000 times `x`            | not taken: 201, a new UUID in the header and at every hop; a line at debug has its first 32 characters | kept as sent, through HTTP, gRPC, Kafka, the queue and the log                  | nvl-t750, nvl-t751 |
+| Incoming `Correlation-Id` | Leyyo                                                                                       | NestJS, the three rows                                                          | Test               |
+| ------------------------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | ------------------ |
+| none                      | a UUID is made, echoed in the header, the same at every hop                                 | the same: the middleware makes a UUID                                           | nvl-t746, nvl-t747 |
+| `nvl "722" <b>`           | not taken: 201, a new UUID in the header and at every hop; one line at debug, with both ids | kept as sent: in the header, at every hop of both services and in the log lines | nvl-t748, nvl-t749 |
+| 2000 times `x`            | not taken: 201, a new UUID in the header and at every hop; one line at debug, its first 64  | kept as sent, through HTTP, gRPC, Kafka, the queue and the log                  | nvl-t750, nvl-t751 |
 
 "Every hop" on Leyyo leaves out the run of `scheduler.trigger`, which has its run id in all three
 cases. Leyyo answers 201; as started (the level is `info`) it writes no line that says the
-caller's id was dropped, and the caller sees it only as another id in the header. Since
-`@leyyo/server` 2.0.74 a service started with `LOG_LEVEL=debug` writes one line for it, in the
-service that got the id (the next service gets the new id and writes none): the header, the
-length, the first 32 characters of what was sent and the id given instead. The message is the
-same for both cases, the 2000-character id included:
+caller's id was dropped, and the caller sees it only as another id in the header. A service
+started with `LOG_LEVEL=debug` writes one line for it, in the service that got the id (the next
+service gets the new id and writes none). It is the core's, `leyyo.core.Correlation`, since
+`@leyyo/core` 2.0.195, for every transport: the header, the length, the first 64 characters of
+what was sent (an ellipsis after them when there are more; only control characters are escaped,
+so a quote is in the line once, as JSON writes it) and the id given instead. `@leyyo/server`
+2.0.97 and later write no line of their own. The message is the same for both cases: the
+2000-character id is "malformed" too.
 
 ```text
-{"time":"…","level":"debug","logger":"leyyo.http.HttpServer","message":"a malformed correlation id was replaced",
- "fields":{"header":"Correlation-Id","length":13,"start":"nvl \"722\" <b>","correlationId":"429b6154-c3bd-4f35-8413-43db52b86fec"},
- "context":{"kind":"http","contextId":3,"correlationId":"429b6154-c3bd-4f35-8413-43db52b86fec"},
- "attributes":{"code.function.name":"OrdersController.place"}}
-{"time":"…","level":"debug","logger":"leyyo.http.HttpServer","message":"a malformed correlation id was replaced",
- "fields":{"header":"Correlation-Id","length":2000,"start":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx","correlationId":"019d3ee8-0504-4993-9a49-3012e27f1d00"},
- "context":{"kind":"http","contextId":37,"correlationId":"019d3ee8-0504-4993-9a49-3012e27f1d00"},
- "attributes":{"code.function.name":"OrdersController.place"}}
+{"time":"…","level":"debug","logger":"leyyo.core.Correlation","message":"a malformed correlation id was replaced",
+ "fields":{"header":"Correlation-Id","length":13,"start":"nvl \"722\" <b>","correlationId":"089f5d95-2c52-4a17-9184-cd3ff8d2c3cd"},
+ "context":{"kind":"http","contextId":3,"correlationId":"089f5d95-2c52-4a17-9184-cd3ff8d2c3cd"},
+ "attributes":{"code.function.name":"OrdersController.place","http.request.method":"POST","http.route":"/orders","url.path":"/orders"}}
+{"time":"…","level":"debug","logger":"leyyo.core.Correlation","message":"a malformed correlation id was replaced",
+ "fields":{"header":"Correlation-Id","length":2000,"start":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…","correlationId":"1813ecfe-f4d9-4499-a1ea-29b440c7fa76"},
+ "context":{"kind":"http","contextId":42,"correlationId":"1813ecfe-f4d9-4499-a1ea-29b440c7fa76"},
+ "attributes":{"code.function.name":"OrdersController.place","http.request.method":"POST","http.route":"/orders","url.path":"/orders"}}
 ```
 
 The NestJS rows keep whatever arrives because nothing in them checks it: `CorrelationMiddleware`
@@ -295,14 +300,17 @@ Lines without blank lines and comments, both services of a side.
 
 | What                                                                                                                     | Files | Lines |
 | ------------------------------------------------------------------------------------------------------------------------ | ----- | ----- |
-| Leyyo, the whole application (`leyyo/src/`)                                                                              | 40    | 540   |
+| Leyyo, the whole application (`leyyo/src/`)                                                                              | 40    | 544   |
 | NestJS, what the rows share (`nest/src/shop/`)                                                                           | 15    | 197   |
 | NestJS, as documented (`nest/src/hand/` and its two entries)                                                             | 16    | 335   |
 | NestJS, `Scope.REQUEST`, three hops (`nest/src/scoped/` and its two entries; it also uses two files of `hand`, 24 lines) | 11    | 211   |
 | NestJS, nestjs-cls (`nest/src/cls/` and its two entries)                                                                 | 19    | 433   |
 
 For the same nine hops the documented NestJS row is 532 lines in 31 files (plus a 16-line
-`.proto`), the nestjs-cls row 630 in 34, Leyyo 540 in 40: the same size. What differs is how much
+`.proto`), the nestjs-cls row 630 in 34, Leyyo 544 in 40: the same size. Four of Leyyo's lines
+are new with `@leyyo/scheduler` 2.0.62: the entry of the orders service states why the runs of its
+one job may be kept in memory (`schedulers.attachMemory('main', { memory: { reason } })`); without
+them the service does not start with `NODE_ENV=production` (finding 7). What differs is how much
 of it is there for the context:
 
 | Row                     | Files that exist only for the context                                                                                                           | Lines elsewhere that name it (a pattern count, an order of size) |
@@ -326,7 +334,12 @@ reader.
 - **The language reaches every hop of every NestJS row**, because the code of each call sends it
   (nvl-t756). Leyyo as started stops it at service A; two settings carry it to four of the seven
   later hops (nvl-t754, nvl-t755).
-- **The total is the same size**: 532 lines on the documented row, 540 on Leyyo.
+- **The total is the same size**: 532 lines on the documented row, 544 on Leyyo.
+- **The scheduler starts in production without a word on NestJS.** `ScheduleModule.forRoot()`
+  keeps its timers in the memory of the process and says nothing; Leyyo with a memory store
+  refuses to start outside development and test until a reason is stated (four lines, or
+  `SCHEDULER_MEMORY_REASON`), and then warns at every start (finding 7). Less to write and no
+  failed start on NestJS; nothing tells its reader that every pod runs its own timers.
 - **The id at every hop, the made id, the header of the answer and the id in an error body are
   there on both sides** (nvl-t728 to nvl-t747); on NestJS as code of the application.
 - **`REQUEST` in a Kafka handler holds the message on NestJS 12**, so the request-scoped row
@@ -347,15 +360,20 @@ reader.
    the worker of the same service: every later hop runs in `en` (nvl-t754). It takes
    `SERVER_IS_BAGGAGE_TRUSTED=true` and `PROPAGATION_TRUSTED_KINDS=event;grpc` (nvl-t755).
 4. A malformed or 2000-character `Correlation-Id` is replaced: 201 and a new UUID in the header.
-   Since `@leyyo/server` 2.0.74 the service that got it writes a debug line with the header, the
-   length, the first 32 characters of the id and the id given instead (nvl-t748, nvl-t750);
-   before, there was no line. As started, at `info`, there is still none: a caller who searches
-   the log for the id it sent finds it only where the level is `debug`, and an id longer than 32
-   characters only by its start. The message of the line calls the 2000-character id malformed
-   too.
-5. With the environment of the suite, the orders service warns at its start:
-   `leyyo.core.config.unmatched`, "QUEUE_BULLMQ_URL (env) matches no config field". The key
-   belongs to another queue provider that the application does not load.
+   With `LOG_LEVEL=debug` the service that got it writes one debug line with the header, the
+   length, the first 64 characters of the id and the id given instead (nvl-t748, nvl-t750). As
+   started, at `info`, there is none: a caller who searches the log for the id it sent finds it
+   only where the level is `debug`, and an id longer than 64 characters only by its start. The
+   message of the line calls the 2000-character id malformed too. Fixed in `@leyyo/core` 2.0.195
+   and `@leyyo/server` 2.0.97: on core 2.0.194 the request drew two debug lines of two packages
+   (the server's with the first 32 characters, the core's with the first 64 and a backslash
+   before each quote, under two messages and two field names); now the core writes the only
+   line, with the id as it was sent.
+5. No longer seen on `@leyyo/core` 2.0.194: with the environment of the suite the orders service
+   warned at its start, `leyyo.core.config.unmatched`, "QUEUE_BULLMQ_URL (env) matches no config
+   field" (the key belongs to another queue provider that the application does not load). The
+   same environment now draws no warning; the `config loaded` line counts the key as
+   `"removed":1`.
 
 6. Since `@leyyo/core` 2.0.165 the error body of B that A lets through no longer lists the
    services it passed (nvl-t744): the caller of A gets the name, the message, the params and the
@@ -363,6 +381,14 @@ reader.
    an HTTP hop only when the receiving service trusts its callers
    (`SERVER_IS_BAGGAGE_TRUSTED=true` or `http` among `PROPAGATION_TRUSTED_KINDS`), on both
    services; the README of `@leyyo/core` says so.
+7. Since `@leyyo/scheduler` 2.0.62 the orders service as it was written (`CronerProvider.create()
+.attach()` and no store) does not start with `NODE_ENV=production`: the start fails with
+   `leyyo.scheduler.memory-refused`, "The scheduler store main would keep its runs in memory in
+   production", and the fix in the error names both ways out (`SchedulerRecords` of
+   `@leyyo/scheduler-records`, or a stated reason). Before, it started and warned. The
+   sample states the reason in its entry; the start then writes the developer warning
+   `leyyo.scheduler.memory.exception` with that reason. It is a change that stops a service that
+   started before, with no step in between.
 
 Not a defect, but it shaped the suite: the group of a Leyyo listener is `{service}.{purpose}`
 (`nest-vs-leyyo-context-leyyo.orders`), so the three Leyyo pairs of the suite share it and run one

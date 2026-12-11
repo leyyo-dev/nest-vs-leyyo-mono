@@ -26,16 +26,16 @@ No mail leaves the machine: the SMTP server is `suite/test/fake-smtp.ts`, a proc
 (after DATA), with `550` (on RCPT), to take the message and drop the connection, or to stop
 answering.
 
-Tested (2026-12-10, macOS): Node.js 24.22.1, TypeScript 6.0.3, PostgreSQL 16 (`postgres:16-alpine`),
+Tested (2026-12-11, macOS): Node.js 24.22.1, TypeScript 6.0.3, PostgreSQL 16 (`postgres:16-alpine`),
 pg 8.23.1; `@nestjs/core` and `@nestjs/common` 12.6.3 on Express, `@nestjs/outbox` 0.1.4,
 `@nestjs/mail` 0.0.2, `@nestjs/i18n` 0.0.3, `@nestjs/typeorm` 12.0.3 with TypeORM 1.1.4,
-class-validator 0.14.4 (see "Installing"); `@leyyo/core` 2.0.180, `@leyyo/server` 2.0.87 on
-`@leyyo/server-node` 2.0.25, `@leyyo/queue` 2.0.72 with `@leyyo/queue-pgboss` 2.0.45 (pg-boss
-12.40.1), `@leyyo/outbox` 2.0.6 with `@leyyo/outbox-sql` 0.1.4, `@leyyo/email` 0.1.24 with
+class-validator 0.14.4 (see "Installing"); `@leyyo/core` 2.0.194, `@leyyo/server` 2.0.96 on
+`@leyyo/server-node` 2.0.27, `@leyyo/queue` 2.0.73 with `@leyyo/queue-pgboss` 2.0.47 (pg-boss
+12.40.1), `@leyyo/outbox` 2.0.7 with `@leyyo/outbox-sql` 0.1.5, `@leyyo/email` 0.1.25 with
 `@leyyo/email-smtp` 0.1.19 (nodemailer 10.6.1), `@leyyo/template` 2.0.18 with
 `@leyyo/template-mustache` 2.0.14 (mustache 4.2.0), `@leyyo/common-i18n` 2.0.58,
-`@leyyo/i18n-locale` 2.0.18, `@leyyo/sql` 2.0.39 with `@leyyo/sql-postgres` 2.0.32; the schema step
-of nvl-t620 runs on `@leyyo/cli` 2.0.118.
+`@leyyo/i18n-locale` 2.0.18, `@leyyo/sql` 2.0.41 with `@leyyo/sql-postgres` 2.0.33; the schema step
+of nvl-t620 runs on `@leyyo/cli` 2.0.120.
 
 Three answers of the Leyyo rows changed with the packages of 2026-12-10, after the first run of
 that day (`@leyyo/queue` 2.0.70, `@leyyo/outbox` 2.0.2, `@leyyo/template` 2.0.17): a missing text
@@ -44,7 +44,12 @@ tries since `@leyyo/queue` 2.0.72 (nvl-t610), and a missing outbox table stops t
 `@leyyo/outbox` 2.0.5 with `@leyyo/outbox-sql` 0.1.4 (nvl-t620). Two more with the next update of
 that day: the failed list keeps the reason of a refused address since `@leyyo/queue-pgboss` 2.0.45
 (nvl-t610), and the missing table stops the start before the port opens since `@leyyo/outbox` 2.0.6
-(nvl-t620). The rows below say what was measured before.
+(nvl-t620). Three more with the packages of 2026-12-11: the relay of the outbox is woken by the
+commit since `@leyyo/outbox` 2.0.7, so the mail no longer waits for the relay's interval
+(nvl-t618); a job the relay added twice is run once since `@leyyo/queue` 2.0.73, whose worker
+drops the copy by its `event-id` (nvl-t619); and the message of `leyyo.outbox.missing-table` says
+"missing or outdated" since `@leyyo/outbox-sql` 0.1.5, whose table has a new column (nvl-t620).
+The rows below say what was measured before.
 
 ## The rows
 
@@ -184,8 +189,8 @@ new `Message-ID` on each try.
 | the queue cannot be reached at sign-up (nvl-t617)                                                  | 201: the customer and the job are saved in one transaction, the job as a row of `leyyo_outbox` in the SQL database (`@leyyo/outbox`; with the queue's own table since `@leyyo/queue` 2.0.67); the relay logs the warning `outbox round failed` (`leyyo.queue.QueueUnavailableError`) once a second while it cannot reach the queue, and the mail is sent, one copy, once a process reaches the queue | no such case: the outbox table is the queue, in the database of the customer              |
 | the same, the job added directly (the sample up to `@leyyo/queue` 2.0.66; nvl-t617)                | 503 `leyyo.core.ServiceUnavailableError`; the customer is saved, no mail follows, also not when a process reaches the queue later                                                                                                                                                                                                                                                                    | –                                                                                         |
 | the table the job is written to is gone at sign-up (nvl-t617)                                      | 500 `leyyo.core.InternalError`; nothing is saved                                                                                                                                                                                                                                                                                                                                                     | 500; nothing is saved                                                                     |
-| from the 201 to the mail at the SMTP server, ten sign-ups (nvl-t618)                               | 32 to 900 ms, median about 630 ms: the relay reads the outbox once a second (`intervalMs`); adding directly: 6 to 32 ms                                                                                                                                                                                                                                                                              | 6 to 49 ms                                                                                |
-| the relay dies after it added the job to the queue and before it deleted the outbox row (nvl-t619) | the next relay adds the job again when the lease of 60 seconds ends (`leaseMs`); the worker runs both, the customer gets two mails with two `Message-ID`s; both jobs carry one `event-id` header                                                                                                                                                                                                     | no relay between two stores; a handler that dies after its send is nvl-t612 and nvl-t613  |
+| from the 201 to the mail at the SMTP server, ten sign-ups (nvl-t618)                               | 7 to 44 ms, nine of ten within 14 ms: the commit wakes the relay (since `@leyyo/outbox` 2.0.7; up to 2.0.6 the relay read the outbox once a second, `intervalMs`: 32 to 900 ms, median about 630 ms); adding directly: 7 to 26 ms                                                                                                                                                                    | 6 to 13 ms                                                                                |
+| the relay dies after it added the job to the queue and before it deleted the outbox row (nvl-t619) | the next relay adds the job again when the lease of 60 seconds ends (`leaseMs`); both jobs carry one `event-id` header, and the worker drops the second by it without running it, with one line at `info` (since `@leyyo/queue` 2.0.73): the customer gets one mail. Up to 2.0.72 the worker ran both: two mails with two `Message-ID`s                                                              | no relay between two stores; a handler that dies after its send is nvl-t612 and nvl-t613  |
 | production, the outbox table not made yet (nvl-t620)                                               | the process does not start: `application start failed`, `leyyo.core.DeveloperError` `leyyo.outbox.missing-table`, which names `leyyo run core.schema` (since `@leyyo/outbox` 2.0.5 with `@leyyo/outbox-sql` 0.1.4); after that command a start answers 201 and mails. Up to 2.0.4 it started, answered 500 to every sign-up and warned once a second                                                 | the process does not start: `OutboxSchemaError`, which names `npx @nestjs/outbox migrate` |
 
 On its defaults Leyyo's queue has no heartbeat; a job whose worker died is handed out again when
@@ -213,23 +218,43 @@ cause. With the table of the job dropped after the start (`leyyo_outbox` on Leyy
 `messages` on NestJS) both sides answer 500 and have saved nothing; Leyyo's log says
 `leyyo.sql.SqlQueryError`.
 
-The relay costs time (nvl-t618). The SQL outbox is not told about a commit; its relay looks every
-`intervalMs` (1000 by default, a setting of `leyyo.outbox.OutboxSettings` or an option of
-`configure`). Ten sign-ups in one run, from the 201 to the first SMTP command of the mail, sorted:
-32, 186, 355, 451, 615, 638, 717, 766, 798, 900 ms. The application that adds the job directly:
-6, 6, 6, 7, 7, 7, 7, 10, 13, 32 ms; NestJS: 6, 6, 6, 13, 13, 14, 14, 15, 15, 49 ms. The three rows
-ran at once on a machine that ran other suites; the suite asserts only that the slowest Leyyo
-sign-up waited more than 100 ms and less than 3 seconds, and that its median is above the two
-others, which stay below 500 ms. The relay of the queue's own table (2.0.67) was not timed before
-it was removed.
+The relay no longer costs time (nvl-t618). Since `@leyyo/outbox` 2.0.7 a write wakes the relay of
+its process once its transaction committed (`afterCommit` of `@leyyo/sql`), and on PostgreSQL the
+insert sends a `NOTIFY` in the same statement, which the relays of the other processes `LISTEN`
+for (`@leyyo/outbox-sql` 0.1.5; the listener holds one connection of the pool); `intervalMs` (1000
+by default, a setting of `leyyo.outbox.OutboxSettings` or an option of `configure`) is the
+fallback. Ten sign-ups in one run, from the 201 to the first SMTP command of the mail, sorted:
+7, 12, 12, 13, 13, 13, 13, 14, 14, 44 ms. The application that adds the job directly: 7, 7, 7, 7,
+7, 7, 7, 8, 10, 26 ms; NestJS: 6, 6, 7, 8, 11, 12, 13, 13, 13, 13 ms. The three rows ran at once
+on a machine that ran other suites; the suite asserts that nine of the ten sign-ups of every row
+waited less than 250 ms and the slowest less than 3 seconds. A relay that only polled every
+second would keep about half of them above 500 ms, as up to 2.0.6, when the SQL outbox was not
+told about a commit: 32, 186, 355, 451, 615, 638, 717, 766, 798, 900 ms, where the direct add took
+6 to 32 ms and NestJS 6 to 49 ms. Which of the two wakes acted was not told apart (every process
+of the suite writes and relays), and a process that only relays, woken by the `NOTIFY` of
+another, was not run. The relay of the queue's own table (2.0.67) was not timed before it was
+removed.
 
 Delivery from the outbox is at least once (nvl-t619). The relay adds the job, then deletes the
 row. The suite makes that delete fail (a trigger on the table) and kills the process; a second
-process adds the job again 60 seconds later, when the claim of the dead relay ends. pg-boss holds
-two jobs with one `event-id` header (the id of the outbox row), the worker of the sample runs both
-and the customer gets two mails. The READMEs say so ("a handler drops a second copy"); no package
-of the sample drops it, and the worker of the sample does not either: it would need a store of the
-ids it has seen, which was not written.
+process adds the job again 60 seconds later (60.5 here), when the claim of the dead relay ends.
+pg-boss holds two jobs with one `event-id` header (the id of the outbox row). Since
+`@leyyo/queue` 2.0.73 the worker drops the second: before a job with the header runs, the
+connection claims its event in the table `leyyo_event` of the queue's schema (made on first use),
+and a success marks it finished for `eventWindowMs` (24 hours by default,
+`QUEUE_PGBOSS_EVENT_WINDOW_MS`; `0` turns it off). The copy is answered as done without its
+handler, the SMTP server sees one conversation and the customer gets one mail; both jobs end as
+`completed` in pg-boss, and the process writes one line for the copy, at `info`:
+
+```text
+"level":"info","logger":"leyyo.queue.QueueBase","message":"a job whose event was finished or runs in another job is dropped","fields":{"driver":"pgboss","queue":"customers.send-welcome","jobId":"<the second job>","eventId":"<the outbox row>"}
+```
+
+The sample did not change for it: no line of the worker, no option. Up to `@leyyo/queue` 2.0.72
+the worker ran both and the customer got two mails a minute apart. Not run: a copy that arrives
+after the window, a copy taken while the first job still runs, and a first job whose handler
+failed (the README of `@leyyo/queue` says the first runs again, the second is held back and the
+third is left to the retry).
 
 Who makes the table (nvl-t620): in `development` and `test` the start of the process
 (`SCHEMA_ON_START`; finding 11). Everywhere else,
@@ -238,7 +263,10 @@ and a process that states no environment in Kubernetes counts as production, the
 printed `outbox: ensured`. Without the step the process does not start since `@leyyo/outbox` 2.0.5
 (with `@leyyo/outbox-sql` 0.1.4, which asks the catalog of the database for the table): the log
 ends with `application start failed` at `error`, a `leyyo.core.DeveloperError` with the key
-`leyyo.outbox.missing-table`, "The table of the outbox main is missing in its store sql:main", and
+`leyyo.outbox.missing-table`, "The table of the outbox main is missing or outdated in its store
+sql:main" (the words "or outdated" since `@leyyo/outbox-sql` 0.1.5, which also stops the start on
+a table of 0.1.4, made before the column `service`, until the same command added the column; read
+in its README, not run), and
 the fix "Run leyyo run core.schema (its step outbox) against this database before starting the
 service, or set SCHEMA_ON_START=true (development and tests make it by default)." The port is
 not opened first since `@leyyo/outbox` 2.0.6: the log has no `http server listening` (on 2.0.5 the
@@ -247,7 +275,8 @@ table, answered 500 `leyyo.core.InternalError` to every sign-up, saved nothing, 
 logged `outbox round failed` once a second until the command had run. NestJS's store has the same
 rule (migrations at the start except with `NODE_ENV=production`, then `npx @nestjs/outbox
 migrate`), and refuses to start without them. The table is `leyyo_outbox` in the connection's
-default schema: `seq` (identity), `id`, `outbox`, `target`, `connection`, `destination`, `payload`
+default schema: `seq` (identity), `id`, `outbox`, `service` (the application that wrote the row,
+since `@leyyo/outbox-sql` 0.1.5), `target`, `connection`, `destination`, `payload`
 (text), `order_key`, `correlation_id`, `created_at`, `attempts`, `retry_at`, `parked_at`, `failure`,
 `claimed_by`, `claimed_until`, and two indexes; a sent row is deleted.
 
@@ -323,12 +352,10 @@ topic therefore depends on class-validator `^0.14.4`, a copy of its own.
   (nvl-t612).
 - Ahead: the copies of a mail sent twice carry one `Message-ID` (nvl-t613).
 - Ahead: the mail has a text part next to the HTML without a line of code (nvl-t603).
-- Ahead: the mail leaves 6 to 49 ms after the 201; Leyyo's outbox is read once a second, 32 to 900
-  ms in the same run, where Leyyo adding the job directly took 6 to 32 ms (nvl-t618; one run, a
-  busy machine).
-- Ahead: one store. Leyyo's job crosses two (the outbox table, then pg-boss), each delivering at
-  least once: a relay that dies between its add and its delete gives the customer a second mail a
-  minute later (nvl-t619).
+- Ahead in the parts, equal in the outcome: one store. Leyyo's job crosses two (the outbox table,
+  then pg-boss), and a relay that dies between its add and its delete adds the job a second time
+  a minute later; a third table of the queue (`leyyo_event`) is what lets the worker drop that
+  copy (nvl-t619, see "Equal").
 - Ahead: the outbox table exists before the server listens; on Leyyo the first sign-up of an empty
   database in `development` or `test` can answer 500 while the start makes the table (finding 11:
   17 of 48 starts by hand, not in the suite).
@@ -349,7 +376,12 @@ topic therefore depends on class-validator `^0.14.4`, a copy of its own.
   (nvl-t605; NestJS was ahead up to `@leyyo/template` 2.0.17, which logged nothing); a permanent
   SMTP refusal ends after one try (nvl-t610; NestJS was ahead up to `@leyyo/queue` 2.0.71, which
   tried a `550` four times; NestJS does it by five lines of its documented handler, Leyyo by the
-  status of the error class).
+  status of the error class); the mail leaves within tens of milliseconds of the 201 (nvl-t618:
+  6 to 13 ms on NestJS, 7 to 44 ms on Leyyo with the outbox, 7 to 26 ms adding directly, one run
+  on a busy machine; NestJS was ahead up to `@leyyo/outbox` 2.0.6, whose relay read the outbox
+  once a second: 32 to 900 ms); one mail after a relay died between its add and its delete
+  (nvl-t619; NestJS, which has no second store to cross, was ahead up to `@leyyo/queue` 2.0.72,
+  whose worker ran both jobs: two mails).
 - Leyyo ahead: fewer lines (193 against 215; 191 with the queue's own outbox of 2.0.67); the retry
   limit of four is its default, where NestJS needed a `retry` option for the same run; a worker
   method without a known output stops the start; a forgotten outbox line is warned about in
@@ -415,16 +447,19 @@ here`) ends the tries of its job at the first one (nvl-t610), as every error of 
     4 of 16 starts on an empty schema answered 500 (17 of 48). With the queue's own table (2.0.67)
     it was 12 of 16, as 409 `leyyo.sql.SqlDuplicateError` or 500. The suite waits for the table.
     A database that has the table is not affected.
-12. The outbox table has no schema and no environment key, and one name for every application
-    (`leyyo_outbox`; another only by `configure({ sql, table })` in the code, and the name takes
-    no dot). Its rows are told apart by the name of the outbox, `main` by default. Two
-    applications with an outbox `main` in one database would claim each other's rows and add them
-    to their own queue connection `main` (read in the README and the source, not run); the suite
-    gives every row a `search_path` of its own for this.
-13. New with `@leyyo/outbox`: the mail leaves up to a second after the 201 (nvl-t618: 32 to 900 ms
-    where the direct add took 6 to 32 ms and NestJS 6 to 49 ms). The relay of the SQL store is not
-    woken by a commit of its own process (the memory outbox is); it reads the table every
-    `intervalMs`.
+12. Narrower since `@leyyo/outbox-sql` 0.1.5: the outbox table has no schema, and one name for
+    every application (`leyyo_outbox`; another by `configure({ sql, table })` or, new,
+    `OUTBOX_SQL_TABLE`, and the name takes no dot). Its rows are told apart by the name of the
+    outbox, `main` by default, and since 0.1.5 by the application that wrote them (the column
+    `service`, the package name without its scope), which a relay claims only its own of. Up to
+    0.1.4 two applications with an outbox `main` in one database would have claimed each other's
+    rows and added them to their own queue connection `main`. Both read in the README and the
+    source, not run; the suite gives every row a `search_path` of its own.
+13. Fixed in `@leyyo/outbox` 2.0.7: the mail no longer waits for the relay (nvl-t618: 7 to 44 ms
+    where the direct add took 7 to 26 ms and NestJS 6 to 13 ms). A write wakes the relay of its
+    process after the commit, and on PostgreSQL a `NOTIFY` wakes the relays of the others. Up to
+    2.0.6 the relay of the SQL store read the table every `intervalMs` and the mail left up to a
+    second after the 201 (32 to 900 ms).
 14. Fixed in `@leyyo/outbox` 2.0.5 with `@leyyo/outbox-sql` 0.1.4: in production the table is not
     made at the start, and a process without it does not start; its last line is `application
 start failed` with `leyyo.outbox.missing-table`, which names `leyyo run core.schema`
@@ -435,12 +470,12 @@ start failed` with `leyyo.outbox.missing-table`, which names `leyyo run core.sch
     the start failed). `leyyo run core.schema --dry-run`
     printed `outbox --dry-run: nothing changed` while the table was missing (seen by hand with
     `@leyyo/outbox` 2.0.2, not run again); the run without the flag printed `outbox: ensured` and
-    made it (nvl-t620).
-15. New with `@leyyo/outbox`: a job can reach the queue twice (nvl-t619), and nothing of the sample
-    drops the copy: the customer gets two mails, a minute apart. Both jobs carry the `event-id`
-    header; the queue README leaves the drop to the handler and shows no code for it. The changelog
-    of `@leyyo/queue` 2.0.68 says its outbox "never sends a job twice"; that outbox was removed in
-    2.0.70 and the sentence was not tested.
+    made it (nvl-t620). Since `@leyyo/outbox-sql` 0.1.5 the message reads "missing or outdated".
+15. Fixed in `@leyyo/queue` 2.0.73: a job can still reach the queue twice (nvl-t619), and the
+    worker drops the copy by its `event-id` header, with one line at `info`: one mail. The events
+    are kept in the table `leyyo_event` of the queue's schema for 24 hours (`eventWindowMs`). Up
+    to 2.0.72 nothing dropped the copy: the customer got two mails, a minute apart, and the queue
+    README left the drop to the handler and showed no code for it.
 16. The outbox moved twice in three days: `.outbox({ sql })` of `@leyyo/queue` 2.0.67 was
     deprecated in 2.0.69 and removed in 2.0.70, all patch releases; the sample of 2.0.67 stopped
     compiling (TS2345 on `.outbox({ sql: 'main' })`). Neither the README nor the changelog says
@@ -457,10 +492,13 @@ start failed` with `leyyo.outbox.missing-table`, which names `leyyo run core.sch
 - A process killed between the commit of the customer and the relay's add to the queue; nvl-t617
   keeps the queue unreachable instead and lets a second process deliver, and nvl-t619 kills the
   relay after its add. A job the relay parks after `maxAttempts`, the outbox on MySQL and SQLite,
-  a smaller `intervalMs` or `leaseMs`, a handler that drops a second copy by its `event-id`, and
-  the outbox of `@leyyo/entity` were not tried.
+  a smaller `intervalMs` or `leaseMs`, a copy that arrives after `eventWindowMs` or while the first
+  job still runs, `eventWindowMs: 0`, a process that only relays (woken by the `NOTIFY` of
+  another), a table of `@leyyo/outbox-sql` 0.1.4 without the column `service`, and the outbox of
+  `@leyyo/entity` were not tried.
 - The relay of the queue's own outbox table (`@leyyo/queue` 2.0.67 and 2.0.68) was not timed before
-  it was removed, so nvl-t618 has no "before" other than the direct add.
+  it was removed, so nvl-t618 has no "before" of it; the polling relay of `@leyyo/outbox` up to 2.0.6
+  is the one it has.
 - NestJS in production with its migrations applied, a NestJS consumer that sees a message twice,
   and a NestJS module without a store.
 - Putting a failed mail back (`retryFailed` of the queue, the requeue of `OutboxDeadLetters`).

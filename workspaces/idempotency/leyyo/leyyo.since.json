@@ -1,0 +1,17 @@
+{
+  "velo.shop.Charge": "2.0.0",
+  "velo.shop.Charge.amountCents": "2.0.0",
+  "velo.shop.Charge.id": "2.0.0",
+  "velo.shop.Charge.orderId": "2.0.0",
+  "velo.shop.ChargeInput": "2.0.0",
+  "velo.shop.ChargeInput.amountCents": "2.0.0",
+  "velo.shop.ChargeInput.orderId": "2.0.0",
+  "velo.shop.Ledger": "2.0.0",
+  "velo.shop.Ledger.charges": "2.0.0",
+  "velo.shop.Ledger.refunds": "2.0.0",
+  "velo.shop.PrjConfig": "2.0.0",
+  "velo.shop.PrjConfig.host": "2.0.0",
+  "velo.shop.PrjConfig.port": "2.0.0",
+  "velo.shop.ProviderMode": "2.0.0",
+  "velo.shop.ProviderMode.mode": "2.0.0"
+}

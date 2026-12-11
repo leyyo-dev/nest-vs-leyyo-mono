@@ -37,14 +37,6 @@ const GATEWAY_TIMEOUT = {
   status: 504,
 };
 
-/** The body of a masked 500, without its time and correlation. */
-const INTERNAL = {
-  name: 'leyyo.core.InternalError',
-  message: 'Internal error',
-  params: {},
-  status: 500,
-};
-
 /** The error body of an answer, the four parts that are the same on every call. */
 const named = (reply: ShopReply): object => {
   const { name, message, params, status } = reply.body as Record<string, unknown>;
@@ -174,7 +166,7 @@ describe('Leyyo: the client leaves mid-request', () => {
     }
   });
 
-  test('[nvl-t548] Leyyo: Request-Timeout of the caller cancels the outgoing call at the warehouse and goes on to it; a call that got no signal is answered 500 leyyo.core.InternalError when the aborted signal of the call ends it first, 504 leyyo.core.GatewayTimeoutError when its own time left does; a call with a signal of its own is always the 504; step work that ignores the signal still answers 200', async () => {
+  test('[nvl-t548] Leyyo: Request-Timeout of the caller cancels the outgoing call at the warehouse and goes on to it; the answer is 504 leyyo.core.GatewayTimeoutError and the line leyyo.http.HttpClientTimeoutError, whether the call got no signal or one of its own; step work that ignores the signal still answers 200', async () => {
     const headers = { 'Request-Timeout': '0.3' };
     const [called, detached, counted, ignored] = [runName(), runName(), runName(), runName()];
     const replies = await Promise.all([
@@ -183,12 +175,15 @@ describe('Leyyo: the client leaves mid-request', () => {
       app.send({ method: 'GET', path: `/quotes/${counted}/steps`, headers }),
       app.send({ method: 'GET', path: `/quotes/${ignored}/steps-forgotten`, headers }),
     ]);
-    const [taken] = replies;
     assert.deepEqual(
-      replies.slice(1).map((r) => r.status),
-      [504, 504, 200],
+      replies.map((r) => r.status),
+      [504, 504, 504, 200],
     );
-    assert.deepEqual(replies.slice(1, 3).map(named), [GATEWAY_TIMEOUT, GATEWAY_TIMEOUT]);
+    assert.deepEqual(replies.slice(0, 3).map(named), [
+      GATEWAY_TIMEOUT,
+      GATEWAY_TIMEOUT,
+      GATEWAY_TIMEOUT,
+    ]);
     for (const run of [called, detached]) {
       const seen = await warehouse.settled(run);
       assert.deepEqual(cut(seen), { isCanceled: true, isFinished: false });
@@ -212,7 +207,7 @@ describe('Leyyo: the client leaves mid-request', () => {
           status: (fields as { status?: number }).status,
           name: error?.name,
           text: error?.message.replace(/^GET \S+ /, '').replace(/\d+ ms$/, 'N ms'),
-          cause: error?.causes?.[0]?.name,
+          causes: (error?.causes ?? []).map((c) => c.name),
         }));
     const cut504 = {
       level: 'error',
@@ -220,28 +215,21 @@ describe('Leyyo: the client leaves mid-request', () => {
       status: 504,
       name: 'leyyo.http.HttpClientTimeoutError',
       text: 'did not answer within N ms',
-      cause: undefined,
     };
     // The signal of its own keeps the call from the signal of the call: only its time left ends it.
-    assert.deepEqual(lineOf(detached), [cut504]);
-    // Without one, two things end the call at 300 ms: the time left (the 504, as up to
-    // `@leyyo/http` 2.0.50) and, since 2.0.51, the signal of the call the deadline aborted. Which
-    // comes first differs from run to run; when the signal does, the canceled call is a 500.
-    if (taken.status === 504) {
-      assert.deepEqual(named(taken), GATEWAY_TIMEOUT);
-      assert.deepEqual(lineOf(called), [cut504]);
-    } else {
-      assert.equal(taken.status, 500);
-      assert.deepEqual(named(taken), INTERNAL);
-      assert.deepEqual(lineOf(called), [
-        {
-          level: 'error',
-          message: 'handler failed',
-          status: 500,
-          name: 'leyyo.http.HttpClientCanceledError',
-          text: 'was canceled',
-          cause: 'leyyo.core.CallDeadlineError',
-        },
+    assert.deepEqual(lineOf(detached), [{ ...cut504, causes: [] }]);
+    // Without one, two things end the call at 300 ms: its time left and the signal of the call
+    // the deadline aborted. Since `@leyyo/http` 2.0.52 both are the same time limit, the same
+    // name and status (2.0.51 made the second a canceled call, a 500); which came first shows
+    // only in the causes of the line: none, or the canceled call and the deadline behind it.
+    const [line, ...others] = lineOf(called) as { causes: string[] }[];
+    assert.deepEqual(others, []);
+    const { causes, ...rest } = line ?? { causes: [] };
+    assert.deepEqual(rest, cut504);
+    if (causes.length > 0) {
+      assert.deepEqual(causes, [
+        'leyyo.http.HttpClientCanceledError',
+        'leyyo.core.CallDeadlineError',
       ]);
     }
     // The number is the time the call still had when it was made: the 300 ms less what passed.
@@ -254,7 +242,7 @@ describe('Leyyo: the client leaves mid-request', () => {
         status: 504,
         name: 'leyyo.core.CallDeadlineError',
         text: 'The deadline of the call passed 300 ms after it was set',
-        cause: undefined,
+        causes: [],
       },
     ]);
   });

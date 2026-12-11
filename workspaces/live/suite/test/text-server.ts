@@ -53,17 +53,20 @@ export class TextServer {
 
   /**
    * Tells one process that catalogs changed, as the webhook of a text server does; `signedWith`
-   * is the secret the notice is signed with. Answers the status of the process.
+   * is the secret the notice is signed with and `id` its `webhook-id`, a new one unless a test
+   * repeats a notice. Answers the status of the process.
    */
   async notify(
     appUrl: string,
     catalogs: readonly string[],
     signedWith: string = this.secret,
+    id: string = randomUUID(),
   ): Promise<{ status: number; body: string }> {
     return this.post(
       appUrl,
       { type: 'i18n.catalogs-changed', timestamp: new Date().toISOString(), data: { catalogs } },
       signedWith,
+      id,
     );
   }
 
@@ -72,9 +75,10 @@ export class TextServer {
     appUrl: string,
     notice: unknown,
     signedWith: string = this.secret,
+    id: string = randomUUID(),
   ): Promise<{ status: number; body: string }> {
     const body = JSON.stringify(notice);
-    const headers = webhookSignature.sign({ id: randomUUID(), body, secrets: [signedWith] });
+    const headers = webhookSignature.sign({ id, body, secrets: [signedWith] });
     const response = await fetch(`${appUrl}/leyyo/i18n/changes`, {
       method: 'POST',
       headers: { ...headers, 'Content-Type': 'application/json' },

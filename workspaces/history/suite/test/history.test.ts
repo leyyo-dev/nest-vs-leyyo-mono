@@ -2,7 +2,7 @@
 // (`ly-postgres`, `SQL_POSTGRES_*`; every test is skipped without it). Two signed-in users create,
 // change and delete bikes; then the history of each bike is read. Four rows, each a built
 // application writing to tables of its own in the schema `nvl_history`, which the suite creates
-// and drops: Leyyo's entity layer with a handler of its outbox relay; NestJS with the special
+// and drops: Leyyo's entity layer with a handler of its outbox (`EntityOutbox`); NestJS with the special
 // columns of TypeORM only, with a TypeORM subscriber a team writes (the user from `nestjs-cls`),
 // and with the community package `@nest-toolbox/typeorm-audit-log`.
 import { afterAll, beforeAll, describe, test } from 'vitest';
@@ -34,9 +34,11 @@ const HISTORY_TIMEOUT_MS = 8_000;
 /** How long a test waits before it says an entry never came. */
 const SETTLE_MS = 2_500;
 
-/** The table of the handler of Leyyo's row and the table of its key ring, as a team migrates them. */
-const LEYYO_TABLES = [
-  `CREATE TABLE nvl_history.histories (
+/**
+ * The table of the handler of Leyyo's row, as a team migrates it. The table of the key ring is made
+ * by the deploy step (nvl-t657).
+ */
+const HISTORIES_TABLE = `CREATE TABLE nvl_history.histories (
     entity text NOT NULL,
     record_id text NOT NULL,
     revision integer NOT NULL,
@@ -47,9 +49,7 @@ const LEYYO_TABLES = [
     fields jsonb NOT NULL,
     "values" jsonb NOT NULL,
     PRIMARY KEY (entity, record_id, revision, event)
-  )`,
-  'CREATE TABLE nvl_history.protection_keys (key text PRIMARY KEY, value jsonb, cas text)',
-];
+  )`;
 
 /** What happened to a bike, in the words of the suite. */
 type What = 'created' | 'updated' | 'deleted';
@@ -132,15 +132,27 @@ const ENTRIES_OF: Readonly<Record<Row, (body: readonly Json[]) => Entry[]>> = {
 
 let pool: pg.Pool;
 let running = {} as Record<Row | 'plain', ShopApp>;
-let schemaBeforeKeys: TaskRun = { code: null, output: '' };
+let schemaDryRun: TaskRun = { code: null, output: '' };
+let tablesAfterDryRun: string[] = [];
 let schemaTask: TaskRun = { code: null, output: '' };
+let tablesAfterTask: string[] = [];
+let schemaAgain: TaskRun = { code: null, output: '' };
 
-/** Runs a task of the Leyyo application as `leyyo run {task}` starts it: `LEYYO_TASK` and its entry. */
-const runTask = (task: string): Promise<TaskRun> =>
+/**
+ * Runs a task of the Leyyo application as `leyyo run {task}` starts it: `LEYYO_TASK`, its options
+ * as the JSON array `LEYYO_TASK_ARGS`, and its entry.
+ */
+const runTask = (task: string, args: readonly string[] = []): Promise<TaskRun> =>
   new Promise((resolve) => {
     const child = spawn(process.execPath, ['dist/main.js'], {
       cwd: apps.folderOf('leyyo'),
-      env: { ...process.env, ...KEY_ENV, LEYYO_TASK: task, NO_COLOR: '1' },
+      env: {
+        ...process.env,
+        ...KEY_ENV,
+        LEYYO_TASK: task,
+        LEYYO_TASK_ARGS: JSON.stringify(args),
+        NO_COLOR: '1',
+      },
       stdio: ['ignore', 'pipe', 'pipe'],
     });
     let output = '';
@@ -150,6 +162,15 @@ const runTask = (task: string): Promise<TaskRun> =>
       resolve({ code, output });
     });
   });
+
+/** The tables of the schema of the topic, by name. */
+const tablesNow = async (): Promise<string[]> => {
+  const { rows } = await pool.query<{ name: string }>(
+    `SELECT table_name AS name FROM information_schema.tables
+      WHERE table_schema = 'nvl_history' ORDER BY table_name`,
+  );
+  return rows.map((r) => r.name);
+};
 
 const send = async (
   row: Row | 'plain',
@@ -222,12 +243,14 @@ describe.skipIf(HOST === undefined)('history', () => {
     });
     await pool.query('DROP SCHEMA IF EXISTS nvl_history CASCADE');
     await pool.query('CREATE SCHEMA nvl_history');
-    // Leyyo's deploy step on the empty schema, before the table of the key ring exists (nvl-t657).
-    schemaBeforeKeys = await runTask('entity.schema');
-    for (const statement of LEYYO_TABLES) {
-      await pool.query(statement);
-    }
+    // Leyyo's deploy step on the empty schema: its dry run, the step, and the step again
+    // (nvl-t657).
+    schemaDryRun = await runTask('entity.schema', ['--dry-run']);
+    tablesAfterDryRun = await tablesNow();
     schemaTask = await runTask('entity.schema');
+    tablesAfterTask = await tablesNow();
+    schemaAgain = await runTask('entity.schema');
+    await pool.query(HISTORIES_TABLE);
     // One after the other: `synchronize` of the NestJS rows makes their tables at start, and two
     // of the rows share the table of the bikes.
     for (const row of Object.keys(ENTRIES) as (Row | 'plain')[]) {
@@ -670,19 +693,47 @@ describe.skipIf(HOST === undefined)('history', () => {
   );
 
   test(
-    '[nvl-t657] Leyyo, the key ring of the protected values in the entity store: the deploy step `leyyo run entity.schema` cannot make its own table, the task fails on an empty schema; it runs once the table was made by hand',
+    '[nvl-t657] Leyyo, the key ring of the protected values in the entity store: the deploy step `leyyo run entity.schema` makes its table on an empty schema with the tables of the entities, and runs again unchanged; its `--dry-run` on the empty schema exits 0, shows the same plan (protection_keys, outbox, bikes, trashes) and makes no table; neither run warns about ProtectionKey.masterId',
     () => {
-      assert.notEqual(schemaBeforeKeys.code, 0, schemaBeforeKeys.output);
-      assert.match(schemaBeforeKeys.output, /"message":"task failed"/);
-      assert.match(schemaBeforeKeys.output, /bootstrap hook ProtectionHost\.load failed/);
-      assert.match(
-        schemaBeforeKeys.output,
-        /relation \\"nvl_history\.protection_keys\\" does not exist/,
-      );
+      /** The plan a run printed: its lines that are no log line, below the head line. */
+      const planOf = (output: string): string[] =>
+        output
+          .split('\n')
+          .filter((l) => l !== '' && !l.startsWith('{'))
+          .slice(1);
       assert.equal(schemaTask.code, 0, schemaTask.output);
-      assert.match(schemaTask.output, /entity\.schema: ensured/);
+      assert.match(schemaTask.output, /^entity\.schema: ensured$/m);
+      assert.match(
+        schemaTask.output,
+        /collection protection_keys {2}\[leyyo\.protect\.ProtectionKey\]/,
+      );
       assert.match(schemaTask.output, /collection bikes {2}\[velo\.shop\.Bike\]/);
       assert.match(schemaTask.output, /collection outbox/);
+      assert.deepEqual(tablesAfterTask, ['bikes', 'outbox', 'protection_keys', 'trashes']);
+      assert.equal(schemaAgain.code, 0, schemaAgain.output);
+      assert.match(schemaAgain.output, /^entity\.schema: ensured$/m);
+      // The dry run of the same step, on the schema still empty: the plan of the first deploy,
+      // read before the deploy (it exited 1 before @leyyo/protect 2.0.21 with
+      // @leyyo/protect-entity 2.0.12, the key ring finding no table).
+      assert.equal(schemaDryRun.code, 0, schemaDryRun.output);
+      assert.match(schemaDryRun.output, /^entity\.schema --dry-run: nothing changed$/m);
+      const plan = planOf(schemaDryRun.output);
+      assert.deepEqual(
+        plan.filter((l) => /^ {2}collection /.test(l)).map((l) => l.trim().split(' ')[1]),
+        ['protection_keys', 'outbox', 'bikes', 'trashes'],
+      );
+      assert.ok(plan.includes('  collection protection_keys  [leyyo.protect.ProtectionKey]'));
+      assert.ok(plan.includes('  collection bikes  [velo.shop.Bike]'));
+      assert.deepEqual(plan, planOf(schemaTask.output));
+      assert.deepEqual(tablesAfterDryRun, []);
+      for (const run of [schemaDryRun, schemaTask, schemaAgain]) {
+        assert.doesNotMatch(run.output, /"message":"task failed"/);
+        assert.doesNotMatch(run.output, /ProtectionHost\.load failed/);
+        assert.doesNotMatch(run.output, /does not exist/);
+        assert.doesNotMatch(run.output, /ends with Id/);
+        assert.doesNotMatch(run.output, /masterId/);
+        assert.doesNotMatch(run.output, /"level":"error"/);
+      }
     },
     TEST_TIMEOUT_MS,
   );

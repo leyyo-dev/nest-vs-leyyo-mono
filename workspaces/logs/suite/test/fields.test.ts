@@ -436,6 +436,7 @@ describe.skipIf(ELASTIC === undefined || BROKERS === undefined || KIBANA === und
     test('[nvl-t790] the 500: one line per service with its cause on Leyyo and on the JSON row; two lines per service and no cause on the pino row', () => {
       const failures = (lines: readonly Line[], level: string): Line[] =>
         lines.filter((l) => at(l, level) === 'error' && !/kafka/i.test(text(l)));
+      const jsonStock = failures(runs['nest-json'].stock.lines, 'level');
       // Leyyo: one line in each service, each with the chain of its own process.
       const [orders, ...moreOrders] = failures(runs.leyyo.orders.lines, 'log.level');
       const [stock, ...moreStock] = failures(runs.leyyo.stock.lines, 'log.level');
@@ -447,6 +448,17 @@ describe.skipIf(ELASTIC === undefined || BROKERS === undefined || KIBANA === und
       assert.equal(stockCauses.length, 1);
       assert.equal(stockCauses[0]?.['name'], 'Error');
       assert.match(String(stockCauses[0]['message']), /^connect ECONNREFUSED 127\.0\.0\.1:\d+$/);
+      // Since `@leyyo/core` 2.0.194 the entry keeps the fields of the `node:net` error that say
+      // what failed and where; they are inside the text of `ctx.causes`, not fields of the index.
+      const port = Number(/:(\d+)$/.exec(String(stockCauses[0]['message']))?.[1]);
+      assert.deepEqual(stockCauses[0]['fields'], {
+        code: 'ECONNREFUSED',
+        errno: at(jsonStock[0] ?? {}, 'error.cause.errno'),
+        syscall: 'connect',
+        address: '127.0.0.1',
+        port,
+      });
+      assert.equal(typeof at(stock, 'ctx.causes'), 'string');
       assert.match(
         String(at(stock, 'error.stack_trace')),
         /\nCaused by: Error: connect ECONNREFUSED/,
@@ -460,7 +472,6 @@ describe.skipIf(ELASTIC === undefined || BROKERS === undefined || KIBANA === und
       assert.ok(!text(orders).includes('ECONNREFUSED'));
       // The JSON logger: one line in each service, the chain as nested `cause` objects; the line
       // has nothing of the request.
-      const jsonStock = failures(runs['nest-json'].stock.lines, 'level');
       assert.equal(jsonStock.length, 1);
       assert.equal(at(jsonStock[0] ?? {}, 'error.name'), 'ShelfUnavailableError');
       assert.equal(at(jsonStock[0] ?? {}, 'error.cause.code'), 'ECONNREFUSED');

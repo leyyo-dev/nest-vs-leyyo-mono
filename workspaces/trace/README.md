@@ -19,7 +19,9 @@ Tested (2026-12-04, macOS): Node.js 26.12.1, TypeScript 6.0.3; `@nestjs/core` an
 12.6.3 on Express, class-validator 0.15.1, class-transformer 0.5.1, and as rows of their own
 nestjs-pino 5.3.2 (pino 10.4.0, pino-http 11.0.0) and nestjs-cls 7.1.0; `@leyyo/core` 2.0.165,
 `@leyyo/server` 2.0.75 on `@leyyo/server-node` 2.0.22, `@leyyo/security` 2.0.31,
-`@leyyo/common-http` 2.0.67.
+`@leyyo/common-http` 2.0.67. Run again on 2026-12-11 with `@leyyo/core` 2.0.194 and
+`@leyyo/server` 2.0.96 on `@leyyo/server-node` 2.0.27: the fields and the frame of the root error
+are in Leyyo's line now (nvl-t485); the rest is as it was.
 
 The NestJS side has five columns:
 
@@ -67,7 +69,7 @@ The service also logs a line of its own, `reserving stock`, before it calls the 
 | The failure is                                   | one record of 34 text lines | one JSON line          | two JSON lines, level 50 and `request errored` at 30 | the same                        | one JSON line                        | one JSON line                          | nvl-t484, t493, t495       |
 | The names and messages of the three errors       | yes                         | yes, nested as `cause` | the messages joined into one, the names in the stack | the same                        | yes, inside one inspected text       | yes, `error` and `causes`              | nvl-t485, t493, t496, t501 |
 | The frames of the store and the service          | yes                         | yes, a stack per error | yes, one stack                                       | the same                        | yes, in the text                     | yes, one stack                         | nvl-t485, t493, t496       |
-| `code`, `errno`, `syscall` of the root error     | yes                         | yes                    | no, the message only                                 | the same                        | yes, in the text                     | no, its name and message only          | nvl-t485, t493, t496, t501 |
+| `code`, `errno`, `syscall` of the root error     | yes                         | yes                    | no, the message only                                 | the same                        | yes, in the text                     | yes, `fields` of its `causes` entry    | nvl-t485, t493, t496, t501 |
 | The params of the service's error (the order id) | yes                         | no                     | yes                                                  | yes                             | yes, in the text                     | yes                                    | nvl-t486, t493, t496       |
 | The params of the store's error                  | yes                         | no                     | no                                                   | no                              | yes, in the text                     | yes                                    | nvl-t486, t493, t496, t501 |
 | The handler                                      | a frame of the stack        | a frame of the stack   | no                                                   | no                              | `handler`                            | `fields.target`, `code.function.name`  | nvl-t487, t494, t495, t501 |
@@ -172,9 +174,10 @@ Leyyo: the one line of the failure.
  "fields":{"context":"http","target":"OrdersController.checkout","status":500},
  "error":{"name":"velo.shop.CheckoutFailedError","message":"Checkout failed",
   "params":{"orderId":"o-1001","customer":{"orderId":"o-1001","notify":"g***@velo.example","sku":"bike-7","quantity":1,"email":"a***@velo.example"}},
-  "stack":"CheckoutFailedError: Checkout failed\n    at OrderService.place (…)\nCaused by: StockUnavailableError: The stock store is unavailable\n    at StockStore.reserve (…)\n    at async OrderService.place (…)\n    ... 6 more\nCaused by: Error: connect ECONNREFUSED 127.0.0.1:47699",
+  "stack":"CheckoutFailedError: Checkout failed\n    at OrderService.place (…)\nCaused by: StockUnavailableError: The stock store is unavailable\n    at StockStore.reserve (…)\n    at async OrderService.place (…)\n    ... 7 more\nCaused by: Error: connect ECONNREFUSED 127.0.0.1:47699\n    at TCPConnectWrap.afterConnect [as oncomplete] (node:net:…)",
   "causes":[{"name":"velo.shop.StockUnavailableError","message":"The stock store is unavailable","params":{"sku":"bike-7","quantity":1}},
-            {"name":"Error","message":"connect ECONNREFUSED 127.0.0.1:47699"}]},
+            {"name":"Error","message":"connect ECONNREFUSED 127.0.0.1:47699",
+             "fields":{"code":"ECONNREFUSED","errno":-61,"syscall":"connect","address":"127.0.0.1","port":47699}}]},
  "context":{"kind":"http","contextId":2,"correlationId":"nvl-corr-482"},
  "attributes":{"code.function.name":"OrdersController.checkout","error.type":"velo.shop.CheckoutFailedError",
   "http.request.method":"POST","http.route":"/orders/:orderId/checkout","url.path":"/orders/o-1001/checkout"}}
@@ -194,8 +197,10 @@ Correlation-Id: nvl-corr-482
 - **The cause is in the log on every row that logs the error.** The default logger of NestJS
   prints the whole chain with every own property, the `code` of the root error included
   (nvl-t485); so does `json: true`, as nested `cause` objects with a stack each (nvl-t493).
-  Leyyo's line has the three names and messages, the params of both of its own errors and one
-  stack with a `Caused by` section per level (nvl-t485, nvl-t486).
+  Leyyo's line has the three names and messages, the params of both of its own errors, the
+  `code`, `errno`, `syscall`, `address` and `port` of the root error as the `fields` of its entry
+  in `causes`, and one stack with a `Caused by` section per level, the frame of the root error
+  included (nvl-t485, nvl-t486).
 - **Which request it was is another matter.** The record of the default logger and the line of
   `json: true` have no method, no path, no route and no id: two failing checkouts differ only in
   their time (nvl-t487, nvl-t490, nvl-t494). The handler is there as the last frame of the stack,
@@ -272,13 +277,15 @@ DTO for the answer, a config section for the stock server and the three files of
 
 - **The cause chain itself**: equal. The default logger and `json: true` print every level with
   its stack (nvl-t485, nvl-t493).
-- **The fields of the root error**: ahead. `code: 'ECONNREFUSED'`, `errno`, `syscall`, `address`
-  and `port` are printed by the default logger and by `json: true`; Leyyo keeps the name and the
-  message of an error that is not its own (nvl-t485, nvl-t493). Here the message says the same;
-  an error whose `code` is not in its message would lose it on Leyyo.
+- **The fields of the root error**: equal (NestJS was ahead up to `@leyyo/core` 2.0.193).
+  `code: 'ECONNREFUSED'`, `errno`, `syscall`, `address` and `port` are printed by the default
+  logger and by `json: true`; Leyyo's line has the same five as the `fields` of the error's entry
+  in `causes` (nvl-t485, nvl-t493). NestJS prints every own property of the error; Leyyo writes
+  those five and `hostname` and keeps the others (`path`, a driver's `query`, ...) out of the
+  line, as the README of `@leyyo/core` lists them.
 - **A stack per error**: `json: true` gives each error of the chain its own `stack` field; Leyyo
-  has one stack with `Caused by` sections and the root error's line without frames (nvl-t485,
-  nvl-t493).
+  has one stack with `Caused by` sections (nvl-t485, nvl-t493). Both show the frame of the root
+  error, `at TCPConnectWrap.afterConnect`.
 - **What the caller of a 500 gets**: equal, nothing of the failure (nvl-t483). NestJS's body is
   two fields; Leyyo's adds the id and the time. Since `@leyyo/core` 2.0.165 it no longer names the
   service to a caller outside the platform (`services` is left out by default).
@@ -298,11 +305,10 @@ DTO for the answer, a config section for the stock server and the three files of
 
 ## Findings on the Leyyo side
 
-1. The own fields of an error that is not a Leyyo error (`code`, `errno`, `syscall`, `address`,
-   `port` of the `node:net` error) are not in the log line: its entry in `causes` is
-   `{"name":"Error","message":"connect ECONNREFUSED 127.0.0.1:…"}` (nvl-t485). The JSDoc of
-   `BaseError.from` says they move to `sensitive`; the README does not say that a `code` is lost
-   from the log.
+1. Fixed in `@leyyo/core` 2.0.194 (measured; 2.0.193 did not have it): the own fields of an
+   error that is not a Leyyo error (`code`, `errno`, `syscall`, `address`, `port` of the
+   `node:net` error) are in the log line, as the `fields` of its entry in `causes` (nvl-t485).
+   The README of `@leyyo/core` lists which fields are written and which stay out.
 2. Fixed in part in `@leyyo/core` 2.0.165: a `ServiceUnavailableError` of the application answers
    `HTTP/1.1 503 leyyo.core.ServiceUnavailableError` and
    `{"name":"leyyo.core.ServiceUnavailableError","message":"Service unavailable","params":{},"status":503,…}`
@@ -318,9 +324,9 @@ DTO for the answer, a config section for the stock server and the three files of
 4. A `Correlation-Id` that is not well-formed (2,000 characters; `nvl "482" <b>`) is replaced by
    a new UUID and no line says so: the caller's own id is in no line and in no answer
    (nvl-t501). What counts as well-formed is not in the README of `@leyyo/core`.
-5. The root error of the chain has no frames in Leyyo's stack
-   (`Caused by: Error: connect ECONNREFUSED 127.0.0.1:…` is its last line); the default logger of
-   NestJS prints its one frame, `at TCPConnectWrap.afterConnect` (nvl-t485).
+5. Fixed in `@leyyo/core` 2.0.194 (measured): the root error of the chain has its frame in
+   Leyyo's stack (`Caused by: Error: connect ECONNREFUSED 127.0.0.1:…` is followed by
+   `at TCPConnectWrap.afterConnect`), as the default logger of NestJS prints it (nvl-t485).
 
 ## Not measured
 

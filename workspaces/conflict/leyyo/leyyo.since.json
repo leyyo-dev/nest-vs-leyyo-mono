@@ -1,0 +1,20 @@
+{
+  "velo.shop.Customer": "2.0.0",
+  "velo.shop.Customer.cardNo": "2.0.0",
+  "velo.shop.Customer.email": "2.0.0",
+  "velo.shop.Customer.id": "2.0.0",
+  "velo.shop.Customer.phone": "2.0.0",
+  "velo.shop.Customer.shop": "2.0.0",
+  "velo.shop.CustomerEmail": "2.0.0",
+  "velo.shop.CustomerEmail.email": "2.0.0",
+  "velo.shop.CustomerEmail.id": "2.0.0",
+  "velo.shop.FieldTakenError": "2.0.0",
+  "velo.shop.NewCustomer": "2.0.0",
+  "velo.shop.NewCustomer.cardNo": "2.0.0",
+  "velo.shop.NewCustomer.email": "2.0.0",
+  "velo.shop.NewCustomer.phone": "2.0.0",
+  "velo.shop.NewCustomer.shop": "2.0.0",
+  "velo.shop.PrjConfig": "2.0.0",
+  "velo.shop.PrjConfig.host": "2.0.0",
+  "velo.shop.PrjConfig.port": "2.0.0"
+}

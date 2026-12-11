@@ -3,7 +3,12 @@
 // application's compiler settings and started from its own `dist/`.
 import { afterAll, beforeAll, describe, test } from 'vitest';
 import { strict as assert } from 'node:assert';
-import type { ShopApp, ShopReply, ShopRequest } from '@leyyo/nest-vs-leyyo-shared/testing';
+import type {
+  ShopApp,
+  ShopExit,
+  ShopReply,
+  ShopRequest,
+} from '@leyyo/nest-vs-leyyo-shared/testing';
 import { AppCopy } from './copies.ts';
 import { errorsAfter, serverOf, TEST_TIMEOUT_MS } from './servers.ts';
 import type { RenameEdit, TsServer } from './ts-server.ts';
@@ -88,6 +93,75 @@ const started = async <T>(
   } finally {
     copy.remove();
   }
+};
+
+/** Builds a copy and runs it until it stops on its own; removes it afterwards. */
+const refusedStart = async (copy: AppCopy): Promise<ShopExit> => {
+  try {
+    const build = await copy.build();
+    assert.equal(build.code, 0, build.output);
+    return await copy.apps.exit(copy.framework, 'main');
+  } finally {
+    copy.remove();
+  }
+};
+
+/**
+ * What Leyyo says when it refuses to start because `ReserveBike.extras` names `velo.shop.Extra`
+ * and no loaded module defines it: the error of the start, asserted whole. `near` are the
+ * registered names the error offers (since `@leyyo/core` 2.0.195); none by default.
+ */
+const assertUnknownExtra = (exit: ShopExit, near: readonly string[] = []): void => {
+  assert.equal(exit.code, 1, exit.output);
+  assert.doesNotMatch(exit.output, /"message":"application started"/);
+  const failed = exit.output
+    .split('\n')
+    .filter((line) => line.includes('"message":"application start failed"'));
+  assert.equal(failed.length, 1, exit.output);
+  const error = (
+    JSON.parse(failed[0] ?? '{}') as {
+      error: { name: string; code: string; message: string; params: Record<string, unknown> };
+    }
+  ).error;
+  assert.equal(error.name, 'leyyo.core.DeveloperError');
+  assert.equal(error.code, 'leyyo.core.handler.unknown-type');
+  assert.equal(
+    error.message,
+    'BikesController.reserve names a type no loaded module defines: "velo.shop.Extra" in the field ReserveBike.extras',
+  );
+  assert.deepEqual(
+    {
+      handler: error.params['handler'],
+      part: error.params['part'],
+      field: error.params['field'],
+      type: error.params['type'],
+      near: error.params['near'],
+    },
+    {
+      handler: 'BikesController.reserve',
+      part: 'input',
+      field: 'ReserveBike.extras',
+      type: 'velo.shop.Extra',
+      near: near.length === 0 ? undefined : near,
+    },
+  );
+  assert.deepEqual(
+    Object.keys(error.params).sort(),
+    [
+      'cause',
+      'field',
+      'fix',
+      'handler',
+      'hint',
+      'part',
+      'type',
+      ...(near.length === 0 ? [] : ['near']),
+    ].sort(),
+  );
+  assert.equal(
+    error.params['fix'],
+    `Import the module that defines velo.shop.Extra as a value (import { X } from '...', not import type) where BikesController.reserve is defined, or correct the FQN in the field ReserveBike.extras to the one the type has now (a renamed class or namespace); when the name comes from types.json, run leyyo gen again.${near.length === 0 ? '' : ` Near names registered now: ${near.join(', ')}.`}`,
+  );
 };
 
 describe('rename', { timeout: TEST_TIMEOUT_MS }, () => {
@@ -178,7 +252,7 @@ describe('rename', { timeout: TEST_TIMEOUT_MS }, () => {
     );
   });
 
-  test("[nvl-t531] the class of a DTO inside another: on NestJS every use follows and the schema of the OpenAPI document takes the new name; on Leyyo the FQN follows the class, @Field('velo.shop.Extra[]') does not, and the first request is a 500", async () => {
+  test("[nvl-t531] the class of a DTO inside another: on NestJS every use follows and the schema of the OpenAPI document takes the new name; on Leyyo the FQN follows the class, @Field('velo.shop.Extra[]') does not: the build passes and the start is refused with leyyo.core.handler.unknown-type, which names the handler, the field and the stale FQN, and the new FQN only when the new name keeps the word (BikeExtra is named, AddOn is not) (until the start resolved the type names of its handlers, common-1746, it started and answered the first request with a 500)", async () => {
     const [nestPlan, leyyoPlan] = await Promise.all([
       nest.rename(nest.place('src/extra.dto.ts', 'class ExtraDto', 'ExtraDto')),
       leyyo.rename(leyyo.place('src/extra.ts', 'class Extra', 'Extra')),
@@ -202,29 +276,23 @@ describe('rename', { timeout: TEST_TIMEOUT_MS }, () => {
     assert.deepEqual(nestRun.reply, { status: 201, body: ANSWER });
     assert.deepEqual(nestRun.schemas, ['AddOnDto', 'ReserveBikeDto', 'ReservationDto']);
 
-    // tsc and `leyyo-build manifest` pass (asserted in `started`) and the application starts.
-    const leyyoRun = await started(leyyoCopy, LEYYO_ENV, async (app) => {
-      const reply = await app.send(reservation());
-      const document = await documentOf(app, 'leyyo');
-      return { reply, document, output: await app.outputMatching(/leyyo\.core\.type\.unknown/) };
-    });
-    assert.equal(leyyoRun.reply.status, 500);
-    assert.equal((leyyoRun.reply.body as { name: string }).name, 'leyyo.core.InternalError');
-    assert.match(leyyoRun.output, /"code":"leyyo\.core\.type\.unknown"/);
-    assert.match(leyyoRun.output, /"message":"Unknown type \\"velo\.shop\.Extra\\""/);
-    // The document is still served: the schema of the class is gone under either name and the
-    // items of `extras` are described as anything; the log has no line about it.
-    const schemas = Object.keys(leyyoRun.document.components.schemas);
-    assert.deepEqual(
-      schemas.filter((name) => name.startsWith('velo.')),
-      ['velo.shop.Reservation'],
+    // tsc and `leyyo-build manifest` pass (asserted in `refusedStart`); the start resolves the type
+    // names of every mounted handler and stops, so no request is served and no document either.
+    const leyyoExit = await refusedStart(leyyoCopy);
+    assertUnknownExtra(leyyoExit);
+    // The error names the old FQN only: `AddOn` shares no word with `Extra`, so nothing says
+    // the class is `AddOn` now (no `near` in the params, no near name in the fix).
+    assert.doesNotMatch(leyyoExit.output, /AddOn|Near names|"near"/);
+
+    // A new name that keeps the word is offered, since `@leyyo/core` 2.0.195: `near` and the end
+    // of the fix name the FQN the class has now.
+    const keptCopy = new AppCopy('leyyo', 'class-kept');
+    keptCopy.apply(leyyoPlan, 'BikeExtra');
+    assert.match(
+      keptCopy.text('src/reserve-bike.ts'),
+      /@Field\('velo\.shop\.Extra\[\]'\)\n {2}extras!: BikeExtra\[\];/,
     );
-    assert.deepEqual(
-      leyyoRun.document.paths[LEYYO_ROUTE]?.post.requestBody.content['application/json'].schema
-        .properties?.['extras'],
-      { type: 'array', items: {} },
-    );
-    assert.doesNotMatch(leyyoRun.output, /AddOn/);
+    assertUnknownExtra(await refusedStart(keptCopy), ['velo.shop.BikeExtra']);
   });
 
   test("[nvl-t532] a field of the config: on NestJS the string key 'shop.currency' does not follow and the currency of the answer is empty, with no log; on Leyyo every use follows and the key of the environment moves to SHOP_CURRENCY_CODE, with a warning at the start", async () => {
@@ -347,7 +415,7 @@ describe('rename', { timeout: TEST_TIMEOUT_MS }, () => {
 
   // ESLint's `consistent-type-imports` (the repository's config) asks for `import type` when a
   // class is only named as a type; on Leyyo that is the case of a class named by its FQN string.
-  test("[nvl-t535] a class imported with `import type` and named in a decorator: on NestJS the editor underlines it (TS1361); on Leyyo @Field('velo.shop.Extra[]') needs no value, it builds and starts, and the first request is a 500", async () => {
+  test("[nvl-t535] a class imported with `import type` and named in a decorator: on NestJS the editor underlines it (TS1361); on Leyyo @Field('velo.shop.Extra[]') needs no value: nothing is underlined, it builds, and the start is refused with leyyo.core.handler.unknown-type, whose fix says to import the module as a value (until the start resolved the type names of its handlers, common-1746, it started and answered the first request with a 500)", async () => {
     assert.deepEqual(
       await errorsAfter(
         nest,
@@ -368,15 +436,6 @@ describe('rename', { timeout: TEST_TIMEOUT_MS }, () => {
     );
     const leyyoCopy = new AppCopy('leyyo', 'type-only');
     leyyoCopy.edit('src/reserve-bike.ts', "import './extra.ts';\n", '');
-    const leyyoRun = await started(leyyoCopy, {}, async (app) => {
-      const reply = await app.send(reservation());
-      return { reply, output: await app.outputMatching(/leyyo\.core\.type\.unknown/) };
-    });
-    assert.equal(leyyoRun.reply.status, 500);
-    assert.match(leyyoRun.output, /"message":"Unknown type \\"velo\.shop\.Extra\\""/);
-    assert.match(
-      leyyoRun.output,
-      /"fix":"Check the spelling of velo\.shop\.Extra; import the module that defines it before it is used, or pass the class itself instead of its name\."/,
-    );
+    assertUnknownExtra(await refusedStart(leyyoCopy));
   });
 });

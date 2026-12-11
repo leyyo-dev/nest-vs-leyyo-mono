@@ -30,12 +30,17 @@ export const bodies = {
   /** `tags` with 1,000,000 one-letter texts. */
   array: (): Buffer =>
     Buffer.from(`${HEAD},"tags":[${Array.from({ length: 1_000_000 }, () => '"a"').join(',')}]}`),
-  /** `options`, a free object, nested 10,000 levels deep. */
-  deepFree: (): Buffer =>
-    Buffer.from(`${HEAD},"options":${'{"a":'.repeat(10_000)}1${'}'.repeat(10_000)}}`),
-  /** `part`, a typed field whose type holds a `part` again, nested 10,000 levels deep. */
-  deepTyped: (): Buffer =>
-    Buffer.from(`${HEAD},"part":${'{"part":'.repeat(9_999)}{}${'}'.repeat(9_999)}}`),
+  /** `options`, a free object, with `levels` objects one inside the other: 10,000 levels deep. */
+  deepFree: (levels = 10_000): Buffer =>
+    Buffer.from(`${HEAD},"options":${'{"a":'.repeat(levels)}1${'}'.repeat(levels)}}`),
+  /**
+   * `part`, a typed field whose type holds a `part` again, with `levels` parts one inside the
+   * other: 10,000 levels deep. `innermost` is the JSON of the last part.
+   */
+  deepTyped: (levels = 10_000, innermost = '{}'): Buffer =>
+    Buffer.from(
+      `${HEAD},"part":${'{"part":'.repeat(levels - 1)}${innermost}${'}'.repeat(levels - 1)}}`,
+    ),
   /** The order itself with 100,000 more keys. */
   keys: (): Buffer => Buffer.from(`${HEAD},${keysOf(100_000)}}`),
   /** A valid order padded with spaces to an exact size. */
@@ -178,7 +183,7 @@ export const NEST = {
 interface Sample {
   /** The status of the answer to the hostile body. */
   readonly status: number;
-  /** The start of its body, a long run of `.part` shortened. */
+  /** The start of its body, a long run of `.part` or `.a` shortened (`.part×64`, `.a×64`). */
   readonly body: string;
   /** The size of its body, in bytes. */
   readonly answerBytes: number;
@@ -238,6 +243,7 @@ const sampleOf = async (framework: Framework, setup: Setup, body: Buffer): Promi
       status: answer.status,
       body: answer.text
         .replace(/(\.part){5,}/g, (run) => `.part×${String(run.length / 5)}`)
+        .replace(/(\.a){5,}/g, (run) => `.a×${String(run.length / 2)}`)
         .slice(0, 600),
       answerBytes: Buffer.byteLength(answer.text),
       ms: round(answer.ms),

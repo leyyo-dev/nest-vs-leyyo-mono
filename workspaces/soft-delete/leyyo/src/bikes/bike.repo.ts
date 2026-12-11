@@ -3,7 +3,7 @@ import { Repo } from '@leyyo/entity';
 import { Bike } from './bike.ts';
 
 /** The bikes in the entity store `main`. */
-@Injectable({ eager: true })
+@Injectable()
 export class BikeRepo extends Repo<Bike> {
   constructor() {
     super(Bike, { collection: 'bikes' });

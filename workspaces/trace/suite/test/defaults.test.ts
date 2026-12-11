@@ -37,6 +37,9 @@ const part = (line: Record<string, unknown>, key: string): Record<string, unknow
 const refused = (trace: Trace): string =>
   `connect ECONNREFUSED 127.0.0.1:${String(trace.run.stockPort)}`;
 
+/** The `errno` of the refused connection as NestJS prints it (it differs by platform). */
+const errnoOf = (log: string): number => Number(/errno: (-\d+),\n/.exec(log)?.[1]);
+
 describe('a 500 in production, the documented defaults', () => {
   beforeAll(async () => {
     [nest, leyyo] = await Promise.all([traceOf('nest', 'main'), traceOf('leyyo', 'main')]);
@@ -143,7 +146,7 @@ describe('a 500 in production, the documented defaults', () => {
     assert.equal(linesOf(leyyo.step('given').log).length, 2);
   });
 
-  test('[nvl-t485] the cause chain in the log: both name the three errors with their messages and the frames of the store and the service; NestJS also prints `code`, `errno`, `syscall`, `address` and `port` of the root error, Leyyo keeps its name and message only', () => {
+  test('[nvl-t485] the cause chain in the log: both name the three errors with their messages, the frames of the store and the service and the frame of the root error, and both carry its `code`, `errno`, `syscall`, `address` and `port`: NestJS as inspected text, Leyyo as the `fields` of its entry in `causes`', () => {
     const n = nest.step('given').log;
     assert.match(n, /ERROR \[ExceptionsHandler\] CheckoutFailedError: Checkout failed\n/);
     assert.match(n, / {2}\[cause\]: StockUnavailableError: The stock store is unavailable\n/);
@@ -165,7 +168,17 @@ describe('a 500 in production, the documented defaults', () => {
         message: 'The stock store is unavailable',
         params: { sku: 'bike-7', quantity: 1 },
       },
-      { name: 'Error', message: refused(leyyo) },
+      {
+        name: 'Error',
+        message: refused(leyyo),
+        fields: {
+          code: 'ECONNREFUSED',
+          errno: errnoOf(nest.step('given').log),
+          syscall: 'connect',
+          address: '127.0.0.1',
+          port: leyyo.run.stockPort,
+        },
+      },
     ]);
     const stack = String(error['stack']);
     assert.match(stack, /^CheckoutFailedError: Checkout failed\n {4}at OrderService\.place \(/);
@@ -173,10 +186,12 @@ describe('a 500 in production, the documented defaults', () => {
       stack,
       /\nCaused by: StockUnavailableError: The stock store is unavailable\n {4}at StockStore\.reserve \(/,
     );
-    assert.ok(stack.endsWith(`\nCaused by: Error: ${refused(leyyo)}`));
-    const line = JSON.stringify(failed('given'));
-    assert.equal(line.includes('errno'), false);
-    assert.equal(line.includes('syscall'), false);
+    assert.match(
+      stack.slice(stack.lastIndexOf('\nCaused by: ')),
+      new RegExp(
+        `^\\nCaused by: Error: ${refused(leyyo).replaceAll('.', '\\.')}\\n {4}at TCPConnectWrap\\.afterConnect [^\\n]*$`,
+      ),
+    );
   });
 
   test('[nvl-t486] the params of the errors in the log: both print them at each level; NestJS prints the two emails in clear, Leyyo masks both', () => {

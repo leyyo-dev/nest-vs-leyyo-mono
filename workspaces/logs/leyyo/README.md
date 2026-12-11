@@ -64,7 +64,12 @@ npm run template -w @leyyo/nest-vs-leyyo-logs-leyyo     # prints the Elasticsear
 `src/shop/log-setup.ts` is all the application writes for its log: `EcsSchemaProvider` with the
 user of the call on `user.id`, and the JSON format. `CheckoutDto`, `ReserveDto` and
 `OrderPlacedDto` mark `email` `@Pii()`. Nothing in the application is written for the correlation
-id, the trace, the route or the fields of the Kafka and cron lines.
+id, the trace, the route or the fields of the Kafka and cron lines. The entry of the stock service
+states why the runs of the stock count may be kept in memory
+(`schedulers.attachMemory('main', { memory: { reason } })`): since `@leyyo/scheduler` 2.0.62 a
+scheduler without a store does not start outside development and test without it
+(`leyyo.scheduler.memory-refused`), and with it every start writes the developer warning
+`leyyo.scheduler.memory.exception`.
 
 The stock service answers 422 (`OutOfStockError`) for more than 5 bikes and looks up the shelf of
 `bike-broken` over TCP (`SHELF_HOST`, `SHELF_PORT`; 127.0.0.1 and 7263 by default), which fails

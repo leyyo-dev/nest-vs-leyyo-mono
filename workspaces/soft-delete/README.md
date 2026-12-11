@@ -193,14 +193,27 @@ provider is attached`, and the row carried a provider of 16 lines that no call r
   create, the read, the delete and the recover of a call without credentials. The provider was
   removed from the sample. `GET /bikes/trash` is the one route of the row that needs a provider
   (see "The trash"); `staff.main.ts` attaches one for it.
-- **`@Injectable()` on the repository is not enough, and the message now says so** (nvl-t641).
-  With the repository's module imported in the entry point, the start fails with
-  `leyyo.entity.no-repository: velo.shop.Bike has no repository`. The repository registers when
-  it is created, and the container creates an `@Injectable()` class at its first use. With
-  `@leyyo/entity` 2.0.63 the fix named only the import that was already there; since 2.0.72 it
-  goes on: `an @Injectable() repository is made only when something injects it, so mark it
-@Injectable({ eager: true }) or create it at import (export const bikeRepo = new BikeRepo())`.
-  `@Injectable({ eager: true })` is what the row has.
+- **`@Injectable()` on the repository: fixed, for the tables in `@leyyo/entity` 2.0.92 and for a
+  start as production in 2.0.95** (nvl-t641). The repository registers when it is created, and the
+  container creates an `@Injectable()` class at its first use. Up to 2.0.91 every start of an
+  entry point that imports the repository's module failed with `leyyo.entity.no-repository:
+velo.shop.Bike has no repository` (with 2.0.63 the fix named only the import that was already
+  there; since 2.0.72 it named `@Injectable({ eager: true })` and creating it at import). Since
+  2.0.92 the plan of the schema makes every declared repository first, so the schema task and a
+  start as development worked and a start as production, which plans nothing, still stopped.
+  Since 2.0.95 every start makes the declared repositories once the stores are open, before the
+  entity controllers are checked. `lazy.main.ts`, whose repository is `@Injectable()` without
+  `eager` and is injected by nothing, now gives:
+  - the deploy step `leyyo run entity.schema` as production, on the empty schema: exit 0, the
+    tables `bikes`, `outbox` and `trashes` made;
+  - a start with `DEPLOY_ENV=production`, which plans no table: it starts and `GET /bikes`
+    answers 200 on the tables of the task;
+  - a start with `DEPLOY_ENV=development`, which plans the tables at the start: it starts and
+    `GET /bikes` answers 200.
+
+  The row carried `@Injectable({ eager: true })` on both repositories as the workaround; they are
+  plain `@Injectable()` now, and the row's line counts did not change. `lazy.main.ts` stays as the
+  entry that would fail again if a start stopped making the repositories.
 
 A third start failure came first and its message was enough: `leyyo.entity.missing-mode:
 velo.shop.Rental.bike: a relation or enum needs a mode`.
@@ -208,7 +221,7 @@ velo.shop.Rental.bike: a relation or enum needs a mode`.
 ## What each row writes
 
 Lines are code lines: no blank lines, no comments, as Prettier lays them out (nvl-t639). The
-Leyyo entry point that fails on purpose (`lazy.main.ts`, `lazy/`) is not counted; the entry
+Leyyo entry point of nvl-t641 (`lazy.main.ts`, `lazy/`) is not counted; the entry
 point with the security provider is its own line.
 
 | Part                                       | Leyyo                                                                                                   | NestJS                                                                              | NestJS, `@dataui/crud`                                                                         |

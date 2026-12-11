@@ -39,3 +39,7 @@ class JobClock {
 
 /** The clock of this process. */
 export const jobClock = new JobClock();
+
+/** Why the jobs entries keep their runs in memory although they are measured as production. */
+export const MEMORY_REASON =
+  'a single measured process: a shared store would add its driver to the packages it holds';

@@ -61,16 +61,20 @@ npm start -w @leyyo/nest-vs-leyyo-idempotency-leyyo   # dist/main.js; PRJ_PORT 7
 node dist/secured.main.js                             # in this folder: any other variant
 ```
 
-| Entry point (`src/*.main.ts`) | What it is                                                                                                               |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `main`                        | `POST /charges`, `/refunds` (`@Idempotent()`) and `/payments` (`@Idempotent({ required: true })`), `src/keyed/`          |
-| `secured.main`                | `POST /charges` behind `@leyyo/security` with the `jwt` scheme (`SECURITY_JWT_SECRET`), `src/secured/`                   |
-| `no-store.main`               | `main` without `idempotency.use(store)` and `locks.use(store)`; the start fails with `leyyo.caller.idempotency.no-store` |
+| Entry point (`src/*.main.ts`) | What it is                                                                                                      |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `main`                        | `POST /charges`, `/refunds` (`@Idempotent()`) and `/payments` (`@Idempotent({ required: true })`), `src/keyed/` |
+| `secured.main`                | `POST /charges` behind `@leyyo/security` with the `jwt` scheme (`SECURITY_JWT_SECRET`), `src/secured/`          |
 
-The keys and the running calls are kept in the memory of the process (`src/shop/stores.ts`:
-`memoryIdempotencyStore()` of `@leyyo/caller-testing`, `memoryLockStore()` of
-`@leyyo/lock-testing`); a service of several pods attaches `recordsIdempotencyStore()` and
-`recordsLockStore()` on its database instead. `CALLER_IDEMPOTENCY_TTL_MS` sets how long a key
+No store is attached: `@leyyo/caller-idempotency` keeps the keys, and `@leyyo/lock` the running
+calls, in the memory of the process, with a developer warning for each at the start. That runs
+under `DEPLOY_ENV=development` and `test`; elsewhere the start fails unless a reason
+is stated for both stores (`CALLER_IDEMPOTENCY_MEMORY_REASON`, `LOCK_MEMORY_REASON`): with neither,
+on one `leyyo.core.MultipleError` that names both stores by their messages, without a fix (since
+`@leyyo/caller-idempotency` 0.1.17); with one, on the developer error of the other store
+(`leyyo.lock.memory-refused` or `leyyo.caller.idempotency.memory-refused`), which names the fix. A service of several pods attaches
+`IdempotencyRecords` of `@leyyo/caller-idempotency-records` and `LockRecords` of
+`@leyyo/lock-records` on its database instead. `CALLER_IDEMPOTENCY_TTL_MS` sets how long a key
 lives (24 hours by default).
 
 `GET /ledger` answers how many charges and refunds were booked; `POST /ledger/provider` with

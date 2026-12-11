@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-upload",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "private": true,
   "description": "A file upload, NestJS next to Leyyo: where the bytes go while it runs, the limits and what the client gets, a client that leaves, the other form fields, the stored name",
   "keywords": [

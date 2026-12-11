@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-cold-start-leyyo",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Cold start: the Leyyo application of the topic, at 50 and at 200 routes",
   "keywords": [

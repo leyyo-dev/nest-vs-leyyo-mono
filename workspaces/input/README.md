@@ -25,7 +25,11 @@ class-validator 0.15.1, class-transformer 0.5.1, and as a row of its own CASL (`
 7.1.4); `@leyyo/core` 2.0.167, `@leyyo/server` 2.0.77 on `@leyyo/server-node` 2.0.22,
 `@leyyo/security` 2.0.33. The answers are those of these versions; the timings of part B were
 measured on 2026-12-03 on Node.js 26.12.1, `@leyyo/core` 2.0.150 and `@leyyo/server` 2.0.56 and
-were not measured again.
+were not measured again. The suite ran again on 2026-12-11 with `@leyyo/core` 2.0.194 and
+`@leyyo/server` 2.0.96: the statuses are the same, the texts of the 422 answers of part B changed
+(the reason is in the message, a free object that is too deep names the level; nvl-t218 to
+nvl-t221), and nothing was timed again. On `@leyyo/core` 2.0.196 (2026-12-11) the 422 for a
+typed field that is too deep has one problem and its limit is that of a free object (nvl-t220).
 
 The topic nearest in subject is `workspaces/validation`: it measures a field that is _not_ in the
 DTO under `whitelist: true` (A9, samples-t6, samples-t7). Here the field _is_ in the DTO, and the
@@ -373,7 +377,9 @@ Every process of every cell survived and answered the normal order with 201 righ
 
 The answers of the three Leyyo rows are those of `@leyyo/core` 2.0.160. Their time, CPU, RSS and
 loop columns, and the `results` file, are of the run on 2.0.150, where Leyyo answered **201** in
-the three setups and handed the object to the handler; the 422 was not timed.
+the three setups and handed the object to the handler; the 422 was not timed. The suite asserts
+that the 422 is answered sooner and with less CPU than NestJS's 500, beyond the spread of its own
+samples.
 
 Leyyo refuses it with a client error at its depth limit; NestJS answers a server error. Neither
 falls over.
@@ -383,14 +389,19 @@ falls over.
   process overflows while the body is turned into the DTO, the error is caught, and the next
   request is answered. It is a server error for a client's body, with no word about the depth.
 - Leyyo answers 422 with one problem, and the handler does not run. Since `@leyyo/core` 2.0.160
-  `INPUT_MAX_DEPTH` reaches an `unknown` value: 64 levels by default, 8 when set to 8. The
-  problem names the first level of the free object, not the level where the limit was passed, and
-  its sentence does not say the depth, which is only in `params.reason`:
+  `INPUT_MAX_DEPTH` reaches an `unknown` value: 64 levels by default, 8 when set to 8. On
+  `@leyyo/core` 2.0.194 the problem names the level where the limit was passed (`.a` 64 times
+  after `$.options`; 8 times with `INPUT_MAX_DEPTH=8`) and its sentence says the depth, which is
+  in `params.reason` too; the answer is 680 bytes for the 60 KB body:
 
   ```text
-  Expected unknown at $.options.a, got object
+  Expected unknown at $.options.a.a.….a, got object (deeper than 64 levels)
     reason  deeper than 64 levels
   ```
+
+  Before that version the problem named the first level (`$.options.a`) and the sentence ended at
+  `got object`. Where the limit is: 64 objects one inside the other below `options` are taken
+  with 201, 65 are refused.
 
 - Up to `@leyyo/core` 2.0.159 Leyyo answered 201 and handed the handler an object 10,000 levels
   deep, at 64 and at 8 (its README said that `unknown` values are kept as they came). The 201
@@ -409,18 +420,23 @@ falls over.
 | Leyyo  | and `INPUT_MAX_DEPTH=8`          | 422, `deeper than 8 levels`  | 3.8 (3.7–4.1)    | 8.8 (8.2–10.0)   | 122.5 (121.6–124.3) | 1.1 (1.1–1.3)    |
 
 Leyyo refuses it with a client error at its depth limit (+83% in time, +74% in CPU, beyond the
-spread); NestJS answers the same 500 with the same `RangeError` as above. The 422 of Leyyo has two
-problems, and the first reads oddly: it names a field that was not sent and a type that allows
-its absence, and the depth is only in `params.reason`:
+spread); NestJS answers the same 500 with the same `RangeError` as above. Since `@leyyo/core`
+2.0.195 the 422 of Leyyo has one problem, the first part past the limit, with the depth in its
+sentence:
 
 ```text
-Expected leyyo.core.PlainText | undefined at $.part.part.….part.name, got undefined
-  reason  deeper than 64 levels
-Expected velo.shop.Part | undefined at $.part.part.….part, got object
+Expected velo.shop.Part | undefined at $.part.part.….part, got object (deeper than 64 levels)
   reason  deeper than 64 levels
 ```
 
-The paths repeat `.part` 64 and 65 times; the answer is 1,999 bytes.
+The path repeats `.part` 65 times (9 times with `INPUT_MAX_DEPTH=8`); the answer is 1,096 bytes
+(534 with `INPUT_MAX_DEPTH=8`; 1,999 when the table was measured, with two problems). Where the
+limit is: 64 parts one inside the other are taken with 201 and the 65th is refused, exactly as a
+free object takes 64 objects below its field; a `name` in the 64th part, a level deeper, is taken
+too, and one that is not sent counts for nothing. Up to `@leyyo/core` 2.0.194 the answer had a
+second problem before this one, for the `name` that the 64th part did not send (`Expected
+leyyo.core.PlainText | undefined at ….name, got undefined (deeper than 64 levels)`, 2,006 bytes),
+and 63 parts passed where 64 were refused.
 
 #### Object with 100,000 keys (nvl-t221)
 
@@ -446,8 +462,9 @@ The paths repeat `.part` 64 and 65 times; the answer is 1,999 bytes.
   `forbidNonWhitelisted: true` answers 400 after 4.4 s with a 0.97 MB list of
   `property 0 should not exist`, `property 1 should not exist`, … Leyyo answers 422 in 70.7 ms:
   +98% in time and CPU, +15% in peak RSS, beyond the spread.
-- Leyyo's message has the limit only in `params.reason`; its sentence is
-  `Expected velo.shop.NewOrder at $, got object`, which does not say what was wrong.
+- Leyyo's sentence says the limit since `@leyyo/core` 2.0.194:
+  `Expected velo.shop.NewOrder at $, got object (more than 1000 keys)`; before, it ended at
+  `got object` and only `params.reason` said what was wrong.
 
 ### The largest bodies that fit each default limit (nvl-t217)
 
@@ -496,16 +513,22 @@ request (+18% in time, +26% in CPU) and takes ten times the bytes for it; its pe
   `authorizeWrite` answered it 200. (Up to 2.0.31 the rule alone protected nothing in a
   hand-written handler and nothing warned about it; that is fixed, nvl-t209.)
 - A field added without a rule is open, silently (nvl-t214).
-- The 422 for a free object that is too deep names its first level (`$.options.a`), not the level
-  where the limit was passed (nvl-t219). (Up to `@leyyo/core` 2.0.159 `INPUT_MAX_DEPTH` did not
-  reach a `Record<string, unknown>` field at all: 10,000 levels were answered 201.)
+- Fixed on `@leyyo/core` 2.0.195: a typed field took one level less than a free object (63 parts
+  one inside the other passed and the 64th was refused for a field it did not send, `Expected
+leyyo.core.PlainText | undefined at ….name, got undefined (deeper than 64 levels)`). Now both
+  take 64 levels and the 422 has one problem, the 65th object
+  (nvl-t219, nvl-t220). (Fixed on `@leyyo/core` 2.0.194: the 422 for a free object that is
+  too deep named its first level, `$.options.a`, not the level where the limit was passed. Up to
+  2.0.159 `INPUT_MAX_DEPTH` did not reach a `Record<string, unknown>` field at all: 10,000 levels
+  were answered 201.)
 - The key limit costs 67.5 ms of blocked event loop and 50 MB for a 0.85 MB body that is then
   refused (nvl-t221); with a full 1 MiB of keys 84.4 ms (nvl-t217).
-- The messages of the input limits carry the reason only in `params.reason`; the sentences
-  (`Expected velo.shop.NewOrder at $, got object`, `Expected Array<…> at $.tags, got array`,
-  `Expected unknown at $.options.a, got object`,
-  `Expected leyyo.core.PlainText | undefined at ….name, got undefined`) do not say it (nvl-t218
-  to nvl-t221).
+- (Fixed on `@leyyo/core` 2.0.194: the sentences of the input limits ended at `got object` /
+  `got array` / `got undefined` and carried the reason only in `params.reason`. They say it now:
+  `Expected Array<…> at $.tags, got array (more than 10000 items)`,
+  `Expected velo.shop.NewOrder at $, got object (more than 1000 keys)`,
+  `Expected unknown at $.options.a.….a, got object (deeper than 64 levels)`; nvl-t218 to
+  nvl-t221.)
 
 ## Where Leyyo is ahead
 
@@ -520,7 +543,9 @@ request (+18% in time, +26% in CPU) and takes ten times the bytes for it; its pe
   default, 10 and 60 times sooner than NestJS takes them (nvl-t218, nvl-t221); NestJS has no
   limit for the keys of an object, and its `@ArrayMaxSize` refuses after the work.
 - JSON 10,000 levels deep is a 422 on Leyyo and a 500 with a stack overflow on NestJS, in a typed
-  field (nvl-t220) and, since `@leyyo/core` 2.0.160, in a free object too (nvl-t219).
+  field (nvl-t220) and, since `@leyyo/core` 2.0.160, in a free object too (nvl-t219); the 422
+  has one problem, which says the depth in its sentence and names the level where the limit was
+  passed, and is answered sooner than the 500 beyond the spread.
 
 ## Code
 

@@ -18,9 +18,10 @@ writes its areas with a generator instead, since it needs the same application a
 areas), `../mistakes` (a route decorator on the wrong target at the start of the process,
 nvl-t107) and `../watch-loop` (the loop after a save, nvl-52: no watch mode is measured here).
 
-Tested (2026-12-04): Node.js 24.22.1, TypeScript 6.0.3; `@leyyo/core` 2.0.167, `@leyyo/server`
-2.0.77 on `@leyyo/server-node` 2.0.22, `@leyyo/common-http` 2.0.67, `@leyyo/security` 2.0.33,
-`@leyyo/cli` 2.0.115 (`leyyo gen`, through `@leyyo/cli-runner` 2.0.66), `@leyyo/build` 2.0.51
+Tested (2026-12-11; the times below were measured on 2026-12-04 with the versions their section
+names): Node.js 24.22.1, TypeScript 6.0.3; `@leyyo/core` 2.0.194, `@leyyo/server` 2.0.96 on
+`@leyyo/server-node` 2.0.27, `@leyyo/common-http` 2.0.71, `@leyyo/security` 2.0.35, `@leyyo/cli`
+2.0.120 (`leyyo gen`, through `@leyyo/cli-runner` 2.0.78), `@leyyo/build` 2.0.62
 (`leyyo-build manifest`); `@nestjs/common`, `@nestjs/core` and `@nestjs/platform-express` 12.6.3,
 `@nestjs/cli` 12.0.15, `@nestjs/mapped-types` 12.0.1, class-validator 0.15.1, class-transformer
 0.5.1, `@swc/core` 1.16.22, `@swc/cli` 0.8.2.
@@ -344,7 +345,7 @@ Three mistakes, each through every build command (the exit code, then the built 
 | -------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | -------------------------------------- |
 | A type error: the price of a new bike taken from its name, a string where a number is declared                                               | **fails** at `tsc`: `src/areas/bike/bike.service.ts(32,47): error TS2322: Type 'string' is not assignable to type 'number'.`; the manifest step is not reached; `tsc` has emitted, and that `dist` started answers `POST /bikes` with 500, `leyyo.core.handler.invalid-output`, `$.price: expected leyyo.core.Integer, got string` | **fails**: `src/areas/bikes/bikes.service.ts:18:44 - error TS2345: Argument of type 'string' is not assignable to parameter of type 'number'.` with the source line; `tsc` has emitted, and that `dist` started answers 201 with `"price":"Gravel"` | **passes**, `Successfully compiled: 15 files with swc`; the application answers 201 with `"price":"Gravel"`                                                          | **fails**: the same TS2345, `Found 1 type error(s) during compilation.`; SWC does not run, no `dist` | nvl-t974, nvl-t975, nvl-t976, nvl-t977 |
 | `@Get` above the class, where a method was meant                                                                                             | **passes** every step (`leyyo gen`, `tsc`, the manifest); the process stops at the import: `DeveloperError: @leyyo.http.Get cannot be used on a class (BikeController); allowed: method`                                                                                                                                           | **fails**: `src/areas/bikes/bikes.controller.ts:9:1 - error TS1238: Unable to resolve signature of class decorator when called as an expression.`                                                                                                   | **passes**; the process stops at the import: `TypeError: Cannot read properties of undefined (reading 'value')` in `request-mapping.decorator.js`, no line of NestJS | **fails**: the same TS1238                                                                           | nvl-t978, nvl-t979                     |
-| A misspelt name in the decorator that says what a field is: `@Field('leyyo.core.Intger')` on Leyyo, `@IsIntt()` of class-validator on NestJS | **passes** every step, and `leyyo gen --check` too; the application starts and logs nothing about it; `GET /bikes` is 200; the first `POST /bikes` is a 500, the log: `leyyo.core.type.unknown`, `Unknown type "leyyo.core.Intger"`                                                                                                | **fails**: `src/areas/bikes/dto/create-bike.dto.ts:1:10 - error TS2724: '"class-validator"' has no exported member named 'IsIntt'. Did you mean 'IsInt'?`                                                                                           | **passes**; the process does not start: `SyntaxError: The requested module 'class-validator' does not provide an export named 'IsIntt'`                              | **fails**: the same TS2724                                                                           | nvl-t980                               |
+| A misspelt name in the decorator that says what a field is: `@Field('leyyo.core.Intger')` on Leyyo, `@IsIntt()` of class-validator on NestJS | **passes** every step, and `leyyo gen --check` too; the process does not start: `application start failed`, `leyyo.core.handler.unknown-type`, `velo.shop.BikeController.create names a type no loaded module defines: "leyyo.core.Intger" in the field NewBikeDto.price`                                                          | **fails**: `src/areas/bikes/dto/create-bike.dto.ts:1:10 - error TS2724: '"class-validator"' has no exported member named 'IsIntt'. Did you mean 'IsInt'?`                                                                                           | **passes**; the process does not start: `SyntaxError: The requested module 'class-validator' does not provide an export named 'IsIntt'`                              | **fails**: the same TS2724                                                                           | nvl-t980                               |
 
 Reading it:
 
@@ -362,12 +363,19 @@ Reading it:
   class and what is allowed (nvl-t978; the message in full is in `../mistakes`, nvl-t107). SWC
   alone builds it, and the NestJS process then stops with a `TypeError` of a file of
   `@nestjs/common` (nvl-t979).
-- **The misspelt name.** NestJS is ahead on every builder: its validators are imported functions,
-  so tsc fails with the name it expected, and even the SWC build, which passes, gives a process
-  that does not start (nvl-t980). On Leyyo the built-in types of `@Field` are named in a string;
-  the build, the start and every other route are fine, and the first request to the route that
-  uses the field answers 500 (nvl-t980). The log names the type and how to fix it, but a test or
-  a caller has to reach that route first.
+- **The misspelt name.** NestJS is ahead on tsc and on SWC with `--type-check`: its validators
+  are imported functions, so the build fails with the name it expected (`Did you mean 'IsInt'?`).
+  On Leyyo the built-in types of `@Field` are named in a string, and no step of the build reads
+  it. The start does: it resolves the type names of every mounted handler and fails before the
+  server listens, with the handler, the field and the name (nvl-t980). It does not offer the name
+  meant: since `@leyyo/core` 2.0.195 this error names near types (`near` in its params and a
+  last sentence of its fix), but only among the registered classes and types, and a built-in
+  type such as `leyyo.core.Integer` is not one of them; so NestJS's
+  `Did you mean 'IsInt'?` stays ahead on the message too. That is where the SWC
+  build of NestJS, which passes, stops too, with a `SyntaxError` of Node.js at the import; so
+  against SWC alone the two are equal in when, and each message names what to change. Leyyo's
+  fix speaks of an import and of a renamed FQN, not of the name that was meant. On `@leyyo/core`
+  2.0.167 the Leyyo application started and the first request of that route was a 500.
 
 ## What silently breaks if a step is forgotten
 
@@ -384,9 +392,10 @@ Reading it:
 - **A decorator on the wrong target: NestJS is ahead** on tsc and on SWC with `--type-check`:
   the build fails with the file and the line (nvl-t979), where every step of the Leyyo build
   passes and the process stops at the import (nvl-t978).
-- **A misspelt name in a field decorator: NestJS is ahead** on every builder: tsc and SWC with
-  `--type-check` fail the build, SWC alone gives a process that does not start; the Leyyo build
-  and start pass, and the first request of that route is a 500 (nvl-t980).
+- **A misspelt name in a field decorator: NestJS is ahead** on tsc and on SWC with
+  `--type-check`, which fail the build and offer the name; the Leyyo build passes and the start
+  fails, without offering the name (the near names of `@leyyo/core` 2.0.195 do not cover built-in
+  types). Against SWC alone it is equal: both builds pass and neither process starts (nvl-t980).
 - **A type error: equal** between the Leyyo build, `nest build` on tsc and SWC with
   `--type-check`: all three fail (nvl-t974, nvl-t975, nvl-t977). SWC with `--type-check` is the
   only one that leaves no `dist` behind (nvl-t977).
@@ -425,10 +434,13 @@ against 1.11 s, a row that leaves out `leyyo gen` and the manifest (see "Reading
 ## Findings against Leyyo
 
 1. `@Field('leyyo.core.Intger')`, a misspelt built-in type, passes `leyyo gen`,
-   `leyyo gen --check`, `tsc` and `leyyo-build manifest`, and the start logs nothing; the first
-   request of the route answers 500, `leyyo.core.type.unknown`: `Unknown type "leyyo.core.Intger"`
-   (nvl-t980). The generator already reads every `@Field`; it could refuse a name that no
-   imported package defines.
+   `leyyo gen --check`, `tsc` and `leyyo-build manifest`; the start is refused with
+   `leyyo.core.handler.unknown-type` (nvl-t980; until the start resolved the type names of its
+   handlers the first request of the route answered 500, `leyyo.core.type.unknown`). The
+   generator already reads every `@Field`; it could refuse a name that no imported package
+   defines. On `@leyyo/core` 2.0.196 the error still does not offer `leyyo.core.Integer`: its
+   near names (2.0.195) are looked up among the registered classes and types, not among the
+   built-in types.
 2. `@Get('/extra')` above a class passes every step of `npm run build` (nvl-t978); known from
    `../mistakes` (nvl-t107), here for the build: no step of it looks at the target of a decorator.
 3. A failed `npm run build` leaves a `dist` that starts, without its manifest (nvl-t974): the

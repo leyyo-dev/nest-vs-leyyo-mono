@@ -140,7 +140,8 @@ after the other without waiting; no real time passes between them, so a week of 
 takes a few seconds. The week starts on Wednesday 2026-11-25 00:00 UTC, so the weekly call and the
 weekly job fall on hour 123. The jobs are driven, not timed by a library: Leyyo attaches
 `ManualSchedulerProvider` of `@leyyo/scheduler/testing`, which times nothing, and runs each due job
-with `scheduler.runDue(Job, at)`; NestJS stops the real timers of `@nestjs/schedule` after the
+with `scheduler.runDue(Job, at)`, its runs kept in the memory store with a stated reason (see "Not
+measured"); NestJS stops the real timers of `@nestjs/schedule` after the
 start and runs each due job with `fireOnTick()` of its `CronJob` (`waitForCompletion: true` on
 every `@Cron`, so the call waits for the run). Both go through `src/clock.ts`, an IPC listener that
 is only active under a parent with an IPC channel; its time of a run is taken inside the process.
@@ -780,15 +781,19 @@ config and errors across.
 - **Several pods.** `scheduler.lazy` imports a job only on the pod that claims its run; with one
   process here every run is claimed by it. On several pods the other pods would not load the job at
   all, which these numbers do not show.
-- **The run records of the memory store.** `memorySchedulerStore`, the default store of
-  `@leyyo/scheduler`, keeps every run record in a `Map` with no count limit (leyyo/scheduler-mono
-  `workspaces/base/src/store.ts`, `memorySchedulerStore`); the only removal is `purge(before)`,
-  which the scheduler calls after a run at most once a day for the runs older than 30 days
-  (`src/scheduler.ts`: `KEEP_DAYS` and `_purge`), and never while a hook keeps the history
-  (`keepsHistory`; scheduler-t310, scheduler-t76). It compares real time, so
-  in the compressed week nothing is purged; in a real week neither. A pod on the memory store holds
-  up to 30 days of run records (4,320 for a job every ten minutes) before it levels off. How much of
-  the heap growth above they are was not measured.
+- **The run records of the memory store.** The jobs entries keep their runs in the memory store of
+  `@leyyo/scheduler`, attached with its reason (`schedulers.attachMemory('main', { memory: { reason } })`
+  in every `src/jobs-*-main.ts`): since `@leyyo/scheduler` 2.0.62 a memory store outside
+  `development` and `test` is refused at start without one (`leyyo.scheduler.memory-refused`; it
+  was a warning), and the rows start as production. A store shared by the pods
+  (`SchedulerRecords.create().configure({ store: 'main' }).attach()` of `@leyyo/scheduler-records`)
+  would add a record store and its database driver to the packages each row holds, which is what
+  the topic counts; `@nestjs/schedule` keeps no run records at all. The memory store keeps at most
+  `SCHEDULER_MAX_RUNS_PER_JOB` runs per job (100; the oldest ended ones go first), so a pod on it
+  levels off at 100 records per job. The week above was measured on `@leyyo/scheduler` 2.0.42,
+  whose memory store had no count limit and held every run of the compressed week (1,008 of
+  reminders); how much of the heap growth of that week they are was not measured, and the week was
+  not measured again with the limit.
 - **`isolated` and process-only Node.js options.** `@Isolated()` starts its worker with
   `execArgv: process.execArgv` (the README of `@leyyo/core`, "Options"). Node.js refuses some
   options of a process in a worker's `execArgv` given explicitly (`ERR_WORKER_INVALID_EXEC_ARGV`),

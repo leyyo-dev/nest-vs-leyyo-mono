@@ -2,7 +2,6 @@
 // the `jwt` scheme), `POST /charges` is `@Idempotent()` as in `main`.
 import './shop/guard.ts';
 import './shop/app-setup.service.ts';
-import './shop/stores.ts';
 import './secured/shop-security.ts';
 import './shop/ledger.controller.ts';
 import './secured/charges.controller.ts';

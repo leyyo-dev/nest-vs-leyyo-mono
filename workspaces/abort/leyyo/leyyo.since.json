@@ -1,0 +1,14 @@
+{
+  "velo.shop.PrjConfig": "2.0.0",
+  "velo.shop.PrjConfig.host": "2.0.0",
+  "velo.shop.PrjConfig.port": "2.0.0",
+  "velo.shop.Quote": "2.0.0",
+  "velo.shop.Quote.available": "2.0.0",
+  "velo.shop.Quote.run": "2.0.0",
+  "velo.shop.Run": "2.0.0",
+  "velo.shop.Run.isDone": "2.0.0",
+  "velo.shop.Run.steps": "2.0.0",
+  "velo.shop.WarehouseConfig": "2.0.0",
+  "velo.shop.WarehouseConfig.baseUrl": "2.0.0",
+  "velo.shop.WarehouseConfig.timeoutMs": "2.0.0"
+}

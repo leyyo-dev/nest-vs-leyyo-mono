@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-list-leyyo",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "A list endpoint with paging, filters and sort: the Leyyo application",
   "keywords": [

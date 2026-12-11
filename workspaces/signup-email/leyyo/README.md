@@ -83,7 +83,10 @@ npx leyyo run core.schema -w @leyyo/nest-vs-leyyo-signup-email-leyyo
 ```
 
 Without the table the application does not start there (`leyyo.outbox.missing-table`, since
-`@leyyo/outbox` 2.0.5; before its port opens since 2.0.6).
+`@leyyo/outbox` 2.0.5; before its port opens since 2.0.6). A sign-up wakes the relay at its commit
+(since `@leyyo/outbox` 2.0.7), so the job reaches the queue at once and not at the relay's next
+round; a job the relay added twice is run once (since `@leyyo/queue` 2.0.73 the worker drops a
+second job of one `event-id`, kept in the table `leyyo_event` of the queue's schema).
 
 Five entry files are five rows of the topic: `main.ts` (as the READMEs give it, the job written
 with the customer through the outbox), `locale.main.ts` (with `@leyyo/i18n-locale`), `set.main.ts`

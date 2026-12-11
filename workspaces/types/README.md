@@ -25,6 +25,8 @@ on Express, `@nestjs/swagger` 12.1.3, class-validator 0.15.1, class-transformer 
 15.5.0, `@nestia/core` and `@nestia/sdk` 14.4.0, built by ttsc 0.39.1 on TypeScript 7.0.2;
 `@leyyo/core` 2.0.164, `@leyyo/server` 2.0.74 on `@leyyo/server-node` 2.0.22, `@leyyo/common-http`
 2.0.67, `@leyyo/doc-openapi` 2.0.30, `@leyyo/rule-types` 2.0.23, `@leyyo/cli` 2.0.111 (`leyyo gen`).
+The suite ran again on 2026-12-11 with `@leyyo/core` 2.0.194, `@leyyo/server` 2.0.96 and
+`@leyyo/common-http` 2.0.71: only the texts of two 422 answers changed (nvl-t197, nvl-t198).
 
 ## The rows
 
@@ -179,12 +181,16 @@ items typed, `gears` an `integer` from 1 to 30, the JSDoc of the interfaces as d
 Leyyo, 422, `params: { "type": "velo.shop.CreateBike" }`, the `items`:
 
 ```text
-leyyo.core.TypeMismatchError   Expected leyyo.core.PlainText at $.name, got string        reason: empty
-leyyo.core.TypeMismatchError   Expected leyyo.core.Integer at $.gears, got number         reason: not an integer
+leyyo.core.TypeMismatchError   Expected leyyo.core.PlainText at $.name, got string (empty)               reason: empty
+leyyo.core.TypeMismatchError   Expected leyyo.core.Integer at $.gears, got number (not an integer)       reason: not an integer
 leyyo.core.TypeMismatchError   Expected boolean | undefined at $.isElectric, got string
-leyyo.core.RuleViolationError  Must be an email address                                   path: $.email, rule: leyyo.core.Email
-leyyo.core.RuleViolationError  Must be an integer of at least 0                           path: $.priceCents, rule: leyyo.core.Integer
+leyyo.core.RuleViolationError  Must be an email address                                                  path: $.email, rule: leyyo.core.Email
+leyyo.core.RuleViolationError  Must be an integer of at least 0                                          path: $.priceCents, rule: leyyo.core.Integer
 ```
+
+The reason of a type problem is in its message since the batch of 2026-12-11 (`@leyyo/core`
+2.0.194 here); before, only `params.reason` carried it and both messages ended at `got string` /
+`got number`.
 
 NestJS, the class, 400:
 
@@ -325,8 +331,9 @@ newer is required.`
   `@leyyo/core` 2.0.161 to 2.0.163 with `@leyyo/server` 2.0.70 or later refused it with a 422
   whose only problem was `Expected leyyo.core.PlainText at $.name, got string`, with nothing that
   named the spaces as the reason. What is still refused says more: a name of only spaces is a
-  422 with `reason: empty`, as an empty name is (nvl-t198), and a number for the name
-  (`"name": 5`) is a 422 with `Expected leyyo.core.PlainText at $.name, got number`.
+  422 with `Expected leyyo.core.PlainText at $.name, got string (empty)` and `reason: empty`, as
+  an empty name is (nvl-t198), and a number for the name (`"name": 5`) is a 422 with
+  `Expected leyyo.core.PlainText at $.name, got number`.
 - **Texts are no longer cast to booleans and integers in a JSON body** (nvl-t200): fixed since
   `@leyyo/core` 2.0.161 with `@leyyo/server` 2.0.70, and the README of `@leyyo/core` now says how
   a JSON body and a text source (path, query, header) are read.

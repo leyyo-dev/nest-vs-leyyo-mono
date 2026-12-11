@@ -7,6 +7,8 @@ import { apps } from './apps.ts';
 import { mib, PRODUCTION, soak, type Soak } from './load.ts';
 
 const START_TIMEOUT_MS = 120_000;
+/** The last line of the start; the port answers a moment before it is written. */
+const STARTED = /"message":"application started".*\n/;
 
 describe('Leyyo: 20,000 requests of the mix', () => {
   let app: ShopApp;
@@ -14,6 +16,9 @@ describe('Leyyo: 20,000 requests of the mix', () => {
 
   beforeAll(async () => {
     app = await apps.start('leyyo', 'main', PRODUCTION);
+    // The server listens before the start is over, so the lines are counted once the start has
+    // written its last: a line of the start is not taken for a line of a request.
+    await app.outputMatching(STARTED, 10_000);
     seen = await soak(app);
   }, START_TIMEOUT_MS);
 
@@ -50,5 +55,19 @@ describe('Leyyo: 20,000 requests of the mix', () => {
   test('[nvl-t954] Leyyo in production writes no line for a request, the 404 and the 422 included', () => {
     assert.equal(seen.linesAfter, seen.linesBefore, app.output);
     assert.ok(seen.linesBefore > 0);
+    // The four lines of the start are all there is, the last of them the end of the start.
+    const lines = app.output.split('\n').filter((line) => line !== '');
+    assert.deepEqual(
+      lines.map((line) => (JSON.parse(line) as { message: string }).message),
+      ['config loaded', 'http server listening', 'providers', 'application started'],
+      app.output,
+    );
+    assert.equal(
+      lines.every(
+        (line) => (JSON.parse(line) as { context: { kind: string } }).context.kind === 'app',
+      ),
+      true,
+      app.output,
+    );
   });
 });

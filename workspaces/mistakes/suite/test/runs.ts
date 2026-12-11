@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process';
-import { existsSync, rmSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { createConnection, createServer } from 'node:net';
 import type { Framework, ShopReply, ShopRequest } from '@leyyo/nest-vs-leyyo-shared/testing';
 import { apps } from './apps.ts';
@@ -179,10 +179,34 @@ export const toolOf = (
     });
   });
 
+/** A line of a file the Leyyo build emitted, by the `file:line` an error gives as its `where`. */
+export const emittedLineOf = (where: string): string => {
+  const [file = '', line = '0'] = where.split(':');
+  return (
+    readFileSync(`${apps.folderOf('leyyo')}/${file}`, 'utf8').split('\n')[Number(line) - 1] ?? ''
+  );
+};
+
+/** The line of the frame of a stack that runs the given function in a file of the build. */
+export const frameLineOf = (output: string, name: string, file: string): string | undefined =>
+  new RegExp(`at ${name} \\(.*/${file.replaceAll('.', '\\.')}:(\\d+):`).exec(output)?.[1];
+
 /** The developer notes of an application, `.TODO.md` in the folder it runs from. */
 export const todoFile = {
   /** Whether the file is there. */
   exists: (framework: Framework): boolean => existsSync(`${apps.folderOf(framework)}/.TODO.md`),
+  /** The keys of its entries, in their order; none when the file is not there. */
+  keys: (framework: Framework): string[] => {
+    const file = `${apps.folderOf(framework)}/.TODO.md`;
+    return existsSync(file)
+      ? [...readFileSync(file, 'utf8').matchAll(/^- Key: `([^`]+)`$/gm)].map((m) => m[1] ?? '')
+      : [];
+  },
+  /** Its text; empty when the file is not there. */
+  text: (framework: Framework): string => {
+    const file = `${apps.folderOf(framework)}/.TODO.md`;
+    return existsSync(file) ? readFileSync(file, 'utf8') : '';
+  },
   /** Removes it, so the next run shows whether that run wrote it. */
   remove: (framework: Framework): void => {
     rmSync(`${apps.folderOf(framework)}/.TODO.md`, { force: true });
@@ -208,6 +232,8 @@ export interface LoggedError {
   readonly message: string;
   readonly params: Readonly<Record<string, unknown>>;
   readonly items?: readonly LoggedError[];
+  /** The stack as logged, with the `Caused by` and `Suppressed` headers of its causes. */
+  readonly stack?: string;
 }
 
 /** The error of the Leyyo log line with the given message. */

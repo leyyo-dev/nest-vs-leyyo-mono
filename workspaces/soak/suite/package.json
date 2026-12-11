@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-soak",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "A soak test, NestJS next to Leyyo: the same small shop API under a steady request mix, and whether the memory of the process grows",
   "keywords": [

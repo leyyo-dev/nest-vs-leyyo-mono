@@ -448,7 +448,7 @@ describe('the build of the community row', () => {
 
 describe('an interface as the DTO of a route', () => {
   test(
-    '[nvl-t197] a good listing whose name has spaces at its ends: Leyyo answers the fields of the answer type with the name trimmed (a name of only spaces and a number for the name are a 422), nestia answers the fields of the answer type, the NestJS class answers the body back',
+    '[nvl-t197] a good listing whose name has spaces at its ends: Leyyo answers the fields of the answer type with the name trimmed (a name of only spaces is a 422 whose message says "(empty)", a number for the name a 422), nestia answers the fields of the answer type, the NestJS class answers the body back',
     async () => {
       const body = { ...LISTING, isAdmin: true };
       const replies = await all(post('/listings', body));
@@ -475,13 +475,15 @@ describe('an interface as the DTO of a route', () => {
         { ...jsonOf(trimmed), id: undefined },
         { ...jsonOf(replies.leyyo), id: undefined },
       );
-      // What is still refused: a name that is empty once trimmed, and a number for the name.
+      // What is still refused: a name that is empty once trimmed, and a number for the name. The
+      // message carries the reason of the problem in brackets when it has one (the batch of
+      // 2026-12-11, `@leyyo/core` 2.0.194); `params.reason` says the same as before.
       const blank = await leyyo.send(post('/listings', { ...LISTING, name: '   ' }));
       assert.equal(blank.status, 422);
       assert.deepEqual(jsonOf(blank)['items'], [
         {
           name: 'leyyo.core.TypeMismatchError',
-          message: 'Expected leyyo.core.PlainText at $.name, got string',
+          message: 'Expected leyyo.core.PlainText at $.name, got string (empty)',
           params: {
             path: '$.name',
             expected: 'leyyo.core.PlainText',
@@ -523,7 +525,7 @@ describe('an interface as the DTO of a route', () => {
   );
 
   test(
-    '[nvl-t198] five bad values: each row names the fields it refuses',
+    '[nvl-t198] five bad values: each row names the fields it refuses, and Leyyo\'s two type problems with a reason say it in the message: "(empty)", "(not an integer)"',
     async () => {
       const body = { email: 'nope', name: '', gears: 2.5, priceCents: -1, isElectric: 'maybe' };
       const replies = await all(post('/listings', body));
@@ -531,11 +533,24 @@ describe('an interface as the DTO of a route', () => {
       assert.deepEqual(jsonOf(replies.leyyo)['params'], { type: 'velo.shop.CreateBike' });
       assert.deepEqual(problemsOf(replies.leyyo), [
         'Expected boolean | undefined at $.isElectric, got string',
-        'Expected leyyo.core.Integer at $.gears, got number',
-        'Expected leyyo.core.PlainText at $.name, got string',
+        'Expected leyyo.core.Integer at $.gears, got number (not an integer)',
+        'Expected leyyo.core.PlainText at $.name, got string (empty)',
         'Must be an email address',
         'Must be an integer of at least 0',
       ]);
+      // The reason is also a param of its own, for a client that does not read the message.
+      assert.deepEqual(
+        (jsonOf(replies.leyyo)['items'] as { params: { path: string; reason?: string } }[])
+          .map((i) => `${i.params.path}: ${String(i.params.reason)}`)
+          .sort(),
+        [
+          '$.email: undefined',
+          '$.gears: not an integer',
+          '$.isElectric: undefined',
+          '$.name: empty',
+          '$.priceCents: undefined',
+        ],
+      );
       assert.equal(replies.nest.status, 400);
       assert.deepEqual(messagesOf(replies.nest), [
         'email must be an email',

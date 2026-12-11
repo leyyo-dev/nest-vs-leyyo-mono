@@ -295,7 +295,7 @@ class FileChunkStore implements ChunkStore {
   }
 }
 
-/** A store of chunked uploads in the folder `SHOP_CHUNK_DIR`: `.store(fileChunkStore())`. */
+/** A store of chunked uploads in the folder `SHOP_CHUNK_DIR`: `chunkStores.attach(name, fileChunkStore())`. */
 export function fileChunkStore(): ChunkStore {
   return new FileChunkStore();
 }

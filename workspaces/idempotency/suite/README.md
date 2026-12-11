@@ -58,10 +58,10 @@ npm test -w @leyyo/nest-vs-leyyo-idempotency
 
 It needs no container: every row keeps its keys in the memory of its process.
 
-| File                 | Part                                                                            | Scenarios            |
-| -------------------- | ------------------------------------------------------------------------------- | -------------------- |
-| `test/retry.test.ts` | the same POST again: twice, at once, another body, after a 500, a 402, a 422    | nvl-t562 to nvl-t568 |
-| `test/keys.test.ts`  | no key, a required key, keys that are not valid, one key on two routes          | nvl-t569 to nvl-t571 |
-| `test/store.test.ts` | the lifetime, a restart, two processes, a forgotten store, production, the user | nvl-t572 to nvl-t576 |
+| File                 | Part                                                                                          | Scenarios            |
+| -------------------- | --------------------------------------------------------------------------------------------- | -------------------- |
+| `test/retry.test.ts` | the same POST again: twice, at once, another body, after a 500, a 402, a 422                  | nvl-t562 to nvl-t568 |
+| `test/keys.test.ts`  | no key, a required key, keys that are not valid, one key on two routes                        | nvl-t569 to nvl-t571 |
+| `test/store.test.ts` | the lifetime, a restart, two processes, no store set up, memory outside development, the user | nvl-t572 to nvl-t576 |
 
 The results, the messages and what was not measured are in `../README.md`.

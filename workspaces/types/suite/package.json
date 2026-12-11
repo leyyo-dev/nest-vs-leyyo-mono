@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-types",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "private": true,
   "description": "Generics and interfaces as DTOs, NestJS next to Leyyo: Page<T> validated, whitelisted and documented per item type, and an interface validated as it is written",
   "keywords": [

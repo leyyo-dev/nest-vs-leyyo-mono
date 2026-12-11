@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-sdk-leyyo-inventory",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "The Leyyo inventory service of the Velo bike shop: it serves the contract its SDK package publishes, in four versions, and relays to another inventory",
   "keywords": [

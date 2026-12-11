@@ -1,0 +1,16 @@
+{
+  "velo.shop.Bike": "2.0.0",
+  "velo.shop.Bike.id": "2.0.0",
+  "velo.shop.Bike.model": "2.0.0",
+  "velo.shop.Bike.price": "2.0.0",
+  "velo.shop.Bike.sku": "2.0.0",
+  "velo.shop.BikeId": "2.0.0",
+  "velo.shop.BikeId.id": "2.0.0",
+  "velo.shop.PrjConfig": "2.0.0",
+  "velo.shop.PrjConfig.host": "2.0.0",
+  "velo.shop.PrjConfig.port": "2.0.0",
+  "velo.shop.Rental": "2.0.0",
+  "velo.shop.Rental.bike": "2.0.0",
+  "velo.shop.Rental.customer": "2.0.0",
+  "velo.shop.Rental.id": "2.0.0"
+}

@@ -8,10 +8,10 @@ import './history.controller.ts';
 import './later.controller.ts';
 import { caller } from '@leyyo/caller';
 import { container, lifecycle, pipeline, registry } from '@leyyo/core';
-import { entityContext, entityLoops, OutboxRelay } from '@leyyo/entity';
+import { entityContext } from '@leyyo/entity';
+import { EntityOutbox } from '@leyyo/entity/outbox';
 import { PostgresRecordStore } from '@leyyo/record-postgres';
-import { dataProtection } from '@leyyo/protect';
-import { EntityKeyStore } from '@leyyo/protect-entity';
+import { ProtectEntity } from '@leyyo/protect-entity';
 import { Authenticate } from '@leyyo/security';
 import { JwtSecurityProvider } from '@leyyo/security-jwt';
 import { SQL_POSTGRES_CONFIG, SqlPostgres } from '@leyyo/sql-postgres';
@@ -21,14 +21,16 @@ const database = SqlPostgres.create().configure(SQL_POSTGRES_CONFIG).attach();
 PostgresRecordStore.create('main').database(database).schema('nvl_history').attach();
 // The values of `@Pii` fields go into the events protected; the key ring lives in the entity store
 // and is wrapped by `PROTECT_MASTER_KEYS` of the environment.
-dataProtection.configure({ store: new EntityKeyStore() });
+ProtectEntity.create().configure({ store: 'main' }).attach();
 // The key of the tokens is `SECURITY_JWT_SECRET` of the environment, never in the code.
 JwtSecurityProvider.create()
   .jwt({ issuers: ['https://id.velo.example'], audiences: ['velo-shop'] })
   .attach();
 
 entityContext.use({ user: () => caller.userId });
-entityLoops.add(new OutboxRelay({ handlers: [container.get(HistoryKeeper)] }));
+EntityOutbox.create()
+  .configure({ handlers: [container.get(HistoryKeeper)] })
+  .attach();
 pipeline.use(registry.get(Authenticate));
 
 await lifecycle.start();

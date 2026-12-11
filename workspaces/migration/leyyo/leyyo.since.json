@@ -1,0 +1,12 @@
+{
+  "velo.shop.Bike": "2.0.0",
+  "velo.shop.Bike.color": "2.0.0",
+  "velo.shop.Bike.currency": "2.0.0",
+  "velo.shop.Bike.id": "2.0.0",
+  "velo.shop.Bike.name": "2.0.0",
+  "velo.shop.Bike.price": "2.0.0",
+  "velo.shop.Bike.priceCents": "2.0.0",
+  "velo.shop.PrjConfig": "2.0.0",
+  "velo.shop.PrjConfig.host": "2.0.0",
+  "velo.shop.PrjConfig.port": "2.0.0"
+}

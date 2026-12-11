@@ -4,7 +4,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import { mkdir, mkdtemp, readdir, rm, stat, statfs } from 'node:fs/promises';
-import { request, type ClientRequest, type IncomingHttpHeaders } from 'node:http';
+import { request, type Agent, type ClientRequest, type IncomingHttpHeaders } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Framework, ShopApp } from '@leyyo/nest-vs-leyyo-shared/testing';
@@ -304,6 +304,7 @@ export interface FormFile {
  */
 export class FormUpload {
   private _sent = 0;
+  private _localPort = 0;
   private readonly _request: ClientRequest;
   private readonly _answer: Promise<Answer>;
   private readonly _open: Buffer;
@@ -314,6 +315,7 @@ export class FormUpload {
     path: string,
     private readonly _video: Video,
     file: FormFile = {},
+    agent?: Agent,
   ) {
     const boundary = `----velo${randomBytes(12).toString('hex')}`;
     this._open = Buffer.from(
@@ -328,9 +330,25 @@ export class FormUpload {
         'Content-Type': `multipart/form-data; boundary=${boundary}`,
         'Content-Length': String(this._open.length + _video.size + this._close.length),
       },
+      ...(agent === undefined ? {} : { agent }),
     });
     this._answer = answerOf(this._request, () => this._sent);
+    this._request.once('socket', (socket) => {
+      const note = (): void => {
+        this._localPort = socket.localPort ?? 0;
+      };
+      if (socket.connecting) {
+        socket.once('connect', note);
+      } else {
+        note();
+      }
+    });
     this._request.write(this._open);
+  }
+
+  /** The port of the client's end of the connection the form went over. */
+  get localPort(): number {
+    return this._localPort;
   }
 
   /** Whether an answer (or an error) came already. */
@@ -338,18 +356,48 @@ export class FormUpload {
     return this._request.destroyed || this._request.writableEnded;
   }
 
-  /** Sends the file up to `end` bytes (all of it by default); ends the form after its last byte. */
-  async sendTo(end = this._video.size): Promise<void> {
+  /**
+   * Sends the file up to `end` bytes (all of it by default); ends the form after its last byte.
+   * With `pauseMs` the client waits that long after every write, as one on a real network does:
+   * on loopback a client without it can have written everything before it reads its answer.
+   */
+  async sendTo(end = this._video.size, pauseMs = 0): Promise<void> {
     while (this._sent < end) {
       const bytes = this._video.read(this._sent, Math.min(WRITE_BYTES, end - this._sent));
       this._sent += bytes.length;
       if (!(await write(this._request, bytes))) {
         return;
       }
+      if (pauseMs > 0) {
+        await sleep(pauseMs);
+      }
     }
     if (this._sent >= this._video.size && !this.isOver) {
       this._request.end(this._close);
     }
+  }
+
+  /** How many bytes of the file the socket took so far. */
+  get sent(): number {
+    return this._sent;
+  }
+
+  /**
+   * Goes on sending slowly, `bytes` every `everyMs`, as a client that does not read its answer and
+   * keeps writing; resolves once the connection is gone (or the file is sent), with the time that
+   * took.
+   */
+  async trickle(bytes: number, everyMs: number): Promise<number> {
+    const started = Date.now();
+    while (this._sent < this._video.size) {
+      const next = this._video.read(this._sent, bytes);
+      if (this._request.socket?.destroyed !== false || !(await write(this._request, next))) {
+        break;
+      }
+      this._sent += next.length;
+      await sleep(everyMs);
+    }
+    return Date.now() - started;
   }
 
   /** Closes the connection where the request stands, as a client that leaves does. */
@@ -362,6 +410,25 @@ export class FormUpload {
     return this._answer;
   }
 }
+
+/** A `GET` through an agent: its status, and the port of the client's end of its connection. */
+export const getThrough = (
+  agent: Agent,
+  app: ShopApp,
+  path: string,
+): Promise<{ readonly status: number; readonly localPort: number }> =>
+  new Promise((resolve, reject) => {
+    const req = request(`${app.url}${path}`, { agent });
+    req.once('error', reject);
+    req.once('response', (response) => {
+      const localPort = response.socket.localPort ?? 0;
+      response.resume();
+      response.once('end', () => {
+        resolve({ status: response.statusCode ?? 0, localPort });
+      });
+    });
+    req.end();
+  });
 
 /** Sends a form whole and reads its answer. */
 export const postForm = async (

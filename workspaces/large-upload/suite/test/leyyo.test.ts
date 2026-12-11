@@ -2,6 +2,7 @@
 // while it arrives, what a size limit, a cut connection and three uploads at once do, and whether
 // the content is checked against the declared type.
 import { strict as assert } from 'node:assert';
+import { Agent } from 'node:http';
 import { join } from 'node:path';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, test } from 'vitest';
 import type { ShopApp } from '@leyyo/nest-vs-leyyo-shared/testing';
@@ -13,6 +14,7 @@ import {
   filesOf,
   filesWhen,
   FormUpload,
+  getThrough,
   growthWhen,
   hashOfFile,
   logLines,
@@ -59,8 +61,8 @@ describe('Leyyo: a large upload', () => {
   let partsBefore: readonly Kept[] = [];
 
   /** A form sent as a stream; its connection is gone when its test ends, however it ends. */
-  const form = (path: string, content = video): FormUpload => {
-    const upload = new FormUpload(app, path, content);
+  const form = (path: string, content = video, agent?: Agent): FormUpload => {
+    const upload = new FormUpload(app, path, content, {}, agent);
     forms.push(upload);
     return upload;
   };
@@ -243,31 +245,71 @@ describe('Leyyo: a large upload', () => {
   );
 
   test(
-    '[nvl-t874] Leyyo: 64 MiB against a limit of 16 MiB: a form is refused while the client still sends, a chunked upload before its first byte',
+    '[nvl-t874] Leyyo: 64 MiB against a limit of 16 MiB: a form gets its 413 while the client still sends, every time, and the connection is kept for a client that sends the rest and cut 5 s after the answer for one that goes on slowly; a chunked upload is refused before its first byte',
     async () => {
-      // Since @leyyo/server 2.0.91 the server closes the connection once the 413 is sent; a
-      // client that is still writing may get a reset in place of the answer (the first finding
-      // of the upload topic, nvl-t805). Such a try is sent again; the answer has to come once.
-      let answer: Awaited<ReturnType<ReturnType<typeof form>['answer']>> | undefined;
-      const resets: string[] = [];
-      for (let attempt = 0; attempt < 5 && answer === undefined; attempt++) {
-        const upload = form('/videos/clip');
-        upload.sendTo().catch(() => undefined);
-        answer = await upload.answer().catch((e: unknown) => {
-          const code = (e as { code?: string }).code ?? String(e);
-          assert.ok(code === 'ECONNRESET' || code === 'EPIPE', code);
-          resets.push(code);
-          return undefined;
-        });
+      // Since @leyyo/server 2.0.93 the 413 goes out once 8 MiB past the limit were read, and the
+      // rest of the form is read and dropped for at most `BODY_LINGER_MS` (5 s): no try gets a
+      // reset in place of the answer (2.0.91 and 2.0.92 closed at once, and a try in five did).
+      const agent = new Agent({ keepAlive: true, maxSockets: 1 });
+      try {
+        for (let attempt = 0; attempt < 5; attempt++) {
+          const upload = form('/videos/clip', video, agent);
+          const sending = upload.sendTo();
+          const answer = await upload.answer();
+          assert.equal(answer.error, undefined, `try ${String(attempt)}`);
+          assert.equal(answer.status, 413);
+          const refusal = answer.body as Refusal;
+          assert.equal(refusal.name, 'leyyo.http.UploadTooLargeError');
+          assert.equal(refusal.message, 'The file of video is larger than 16777216 bytes');
+          // The server answers once it read 8 MiB past the limit. How far this client got by then
+          // says nothing on loopback: writing as fast as the socket takes, it has often written
+          // all 64 MiB before it reads the answer (7 tries of 20 by hand; the paced client below
+          // shows the answer comes while the form is still on its way).
+          const sent = answer.sentWhenAnswered ?? 0;
+          assert.ok(sent >= 16 * MIB && sent <= VIDEO_BYTES, `answered at ${String(sent)}`);
+          assert.equal(answer.headers?.connection, 'keep-alive');
+          // The client sends the other half of the video after its answer, and the server takes
+          // all of it: the next request of the client is answered over the same connection (the
+          // agent has one, and the port of the client's end is the same).
+          await sending;
+          assert.equal(upload.sent, VIDEO_BYTES);
+          assert.ok(upload.localPort > 0);
+          assert.deepEqual(await getThrough(agent, app, '/probe/memory'), {
+            status: 200,
+            localPort: upload.localPort,
+          });
+        }
+      } finally {
+        agent.destroy();
       }
-      assert.ok(answer !== undefined, `no answer in five tries: ${resets.join(', ')}`);
-      assert.equal(answer.status, 413);
-      const refusal = answer.body as Refusal;
-      assert.equal(refusal.name, 'leyyo.http.UploadTooLargeError');
-      assert.equal(refusal.message, 'The file of video is larger than 16777216 bytes');
-      // The server reads 8 MiB past the limit; the rest is what the socket held.
-      const sent = answer.sentWhenAnswered ?? 0;
-      assert.ok(sent >= 16 * MIB && sent < 48 * MIB, `answered at ${String(sent)}`);
+      assert.deepEqual(await tempLeft(), []);
+      assert.deepEqual(await filesOf(dir.videos), []);
+
+      // A client that waits a millisecond after every write, as a network makes it: the 413 is
+      // there while more than a quarter of the form is still to be sent, in every try.
+      for (let attempt = 0; attempt < 5; attempt++) {
+        const paced = form('/videos/clip', video);
+        const sending = paced.sendTo(VIDEO_BYTES, 1);
+        const answer = await paced.answer();
+        assert.equal(answer.error, undefined, `paced try ${String(attempt)}`);
+        assert.equal(answer.status, 413);
+        const sent = answer.sentWhenAnswered ?? 0;
+        assert.ok(sent >= 16 * MIB && sent < 48 * MIB, `paced, answered at ${String(sent)}`);
+        await sending;
+        assert.equal(paced.sent, VIDEO_BYTES);
+      }
+      assert.deepEqual(await tempLeft(), []);
+
+      // A client that keeps writing slowly after the answer (64 KiB every 100 ms) cannot keep the
+      // server reading: its connection is cut 5 s after the 413 (5.0 s by hand), far from the end.
+      const slow = form('/videos/clip');
+      await slow.sendTo(32 * MIB);
+      const early = await slow.answer();
+      assert.equal(early.status, 413);
+      assert.equal(early.headers?.connection, 'keep-alive');
+      const cutAfterMs = await slow.trickle(64 * 1024, 100);
+      assert.ok(cutAfterMs >= 4_000 && cutAfterMs < 8_000, `cut after ${String(cutAfterMs)} ms`);
+      assert.ok(slow.sent < 40 * MIB, `sent ${String(slow.sent)}`);
       assert.deepEqual(await tempLeft(), []);
       assert.deepEqual(await filesOf(dir.videos), []);
 

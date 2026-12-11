@@ -1,0 +1,17 @@
+{
+  "velo.shop.Memory": "2.0.0",
+  "velo.shop.Memory.held": "2.0.0",
+  "velo.shop.Memory.producers": "2.0.0",
+  "velo.shop.Memory.rss": "2.0.0",
+  "velo.shop.PrjConfig": "2.0.0",
+  "velo.shop.PrjConfig.host": "2.0.0",
+  "velo.shop.PrjConfig.port": "2.0.0",
+  "velo.shop.Produced": "2.0.0",
+  "velo.shop.Produced.produced": "2.0.0",
+  "velo.shop.Run": "2.0.0",
+  "velo.shop.Run.isStopped": "2.0.0",
+  "velo.shop.Run.produced": "2.0.0",
+  "velo.shop.Tick": "2.0.0",
+  "velo.shop.Tick.note": "2.0.0",
+  "velo.shop.Tick.seq": "2.0.0"
+}

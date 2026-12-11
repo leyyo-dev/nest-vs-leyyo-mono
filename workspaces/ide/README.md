@@ -21,6 +21,8 @@ Tested (2026-12-03): Node.js 26.12.1, TypeScript 6.0.3 (`typescript/lib/tsserver
 12.1.3, class-validator 0.15.1, class-transformer 0.5.1; `@leyyo/core` 2.0.160, `@leyyo/server`
 2.0.69 on `@leyyo/server-node` 2.0.22, `@leyyo/common-http` 2.0.65, `@leyyo/doc-openapi` 2.0.30,
 and as a row of its own the tsserver plugin `@leyyo/cli-ts` 2.0.44.
+The suite ran again on 2026-12-11 with `@leyyo/core` 2.0.194, `@leyyo/server` 2.0.96 and
+`@leyyo/common-http` 2.0.71; the two rows that changed (nvl-t531, nvl-t535) say so.
 
 The NestJS side is written as its documentation tells: constructor injection by class, one
 custom provider with a string token (`{ provide: 'PRICE_LIST', useClass }` and
@@ -51,11 +53,11 @@ a build.
 | **Rename symbol, then build and run**                               |                                                                                             |                                                                                                                       |        |          |
 | A method of the service                                             | 2 places; answers as before                                                                 | 2 places; answers as before                                                                                           | equal  | nvl-t529 |
 | A field of the input DTO                                            | 3 places; the name on the wire and in the OpenAPI document changes, the old body is a 400   | 3 places; the same, the old body is a 422                                                                             | equal  | nvl-t530 |
-| The class of the DTO inside another                                 | 5 places; answers as before; the schema `ExtraDto` of the document becomes `AddOnDto`       | 3 places; the string keeps the old FQN: build and start pass, the first request is a 500                              | NestJS | nvl-t531 |
+| The class of the DTO inside another                                 | 5 places; answers as before; the schema `ExtraDto` of the document becomes `AddOnDto`       | 3 places; the string keeps the old FQN: the build passes, the start is refused and names the handler, field and FQN   | NestJS | nvl-t531 |
 | A field of the config                                               | 1 place; `'shop.currency'` is left behind: the currency of the answer is empty, no log      | 2 places, every use; the key of the environment moves with the field: the default is answered, a warning at the start | mixed  | nvl-t532 |
 | The path parameter                                                  | `@Param('bikeId')` cannot be renamed; the handler's parameter can, and nothing changes      | the `@Path()` field is renamed, `'/:bikeId'` is left behind: a warning at the start, the route answers 500            | NestJS | nvl-t533 |
 | The token                                                           | cannot be renamed; changed by hand at one of its two places it compiles and stops the start | 5 places; answers as before                                                                                           | Leyyo  | nvl-t534 |
-| A class under `import type`, named in a decorator                   | underlined: TS1361                                                                          | nothing underlined; build and start pass, the first request is a 500                                                  | NestJS | nvl-t535 |
+| A class under `import type`, named in a decorator                   | underlined: TS1361                                                                          | nothing underlined; the build passes, the start is refused and says to import the module as a value                   | NestJS | nvl-t535 |
 | **Completion in decorator arguments**                               |                                                                                             |                                                                                                                       |        |          |
 | The keys of an options object                                       | completed                                                                                   | completed                                                                                                             | equal  | nvl-t536 |
 | A string (token, route, config key, type name)                      | nothing completed; a misspelled one is not underlined                                       | the same                                                                                                              | equal  | nvl-t537 |
@@ -133,16 +135,35 @@ each side has for a changed contract.
 application answers as before, and the schema of the OpenAPI document changes its name from
 `ExtraDto` to `AddOnDto`, as it is the class name. On Leyyo `@Fqn(FQN)` gives the class its FQN
 from its name, so the FQN becomes `velo.shop.AddOn` while the string still says
-`velo.shop.Extra[]`. `tsc` and `leyyo-build manifest` pass and the application starts; the first
-request is answered `500 leyyo.core.InternalError`, with this in the log:
+`velo.shop.Extra[]`. `tsc` and `leyyo-build manifest` pass. The start resolves the type names of
+every mounted handler, down to the fields of its DTOs, and is refused (exit code 1, no request is
+served, no OpenAPI document either):
 
 ```
-"code":"leyyo.core.type.unknown","message":"Unknown type \"velo.shop.Extra\""
-"fix":"Check the spelling of velo.shop.Extra; import the module that defines it before it is used, or pass the class itself instead of its name."
+"message":"application start failed"
+"code":"leyyo.core.handler.unknown-type"
+"message":"BikesController.reserve names a type no loaded module defines: \"velo.shop.Extra\" in the field ReserveBike.extras"
+"fix":"Import the module that defines velo.shop.Extra as a value (import { X } from '...', not import type) where BikesController.reserve is defined, or correct the FQN in the field ReserveBike.extras to the one the type has now (a renamed class or namespace); when the name comes from types.json, run leyyo gen again."
 ```
 
-The OpenAPI document is still served: the schema of the class is in it under neither name and
-`extras` is `{ "type": "array", "items": {} }`, with no line in the log.
+The error names the handler, the field and the stale FQN; it does not name the class's new FQN
+(`velo.shop.AddOn`). Since `@leyyo/core` 2.0.195 it names near types, and the new name decides
+whether it is one: a registered type is near when it has the same class name in another
+namespace, when it is in the same namespace and one class name holds the other, or when it is
+two edits away. `AddOn` shares nothing with `Extra`, so the error is the one above, with no
+`near`. Renamed to `BikeExtra` instead, the same start says where the class went:
+
+```
+"near":["velo.shop.BikeExtra"]
+"fix":"… when the name comes from types.json, run leyyo gen again. Near names registered now: velo.shop.BikeExtra."
+```
+
+Until the start made this check the application started, the first request
+was answered `500 leyyo.core.InternalError` with `leyyo.core.type.unknown` in the log, and the
+OpenAPI document was served with `"items": {}` for `extras`. NestJS is still ahead on this row:
+its rename is complete and the application answers as before, where on Leyyo the developer learns
+of the place the editor left behind when the application is started, not in the editor and not at
+the build.
 
 **A field of the config** (nvl-t532). NestJS: the property of the namespace is renamed and
 `this.configService.get<string>('shop.currency')` is left behind; it answers `undefined`, the
@@ -182,10 +203,12 @@ inside `token<PriceList>(FQN.of('PriceList'))` is a string of its own and stays.
 `import type` when a class is only used as a type. On NestJS the class is a value in its
 decorators, and the editor underlines both uses: `TS1361: 'ExtraDto' cannot be used as a value
 because it was imported using 'import type'.` On Leyyo the class is named by a string, so nothing
-needs its value: with `import type { Extra }` alone the file compiles, the application starts, and
-the first request is the same `500` with `leyyo.core.type.unknown` as above, because nothing
-loaded `extra.ts`. The application of this topic imports the file a second time for that
-(`import './extra.ts';`).
+needs its value: with `import type { Extra }` alone the file compiles and the build passes, and
+the start is refused with the same `leyyo.core.handler.unknown-type` as above, because nothing
+loaded `extra.ts`; its fix says what to do (`import { X } from '...', not import type`). The
+application of this topic imports the file a second time for that (`import './extra.ts';`).
+NestJS says it one step earlier, in the editor; Leyyo at the start, where it used to be the first
+request.
 
 ## Completion
 
@@ -264,10 +287,12 @@ Lines without blanks and comments. The start of NestJS also uses the `bootstrap`
   strings that are neither completed nor checked (nvl-t537).
 - A DTO inside another is a class in NestJS's decorators: every use is found (nvl-t527) and
   follows a rename, after which the application answers as before (nvl-t531). Leyyo's
-  `@Field('velo.shop.Extra[]')` is not found and does not follow; the application builds, starts
-  and answers 500 on the first request.
+  `@Field('velo.shop.Extra[]')` is not found and does not follow; the application builds and
+  refuses to start, naming the handler, the field and the stale FQN; it names the FQN the class
+  has now only when the new name keeps the old one in it (`BikeExtra` yes, `AddOn` no).
 - A class under `import type` that a decorator needs is underlined on NestJS (TS1361); on Leyyo
-  the string needs no value, and the same 500 comes at the first request (nvl-t535).
+  the string needs no value, nothing is underlined, and the same refusal comes at the start
+  (nvl-t535).
 - The path parameter of NestJS is not linked to a field name, so a rename cannot break the route
   (nvl-t533); Leyyo's `@Path()` field is, and the renamed field closes the route, with a warning
   at the start.
@@ -276,12 +301,14 @@ Lines without blanks and comments. The start of NestJS also uses the `bootstrap`
 
 ## Findings on Leyyo
 
-1. A renamed DTO class leaves `@Field('velo.shop.Extra[]')` behind. Nothing reports it before the
-   first request: `tsc`, `leyyo-build manifest` and the start pass, the request is a 500 with
-   `leyyo.core.type.unknown` in the log, and the OpenAPI document is served with `"items": {}`
-   and no log line (nvl-t531).
-2. `import type` of a class that a `@Field('…')` names compiles and starts; the first request is
-   the same 500 (nvl-t535). The repository's lint rule asks for exactly this import: `All imports
+1. A renamed DTO class leaves `@Field('velo.shop.Extra[]')` behind. Neither the editor, `tsc` nor
+   `leyyo-build manifest` reports it; the start does, with `leyyo.core.handler.unknown-type`
+   (the handler, the field, the FQN and a fix), and stops. Since `@leyyo/core` 2.0.195 the fix
+   and `near` name the class's new FQN when the new name holds the old one (`velo.shop.BikeExtra`
+   for `Extra`); a rename to a name with no word in common (`AddOn`) is still not named. Before that check the first request
+   was a 500 and the OpenAPI document said `"items": {}` with no log line (nvl-t531).
+2. `import type` of a class that a `@Field('…')` names compiles and builds; the start is refused
+   with the same error (nvl-t535). The repository's lint rule asks for exactly this import: `All imports
 in the declaration are only used as types. Use \`import type\`` (`consistent-type-imports`).
 3. The type names of `@Field('…')` are neither completed nor checked in the editor, with or
    without `@leyyo/cli-ts` (nvl-t537, nvl-t538).

@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-list",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "private": true,
   "description": "A list endpoint with paging, filters and sort, NestJS next to Leyyo: which fields and operators each side accepts, what it does with a bad window, and whether its OpenAPI document says so",
   "keywords": [

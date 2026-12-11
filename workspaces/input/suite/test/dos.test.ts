@@ -153,6 +153,11 @@ describe('bodies made to exhaust a server', () => {
       assertAnswered(nest.defaults, 413);
       assertAnswered(leyyo.raised, 422);
       assert.equal(reasonOf(leyyo.raised), '$.tags: more than 10000 items');
+      // The message says the limit too, since `@leyyo/core` 2.0.194 (only `params.reason` did).
+      assert.match(
+        leyyo.raised.samples[0]?.body ?? '',
+        /"message":"Expected Array<…> at \$\.tags, got array \(more than 10000 items\)"/,
+      );
       assertAnswered(leyyo.tight, 422);
       assert.equal(reasonOf(leyyo.tight), '$.tags: more than 50 items');
       for (const cell of [nest.raised, nest.whitelist, nest.forbid]) {
@@ -175,7 +180,7 @@ describe('bodies made to exhaust a server', () => {
   );
 
   test(
-    '[nvl-t219] a free object nested 10,000 levels deep (60 KB, under both body limits): Leyyo answers 422 at 64 levels (8 with INPUT_MAX_DEPTH=8), INPUT_MAX_DEPTH reaches an unknown value; NestJS answers 500 with a RangeError in its log in every setup; both go on answering',
+    '[nvl-t219] a free object nested 10,000 levels deep (60 KB, under both body limits): Leyyo answers 422 in 680 bytes, sooner than NestJS beyond the spread, and its one problem names the level where the limit was passed ($.options.a×64, "deeper than 64 levels" in the message; 8 with INPUT_MAX_DEPTH=8); 64 levels pass and 65 do not; NestJS answers 500 with a RangeError in its log in every setup; both go on answering',
     async () => {
       const body = bodies.deepFree();
       const leyyo = {
@@ -191,19 +196,29 @@ describe('bodies made to exhaust a server', () => {
       };
       report(...Object.values(leyyo), ...Object.values(nest));
       // Since `@leyyo/core` 2.0.160 the depth limit reaches an `unknown` value too (up to 2.0.159
-      // the object was handed to the handler with 201 in every setup). The one problem names the
-      // first level of the free object, not the level where the limit was passed.
+      // the object was handed to the handler with 201 in every setup). On `@leyyo/core` 2.0.194
+      // the one problem names the level where the limit was passed (it named the first level,
+      // `$.options.a`, before) and its message says the reason (only `params.reason` did).
       for (const cell of [leyyo.defaults, leyyo.raised]) {
         assertAnswered(cell, 422);
-        assert.equal(reasonOf(cell), '$.options.a: deeper than 64 levels');
+        assert.equal(reasonOf(cell), '$.options.a×64: deeper than 64 levels');
         assert.match(
           cell.samples[0]?.body ?? '',
-          /"items":\[\{"name":"leyyo\.core\.TypeMismatchError","message":"Expected unknown at \$\.options\.a, got object","params":\{"path":"\$\.options\.a","expected":"unknown","actual":"object","reason":"deeper than 64 levels"\}\}\]/,
+          /"items":\[\{"name":"leyyo\.core\.TypeMismatchError","message":"Expected unknown at \$\.options\.a×64, got object \(deeper than 64 levels\)","params":\{"path":"\$\.options\.a×64","expected":"unknown","actual":"object","reason":"deeper than 64 levels"\}\}\]/,
+        );
+        // The answer does not grow with the body: 680 bytes for 60 KB.
+        assert.deepEqual(
+          cell.samples.map((s) => s.answerBytes),
+          cell.samples.map(() => 680),
         );
         assert.deepEqual(cell.samples[0]?.errors, []);
       }
       assertAnswered(leyyo.tight, 422);
-      assert.equal(reasonOf(leyyo.tight), '$.options.a: deeper than 8 levels');
+      assert.equal(reasonOf(leyyo.tight), '$.options.a×8: deeper than 8 levels');
+      assert.match(
+        leyyo.tight.samples[0]?.body ?? '',
+        /"message":"Expected unknown at \$\.options\.a×8, got object \(deeper than 8 levels\)"/,
+      );
       assert.deepEqual(leyyo.tight.samples[0]?.errors, []);
       for (const cell of Object.values(nest)) {
         assertAnswered(cell, 500);
@@ -213,12 +228,32 @@ describe('bodies made to exhaust a server', () => {
           /ERROR \[ExceptionsHandler\] RangeError: Maximum call stack size exceeded/,
         );
       }
+      // Leyyo's refusal costs less than NestJS's stack overflow, beyond the spread, in each setup
+      // both have.
+      assert.equal(leadOf(nest.defaults.ms, leyyo.defaults.ms), 'leyyo');
+      assert.equal(leadOf(nest.raised.ms, leyyo.raised.ms), 'leyyo');
+      assert.equal(leadOf(nest.defaults.cpuMs, leyyo.defaults.cpuMs), 'leyyo');
+      // Where the limit is: 64 objects one inside the other below `options` are taken, 65 are not.
+      const app = await apps.start('leyyo', 'dos.main');
+      try {
+        const atLimit = await send(app, 'POST', '/orders', bodies.deepFree(64));
+        const over = await send(app, 'POST', '/orders', bodies.deepFree(65));
+        assert.equal(atLimit.status, 201, atLimit.text);
+        assert.equal(
+          atLimit.text,
+          '{"bikeId":"gravel-one","tagCount":0,"optionCount":1,"partDepth":0}',
+        );
+        assert.equal(over.status, 422);
+        assert.match(over.text, /"reason":"deeper than 64 levels"/);
+      } finally {
+        await app.stop();
+      }
     },
     TEST_TIMEOUT_MS,
   );
 
   test(
-    '[nvl-t220] a typed field nested 10,000 levels deep (90 KB, under both body limits): Leyyo answers 422 at 64 levels (8 with INPUT_MAX_DEPTH=8); NestJS answers 500 with a RangeError in its log in every setup; both go on answering',
+    '[nvl-t220] a typed field nested 10,000 levels deep (90 KB, under both body limits): Leyyo answers 422 in 1,096 bytes, sooner than NestJS beyond the spread, and its one problem names the first part past the limit ($.part×65, "deeper than 64 levels" in the message; $.part×9 with INPUT_MAX_DEPTH=8); 64 parts pass and 65 do not, as in a free object; NestJS answers 500 with a RangeError in its log in every setup; both go on answering',
     async () => {
       const body = bodies.deepTyped();
       const leyyo = {
@@ -235,21 +270,63 @@ describe('bodies made to exhaust a server', () => {
       report(...Object.values(leyyo), ...Object.values(nest));
       for (const cell of [leyyo.defaults, leyyo.raised]) {
         assertAnswered(cell, 422);
-        assert.equal(reasonOf(cell), '$.part×64.name: deeper than 64 levels');
-        // The first of the two problems names a field that was not sent.
+        assert.equal(reasonOf(cell), '$.part×65: deeper than 64 levels');
+        // One problem, the first part past the limit, since `@leyyo/core` 2.0.195 (up to 2.0.194
+        // a second problem came before it, for the `name` that the 64th part did not send).
         assert.match(
           cell.samples[0]?.body ?? '',
-          /"message":"Expected leyyo\.core\.PlainText \| undefined at \$\.part×64\.name, got undefined"/,
+          /"items":\[\{"name":"leyyo\.core\.TypeMismatchError","message":"Expected velo\.shop\.Part \| undefined at \$\.part×65, got object \(deeper than 64 levels\)","params":\{"path":"\$\.part×65","expected":"velo\.shop\.Part \| undefined","actual":"object","reason":"deeper than 64 levels"\}\}\],"status":422,/,
         );
+        // The answer does not grow with the body: 1,096 bytes for 90 KB.
+        assert.deepEqual(
+          cell.samples.map((s) => s.answerBytes),
+          cell.samples.map(() => 1096),
+        );
+        assert.deepEqual(cell.samples[0]?.errors, []);
       }
       assertAnswered(leyyo.tight, 422);
-      assert.equal(reasonOf(leyyo.tight), '$.part×8.name: deeper than 8 levels');
+      assert.equal(reasonOf(leyyo.tight), '$.part×9: deeper than 8 levels');
+      assert.match(
+        leyyo.tight.samples[0]?.body ?? '',
+        /"items":\[\{"name":"leyyo\.core\.TypeMismatchError","message":"Expected velo\.shop\.Part \| undefined at \$\.part×9, got object \(deeper than 8 levels\)","params":\{"path":"\$\.part×9","expected":"velo\.shop\.Part \| undefined","actual":"object","reason":"deeper than 8 levels"\}\}\],"status":422,/,
+      );
+      assert.deepEqual(
+        leyyo.tight.samples.map((s) => s.answerBytes),
+        leyyo.tight.samples.map(() => 534),
+      );
+      assert.deepEqual(leyyo.tight.samples[0]?.errors, []);
       for (const cell of Object.values(nest)) {
         assertAnswered(cell, 500);
         assert.match(
           cell.samples[0]?.errors.join('\n') ?? '',
           /ERROR \[ExceptionsHandler\] RangeError: Maximum call stack size exceeded/,
         );
+      }
+      assert.equal(leadOf(nest.defaults.ms, leyyo.defaults.ms), 'leyyo');
+      assert.equal(leadOf(nest.raised.ms, leyyo.raised.ms), 'leyyo');
+      assert.equal(leadOf(nest.defaults.cpuMs, leyyo.defaults.cpuMs), 'leyyo');
+      // Where the limit is, since `@leyyo/core` 2.0.195: 64 parts one inside the other are taken,
+      // 65 are not, as in a free object (up to 2.0.194: 63 and 64). A field of the 64th part, a
+      // level deeper, adds nothing: sent as a text it is taken, not sent it is not counted.
+      const app = await apps.start('leyyo', 'dos.main');
+      try {
+        const atLimit = await send(app, 'POST', '/orders', bodies.deepTyped(64));
+        const named = await send(app, 'POST', '/orders', bodies.deepTyped(64, '{"name":"hub"}'));
+        const over = await send(app, 'POST', '/orders', bodies.deepTyped(65));
+        const taken = '{"bikeId":"gravel-one","tagCount":0,"optionCount":0,"partDepth":64}';
+        assert.equal(atLimit.status, 201, atLimit.text);
+        assert.equal(atLimit.text, taken);
+        assert.equal(named.status, 201, named.text);
+        assert.equal(named.text, taken);
+        assert.equal(over.status, 422);
+        const path = `$${'.part'.repeat(65)}`;
+        assert.equal(
+          over.text.slice(over.text.indexOf('"items":'), over.text.indexOf(',"status":')),
+          `"items":[{"name":"leyyo.core.TypeMismatchError","message":"Expected velo.shop.Part | undefined at ${path}, got object (deeper than 64 levels)","params":{"path":"${path}","expected":"velo.shop.Part | undefined","actual":"object","reason":"deeper than 64 levels"}}]`,
+        );
+        assert.equal(Buffer.byteLength(over.text), 1096);
+      } finally {
+        await app.stop();
       }
     },
     TEST_TIMEOUT_MS,
@@ -276,6 +353,10 @@ describe('bodies made to exhaust a server', () => {
       for (const cell of [leyyo.defaults, leyyo.raised]) {
         assertAnswered(cell, 422);
         assert.equal(reasonOf(cell), '$: more than 1000 keys');
+        assert.match(
+          cell.samples[0]?.body ?? '',
+          /"message":"Expected velo\.shop\.NewOrder at \$, got object \(more than 1000 keys\)"/,
+        );
       }
       assertAnswered(leyyo.tight, 422);
       assert.equal(reasonOf(leyyo.tight), '$: more than 50 keys');

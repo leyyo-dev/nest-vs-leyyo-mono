@@ -29,7 +29,9 @@ Apache Kafka in `ly-kafka-test`; `@nestjs/core` and `@nestjs/common` 12.6.3 on E
 2.0.22, `@leyyo/http` 2.0.50 on `@leyyo/http-fetch` 2.0.27, `@leyyo/broker` 2.0.66 on
 `@leyyo/broker-kafka` 2.0.35, `@leyyo/scheduler` 2.0.42 on `@leyyo/scheduler-croner` 2.0.17,
 `@leyyo/security` 2.0.31 with `@leyyo/security-jwt` 2.0.19, `@leyyo/caller` 2.0.16,
-`@leyyo/common-http` 2.0.67.
+`@leyyo/common-http` 2.0.67. Run again on 2026-12-11 with `@leyyo/core` 2.0.194, `@leyyo/server`
+2.0.96, `@leyyo/scheduler` 2.0.62, `@leyyo/log-ecs` 2.0.12 and `@leyyo/app-otel` 2.0.20; what
+changed with them is said where it is measured.
 
 ## The rows
 
@@ -67,7 +69,7 @@ templates, the indices, the data views, its Kafka topics and consumer groups at 
 
 | What                                         | NestJS, `json: true`                                 | nestjs-pino and ECS                                        | Leyyo                                                                       | Test               |
 | -------------------------------------------- | ---------------------------------------------------- | ---------------------------------------------------------- | --------------------------------------------------------------------------- | ------------------ |
-| Lines Elasticsearch took                     | 16 of 25: every line written with a field is refused | all 31 JSON lines; the first lines of NestJS are text      | all 41                                                                      | nvl-t783           |
+| Lines Elasticsearch took                     | 16 of 25: every line written with a field is refused | all 31 JSON lines; the first lines of NestJS are text      | all 44                                                                      | nvl-t783           |
 | A time field for Kibana                      | no: `timestamp` is a number (`long`)                 | `@timestamp`                                               | `@timestamp`                                                                | nvl-t784, nvl-t798 |
 | Correlation id                               | not in the index                                     | `req.id` (HTTP lines) and the hand-written `correlationId` | `ctx.correlationId`                                                         | nvl-t784, nvl-t785 |
 | Filters for one request across both services | none                                                 | two fields joined by `or`, or `trace_id` alone             | one                                                                         | nvl-t785, nvl-t786 |
@@ -85,7 +87,9 @@ templates, the indices, the data views, its Kafka topics and consumer groups at 
 | The Kafka listener's line                    | not in the index                                     | what the handler wrote, and the trace id                   | topic, group, partition, offset, handler, correlation id                    | nvl-t796           |
 | A cron run                                   | not in the index                                     | the job's line with its logger name                        | an id, a trace and the handler per run, and its outcome                     | nvl-t797           |
 
-The line counts are of one run (the cron job adds a line a second). The fields the table names
+The line counts are of one run (the cron job adds a line a second); one of Leyyo's 44 is the
+developer warning `leyyo.scheduler.memory.exception` of the stock service, new with
+`@leyyo/scheduler` 2.0.62 (see "Code"). The fields the table names
 are keywords, `aggregatable` in `_field_caps`; `http.response.status_code` is a `long`, and
 `ctx.fields`, `ctx.params` and `ctx.causes` are texts (nvl-t784).
 
@@ -223,7 +227,7 @@ The 500 in the stock service on Leyyo (the stack shortened):
  "message":"handler failed",…,
  "error":{"type":"velo.shop.ShelfUnavailableError","message":"The shelf is unavailable",
   "stack_trace":"ShelfUnavailableError: The shelf is unavailable\n    at ShelfStore.lookUp (…)\n    at async StockController.reserve (…)\n    …\nCaused by: Error: connect ECONNREFUSED 127.0.0.1:57903"},
- "ctx":{"causes":"[{\"name\":\"Error\",\"message\":\"connect ECONNREFUSED 127.0.0.1:57903\"}]",
+ "ctx":{"causes":"[{\"name\":\"Error\",\"message\":\"connect ECONNREFUSED 127.0.0.1:57903\",\"fields\":{\"code\":\"ECONNREFUSED\",\"errno\":-61,\"syscall\":\"connect\",\"address\":\"127.0.0.1\",\"port\":57903}}]",
   "params":"{\"sku\":\"bike-broken\"}","kind":"http","correlationId":"nvl-jaauptka-500",
   "fields":"{\"context\":\"http\",\"target\":\"StockController.reserve\",\"status\":500}"},
  "trace":{"id":"c376ad9dacea3e61fbb06fecd091d502"},"span":{"id":"f5e4efc767eaf48e"},
@@ -287,14 +291,20 @@ Lines without blank lines and comments, of `src/`:
 | What                                  | NestJS, `json: true` | nestjs-pino and ECS | Leyyo |
 | ------------------------------------- | -------------------- | ------------------- | ----- |
 | The two services, files               | 18                   | 19                  | 27    |
-| The two services, lines               | 308                  | 342                 | 358   |
+| The two services, lines               | 308                  | 342                 | 362   |
 | Of them, for the log                  | 14 (the two entries) | 48                  | 18    |
 | Lines that pass or log the id by hand | 12                   | 12                  | 0     |
 | Lines that mask personal data         | 0                    | 2 (`redact`)        | 3     |
 
 Leyyo's 18 lines are `log-setup.ts` (11) and `template.main.ts` (7), the entry that prints the
 template. Its file count is higher because a config, an error, a remote and a setup service are
-a file each.
+a file each. Four of Leyyo's 362 lines are new with `@leyyo/scheduler` 2.0.62: the entry of the
+stock service states why the runs of its job may be kept in memory
+(`schedulers.attachMemory('main', { memory: { reason } })`). Without them the service does not
+start with `NODE_ENV=production` (`leyyo.scheduler.memory-refused`; it started and warned
+before); with them every start writes a developer warning with the reason. `ScheduleModule` of
+NestJS keeps its jobs in memory too and asks for nothing: fewer lines and no failed start there,
+and nothing that tells the reader that every pod runs the job.
 
 ## Where NestJS is ahead or equal
 
@@ -305,7 +315,10 @@ a file each.
   (`isClear`); it was `[Redacted]` before `@leyyo/core` 2.0.176 (nvl-t793).
 - **The cause chain as structured fields**: the JSON logger of NestJS nests the causes with
   their own properties (`error.cause.code`), each a keyword in the index; Leyyo has them in one
-  text (nvl-t784, nvl-t790).
+  text (nvl-t784, nvl-t790). Since `@leyyo/core` 2.0.194 that text holds the `code`, `errno`,
+  `syscall`, `address` and `port` of the root error too (it had the name and the message only),
+  so a text search for `ECONNREFUSED` in `ctx.causes` finds the line; a term filter or an
+  aggregation by the code still works on the NestJS row only.
 - **Equal**: one trace id finds the request in both services, over HTTP and Kafka, on the pino row
   and, since `@leyyo/app-otel` 2.0.18, on Leyyo (nvl-t786, nvl-t800); the error class is a keyword
   on every row (nvl-t789); the logger name is a keyword on every row (nvl-t792); the service name

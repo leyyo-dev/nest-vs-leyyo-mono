@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-soak-leyyo",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "A soak test: the Leyyo application of the topic",
   "keywords": [

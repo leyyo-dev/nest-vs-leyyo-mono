@@ -1,6 +1,7 @@
 // Part B on Leyyo: the text server tells a process what changed through its webhook, and the
 // process reads those texts again.
 import { spawnSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, test } from 'vitest';
 import { strict as assert } from 'node:assert';
 import { until, type ShopApp } from '@leyyo/nest-vs-leyyo-shared/testing';
@@ -55,8 +56,16 @@ describe('texts changed through the webhook of the text server: Leyyo', () => {
   });
 
   test(
-    '[nvl-t290] Leyyo: the text server changes an error text and a validation text and tells one process; its next answers carry them in the language of the caller, and the other process keeps the old texts until it is told too',
+    '[nvl-t290] Leyyo: the processes start as staging with no store and no stated reason for the webhook, which keeps no ids and writes no memory line; the text server changes an error text and a validation text and tells one process; its next answers carry them in the language of the caller, a notice repeated with the same id runs again, and the other process keeps the old texts until it is told too',
     async () => {
+      // The pods run as `DEPLOY_ENV=staging` (`pods.ts`) and are up. `textWebhookApi` keeps no ids
+      // by default (`ids: false`): a notice only clears caches, so there is nothing to keep in
+      // memory, to refuse outside development and test or to warn of.
+      for (const pod of PODS) {
+        const output = pods.of(pod).output;
+        assert.doesNotMatch(output, /leyyo\.webhook\.receiver\.memory/, pod);
+        assert.doesNotMatch(output, /WEBHOOK_RECEIVER_MEMORY_REASON/, pod);
+      }
       for (const pod of PODS) {
         assert.deepEqual(
           await messagesOf(pods.of(pod), 'tr'),
@@ -69,6 +78,21 @@ describe('texts changed through the webhook of the text server: Leyyo', () => {
           pod,
         );
       }
+      const a = pods.of('pod-a');
+      const id = randomUUID();
+      text.set(ERRORS, {
+        OrderLockedError: {
+          en: 'Order {{orderId}} is being checked',
+          tr: 'Sipariş {{orderId}} denetleniyor',
+        },
+      });
+      assert.equal((await text.notify(a.url, [ERRORS], text.secret, id)).status, 204);
+      const first = await until(
+        () => messagesOf(a, 'tr'),
+        (m) => m[0] === 'Sipariş o-7 denetleniyor',
+        5_000,
+      );
+      assert.deepEqual(first, ['Sipariş o-7 denetleniyor', ['En az 1 olan bir tam sayı olmalı']]);
       text.set(ERRORS, {
         OrderLockedError: {
           en: 'Order {{orderId}} is being packed',
@@ -78,8 +102,8 @@ describe('texts changed through the webhook of the text server: Leyyo', () => {
       text.set(CORE_ERRORS, {
         'Integer#at-least': { en: 'Take {{min}} or more', tr: 'En az {{min}} alın' },
       });
-      const a = pods.of('pod-a');
-      assert.equal((await text.notify(a.url, [ERRORS, CORE_ERRORS])).status, 204);
+      // The same `webhook-id` again: it is not recognized as handled, the texts are read again.
+      assert.equal((await text.notify(a.url, [ERRORS, CORE_ERRORS], text.secret, id)).status, 204);
       const tr = await until(
         () => messagesOf(a, 'tr'),
         (m) => m[0] === 'Sipariş o-7 paketleniyor',

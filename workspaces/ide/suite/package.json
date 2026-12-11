@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-ide",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "The IDE experience, NestJS next to Leyyo: what the TypeScript language service finds, renames, completes and reports in the two applications",
   "keywords": [

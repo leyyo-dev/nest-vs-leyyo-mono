@@ -1,0 +1,22 @@
+{
+  "velo.shop.AddressDto": "2.0.0",
+  "velo.shop.AddressDto.city": "2.0.0",
+  "velo.shop.AddressDto.country": "2.0.0",
+  "velo.shop.CustomerApi": "2.0.0",
+  "velo.shop.CustomerApi.filter": "2.0.0",
+  "velo.shop.CustomerApi.list": "2.0.0",
+  "velo.shop.CustomerController": "2.0.0",
+  "velo.shop.CustomerController.filter": "2.0.0",
+  "velo.shop.CustomerController.list": "2.0.0",
+  "velo.shop.CustomerDto": "2.0.0",
+  "velo.shop.CustomerDto.address": "2.0.0",
+  "velo.shop.CustomerDto.email": "2.0.0",
+  "velo.shop.CustomerDto.givenName": "2.0.0",
+  "velo.shop.CustomerDto.id": "2.0.0",
+  "velo.shop.CustomerDto.isMember": "2.0.0",
+  "velo.shop.CustomerDto.joinedAt": "2.0.0",
+  "velo.shop.CustomerDto.points": "2.0.0",
+  "velo.shop.PrjConfig": "2.0.0",
+  "velo.shop.PrjConfig.host": "2.0.0",
+  "velo.shop.PrjConfig.port": "2.0.0"
+}

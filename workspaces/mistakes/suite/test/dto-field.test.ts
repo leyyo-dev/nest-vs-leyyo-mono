@@ -1,7 +1,15 @@
 // Mistake 4, side by side: a DTO field the framework knows nothing about.
 import { describe, test } from 'vitest';
 import { strict as assert } from 'node:assert';
-import { loggedFieldsOf, post, runOf, TEST_TIMEOUT_MS, toolOf } from './runs.ts';
+import {
+  emittedLineOf,
+  frameLineOf,
+  loggedFieldsOf,
+  post,
+  runOf,
+  TEST_TIMEOUT_MS,
+  toolOf,
+} from './runs.ts';
 
 describe('a DTO field with no type', () => {
   test(
@@ -38,7 +46,7 @@ describe('a DTO field with no type', () => {
   // Leyyo application (`leyyo-build manifest`) refuses it, so the file is in src/assets/unbuilt.
   // NestJS has no counterpart: its decorators read the type from the emitted metadata.
   test(
-    '[nvl-t111] mistake 4, @Field() with no type on Leyyo: tsc passes, the build step names the file, the line, the class and the field; run anyway, the import stops with leyyo.core.dto.no-type and names the field only',
+    '[nvl-t111] mistake 4, @Field() with no type on Leyyo: tsc passes, the build step names the file, the line, the class and the field; run anyway, the import stops with leyyo.core.dto.no-type, names the field only and the line of the emitted file that decorates it',
     async () => {
       const compile = await toolOf('leyyo', 'tsc', ['-p', 'src/assets/unbuilt/field-type']);
       assert.equal(compile.code, 0);
@@ -57,18 +65,29 @@ describe('a DTO field with no type', () => {
       assert.match(leyyo.output, /DeveloperError: @Field\(\) of comment has no type yet\n/);
       assert.match(leyyo.output, /'\$code': 'leyyo\.core\.dto\.no-type'/);
       assert.match(leyyo.output, /field: 'comment',/);
-      // The type the fix offers is an example, not the type of the field (a string).
       assert.match(
         leyyo.output,
-        /fix: "Run leyyo fill in the project, or write the type of comment yourself: @Field\('Record<string, number>'\)\."/,
+        /hint: 'Standard decorators carry no runtime type information; @Field\(\) is a placeholder that leyyo fill replaces with the TypeScript type of the field\.',/,
       );
-      // The line of `where` is the helper of tsc, as in mistakes 2 and 3.
-      const where = /where: 'dist\/unbuilt\/field-type\/src\/review\.dto\.js:(\d+)'/.exec(
+      // The fix says what the argument is and gives three forms of it, the first of which
+      // (`@Field('string')`) is the type of this field; it does not read the type itself.
+      assert.ok(
+        leyyo.output.includes(
+          `fix: "Run leyyo fill in the project, or write the TypeScript type of comment as the argument: @Field('string') for a string, @Field('number[]') for a list, @Field(AddressDto) for a DTO.",`,
+        ),
+      );
+      // `where` is the line of the emitted file that applies the decorators of the field, as in
+      // mistakes 2 and 3, not the helper of tsc.
+      const where = /where: '(dist\/unbuilt\/field-type\/src\/review\.dto\.js:(\d+))'/.exec(
         leyyo.output,
       );
-      const helper = /at __esDecorate \(.*\/review\.dto\.js:(\d+):/.exec(leyyo.output);
       assert.notEqual(where, null);
-      assert.equal(where?.[1], helper?.[1]);
+      assert.equal(where?.[2], frameLineOf(leyyo.output, '<static_initializer>', 'review.dto.js'));
+      assert.notEqual(where?.[2], frameLineOf(leyyo.output, '__esDecorate', 'review.dto.js'));
+      assert.match(
+        emittedLineOf(where?.[1] ?? ''),
+        /^\s+__esDecorate\(null, null, _comment_decorators, \{ kind: "field", name: "comment",/,
+      );
       assert.doesNotMatch(leyyo.output, /NewReviewDto|NewReview\b/);
     },
     TEST_TIMEOUT_MS,

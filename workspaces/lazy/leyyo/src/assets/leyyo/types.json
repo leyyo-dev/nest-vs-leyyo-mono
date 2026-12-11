@@ -43,5 +43,22 @@
     "velo.shop.ReportsController": [
       "velo.shop.ReportsService"
     ]
+  },
+  "injectSites": {
+    "velo.shop.AdminController": {
+      "velo.shop.AdminService": "src/records/admin.controller.ts:14"
+    },
+    "velo.shop.BillingController": {
+      "velo.shop.BillingService": "src/records/billing.controller.ts:14"
+    },
+    "velo.shop.NotificationsController": {
+      "velo.shop.NotificationsService": "src/records/notifications.controller.ts:14"
+    },
+    "velo.shop.RentalsController": {
+      "velo.shop.RentalsService": "src/records/rentals.controller.ts:14"
+    },
+    "velo.shop.ReportsController": {
+      "velo.shop.ReportsService": "src/records/reports.controller.ts:14"
+    }
   }
 }

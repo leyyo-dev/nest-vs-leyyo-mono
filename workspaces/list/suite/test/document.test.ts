@@ -160,7 +160,7 @@ describe('the OpenAPI document of a list', () => {
   );
 
   test(
-    '[nvl-t400] the filter and the answer in the documents: Leyyo types the envelope and both error answers but leaves the field, the operator and the direction as any text, and its where takes a condition or a group of conditions joined with OR (since @leyyo/common-http 2.0.68), which the route runs and the NestJS rows refuse; the NestJS document lists them as enums, as written by hand; nestjs-paginate has one parameter per allowed column',
+    '[nvl-t400] the filter and the answer in the documents: Leyyo types the envelope and both error answers but leaves the field, the operator and the direction as any text, and its where takes a condition or a group of conditions joined with OR (since @leyyo/common-http 2.0.68), which the route runs and the NestJS rows refuse; its envelope has an optional actions (any texts; on @leyyo/common-http 2.0.71, not on 2.0.69) that this route never sends, asked with actions=true or not; the NestJS document lists them as enums, as written by hand; nestjs-paginate has one parameter per allowed column',
     async () => {
       const schemas = objectOf(at(leyyo, 'components', 'schemas'));
       assert.deepEqual(
@@ -278,9 +278,20 @@ describe('the OpenAPI document of a list', () => {
         properties: {
           items: { type: 'array', items: { $ref: '#/components/schemas/velo.shop.CustomerDto' } },
           pagination: { $ref: '#/components/schemas/leyyo.http.HttpPagination' },
+          // What the caller may do with the list itself (`['create']`): an optional field of
+          // `HttpList` on `@leyyo/common-http` 2.0.71 (2.0.69 had none), any texts in the document.
+          actions: { type: 'array', items: { type: 'string', minLength: 1 } },
         },
         required: ['items', 'pagination'],
       });
+      // A route fills it with the third argument of `HttpList.of`; the route of the sample does
+      // not, so the answer has no `actions`, also when the call asks for it, and `actions` is no
+      // parameter of the document (nvl-t398 lists them: `limit`, `offset`).
+      for (const query of ['limit=1', 'limit=1&actions=true']) {
+        const reply = await list(shop.leyyo, query);
+        assert.equal(reply.status, 200);
+        assert.deepEqual(Object.keys(objectOf(reply.body)), ['items', 'pagination']);
+      }
       assert.deepEqual(
         Object.keys(objectOf(at(schemas, 'leyyo.http.HttpPagination', 'properties'))),
         ['limit', 'offset', 'total', 'more'],

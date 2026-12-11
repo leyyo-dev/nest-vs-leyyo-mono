@@ -15,21 +15,21 @@ Leyyo it is a fake central application that speaks the HTTP form of the hub
 (`test/hook-server.ts`) and a fake text server (`test/text-server.ts`); for NestJS it is whatever
 the row has: a route of the team, a file on the disk, the env file.
 
-Tested (2026-12-04): Node.js 24.22.1, TypeScript 6.0.3; `@nestjs/core` and `@nestjs/common` 12.6.3
+Tested (2026-12-11): Node.js 24.22.1, TypeScript 6.0.3; `@nestjs/core` and `@nestjs/common` 12.6.3
 on Express, `@nestjs/config` 12.1.1, nestjs-i18n 10.8.5, class-validator 0.15.1, nestjs-pino 5.3.2
-on pino 10.4.0 and pino-http 11.0.0; `@leyyo/core` 2.0.167, `@leyyo/app-hub` 2.0.21,
-`@leyyo/app-config` 2.0.21, `@leyyo/log-levels` 2.0.13, `@leyyo/http` 2.0.50 on
-`@leyyo/http-fetch` 2.0.27, `@leyyo/i18n-client` 2.0.18, `@leyyo/i18n-http` 2.0.14,
-`@leyyo/i18n-webhook` 2.0.15, `@leyyo/webhook-receiver` 0.1.8, `@leyyo/webhook-signature` 0.1.12,
-`@leyyo/caller-language` 2.0.12, `@leyyo/server` 2.0.77 on `@leyyo/server-node` 2.0.22.
+on pino 10.4.0 and pino-http 11.0.0; `@leyyo/core` 2.0.195, `@leyyo/app-hub` 2.0.23,
+`@leyyo/app-config` 2.0.22, `@leyyo/log-levels` 2.0.16, `@leyyo/http` 2.0.52 on
+`@leyyo/http-fetch` 2.0.27, `@leyyo/i18n-client` 2.0.19, `@leyyo/i18n-http` 2.0.14,
+`@leyyo/i18n-webhook` 2.0.18, `@leyyo/webhook-receiver` 0.1.10, `@leyyo/webhook-signature` 0.1.13,
+`@leyyo/caller-language` 2.0.14, `@leyyo/server` 2.0.96 on `@leyyo/server-node` 2.0.27.
 
 ## How each side is reached
 
-| Part       | Leyyo: packages and delivery form                                                                                                                                                                                                                                                                                                                                                             | NestJS                                                                                                                                         |
-| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| Log levels | `@leyyo/log-levels` (`logLevels.install()`) and `@leyyo/app-hub` (`hubAreas.logger(logLevels)`), opted in with `HUB_LOGGER_CAN_SET_LEVELS=true`. The hub runs over HTTP: `hub.use(httpHookTransport(client, { pollMs, instance }))` of `@leyyo/http`, so each process polls `GET /leyyo/hooks/logger.set-levels?mode=broadcast` of the central application. Commands are signed with Ed25519. | `Logger.overrideLogger(levels)` behind a route the team writes; a hand-written `ConsoleLogger` subclass; nestjs-pino's `PinoLogger.root.level` |
-| Texts      | `@leyyo/i18n-client` with `@leyyo/i18n-http` (the process reads its catalogs from the text server at its start, `isLive: true`) and `@leyyo/i18n-webhook` (`textWebhookApi`): the text server posts a signed notice (Standard Webhooks) to `POST /leyyo/i18n/changes` of one process, which names the catalogs; the process reads them again. The hub has no area for texts.                  | nestjs-i18n with `loaderOptions.watch: true`: it reads the files of a folder again when one changes. There is no push path                     |
-| Config     | `@leyyo/app-config` and `@leyyo/app-hub` (`hubAreas.config(configChanges, settingsChanges)`), opted in with `HUB_CONFIG_CAN_CHANGE=true`, over the same HTTP hub: the command comes on `config.change`, each process answers on `config.results` and declares its keys on `config.declared`                                                                                                   | `@nestjs/config`: `ConfigModule.forRoot({ envFilePath })` reads the file when the module is made                                               |
+| Part       | Leyyo: packages and delivery form                                                                                                                                                                                                                                                                                                                                                                                                        | NestJS                                                                                                                                         |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Log levels | `@leyyo/log-levels` (`logLevels.install()`) and `@leyyo/app-hub` (`hubAreas.logger(logLevels)`), opted in with `HUB_LOGGER_CAN_SET_LEVELS=true`. The hub runs over HTTP: `hub.use(httpHookTransport(client, { pollMs, instance }))` of `@leyyo/http`, so each process polls `GET /leyyo/hooks/logger.set-levels?mode=broadcast` of the central application. Commands are signed with Ed25519.                                            | `Logger.overrideLogger(levels)` behind a route the team writes; a hand-written `ConsoleLogger` subclass; nestjs-pino's `PinoLogger.root.level` |
+| Texts      | `@leyyo/i18n-client` with `@leyyo/i18n-http` (the process reads its catalogs from the text server at its start, `isLive: true`) and `@leyyo/i18n-webhook` (`textWebhookApi`): the text server posts a signed notice (Standard Webhooks) to `POST /leyyo/i18n/changes` of one process, which names the catalogs; the process reads them again. The webhook keeps no ids of the notices and needs no store. The hub has no area for texts. | nestjs-i18n with `loaderOptions.watch: true`: it reads the files of a folder again when one changes. There is no push path                     |
+| Config     | `@leyyo/app-config` and `@leyyo/app-hub` (`hubAreas.config(configChanges, settingsChanges)`), opted in with `HUB_CONFIG_CAN_CHANGE=true`, over the same HTTP hub: the command comes on `config.change`, each process answers on `config.results` and declares its keys on `config.declared`                                                                                                                                              | `@nestjs/config`: `ConfigModule.forRoot({ envFilePath })` reads the file when the module is made                                               |
 
 A process of the Leyyo application is one more poller of the hub, so a command reaches every
 process with no list of pods on the sender's side. A NestJS route reaches the process that
@@ -96,6 +96,17 @@ The todo expected a text that lost its placeholder to be refused. Neither side d
 
 Findings on the Leyyo side:
 
+- The webhook needs nothing more than its route and its secret (nvl-t290): since
+  `@leyyo/i18n-webhook` 2.0.18 `textWebhookApi` keeps no ids of the notices it handled
+  (`ids: false` by default), so it needs no store and no stated reason, and the processes of this
+  topic start as `staging` with no database and no `leyyo.webhook.receiver.memory*` line. A notice
+  repeated with the same `webhook-id` runs again, which is harmless: it only clears caches and the
+  texts are read again. `ids: 'main'` turns the deduplication back on, with the store rules of
+  `@leyyo/webhook-receiver` (a store shared by the pods, or a stated reason for memory outside
+  `development` and `test`). Short history: on `@leyyo/webhook-receiver` 0.1.9 with
+  `@leyyo/i18n-webhook` 2.0.17 the ids were kept by default and the start was refused in `staging`
+  (`leyyo.webhook.receiver.memory-refused`) without a database or
+  `WEBHOOK_RECEIVER_MEMORY_REASON`; fixed in `@leyyo/i18n-webhook` 2.0.18.
 - With `@leyyo/security` loaded (one `@Public()` route is enough), the application that mounts
   `textWebhookApi` as the README of `@leyyo/i18n-webhook` shows does not start (nvl-t291):
   `"message":"application start failed"`, `"code":"leyyo.security.auth.no-authentication"`,
@@ -160,7 +171,8 @@ Lines without blanks and comments. Both applications share the same probe routes
 ## Where NestJS is ahead or equal
 
 - **Texts need less.** nestjs-i18n with `watch: true` changes texts while running with one option
-  and no server; on Leyyo the same takes a text server, a client, a webhook route and a secret.
+  and no server; on Leyyo the same takes a text server, a client, a webhook route and a secret
+  (nothing more since `@leyyo/i18n-webhook` 2.0.18: no store and no stated reason, nvl-t290).
   Where the texts are files shipped to every pod (a mounted ConfigMap), the watch reaches every
   pod with nothing more.
 - **Placeholders: equal.** Neither side checks a changed text against its placeholders (nvl-t292,

@@ -56,6 +56,11 @@ Prometheus metrics out of the box: the Leyyo application of the topic: Leyyo on 
 server, a Kafka listener (`@leyyo/broker-kafka`), a queue worker on BullMQ (`@leyyo/queue-bullmq`),
 the bikes on PostgreSQL (`@leyyo/sql-postgres`) behind a Redis cache (`@leyyo/cache-redis`), a job
 every two seconds (`@leyyo/scheduler-croner`), and `@leyyo/app-infra` for the metrics.
+`src/shop.ts` states why the runs of that job may be kept in memory
+(`schedulers.attachMemory('main', { memory: { reason } })`): since `@leyyo/scheduler` 2.0.62 a
+scheduler without a store does not start outside development and test without it
+(`leyyo.scheduler.memory-refused`), and with it every start writes the developer warning
+`leyyo.scheduler.memory.exception`.
 
 ```sh
 npm run build -w @leyyo/nest-vs-leyyo-metrics-leyyo

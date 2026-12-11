@@ -57,18 +57,18 @@
 
 A nightly job across pods: the Leyyo application of the topic. The sales report of Velo every
 night at 02:00 in Europe/Istanbul, a `@Scheduler` class timed by `@leyyo/scheduler-croner`, its
-runs claimed in `@leyyo/scheduler-records` and kept apart by a lock of `@leyyo/lock-records`, both
-on PostgreSQL (`SQL_POSTGRES_*`).
+runs claimed in `@leyyo/scheduler-records` (`SchedulerRecords`) and kept apart by a lock of
+`@leyyo/lock-records` (`LockRecords`), both on PostgreSQL (`SQL_POSTGRES_*`).
 
-| Entry                    | What it is                                                                     |
-| ------------------------ | ------------------------------------------------------------------------------ |
-| `main.ts`                | the job as the READMEs set it up for more than one pod                         |
-| `recover.main.ts`        | the job with `delivery: 'at-least-once'` and `misfirePolicy: 'run-once'`       |
-| `memory.main.ts`         | the shared store forgotten: the runs in the memory of each pod                 |
-| `memory-recover.main.ts` | the shared store forgotten and a job that asks for a takeover: the start fails |
-| `lockless.main.ts`       | the lock store forgotten: the start fails                                      |
-| `typo.main.ts`           | a typing mistake in the time zone: the start fails                             |
-| `dst.main.ts`            | a script: when `0 2 * * *` in Europe/Berlin is due around the clock changes    |
+| Entry                    | What it is                                                                                                                                                   |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `main.ts`                | the job as the READMEs set it up for more than one pod                                                                                                       |
+| `recover.main.ts`        | the job with `delivery: 'at-least-once'` and `misfirePolicy: 'run-once'`                                                                                     |
+| `memory.main.ts`         | the shared store forgotten: the runs in the memory of each pod, with a warning under `test`; as production the start fails without `SCHEDULER_MEMORY_REASON` |
+| `memory-recover.main.ts` | the shared store forgotten and a job that asks for a takeover: the start fails                                                                               |
+| `lockless.main.ts`       | the lock store (`LockRecords`) forgotten: the start fails                                                                                                    |
+| `typo.main.ts`           | a typing mistake in the time zone: the start fails                                                                                                           |
+| `dst.main.ts`            | a script: when `0 2 * * *` in Europe/Berlin is due around the clock changes                                                                                  |
 
 ```sh
 npm run build -w @leyyo/nest-vs-leyyo-nightly-job-leyyo

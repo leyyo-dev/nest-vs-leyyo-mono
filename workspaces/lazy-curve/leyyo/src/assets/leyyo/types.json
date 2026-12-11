@@ -79,6 +79,12 @@
     }
   },
   "injects": {
+    "#AdminTask": [
+      "velo.shop.AdminService"
+    ],
+    "#ReportsTask": [
+      "velo.shop.ReportsService"
+    ],
     "velo.shop.AdminController": [
       "velo.shop.AdminService"
     ],
@@ -139,5 +145,73 @@
     "velo.shop.WebhooksController": [
       "velo.shop.WebhooksService"
     ]
+  },
+  "injectSites": {
+    "#AdminTask": {
+      "velo.shop.AdminService": "src/isolated/admin.task.ts:13"
+    },
+    "#ReportsTask": {
+      "velo.shop.ReportsService": "src/isolated/reports.task.ts:13"
+    },
+    "velo.shop.AdminController": {
+      "velo.shop.AdminService": "src/records/admin.controller.ts:14"
+    },
+    "velo.shop.BackupsController": {
+      "velo.shop.BackupsService": "src/records/backups.controller.ts:14"
+    },
+    "velo.shop.BillingController": {
+      "velo.shop.BillingService": "src/records/billing.controller.ts:14"
+    },
+    "velo.shop.CatalogController": {
+      "velo.shop.CatalogService": "src/records/catalog.controller.ts:14"
+    },
+    "velo.shop.ConfigController": {
+      "velo.shop.ConfigService": "src/records/config.controller.ts:14"
+    },
+    "velo.shop.ContactsController": {
+      "velo.shop.ContactsService": "src/records/contacts.controller.ts:14"
+    },
+    "velo.shop.CouponsController": {
+      "velo.shop.CouponsService": "src/records/coupons.controller.ts:14"
+    },
+    "velo.shop.EventsController": {
+      "velo.shop.EventsService": "src/records/events.controller.ts:14"
+    },
+    "velo.shop.InventoryController": {
+      "velo.shop.InventoryService": "src/records/inventory.controller.ts:14"
+    },
+    "velo.shop.LedgerController": {
+      "velo.shop.LedgerService": "src/records/ledger.controller.ts:14"
+    },
+    "velo.shop.LiveController": {
+      "velo.shop.LiveService": "src/records/live.controller.ts:14"
+    },
+    "velo.shop.MaintenanceController": {
+      "velo.shop.MaintenanceService": "src/records/maintenance.controller.ts:14"
+    },
+    "velo.shop.NotificationsController": {
+      "velo.shop.NotificationsService": "src/records/notifications.controller.ts:14"
+    },
+    "velo.shop.ProfilesController": {
+      "velo.shop.ProfilesService": "src/records/profiles.controller.ts:14"
+    },
+    "velo.shop.RentalsController": {
+      "velo.shop.RentalsService": "src/records/rentals.controller.ts:14"
+    },
+    "velo.shop.ReportsController": {
+      "velo.shop.ReportsService": "src/records/reports.controller.ts:14"
+    },
+    "velo.shop.ReviewsController": {
+      "velo.shop.ReviewsService": "src/records/reviews.controller.ts:14"
+    },
+    "velo.shop.SettingsController": {
+      "velo.shop.SettingsService": "src/records/settings.controller.ts:14"
+    },
+    "velo.shop.SignupController": {
+      "velo.shop.SignupService": "src/records/signup.controller.ts:14"
+    },
+    "velo.shop.WebhooksController": {
+      "velo.shop.WebhooksService": "src/records/webhooks.controller.ts:14"
+    }
   }
 }

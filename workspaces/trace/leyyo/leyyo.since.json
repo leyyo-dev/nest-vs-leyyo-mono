@@ -1,0 +1,21 @@
+{
+  "velo.shop.Checkout": "2.0.0",
+  "velo.shop.Checkout.email": "2.0.0",
+  "velo.shop.Checkout.notify": "2.0.0",
+  "velo.shop.Checkout.orderId": "2.0.0",
+  "velo.shop.Checkout.quantity": "2.0.0",
+  "velo.shop.Checkout.sku": "2.0.0",
+  "velo.shop.CheckoutBrokenError": "2.0.0",
+  "velo.shop.CheckoutFailedError": "2.0.0",
+  "velo.shop.CheckoutPausedError": "2.0.0",
+  "velo.shop.Placed": "2.0.0",
+  "velo.shop.Placed.orderId": "2.0.0",
+  "velo.shop.Placed.status": "2.0.0",
+  "velo.shop.PrjConfig": "2.0.0",
+  "velo.shop.PrjConfig.host": "2.0.0",
+  "velo.shop.PrjConfig.port": "2.0.0",
+  "velo.shop.StockConfig": "2.0.0",
+  "velo.shop.StockConfig.host": "2.0.0",
+  "velo.shop.StockConfig.port": "2.0.0",
+  "velo.shop.StockUnavailableError": "2.0.0"
+}
