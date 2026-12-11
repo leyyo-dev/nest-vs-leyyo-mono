@@ -5,8 +5,8 @@ away; what counts is its first minute, not its week. This topic takes the twenty
 of `workspaces/lazy-curve` (nvl-68) and measures that minute: the request that wakes the process,
 then the first 60 seconds of the traffic to the areas that are called every minute. Each row runs
 as plain `node dist` and bundled into one file with esbuild. It was measured on the developer
-machine (2026-12-11); the command can also run on a function-shaped machine (one vCPU, 512 MB and
-1024 MB), and that was not done. Todo nvl-75 of leyyo/common-mono; it
+machine (2026-12-11, 16 CPUs) and on a function-shaped machine (a Linux container of one vCPU, once
+with 512 MB and once with 1024 MB; 2026-12-11, on newer Leyyo packages). Todo nvl-75 of leyyo/common-mono; it
 extends the curve of nvl-68 and the cold start of nvl-14 (`workspaces/cold-start`).
 
 Tested on 2026-12-04 with Node.js 24.22.1, `@leyyo/core` 2.0.167, `@leyyo/server` 2.0.77,
@@ -51,7 +51,7 @@ node workspaces/first-minute/commands/measure.cjs --no-build --only wake --rows 
 The real run starts about 1,000 processes for the waking request (40 cells, 20 runs for the time
 and 5 for the memory) and lives 70 real minutes (10 cells, 5 for the times and 2 for the memory):
 the four runs of 2026-12-10 and 2026-12-11 took 4,485 to 4,559 s, 75 to 76 minutes each, after
-the build. `--minute-runs 3 --minute-memory-runs 1` should bring it to about 45 (not run that way). Nothing else should run on the machine beside it:
+the build; the two runs in the container of one vCPU took 4,782 and 4,715 s. `--minute-runs 3 --minute-memory-runs 1` should bring it to about 45 (not run that way). Nothing else should run on the machine beside it:
 no build, no test run, no other measuring command; one application process is alive at a time.
 It writes every run and every request to `results/first-minute-<date>[-suffix].json` (node
 version, platform, CPU model, package versions, parameters; no host name, no user name, no
@@ -71,9 +71,13 @@ npm run build -w @leyyo/nest-vs-leyyo-first-minute-leyyo -w @leyyo/nest-vs-leyyo
 mkdir -p workspaces/first-minute/results
 docker run --rm --cpus=1 --memory=512m -v "$PWD":/repo:ro \
   -v "$PWD/workspaces/first-minute/results":/repo/workspaces/first-minute/results \
-  -w /repo node:24 node workspaces/first-minute/commands/measure.cjs --no-build --suffix linux-1cpu-512m
+  -w /repo node:24.22.1 node workspaces/first-minute/commands/measure.cjs --no-build --suffix linux-1cpu-512m
 # and once more with --memory=1024m --suffix linux-1cpu-1024m
 ```
+
+The image names the patch version, the Node.js of the developer machine's tables: on the day of the
+runs (2026-12-11) `node:24` was Node.js 24.24.0, and a container on it would have been compared
+with a host on 24.22.1.
 
 In the container the command reads the RSS from `/proc/<pid>/status` instead of `ps`, and writes
 the limits (`memory.max`, `cpu.max` of the cgroup) and the cgroup's `memory.current` at every
@@ -407,14 +411,537 @@ Every run and every request: `results/first-minute-2026-12-10.json`; the run too
 
 ### One vCPU, 512 MB and 1024 MB
 
-Not run. The command of "On a function-shaped machine" was written and read, not executed (no
-container was started in this work). There is no number for a limited machine on this page, and
-the tables above say nothing about one vCPU: there the measuring command shares the processor with
-the application, and 512 MB is a real limit where the developer machine had none.
+Measured on 2026-12-11 with the command of "On a function-shaped machine", once per limit: with
+`--memory=512m` from 11:54 to 13:14 local time (4,782 s) and with `--memory=1024m` from 13:14 to
+14:32 (4,715 s). A Linux arm64 container of the image `node:24.22.1` on the developer machine's
+Docker, `--cpus=1`, the repository mounted read-only with the build made on the host. The results
+files are `results/first-minute-2026-12-11-linux-1cpu-512m.json` and
+`results/first-minute-2026-12-11-linux-1cpu-1024m.json`; each carries the limits the command read in
+the container (`memory.max` 536,870,912 and 1,073,741,824 bytes, `cpu.max` `100000 100000`), and the
+cgroup's `memory.current` at every point of every minute.
+
+The conditions, as they were:
+
+- **Newer Leyyo packages than the run on the developer machine.** These two runs are on
+  `@leyyo/core` 2.0.184, `@leyyo/server` 2.0.92 and `@leyyo/server-node` 2.0.26; the tables of "On
+  the developer machine" are on 2.0.180, 2.0.87 and 2.0.25. NestJS and every other package are the
+  same. So Leyyo against NestJS inside one of these runs is like with like, and a number of a
+  container set beside the developer machine's mixes the machine with the versions; where this
+  section does that, it says so.
+- **The host was not idle.** Its load average was about 4.7 at the start of the first run and 3.2 at
+  its end, and 5.0 at the end of the second, on 16 CPUs; beside the runs single test files ran on
+  the host at the lowest priority, one process at a time. No other container ran.
+- **The measuring command shares the one vCPU with the application.** While a process starts, the
+  command asks again every 2 ms; during the minute it sends a request every 100 ms and reads the
+  answer. Its share is inside every time below, on both sides; a row that starts for longer is asked
+  for longer.
+- **One run per limit**, with the counts of the developer machine: 20 processes per cell for the
+  waking request, 5 minutes per row for the times and 2 for the modules and the heap.
+- **Nothing failed.** The command stops at the first answer that is not 200 and at the first process
+  that exits; both runs ended with exit code 0. Each started 1,000 processes for the waking request
+  and 70 for the minutes; the 50 minutes of the times answered 29,742 requests in the first run and
+  29,780 in the second. No process was killed for memory ("Memory against the limit" below).
+
+How even the runs are, read from the single runs in the results files. One vCPU is not the 16 of the
+developer machine: the 20 runs of a waking cell lie 73 to 716 ms apart as plain files and 26 to 231
+ms apart from a bundle, where they lay 10 to 38 ms apart there. So ranges that were apart there
+overlap here at the same or a larger distance of the medians, and "equal" below often stands over
+medians that differ by more than any "ahead" of the developer machine. Single runs far out: 1,642 ms
+on Leyyo's plain eager row (`/ping`, 512 MB; the next slowest 1,224 ms), 1,321 ms on the same cell
+with 1024 MB (next 1,060 ms), and 584, 599 and 565 ms on Leyyo's bundled eager row with 1024 MB
+(`/ping`, rentals, admin; next 462, 460 and 487 ms); none of them decides a verdict, the ranges
+overlap without them. In the minutes of the 512 MB run the plain waking request of both eager rows
+has one run far out, in the same round, the fifth: 2,313 ms on Leyyo (the other four 1,078 to 1,227
+ms) and 1,969 ms on NestJS (1,203 to 1,500 ms); and Leyyo's plain `@Lazy()` row has one of 600 ms
+(the other four 248 to 350 ms), in the minute whose slowest request took 251 ms where the other four
+took 73 to 95 ms. The rows that rest on these three get no verdict below. As on the developer
+machine the level of the later requests follows the round: in 13 of the 20 rows of the two runs the
+first minute measured is the slowest of the five, and in 19 the slowest or the second slowest.
+
+The tables are the command's own, one set per run; "The packages" is left out, it is the table of
+"On the developer machine" (the same build).
+
+Node.js 24.22.1, linux arm64, unknown, 1 CPUs, memory limit 512 MB, cpu.max 100000 100000; `@leyyo/core` 2.0.184, `@leyyo/server` 2.0.92; `@nestjs/core` 12.6.3 on Express; esbuild 0.28.2; 20 fresh processes per cell for the waking request and 5 more for the memory; 5 minutes per row for the times and 2 more for the memory, 10 requests a second; median (min–max), a single value when every run gave the same.
+
+#### 512 MB: the waking request, plain `node dist`: spawn to the answer
+
+| Row                          | `/ping` (no area)      | rentals (luxon)        | billing (stripe)       | admin (exceljs)        |
+| ---------------------------- | ---------------------- | ---------------------- | ---------------------- | ---------------------- |
+| Leyyo, eager controllers     | 1,039 ms (927–1,642)   | 1,051 ms (924–1,274)   | 1,058 ms (911–1,186)   | 1,080 ms (966–1,244)   |
+| Leyyo, `@Lazy()` controllers | 282 ms (214–312)       | 293 ms (238–330)       | 342 ms (276–453)       | 568 ms (499–686)       |
+| Leyyo, units (`lazyEntry`)   | 282 ms (232–337)       | 306 ms (250–380)       | 371 ms (327–515)       | 598 ms (516–710)       |
+| NestJS, eager modules        | 1,243 ms (1,078–1,517) | 1,211 ms (1,117–1,448) | 1,231 ms (1,153–1,526) | 1,312 ms (1,132–1,459) |
+| NestJS, `LazyModuleLoader`   | 525 ms (437–641)       | 505 ms (444–622)       | 561 ms (481–692)       | 781 ms (712–949)       |
+
+#### 512 MB: after the waking request, plain `node dist`: memory
+
+Modules loaded, area packages of the twenty, heap after a full collection, RSS from outside the process (medians).
+
+| Row                          | `/ping` (no area)          | rentals (luxon)            | billing (stripe)           | admin (exceljs)            |
+| ---------------------------- | -------------------------- | -------------------------- | -------------------------- | -------------------------- |
+| Leyyo, eager controllers     | 1,921, 20, 42.9 MB, 121 MB | 1,921, 20, 43.0 MB, 121 MB | 1,921, 20, 43.2 MB, 121 MB | 1,921, 20, 43.6 MB, 126 MB |
+| Leyyo, `@Lazy()` controllers | 147, 0, 16.2 MB, 88 MB     | 150, 1, 17.2 MB, 89 MB     | 368, 1, 19.5 MB, 91 MB     | 820, 1, 24.8 MB, 101 MB    |
+| Leyyo, units (`lazyEntry`)   | 167, 0, 17.0 MB, 88 MB     | 169, 1, 17.9 MB, 89 MB     | 387, 1, 20.2 MB, 91 MB     | 839, 1, 25.5 MB, 102 MB    |
+| NestJS, eager modules        | 2,579, 20, 45.5 MB, 126 MB | 2,579, 20, 45.5 MB, 126 MB | 2,579, 20, 45.5 MB, 125 MB | 2,579, 20, 44.9 MB, 130 MB |
+| NestJS, `LazyModuleLoader`   | 866, 0, 18.6 MB, 90 MB     | 869, 1, 19.4 MB, 91 MB     | 1,087, 1, 21.8 MB, 93 MB   | 1,497, 1, 26.7 MB, 101 MB  |
+
+#### 512 MB: the waking request, bundled, one file: spawn to the answer
+
+| Row                          | `/ping` (no area) | rentals (luxon)  | billing (stripe) | admin (exceljs)  |
+| ---------------------------- | ----------------- | ---------------- | ---------------- | ---------------- |
+| Leyyo, eager controllers     | 456 ms (400–494)  | 480 ms (429–560) | 475 ms (416–510) | 487 ms (432–514) |
+| Leyyo, `@Lazy()` controllers | 295 ms (244–352)  | 305 ms (279–349) | 305 ms (283–359) | 371 ms (316–443) |
+| Leyyo, units (`lazyEntry`)   | 306 ms (285–358)  | 315 ms (289–409) | 314 ms (297–367) | 388 ms (327–439) |
+| NestJS, eager modules        | 476 ms (415–554)  | 441 ms (408–509) | 441 ms (398–474) | 473 ms (428–508) |
+| NestJS, `LazyModuleLoader`   | 292 ms (236–316)  | 283 ms (230–306) | 282 ms (234–298) | 338 ms (300–372) |
+
+#### 512 MB: after the waking request, bundled, one file: memory
+
+Heap after a full collection, RSS from outside the process (medians); a bundle is one file, so its module count says nothing.
+
+| Row                          | `/ping` (no area) | rentals (luxon) | billing (stripe) | admin (exceljs) |
+| ---------------------------- | ----------------- | --------------- | ---------------- | --------------- |
+| Leyyo, eager controllers     | 30.7 MB, 144 MB   | 30.8 MB, 144 MB | 31.0 MB, 144 MB  | 31.2 MB, 146 MB |
+| Leyyo, `@Lazy()` controllers | 18.0 MB, 118 MB   | 18.5 MB, 119 MB | 19.1 MB, 120 MB  | 22.4 MB, 125 MB |
+| Leyyo, units (`lazyEntry`)   | 18.3 MB, 119 MB   | 18.7 MB, 120 MB | 19.4 MB, 121 MB  | 22.7 MB, 126 MB |
+| NestJS, eager modules        | 31.3 MB, 143 MB   | 31.4 MB, 143 MB | 31.3 MB, 143 MB  | 31.8 MB, 147 MB |
+| NestJS, `LazyModuleLoader`   | 19.5 MB, 116 MB   | 19.8 MB, 116 MB | 20.3 MB, 116 MB  | 22.8 MB, 127 MB |
+
+#### 512 MB: the waking request, like with like
+
+| Build, first request                 | Eager: Leyyo / NestJS                      | Lazy: `@Lazy()` / `LazyModuleLoader`   | Lazy: units / `LazyModuleLoader`       |
+| ------------------------------------ | ------------------------------------------ | -------------------------------------- | -------------------------------------- |
+| plain `node dist`, `/ping` (no area) | equal (+16%, −52 to +39): 1,039 / 1,243 ms | +46% (+29 to +67): 282 / 525 ms        | +46% (+23 to +64): 282 / 525 ms        |
+| plain `node dist`, rentals (luxon)   | equal (+13%, −14 to +36): 1,051 / 1,211 ms | +42% (+26 to +62): 293 / 505 ms        | +39% (+14 to +60): 306 / 505 ms        |
+| plain `node dist`, billing (stripe)  | equal (+14%, −3 to +40): 1,058 / 1,231 ms  | +39% (+6 to +60): 342 / 561 ms         | equal (+34%, −7 to +53): 371 / 561 ms  |
+| plain `node dist`, admin (exceljs)   | equal (+18%, −10 to +34): 1,080 / 1,312 ms | +27% (+4 to +47): 568 / 781 ms         | +23% (+0 to +46): 598 / 781 ms         |
+| bundled, one file, `/ping` (no area) | equal (+4%, −19 to +28): 456 / 476 ms      | equal (−1%, −49 to +23): 295 / 292 ms  | equal (−5%, −51 to +10): 306 / 292 ms  |
+| bundled, one file, rentals (luxon)   | equal (−9%, −37 to +16): 480 / 441 ms      | equal (−8%, −51 to +9): 305 / 283 ms   | equal (−11%, −77 to +5): 315 / 283 ms  |
+| bundled, one file, billing (stripe)  | equal (−8%, −28 to +12): 475 / 441 ms      | equal (−8%, −53 to +5): 305 / 282 ms   | equal (−11%, −57 to +0): 314 / 282 ms  |
+| bundled, one file, admin (exceljs)   | equal (−3%, −20 to +15): 487 / 473 ms      | equal (−10%, −48 to +15): 371 / 338 ms | equal (−15%, −47 to +12): 388 / 338 ms |
+
+#### 512 MB: plain against bundled, each row against itself
+
+(plain − bundled) / plain of the medians, positive when the bundle is faster.
+
+| Row                          | `/ping` (no area)                     | rentals (luxon)                       | billing (stripe)                       | admin (exceljs)                   |
+| ---------------------------- | ------------------------------------- | ------------------------------------- | -------------------------------------- | --------------------------------- |
+| Leyyo, eager controllers     | +56% (+47 to +76): 1,039 → 456 ms     | +54% (+39 to +66): 1,051 → 480 ms     | +55% (+44 to +65): 1,058 → 475 ms      | +55% (+47 to +65): 1,080 → 487 ms |
+| Leyyo, `@Lazy()` controllers | equal (−4%, −64 to +22): 282 → 295 ms | equal (−4%, −46 to +16): 293 → 305 ms | equal (+11%, −30 to +38): 342 → 305 ms | +35% (+11 to +54): 568 → 371 ms   |
+| Leyyo, units (`lazyEntry`)   | equal (−9%, −54 to +15): 282 → 306 ms | equal (−3%, −63 to +24): 306 → 315 ms | equal (+15%, −12 to +42): 371 → 314 ms | +35% (+15 to +54): 598 → 388 ms   |
+| NestJS, eager modules        | +62% (+49 to +73): 1,243 → 476 ms     | +64% (+54 to +72): 1,211 → 441 ms     | +64% (+59 to +74): 1,231 → 441 ms      | +64% (+55 to +71): 1,312 → 473 ms |
+| NestJS, `LazyModuleLoader`   | +44% (+28 to +63): 525 → 292 ms       | +44% (+31 to +63): 505 → 283 ms       | +50% (+38 to +66): 561 → 282 ms        | +57% (+48 to +68): 781 → 338 ms   |
+
+#### 512 MB: the first minute, plain `node dist`
+
+| Row                          | After the spawn | Requests answered | Time answering, the waking request included | p50 of the later requests | p99                     | Modules, area packages | Heap after `gc()` | RSS              |
+| ---------------------------- | --------------- | ----------------- | ------------------------------------------- | ------------------------- | ----------------------- | ---------------------- | ----------------- | ---------------- |
+| Leyyo, eager controllers     | 1 s             | 1                 | 1,132 ms (1,078–2,313)                      | –                         | –                       | 1,921, 20              | 43.0 MB           | 123 MB (121–123) |
+|                              | 10 s            | 89                | 1,441 ms (1,369–2,466)                      | 3.14 ms (1.90–3.56)       | 5.97 ms (5.07–10.33)    | 1,921, 20              | 43.4 MB           | 125 MB (123–125) |
+|                              | 30 s            | 289               | 1,950 ms (1,822–2,865)                      | 2.37 ms (1.91–3.12)       | 5.38 ms (4.41–6.08)     | 1,921, 20              | 43.1 MB           | 125 MB (124–126) |
+|                              | 60 s            | 589               | 2,693 ms (2,481–3,552)                      | 2.35 ms (2.01–2.70)       | 5.30 ms (4.66–5.62)     | 1,921, 20              | 43.6 MB           | 135 MB (134–137) |
+| Leyyo, `@Lazy()` controllers | 1 s             | 8                 | 395 ms (348–871)                            | 3.19 ms (2.92–9.32)       | 89.71 ms (68.76–244.17) | 375, 3                 | 20.8 MB           | 92 MB (91–92)    |
+|                              | 10 s            | 98                | 668 ms (513–1,144)                          | 2.53 ms (1.77–3.10)       | 16.23 ms (11.00–32.96)  | 375, 3                 | 21.3 MB           | 93 MB (92–94)    |
+|                              | 30 s            | 298               | 1,102 ms (960–1,687)                        | 2.40 ms (2.02–2.93)       | 5.86 ms (4.91–6.56)     | 375, 3                 | 21.7 MB           | 97 MB (96–97)    |
+|                              | 60 s            | 598               | 1,935 ms (1,647–2,266)                      | 2.27 ms (1.83–2.85)       | 5.77 ms (4.98–6.04)     | 375, 3                 | 22.1 MB           | 111 MB (107–117) |
+| Leyyo, units (`lazyEntry`)   | 1 s             | 7                 | 413 ms (385–451)                            | 4.80 ms (3.34–5.25)       | 81.89 ms (62.98–88.72)  | 392, 3                 | 21.3 MB           | 93 MB (92–93)    |
+|                              | 10 s            | 97                | 672 ms (583–746)                            | 2.37 ms (2.09–3.29)       | 13.14 ms (11.36–14.54)  | 392, 3                 | 21.9 MB           | 94 MB (93–96)    |
+|                              | 30 s            | 297               | 1,130 ms (980–1,331)                        | 2.20 ms (1.87–2.95)       | 7.44 ms (5.28–8.47)     | 392, 3                 | 22.3 MB           | 97 MB (96–97)    |
+|                              | 60 s            | 597               | 1,933 ms (1,713–1,938)                      | 2.43 ms (2.01–2.59)       | 5.46 ms (4.74–5.67)     | 392, 3                 | 22.7 MB           | 110 MB (109–110) |
+| NestJS, eager modules        | 1 s             | 1                 | 1,276 ms (1,203–1,969)                      | –                         | –                       | 2,579, 20              | 44.9 MB           | 125 MB           |
+|                              | 10 s            | 88                | 1,510 ms (1,440–2,093)                      | 2.62 ms (1.41–2.70)       | 4.35 ms (2.97–4.66)     | 2,579, 20              | 44.8 MB           | 126 MB (125–128) |
+|                              | 30 s            | 288               | 2,016 ms (1,912–2,427)                      | 2.27 ms (1.47–2.61)       | 4.29 ms (4.21–4.67)     | 2,579, 20              | 44.8 MB           | 126 MB (125–128) |
+|                              | 60 s            | 588               | 2,570 ms (2,557–2,917)                      | 2.14 ms (1.52–2.34)       | 4.33 ms (4.11–4.56)     | 2,579, 20              | 45.1 MB           | 132 MB (131–137) |
+| NestJS, `LazyModuleLoader`   | 1 s             | 6                 | 586 ms (554–634)                            | 3.12 ms (2.25–5.32)       | 87.10 ms (70.03–117.74) | 1,094, 3               | 22.8 MB           | 94 MB (94–95)    |
+|                              | 10 s            | 96                | 835 ms (730–907)                            | 2.72 ms (1.58–3.10)       | 12.47 ms (9.68–15.80)   | 1,094, 3               | 23.3 MB           | 95 MB            |
+|                              | 30 s            | 296               | 1,332 ms (1,107–1,473)                      | 2.47 ms (1.73–2.99)       | 5.23 ms (4.59–6.29)     | 1,094, 3               | 23.5 MB           | 96 MB (95–96)    |
+|                              | 60 s            | 596               | 2,079 ms (1,743–2,218)                      | 2.45 ms (1.88–2.85)       | 4.57 ms (4.52–5.05)     | 1,094, 3               | 23.7 MB           | 103 MB (103–104) |
+
+#### 512 MB: the first minute, bundled, one file
+
+| Row                          | After the spawn | Requests answered | Time answering, the waking request included | p50 of the later requests | p99                    | Modules, area packages | Heap after `gc()` | RSS              |
+| ---------------------------- | --------------- | ----------------- | ------------------------------------------- | ------------------------- | ---------------------- | ---------------------- | ----------------- | ---------------- |
+| Leyyo, eager controllers     | 1 s             | 6                 | 486 ms (462–510)                            | 4.60 ms (3.01–5.62)       | 14.10 ms (9.32–14.86)  | –                      | 31.2 MB           | 144 MB (143–145) |
+|                              | 10 s            | 96                | 786 ms (643–810)                            | 3.10 ms (2.07–3.72)       | 7.82 ms (4.02–10.13)   | –                      | 31.9 MB           | 146 MB (144–148) |
+|                              | 30 s            | 296               | 1,224 ms (1,153–1,498)                      | 2.47 ms (2.06–3.45)       | 6.27 ms (5.32–7.60)    | –                      | 32.3 MB           | 152 MB (149–154) |
+|                              | 60 s            | 596               | 1,979 ms (1,734–2,466)                      | 2.40 ms (2.00–3.24)       | 5.62 ms (4.88–6.73)    | –                      | 32.7 MB           | 161 MB (154–163) |
+| Leyyo, `@Lazy()` controllers | 1 s             | 8                 | 326 ms (322–364)                            | 4.47 ms (3.02–5.93)       | 18.87 ms (14.16–23.67) | –                      | 19.9 MB           | 121 MB (121–122) |
+|                              | 10 s            | 98                | 581 ms (500–683)                            | 2.60 ms (1.88–3.63)       | 7.08 ms (5.45–9.43)    | –                      | 20.4 MB           | 123 MB (122–124) |
+|                              | 30 s            | 298               | 1,066 ms (1,045–1,184)                      | 2.42 ms (2.17–2.98)       | 5.54 ms (5.44–7.39)    | –                      | 20.8 MB           | 126 MB (125–127) |
+|                              | 60 s            | 598               | 1,825 ms (1,651–1,993)                      | 2.50 ms (2.14–2.81)       | 5.36 ms (4.88–6.07)    | –                      | 21.2 MB           | 135 MB (135–136) |
+| Leyyo, units (`lazyEntry`)   | 1 s             | 7                 | 334 ms (322–368)                            | 4.71 ms (2.94–5.71)       | 19.96 ms (16.49–22.15) | –                      | 20.0 MB           | 121 MB (121–122) |
+|                              | 10 s            | 97                | 631 ms (508–656)                            | 2.93 ms (1.98–3.54)       | 6.70 ms (3.85–7.50)    | –                      | 20.6 MB           | 122 MB (122–123) |
+|                              | 30 s            | 297               | 1,143 ms (887–1,261)                        | 2.75 ms (1.83–3.22)       | 5.35 ms (3.91–6.18)    | –                      | 21.0 MB           | 125 MB (124–127) |
+|                              | 60 s            | 597               | 1,875 ms (1,602–1,919)                      | 2.56 ms (2.02–2.72)       | 5.17 ms (4.74–5.60)    | –                      | 21.4 MB           | 136 MB (135–136) |
+| NestJS, eager modules        | 1 s             | 6                 | 449 ms (436–458)                            | 3.45 ms (2.16–4.22)       | 3.88 ms (2.19–5.24)    | –                      | 31.5 MB           | 145 MB (144–146) |
+|                              | 10 s            | 96                | 622 ms (602–696)                            | 1.79 ms (1.59–2.80)       | 4.55 ms (3.43–5.31)    | –                      | 31.3 MB           | 146 MB (146–147) |
+|                              | 30 s            | 296               | 1,072 ms (895–1,222)                        | 2.13 ms (1.48–2.72)       | 4.49 ms (3.70–5.26)    | –                      | 31.5 MB           | 148 MB (148–149) |
+|                              | 60 s            | 596               | 1,676 ms (1,385–1,866)                      | 2.00 ms (1.53–2.46)       | 4.12 ms (3.81–4.79)    | –                      | 31.9 MB           | 152 MB (150–153) |
+| NestJS, `LazyModuleLoader`   | 1 s             | 8                 | 289 ms (277–317)                            | 3.53 ms (2.08–4.23)       | 17.33 ms (13.69–21.09) | –                      | 20.8 MB           | 117 MB (117–122) |
+|                              | 10 s            | 98                | 490 ms (445–520)                            | 2.29 ms (1.64–2.45)       | 6.16 ms (4.23–7.47)    | –                      | 21.2 MB           | 118 MB (118–123) |
+|                              | 30 s            | 298               | 865 ms (797–1,001)                          | 1.89 ms (1.64–2.46)       | 4.31 ms (4.19–4.92)    | –                      | 21.4 MB           | 124 MB (119–124) |
+|                              | 60 s            | 598               | 1,466 ms (1,301–1,698)                      | 1.94 ms (1.62–2.44)       | 4.30 ms (4.03–4.73)    | –                      | 21.7 MB           | 132 MB           |
+
+#### 512 MB: the first minute, like with like
+
+| Build, measure (Leyyo / NestJS; ms, MB)         | Eager: Leyyo / NestJS                  | Lazy: `@Lazy()` / `LazyModuleLoader`  | Lazy: units / `LazyModuleLoader`      |
+| ----------------------------------------------- | -------------------------------------- | ------------------------------------- | ------------------------------------- |
+| plain `node dist`, the waking request (rentals) | equal (+11%, −92 to +45): 1132 / 1276  | equal (+44%, −32 to +51): 279 / 498   | +36% (+24 to +46): 320 / 498          |
+| plain `node dist`, time answering at 1 s        | equal (+11%, −92 to +45): 1132 / 1276  | equal (+33%, −57 to +45): 395 / 586   | +30% (+19 to +39): 413 / 586          |
+| plain `node dist`, time answering at 10 s       | equal (+5%, −71 to +35): 1441 / 1510   | equal (+20%, −57 to +44): 668 / 835   | equal (+20%, −2 to +36): 672 / 835    |
+| plain `node dist`, time answering at 30 s       | equal (+3%, −50 to +25): 1950 / 2016   | equal (+17%, −52 to +35): 1102 / 1332 | equal (+15%, −20 to +33): 1130 / 1332 |
+| plain `node dist`, time answering at 60 s       | equal (−5%, −39 to +15): 2693 / 2570   | equal (+7%, −30 to +26): 1935 / 2079  | equal (+7%, −11 to +23): 1933 / 2079  |
+| plain `node dist`, p50 at 60 s                  | equal (−10%, −78 to +14): 2.35 / 2.14  | equal (+7%, −52 to +36): 2.27 / 2.45  | equal (+1%, −38 to +29): 2.43 / 2.45  |
+| plain `node dist`, p99 at 60 s                  | −22% (−37 to −2): 5.30 / 4.33          | equal (−26%, −34 to +1): 5.77 / 4.57  | equal (−19%, −25 to +6): 5.46 / 4.57  |
+| plain `node dist`, heap at 60 s                 | +3% (+3 to +4): 43.6 / 45.1            | +7%: 22.1 / 23.7                      | +4%: 22.7 / 23.7                      |
+| plain `node dist`, RSS at 1 s                   | +2% (+1 to +4): 123 / 125              | +3% (+2 to +4): 92 / 94               | +2% (+1 to +3): 93 / 94               |
+| plain `node dist`, RSS at 60 s                  | equal (−2%, −5 to +2): 135 / 132       | −7% (−14 to −4): 111 / 103            | −6% (−7 to −6): 110 / 103             |
+| bundled, one file, the waking request (rentals) | equal (−5%, −13 to +1): 454 / 432      | equal (−16%, −34 to +2): 294 / 253    | equal (−19%, −38 to +3): 301 / 253    |
+| bundled, one file, time answering at 1 s        | −8% (−17 to −1): 486 / 449             | −13% (−31 to −2): 326 / 289           | −15% (−33 to −2): 334 / 289           |
+| bundled, one file, time answering at 10 s       | equal (−26%, −35 to +8): 786 / 622     | equal (−19%, −54 to +4): 581 / 490    | equal (−29%, −48 to +2): 631 / 490    |
+| bundled, one file, time answering at 30 s       | equal (−14%, −67 to +6): 1224 / 1072   | −23% (−49 to −4): 1066 / 865          | equal (−32%, −58 to +11): 1143 / 865  |
+| bundled, one file, time answering at 60 s       | equal (−18%, −78 to +7): 1979 / 1676   | equal (−25%, −53 to +3): 1825 / 1466  | equal (−28%, −47 to +6): 1875 / 1466  |
+| bundled, one file, p50 at 60 s                  | equal (−20%, −112 to +19): 2.40 / 2.00 | equal (−29%, −74 to +12): 2.50 / 1.94 | equal (−32%, −68 to +17): 2.56 / 1.94 |
+| bundled, one file, p99 at 60 s                  | −36% (−77 to −2): 5.62 / 4.12          | −24% (−51 to −3): 5.36 / 4.30         | −20% (−39 to −0): 5.17 / 4.30         |
+| bundled, one file, heap at 60 s                 | −2% (−4 to −1): 32.7 / 31.9            | +2%: 21.2 / 21.7                      | +1%: 21.4 / 21.7                      |
+| bundled, one file, RSS at 1 s                   | equal (+0%, −1 to +2): 144 / 145       | equal (−3%, −5 to +1): 121 / 117      | equal (−3%, −4 to +1): 121 / 117      |
+| bundled, one file, RSS at 60 s                  | −6% (−8 to −1): 161 / 152              | −3% (−3 to −2): 135 / 132             | −3% (−3 to −2): 136 / 132             |
+
+Every run and every request: `results/first-minute-2026-12-11-linux-1cpu-512m.json`; the run took 4,782 s.
+
+Node.js 24.22.1, linux arm64, unknown, 1 CPUs, memory limit 1,024 MB, cpu.max 100000 100000; `@leyyo/core` 2.0.184, `@leyyo/server` 2.0.92; `@nestjs/core` 12.6.3 on Express; esbuild 0.28.2; 20 fresh processes per cell for the waking request and 5 more for the memory; 5 minutes per row for the times and 2 more for the memory, 10 requests a second; median (min–max), a single value when every run gave the same.
+
+#### 1024 MB: the waking request, plain `node dist`: spawn to the answer
+
+| Row                          | `/ping` (no area)      | rentals (luxon)      | billing (stripe)     | admin (exceljs)        |
+| ---------------------------- | ---------------------- | -------------------- | -------------------- | ---------------------- |
+| Leyyo, eager controllers     | 889 ms (859–1,321)     | 916 ms (789–1,200)   | 898 ms (803–1,098)   | 894 ms (817–1,093)     |
+| Leyyo, `@Lazy()` controllers | 252 ms (202–275)       | 254 ms (213–296)     | 321 ms (260–370)     | 499 ms (468–581)       |
+| Leyyo, units (`lazyEntry`)   | 242 ms (222–308)       | 295 ms (224–363)     | 336 ms (301–394)     | 540 ms (489–652)       |
+| NestJS, eager modules        | 1,054 ms (1,001–1,258) | 1,054 ms (992–1,285) | 1,064 ms (987–1,294) | 1,128 ms (1,008–1,455) |
+| NestJS, `LazyModuleLoader`   | 451 ms (417–617)       | 435 ms (399–610)     | 492 ms (449–610)     | 662 ms (625–884)       |
+
+#### 1024 MB: after the waking request, plain `node dist`: memory
+
+Modules loaded, area packages of the twenty, heap after a full collection, RSS from outside the process (medians).
+
+| Row                          | `/ping` (no area)          | rentals (luxon)            | billing (stripe)           | admin (exceljs)            |
+| ---------------------------- | -------------------------- | -------------------------- | -------------------------- | -------------------------- |
+| Leyyo, eager controllers     | 1,921, 20, 43.1 MB, 152 MB | 1,921, 20, 43.2 MB, 151 MB | 1,921, 20, 43.4 MB, 151 MB | 1,921, 20, 43.9 MB, 154 MB |
+| Leyyo, `@Lazy()` controllers | 147, 0, 16.4 MB, 103 MB    | 150, 1, 17.4 MB, 104 MB    | 368, 1, 19.8 MB, 105 MB    | 820, 1, 25.0 MB, 115 MB    |
+| Leyyo, units (`lazyEntry`)   | 167, 0, 17.3 MB, 104 MB    | 169, 1, 18.1 MB, 105 MB    | 387, 1, 20.4 MB, 108 MB    | 839, 1, 25.7 MB, 118 MB    |
+| NestJS, eager modules        | 2,579, 20, 45.7 MB, 155 MB | 2,579, 20, 45.7 MB, 155 MB | 2,579, 20, 45.6 MB, 155 MB | 2,579, 20, 46.4 MB, 157 MB |
+| NestJS, `LazyModuleLoader`   | 866, 0, 18.8 MB, 104 MB    | 869, 1, 19.6 MB, 105 MB    | 1,087, 1, 22.0 MB, 107 MB  | 1,497, 1, 26.9 MB, 119 MB  |
+
+#### 1024 MB: the waking request, bundled, one file: spawn to the answer
+
+| Row                          | `/ping` (no area) | rentals (luxon)  | billing (stripe) | admin (exceljs)  |
+| ---------------------------- | ----------------- | ---------------- | ---------------- | ---------------- |
+| Leyyo, eager controllers     | 396 ms (353–584)  | 409 ms (370–599) | 405 ms (388–540) | 413 ms (393–565) |
+| Leyyo, `@Lazy()` controllers | 277 ms (234–336)  | 282 ms (232–312) | 292 ms (275–301) | 348 ms (306–413) |
+| Leyyo, units (`lazyEntry`)   | 274 ms (245–342)  | 295 ms (241–349) | 297 ms (249–310) | 356 ms (316–394) |
+| NestJS, eager modules        | 396 ms (382–460)  | 380 ms (343–411) | 375 ms (324–411) | 406 ms (380–472) |
+| NestJS, `LazyModuleLoader`   | 236 ms (220–277)  | 265 ms (224–306) | 260 ms (225–325) | 300 ms (280–375) |
+
+#### 1024 MB: after the waking request, bundled, one file: memory
+
+Heap after a full collection, RSS from outside the process (medians); a bundle is one file, so its module count says nothing.
+
+| Row                          | `/ping` (no area) | rentals (luxon) | billing (stripe) | admin (exceljs) |
+| ---------------------------- | ----------------- | --------------- | ---------------- | --------------- |
+| Leyyo, eager controllers     | 30.7 MB, 158 MB   | 30.8 MB, 158 MB | 31.0 MB, 158 MB  | 31.4 MB, 159 MB |
+| Leyyo, `@Lazy()` controllers | 18.0 MB, 128 MB   | 18.5 MB, 128 MB | 19.1 MB, 129 MB  | 22.6 MB, 132 MB |
+| Leyyo, units (`lazyEntry`)   | 18.3 MB, 130 MB   | 18.7 MB, 131 MB | 19.4 MB, 132 MB  | 22.9 MB, 138 MB |
+| NestJS, eager modules        | 31.3 MB, 151 MB   | 31.4 MB, 151 MB | 31.3 MB, 151 MB  | 32.0 MB, 156 MB |
+| NestJS, `LazyModuleLoader`   | 19.4 MB, 121 MB   | 19.7 MB, 122 MB | 20.3 MB, 122 MB  | 23.0 MB, 132 MB |
+
+#### 1024 MB: the waking request, like with like
+
+| Build, first request                 | Eager: Leyyo / NestJS                    | Lazy: `@Lazy()` / `LazyModuleLoader`   | Lazy: units / `LazyModuleLoader`       |
+| ------------------------------------ | ---------------------------------------- | -------------------------------------- | -------------------------------------- |
+| plain `node dist`, `/ping` (no area) | equal (+16%, −32 to +32): 889 / 1,054 ms | +44% (+34 to +67): 252 / 451 ms        | +46% (+26 to +64): 242 / 451 ms        |
+| plain `node dist`, rentals (luxon)   | equal (+13%, −21 to +39): 916 / 1,054 ms | +42% (+26 to +65): 254 / 435 ms        | +32% (+9 to +63): 295 / 435 ms         |
+| plain `node dist`, billing (stripe)  | equal (+16%, −11 to +38): 898 / 1,064 ms | +35% (+18 to +57): 321 / 492 ms        | +32% (+12 to +51): 336 / 492 ms        |
+| plain `node dist`, admin (exceljs)   | equal (+21%, −8 to +44): 894 / 1,128 ms  | +25% (+7 to +47): 499 / 662 ms         | equal (+18%, −4 to +45): 540 / 662 ms  |
+| bundled, one file, `/ping` (no area) | equal (+0%, −53 to +23): 396 / 396 ms    | equal (−18%, −53 to +15): 277 / 236 ms | equal (−16%, −56 to +11): 274 / 236 ms |
+| bundled, one file, rentals (luxon)   | equal (−7%, −75 to +10): 409 / 380 ms    | equal (−7%, −39 to +24): 282 / 265 ms  | equal (−11%, −56 to +21): 295 / 265 ms |
+| bundled, one file, billing (stripe)  | equal (−8%, −66 to +6): 405 / 375 ms     | equal (−12%, −34 to +15): 292 / 260 ms | equal (−14%, −38 to +23): 297 / 260 ms |
+| bundled, one file, admin (exceljs)   | equal (−2%, −49 to +17): 413 / 406 ms    | equal (−16%, −48 to +19): 348 / 300 ms | equal (−19%, −41 to +16): 356 / 300 ms |
+
+#### 1024 MB: plain against bundled, each row against itself
+
+(plain − bundled) / plain of the medians, positive when the bundle is faster.
+
+| Row                          | `/ping` (no area)                      | rentals (luxon)                        | billing (stripe)                      | admin (exceljs)                   |
+| ---------------------------- | -------------------------------------- | -------------------------------------- | ------------------------------------- | --------------------------------- |
+| Leyyo, eager controllers     | +55% (+32 to +73): 889 → 396 ms        | +55% (+24 to +69): 916 → 409 ms        | +55% (+33 to +65): 898 → 405 ms       | +54% (+31 to +64): 894 → 413 ms   |
+| Leyyo, `@Lazy()` controllers | equal (−10%, −66 to +15): 252 → 277 ms | equal (−11%, −46 to +22): 254 → 282 ms | equal (+9%, −16 to +26): 321 → 292 ms | +30% (+12 to +47): 499 → 348 ms   |
+| Leyyo, units (`lazyEntry`)   | equal (−13%, −54 to +20): 242 → 274 ms | equal (−0%, −56 to +33): 295 → 295 ms  | equal (+11%, −3 to +37): 336 → 297 ms | +34% (+19 to +52): 540 → 356 ms   |
+| NestJS, eager modules        | +62% (+54 to +70): 1,054 → 396 ms      | +64% (+59 to +73): 1,054 → 380 ms      | +65% (+58 to +75): 1,064 → 375 ms     | +64% (+53 to +74): 1,128 → 406 ms |
+| NestJS, `LazyModuleLoader`   | +48% (+34 to +64): 451 → 236 ms        | +39% (+23 to +63): 435 → 265 ms        | +47% (+28 to +63): 492 → 260 ms       | +55% (+40 to +68): 662 → 300 ms   |
+
+#### 1024 MB: the first minute, plain `node dist`
+
+| Row                          | After the spawn | Requests answered | Time answering, the waking request included | p50 of the later requests | p99                    | Modules, area packages | Heap after `gc()` | RSS              |
+| ---------------------------- | --------------- | ----------------- | ------------------------------------------- | ------------------------- | ---------------------- | ---------------------- | ----------------- | ---------------- |
+| Leyyo, eager controllers     | 1 s             | 1                 | 1,030 ms (884–1,085)                        | 4.45 ms                   | 4.45 ms                | 1,921, 20              | 43.2 MB           | 152 MB (151–153) |
+|                              | 10 s            | 90                | 1,302 ms (1,241–1,344)                      | 3.21 ms (2.10–3.75)       | 7.48 ms (4.91–11.91)   | 1,921, 20              | 44.2 MB           | 153 MB (152–154) |
+|                              | 30 s            | 290               | 1,897 ms (1,852–1,938)                      | 2.94 ms (2.37–3.61)       | 6.14 ms (5.39–7.89)    | 1,921, 20              | 44.6 MB           | 154 MB (153–155) |
+|                              | 60 s            | 590               | 2,698 ms (2,481–2,914)                      | 2.63 ms (2.20–3.47)       | 6.08 ms (5.29–7.59)    | 1,921, 20              | 45.0 MB           | 163 MB (161–163) |
+| Leyyo, `@Lazy()` controllers | 1 s             | 8                 | 378 ms (355–382)                            | 3.75 ms (2.53–5.26)       | 79.52 ms (70.59–91.82) | 375, 3                 | 21.0 MB           | 105 MB (105–108) |
+|                              | 10 s            | 98                | 598 ms (554–667)                            | 2.74 ms (2.10–3.32)       | 11.63 ms (10.18–16.25) | 375, 3                 | 21.5 MB           | 109 MB (107–111) |
+|                              | 30 s            | 298               | 1,125 ms (993–1,165)                        | 2.46 ms (1.97–2.64)       | 6.09 ms (5.32–6.92)    | 375, 3                 | 21.9 MB           | 116 MB (114–116) |
+|                              | 60 s            | 598               | 1,959 ms (1,696–2,133)                      | 2.65 ms (2.09–2.99)       | 5.46 ms (5.14–5.94)    | 375, 3                 | 22.3 MB           | 127 MB (123–128) |
+| Leyyo, units (`lazyEntry`)   | 1 s             | 8                 | 368 ms (345–414)                            | 3.62 ms (3.07–5.21)       | 69.87 ms (61.48–89.34) | 392, 3                 | 21.6 MB           | 107 MB (106–108) |
+|                              | 10 s            | 98                | 616 ms (592–692)                            | 2.78 ms (2.24–3.52)       | 9.24 ms (7.53–11.37)   | 392, 3                 | 22.1 MB           | 108 MB (107–110) |
+|                              | 30 s            | 298               | 1,125 ms (1,025–1,262)                      | 2.36 ms (2.22–3.15)       | 5.44 ms (4.73–7.12)    | 392, 3                 | 22.5 MB           | 115 MB (112–116) |
+|                              | 60 s            | 598               | 1,835 ms (1,778–2,013)                      | 2.33 ms (2.15–2.76)       | 5.32 ms (4.95–6.90)    | 392, 3                 | 22.9 MB           | 126 MB (124–127) |
+| NestJS, eager modules        | 1 s             | 1                 | 1,230 ms (1,089–1,247)                      | –                         | –                      | 2,579, 20              | 45.7 MB           | 155 MB (154–157) |
+|                              | 10 s            | 88                | 1,377 ms (1,339–1,427)                      | 2.06 ms (1.57–2.74)       | 5.98 ms (3.07–7.64)    | 2,579, 20              | 46.2 MB           | 156 MB (155–157) |
+|                              | 30 s            | 288               | 1,868 ms (1,740–1,886)                      | 2.11 ms (1.69–2.65)       | 5.15 ms (3.42–6.07)    | 2,579, 20              | 46.4 MB           | 156 MB (155–157) |
+|                              | 60 s            | 588               | 2,423 ms (2,364–2,505)                      | 2.02 ms (1.82–2.26)       | 4.79 ms (3.97–4.95)    | 2,579, 20              | 46.6 MB           | 162 MB (162–163) |
+| NestJS, `LazyModuleLoader`   | 1 s             | 5                 | 579 ms (522–622)                            | 3.96 ms (3.41–5.47)       | 78.83 ms (65.57–86.75) | 1,094, 3               | 23.0 MB           | 108 MB           |
+|                              | 10 s            | 95                | 823 ms (772–873)                            | 2.86 ms (1.96–3.44)       | 12.33 ms (10.82–14.45) | 1,094, 3               | 23.5 MB           | 112 MB           |
+|                              | 30 s            | 295               | 1,294 ms (1,144–1,410)                      | 2.27 ms (1.80–3.06)       | 5.74 ms (5.47–7.27)    | 1,094, 3               | 23.7 MB           | 113 MB           |
+|                              | 60 s            | 595               | 1,910 ms (1,784–2,182)                      | 2.11 ms (1.91–2.87)       | 5.38 ms (4.73–6.47)    | 1,094, 3               | 24.0 MB           | 121 MB (120–121) |
+
+#### 1024 MB: the first minute, bundled, one file
+
+| Row                          | After the spawn | Requests answered | Time answering, the waking request included | p50 of the later requests | p99                    | Modules, area packages | Heap after `gc()` | RSS              |
+| ---------------------------- | --------------- | ----------------- | ------------------------------------------- | ------------------------- | ---------------------- | ---------------------- | ----------------- | ---------------- |
+| Leyyo, eager controllers     | 1 s             | 6                 | 450 ms (423–477)                            | 3.71 ms (2.74–6.54)       | 13.55 ms (8.54–14.68)  | –                      | 31.2 MB           | 158 MB (157–160) |
+|                              | 10 s            | 96                | 725 ms (600–802)                            | 3.09 ms (1.97–3.23)       | 7.73 ms (6.58–13.20)   | –                      | 31.9 MB           | 159 MB (158–161) |
+|                              | 30 s            | 296               | 1,256 ms (1,117–1,325)                      | 2.74 ms (2.22–3.01)       | 5.61 ms (5.09–7.93)    | –                      | 32.3 MB           | 164 MB (162–166) |
+|                              | 60 s            | 596               | 2,016 ms (1,766–2,160)                      | 2.53 ms (2.09–2.97)       | 5.56 ms (4.91–7.91)    | –                      | 32.7 MB           | 169 MB (168–172) |
+| Leyyo, `@Lazy()` controllers | 1 s             | 8                 | 327 ms (318–349)                            | 5.34 ms (3.97–5.47)       | 19.08 ms (16.73–22.57) | –                      | 19.8 MB           | 130 MB (129–130) |
+|                              | 10 s            | 98                | 599 ms (526–626)                            | 3.11 ms (1.99–3.45)       | 7.25 ms (5.17–8.76)    | –                      | 20.4 MB           | 132 MB (130–133) |
+|                              | 30 s            | 298               | 1,080 ms (1,000–1,201)                      | 2.50 ms (2.07–3.00)       | 5.65 ms (4.91–6.55)    | –                      | 20.8 MB           | 135 MB (134–135) |
+|                              | 60 s            | 598               | 1,848 ms (1,697–2,007)                      | 2.46 ms (2.19–2.86)       | 5.51 ms (5.11–5.83)    | –                      | 21.2 MB           | 143 MB (142–147) |
+| Leyyo, units (`lazyEntry`)   | 1 s             | 8                 | 351 ms (302–358)                            | 3.93 ms (2.89–5.54)       | 18.97 ms (9.74–25.01)  | –                      | 20.0 MB           | 131 MB (130–132) |
+|                              | 10 s            | 98                | 590 ms (480–670)                            | 3.01 ms (1.92–3.61)       | 6.77 ms (3.83–8.28)    | –                      | 20.6 MB           | 133 MB (132–133) |
+|                              | 30 s            | 298               | 1,104 ms (970–1,332)                        | 2.76 ms (1.95–3.43)       | 5.60 ms (4.85–7.54)    | –                      | 21.0 MB           | 137 MB (135–137) |
+|                              | 60 s            | 598               | 1,915 ms (1,718–1,964)                      | 2.73 ms (2.15–2.82)       | 5.49 ms (5.25–6.42)    | –                      | 21.4 MB           | 145 MB (144–146) |
+| NestJS, eager modules        | 1 s             | 6                 | 424 ms (408–435)                            | 3.48 ms (1.93–3.84)       | 5.43 ms (2.35–7.58)    | –                      | 31.5 MB           | 153 MB (151–155) |
+|                              | 10 s            | 96                | 634 ms (556–661)                            | 2.11 ms (1.58–2.74)       | 5.11 ms (4.46–5.60)    | –                      | 31.9 MB           | 156 MB (156–158) |
+|                              | 30 s            | 296               | 1,008 ms (905–1,160)                        | 1.95 ms (1.64–2.49)       | 4.45 ms (4.03–5.70)    | –                      | 32.1 MB           | 161 MB           |
+|                              | 60 s            | 596               | 1,529 ms (1,495–1,770)                      | 1.81 ms (1.63–2.30)       | 4.45 ms (3.69–5.14)    | –                      | 32.5 MB           | 164 MB (163–167) |
+| NestJS, `LazyModuleLoader`   | 1 s             | 8                 | 286 ms (279–308)                            | 3.33 ms (2.23–3.63)       | 14.63 ms (12.70–17.83) | –                      | 20.8 MB           | 122 MB (122–123) |
+|                              | 10 s            | 98                | 475 ms (449–518)                            | 1.79 ms (1.65–2.61)       | 5.89 ms (4.31–6.62)    | –                      | 21.2 MB           | 123 MB (123–124) |
+|                              | 30 s            | 298               | 908 ms (859–1,000)                          | 2.10 ms (1.82–2.45)       | 5.05 ms (4.37–5.66)    | –                      | 21.4 MB           | 126 MB (126–131) |
+|                              | 60 s            | 598               | 1,499 ms (1,366–1,729)                      | 1.97 ms (1.62–2.49)       | 4.45 ms (4.11–5.04)    | –                      | 21.6 MB           | 139 MB (138–140) |
+
+#### 1024 MB: the first minute, like with like
+
+| Build, measure (Leyyo / NestJS; ms, MB)         | Eager: Leyyo / NestJS                 | Lazy: `@Lazy()` / `LazyModuleLoader`  | Lazy: units / `LazyModuleLoader`      |
+| ----------------------------------------------- | ------------------------------------- | ------------------------------------- | ------------------------------------- |
+| plain `node dist`, the waking request (rentals) | +16% (+0 to +29): 1030 / 1230         | +47% (+33 to +53): 265 / 502          | +47% (+23 to +53): 265 / 502          |
+| plain `node dist`, time answering at 1 s        | +16% (+0 to +29): 1030 / 1230         | +35% (+27 to +43): 378 / 579          | +36% (+21 to +44): 368 / 579          |
+| plain `node dist`, time answering at 10 s       | equal (+5%, −0 to +13): 1302 / 1377   | +27% (+14 to +37): 598 / 823          | +25% (+10 to +32): 616 / 823          |
+| plain `node dist`, time answering at 30 s       | equal (−2%, −11 to +2): 1897 / 1868   | equal (+13%, −2 to +30): 1125 / 1294  | equal (+13%, −10 to +27): 1125 / 1294 |
+| plain `node dist`, time answering at 60 s       | equal (−11%, −23 to +1): 2698 / 2423  | equal (−3%, −20 to +22): 1959 / 1910  | equal (+4%, −13 to +18): 1835 / 1910  |
+| plain `node dist`, p50 at 60 s                  | equal (−30%, −91 to +3): 2.63 / 2.02  | equal (−25%, −56 to +27): 2.65 / 2.11 | equal (−10%, −44 to +25): 2.33 / 2.11 |
+| plain `node dist`, p99 at 60 s                  | −27% (−91 to −7): 6.08 / 4.79         | equal (−1%, −26 to +21): 5.46 / 5.38  | equal (+1%, −46 to +23): 5.32 / 5.38  |
+| plain `node dist`, heap at 60 s                 | +3%: 45.0 / 46.6                      | +7% (+7 to +8): 22.3 / 24.0           | +5% (+4 to +5): 22.9 / 24.0           |
+| plain `node dist`, RSS at 1 s                   | +2% (+1 to +4): 152 / 155             | equal (+2%, −1 to +3): 105 / 108      | equal (+1%, −0 to +2): 107 / 108      |
+| plain `node dist`, RSS at 60 s                  | equal (−0%, −1 to +1): 163 / 162      | −5% (−6 to −2): 127 / 121             | −4% (−5 to −2): 126 / 121             |
+| bundled, one file, the waking request (rentals) | equal (−2%, −16 to +4): 413 / 405     | −7% (−32 to −1): 278 / 259            | −15% (−31 to −1): 298 / 259           |
+| bundled, one file, time answering at 1 s        | equal (−6%, −17 to +3): 450 / 424     | −14% (−25 to −3): 327 / 286           | equal (−23%, −28 to +2): 351 / 286    |
+| bundled, one file, time answering at 10 s       | equal (−14%, −44 to +9): 725 / 634    | −26% (−40 to −2): 599 / 475           | equal (−24%, −49 to +7): 590 / 475    |
+| bundled, one file, time answering at 30 s       | equal (−25%, −46 to +4): 1256 / 1008  | equal (−19%, −40 to +0): 1080 / 908   | equal (−21%, −55 to +3): 1104 / 908   |
+| bundled, one file, time answering at 60 s       | equal (−32%, −44 to +0): 2016 / 1529  | equal (−23%, −47 to +2): 1848 / 1499  | equal (−28%, −44 to +1): 1915 / 1499  |
+| bundled, one file, p50 at 60 s                  | equal (−39%, −82 to +9): 2.53 / 1.81  | equal (−25%, −76 to +12): 2.46 / 1.97 | equal (−39%, −74 to +14): 2.73 / 1.97 |
+| bundled, one file, p99 at 60 s                  | equal (−25%, −115 to +5): 5.56 / 4.45 | −24% (−42 to −1): 5.50 / 4.45         | −23% (−56 to −4): 5.49 / 4.45         |
+| bundled, one file, heap at 60 s                 | −1%: 32.7 / 32.5                      | +2%: 21.2 / 21.6                      | +1%: 21.4 / 21.6                      |
+| bundled, one file, RSS at 1 s                   | −3% (−6 to −1): 158 / 153             | −6% (−7 to −5): 130 / 122             | −7% (−8 to −6): 131 / 122             |
+| bundled, one file, RSS at 60 s                  | −3% (−5 to −0): 169 / 164             | −2% (−6 to −1): 143 / 139             | −4% (−6 to −3): 145 / 139             |
+
+Every run and every request: `results/first-minute-2026-12-11-linux-1cpu-1024m.json`; the run took 4,715 s.
+
+#### Memory against the limit
+
+Read from the two results files: the five minutes of the times of each row, median (min–max). RSS is
+the application's (`/proc/<pid>/status`); `memory.current` is the cgroup's, so it counts the whole
+container: the application, the measuring command (a Node.js process of its own) and the file pages
+charged to the container.
+
+| Row                          | Build   | 512 MB: RSS at 1 s | RSS at 60 s      | `memory.current` at 1 s | at 60 s          | 1024 MB: RSS at 1 s | RSS at 60 s      | `memory.current` at 1 s | at 60 s          |
+| ---------------------------- | ------- | ------------------ | ---------------- | ----------------------- | ---------------- | ------------------- | ---------------- | ----------------------- | ---------------- |
+| Leyyo, eager controllers     | plain   | 123 MB (121–123)   | 135 MB (134–137) | 191 MB (189–191)        | 203 MB (202–206) | 152 MB (151–153)    | 163 MB (161–163) | 227 MB (222–249)        | 238 MB (234–260) |
+| Leyyo, `@Lazy()` controllers | plain   | 92 MB (91–92)      | 111 MB (107–117) | 159 MB (157–160)        | 177 MB (175–184) | 105 MB (105–108)    | 127 MB (123–128) | 178 MB (172–203)        | 196 MB (187–202) |
+| Leyyo, units (`lazyEntry`)   | plain   | 93 MB (92–93)      | 110 MB (109–110) | 160 MB (153–161)        | 177 MB (170–179) | 107 MB (106–108)    | 126 MB (124–127) | 179 MB (167–181)        | 198 MB (187–199) |
+| NestJS, eager modules        | plain   | 125 MB             | 132 MB (131–137) | 193 MB (189–194)        | 199 MB (194–205) | 155 MB (154–157)    | 162 MB (162–163) | 228 MB (220–231)        | 236 MB (222–237) |
+| NestJS, `LazyModuleLoader`   | plain   | 94 MB (94–95)      | 103 MB (103–104) | 162 MB (156–163)        | 171 MB (164–171) | 108 MB              | 121 MB (120–121) | 181 MB (168–182)        | 193 MB (181–195) |
+| Leyyo, eager controllers     | bundled | 144 MB (143–145)   | 161 MB (154–163) | 212 MB (205–214)        | 230 MB (216–230) | 158 MB (157–160)    | 169 MB (168–172) | 230 MB (219–234)        | 241 MB (230–245) |
+| Leyyo, `@Lazy()` controllers | bundled | 121 MB (121–122)   | 135 MB (135–136) | 189 MB (183–190)        | 203 MB (198–204) | 130 MB (129–130)    | 143 MB (142–147) | 202 MB (191–203)        | 215 MB (208–218) |
+| Leyyo, units (`lazyEntry`)   | bundled | 121 MB (121–122)   | 136 MB (135–136) | 189 MB (184–190)        | 204 MB (199–204) | 131 MB (130–132)    | 145 MB (144–146) | 204 MB (193–206)        | 218 MB (206–221) |
+| NestJS, eager modules        | bundled | 145 MB (144–146)   | 152 MB (150–153) | 213 MB (209–215)        | 220 MB (215–221) | 153 MB (151–155)    | 164 MB (163–167) | 226 MB (216–229)        | 237 MB (227–239) |
+| NestJS, `LazyModuleLoader`   | bundled | 117 MB (117–122)   | 132 MB           | 190 MB (186–191)        | 200 MB (197–201) | 122 MB (122–123)    | 139 MB (138–140) | 200 MB (190–201)        | 213 MB (202–214) |
+
+- **Nothing comes near a limit.** The highest `memory.current` of any point of any minute is 230 MB
+  with the limit of 512 MB (45% of it; Leyyo's bundled eager row at 60 s) and 260 MB with 1024 MB
+  (25%; Leyyo's plain eager row at 60 s, in the first minute measured); the lowest is 153 and 164
+  MB. The highest RSS of an application is 163 MB (32% of 512 MB) and 172 MB, both Leyyo's bundled
+  eager row at 60 s; NestJS's highest is 153 and 167 MB, its bundled eager row.
+- **`memory.current` is 66 to 78 MB above the application's RSS** by the medians, on both sides and
+  in both builds, so the order of the rows is that of the RSS: an eager row holds 23 to 47 MB more
+  than a lazy row of its side, and a bundle 14 to 29 MB more than the same lazy row as plain files.
+- **Between the frameworks it is a few MB of a limit of 512.** RSS at 60 s, NestJS lower with the
+  ranges apart: from a bundle by 9, 3 and 4 MB (512 MB run: 152 against 161 MB eager, 132 against
+  135 and 136 MB lazy) and by 5, 4 and 6 MB (1024 MB run), and on the plain lazy rows by 8 and 7 MB
+  (103 against 111 and 110 MB) and by 6 and 5 MB (121 against 127 and 126 MB); the plain eager rows
+  are equal (135 against 132 MB, 163 against 162 MB). At 1 s as plain files Leyyo is lower by 1 to 3
+  MB (ahead in all three comparisons of the 512 MB run and on the eager row of the 1024 MB run,
+  equal on its lazy rows); from a bundle the three are equal in the 512 MB run and NestJS is lower
+  by 5, 8 and 9 MB in the 1024 MB run (153 against 158 MB, 122 against 130 and 131 MB). The heap
+  after a collection is as on the developer machine: at 60 s Leyyo 1.0 to 1.7 MB lower as plain
+  files, NestJS 0.2 to 0.8 MB lower on the bundled eager row, Leyyo 0.2 to 0.5 MB lower on the
+  bundled lazy rows.
+- **Over the minute** the RSS grows by 11 to 22 MB on Leyyo and by 7 to 17 MB on NestJS (medians,
+  both runs), as on the developer machine more on Leyyo.
+
+#### What the one-vCPU runs say
+
+The rule is that of "Method": ahead where the ranges of the two rows are apart, equal where they
+overlap. Each sentence names the run by its limit; where both runs agree it says so.
+
+- **Who wakes sooner, plain `node dist`: Leyyo's lazy rows, by 122 to 243 ms; the eager rows are
+  equal.** `@Lazy()` against `LazyModuleLoader`, ahead in all eight comparisons of the two runs:
+  with 512 MB 282 against 525 ms on `/ping` (243 ms, 46%), 293 against 505 ms on rentals (212 ms,
+  42%), 342 against 561 ms on billing (219 ms, 39%) and 568 against 781 ms on admin (213 ms, 27%);
+  with 1024 MB 252 against 451 ms, 254 against 435 ms, 321 against 492 ms and 499 against 662 ms
+  (199, 181, 171 and 163 ms; 44, 42, 35 and 25%). Units against `LazyModuleLoader`, ahead in six of
+  eight: 282, 306 and 598 ms against 525, 505 and 781 ms on `/ping`, rentals and admin with 512 MB
+  (243, 199 and 183 ms; the last with the ranges 2 ms apart) and 242, 295 and 336 ms against 451,
+  435 and 492 ms on `/ping`, rentals and billing with 1024 MB (209, 140 and 156 ms); equal on
+  billing with 512 MB (371 against 561 ms; one Leyyo run of 515 ms, the other nineteen below
+  NestJS's fastest, 481 ms) and on admin with 1024 MB (540 against 662 ms; 489–652 against 625–884).
+  Eager against eager, equal in all eight: Leyyo's medians are 138 to 234 ms (13 to 21%) lower
+  (1,039 to 1,080 ms against 1,211 to 1,312 ms with 512 MB, 889 to 916 ms against 1,054 to 1,128 ms
+  with 1024 MB), inside ranges 275 to 716 ms wide on Leyyo and 257 to 447 ms wide on NestJS.
+- **Who wakes sooner, bundled: nobody by the rule; NestJS's medians are lower in 22 of the 24
+  comparisons.** Eager: Leyyo's median is 20 ms lower on `/ping` with 512 MB (456 against 476 ms)
+  and the same with 1024 MB (396 ms both); NestJS's are 14 to 39 ms lower on rentals, billing and
+  admin with 512 MB (441 to 473 ms against 475 to 487 ms) and 7 to 30 ms with 1024 MB (375 to 406 ms
+  against 405 to 413 ms). Lazy: NestJS's medians are lower in all sixteen, by 3 to 33 ms against
+  `@Lazy()` and 14 to 50 ms against units with 512 MB (282 to 338 ms against 295 to 371 ms and 306
+  to 388 ms) and by 17 to 48 ms and 30 to 56 ms with 1024 MB (236 to 300 ms against 277 to 348 ms
+  and 274 to 356 ms). The ranges overlap in all 24.
+- **What bundling does to a row on one vCPU.** Both eager rows gain more than half: Leyyo 481 to 593
+  ms (54 to 56%), NestJS 658 to 839 ms (62 to 65%), the ranges apart in all sixteen cells. NestJS's
+  lazy row gains 170 to 443 ms (39 to 57%) on all four first requests in both runs, the ranges
+  apart. Leyyo's lazy rows gain on admin in both runs, the ranges apart (`@Lazy()` 568 → 371 ms and
+  499 → 348 ms, units 598 → 388 ms and 540 → 356 ms), and are equal on `/ping`, rentals and billing
+  in both (by the medians 9 to 32 ms slower from a bundle on `/ping` and rentals except one cell
+  with the same median, 29 to 57 ms faster on billing). So the fastest waking requests of a run are
+  Leyyo's lazy rows as plain files on `/ping` (282 and 282 ms with 512 MB, 252 and 242 ms with 1024
+  MB) and NestJS's lazy row from a bundle (292 and 236 ms), inside each other's ranges; and from a
+  bundle Leyyo's lead on the lazy rows is gone, as on the developer machine.
+- **The first minute, plain: Leyyo's lazy rows are ahead in the first seconds, nobody at 60 s.** Time
+  answering at 1 s: units is ahead in both runs (413 against 586 ms with 512 MB, 368 against 579 ms
+  with 1024 MB; 173 and 211 ms); `@Lazy()` is ahead with 1024 MB (378 against 579 ms; 201 ms) and
+  gets no verdict with 512 MB, where its median is 395 against 586 ms and the one minute that woke
+  in 600 ms makes the overlap (348–871 against 554–634). At 10 s both lazy rows are ahead with 1024
+  MB (598 and 616 against 823 ms; 225 and 207 ms) and equal with 512 MB (668 and 672 against 835
+  ms). At 30 s and 60 s they are equal in both runs; at 60 s 1,935 and 1,933 against 2,079 ms with
+  512 MB (Leyyo's medians 144 and 146 ms lower) and 1,959 and 1,835 against 1,910 ms with 1024 MB
+  (49 ms higher and 75 ms lower). Eager: with 1024 MB Leyyo is ahead at 1 s by the rule (1,030
+  against 1,230 ms; 884–1,085 against 1,089–1,247, the ranges 4 ms apart, one run away from equal)
+  and equal from 10 s on, with NestJS's median 275 ms (11%) lower at 60 s (2,423 against 2,698 ms;
+  the ranges overlap by 24 ms); with 512 MB the eager rows get no verdict at any point (one run far
+  out on each side), the medians 1,132 against 1,276 ms at 1 s and 2,693 against 2,570 ms at 60 s.
+  An eager row answers its first request after more than a second on both sides, so its 1 s point
+  holds that request alone.
+- **The first minute, bundled: NestJS is ahead in six of the 24 comparisons of the time answering
+  and its median is lower in all 24.** With 512 MB at 1 s in all three (449 against 486 ms eager,
+  289 against 326 and 334 ms lazy; 37, 37 and 45 ms, each with the ranges 5 ms or less apart) and at
+  30 s against `@Lazy()` (865 against 1,066 ms); with 1024 MB against `@Lazy()` at 1 s (286 against
+  327 ms) and at 10 s (475 against 599 ms). At 60 s equal in all six: 1,676 against 1,979 ms eager
+  and 1,466 against 1,825 and 1,875 ms lazy with 512 MB (NestJS's medians 303, 359 and 409 ms lower;
+  18, 25 and 28%), 1,529 against 2,016 ms and 1,499 against 1,848 and 1,915 ms with 1024 MB (487,
+  349 and 416 ms; 32, 23 and 28%), the three comparisons of the 1024 MB run ending at `+0`, `+2` and
+  `+1`. The waking request of these minutes: equal on the eager rows in both runs (454 against 432
+  ms, 413 against 405 ms) and on the lazy rows with 512 MB (294 and 301 against 253 ms); NestJS
+  ahead on both lazy rows with 1024 MB (259 against 278 and 298 ms, the ranges 2 and 4 ms apart).
+- **A request after the first: the p50 is equal in all twelve comparisons; NestJS's median is lower
+  in ten.** Plain, 512 MB: 2.35 against 2.14 ms eager, 2.27 and 2.43 against 2.45 ms lazy (Leyyo's
+  the lower on the lazy rows); 1024 MB: 2.63 against 2.02 ms, 2.65 and 2.33 against 2.11 ms.
+  Bundled, 512 MB: 2.40 against 2.00 ms, 2.50 and 2.56 against 1.94 ms; 1024 MB: 2.53 against 1.81
+  ms, 2.46 and 2.73 against 1.97 ms. Where NestJS's median is lower it is by 0.21 to 0.76 ms. Summed
+  from the results files (median of the five minutes), the 576 to 597 requests after the waking one
+  took 1,448, 1,666 and 1,592 ms on Leyyo (eager, `@Lazy()`, units) against 1,294 and 1,575 ms on
+  NestJS as plain files with 512 MB and 1,613, 1,694 and 1,576 ms against 1,259 and 1,409 ms with
+  1024 MB; from a bundle 1,506, 1,531 and 1,566 ms against 1,244 and 1,221 ms and 1,568, 1,576 and
+  1,634 ms against 1,114 and 1,260 ms: 17 to 454 ms more on Leyyo in all twelve. The ranges of these
+  sums overlap in eleven; on the plain eager rows with 1024 MB they are apart (1,469–2,034 against
+  1,131–1,364 ms).
+- **The p99 of the minute: NestJS is ahead in seven of twelve comparisons.** With 512 MB against the
+  plain eager row (4.33 against 5.30 ms; the ranges 0.10 ms apart) and against all three rows from
+  a bundle (4.12 against 5.62 ms eager; 4.30 against 5.36 and 5.17 ms lazy, the last with the ranges
+  0.01 ms apart); with 1024 MB against the plain eager row (4.79 against 6.08 ms) and both bundled
+  lazy rows (4.45 against 5.50 and 5.49 ms). Equal: the plain lazy rows in both runs (5.77 and 5.46
+  against 4.57 ms with 512 MB; 5.46 and 5.32 against 5.38 ms with 1024 MB) and the bundled eager row
+  with 1024 MB (5.56 against 4.45 ms). NestJS's median is lower in eleven of the twelve, by 0.08 to
+  1.50 ms.
+- **The first call of an area.** On the lazy rows it is the p99 at 1 s, and equal in all eight
+  comparisons: plain 89.7 and 81.9 against 87.1 ms with 512 MB and 79.5 and 69.9 against 78.8 ms
+  with 1024 MB; bundled 18.9 and 20.0 against 17.3 ms and 19.1 and 19.0 against 14.6 ms. On the
+  eager rows the first call of billing took, in the five minutes of a row (the results files), 4.5
+  to 17.1 ms on Leyyo against 1.2 to 3.9 ms on NestJS as plain files with 512 MB and 9.6 to 15.2 ms
+  against 2.2 to 5.3 ms from a bundle, the ranges apart; with 1024 MB 4.4 to 15.2 ms against 1.1 to
+  7.2 ms as plain files (overlapping) and 8.7 to 15.0 ms against 2.2 to 7.7 ms from a bundle (apart).
+  The slowest request of the first second of the bundled eager rows: 14.10 ms (9.32–14.86) against
+  3.88 ms (2.19–5.24) with 512 MB and 13.55 ms (8.54–14.68) against 5.43 ms (2.35–7.58) with 1024
+  MB, the ranges apart in both.
+- **Requests answered**: 576 to 598 of the 600 a minute could hold; as on the developer machine the
+  rows differ by the length of the waking request.
+- **What 1024 MB changes against 512 MB: no time by the rule, and the RSS.** The waking request has a
+  lower median in the 1024 MB run in all 40 cells, by 4 to 19%, on both sides alike (Leyyo's plain
+  eager row 1,039 → 889 ms on `/ping`, NestJS's 1,243 → 1,054 ms), and in all 40 the ranges of the
+  two runs overlap; the time answering at 60 s and the p50 of the later requests are not lower in
+  the second run (Leyyo's plain eager row 2,693 → 2,698 ms and 2.35 → 2.63 ms). It is one run per
+  limit on a host whose load differed, so the two runs do not show that the limit changes a time.
+  The verdicts that differ between the two runs (units on billing and admin as plain files, the
+  first seconds of the plain lazy rows, the bundled rows at 1, 10 and 30 s, the p99) each hang on
+  one or two single runs and are named above. What does differ in every row is the RSS: with the
+  limit of 1024 MB it is 2 to 30 MB higher at every point of every row, by the medians (plain eager 123 → 152 MB on Leyyo and 125
+  → 155 MB on NestJS at 1 s; plain lazy 92 → 105 MB and 94 → 108 MB; bundled eager 144 → 158 MB and
+  145 → 153 MB), while the heap after a collection is within 1.5 MB. It is the same on both sides;
+  the cause was not looked into.
+- **Against the developer machine** (16 CPUs, macOS, and Leyyo packages five and four versions
+  older, so machine and version are mixed here). As plain files every row wakes 1.7 to 2.8 times
+  later on the one vCPU, the eager rows the most (Leyyo 385 to 395 ms there, 889 to 1,080 ms here;
+  NestJS 448 to 463 ms and 1,054 to 1,312 ms); from a bundle 1.3 to 2.0 times (Leyyo eager 239 to
+  250 ms and 396 to 487 ms; NestJS lazy 178 to 206 ms and 236 to 338 ms). A request after the first
+  has a p50 of 1.81 to 2.73 ms here against 1.08 to 1.97 ms there. The rows that change side:
+  - The plain waking request of the eager rows: Leyyo ahead in all four there (61 to 69 ms), equal
+    in all eight here, with medians 138 to 234 ms lower.
+  - The plain waking request of the lazy rows stays Leyyo's, in 14 of 16 comparisons here against 8
+    of 8 there, and the distance is larger: 122 to 243 ms (18 to 46%) against 42 to 67 ms (15 to
+    33%).
+  - The bundled waking request of the eager rows: Leyyo ahead on three first requests there (17 to
+    20 ms, the ranges 1 to 5 ms apart), equal in all eight here, NestJS's median the lower in six.
+  - What bundling does to Leyyo's lazy rows: slower in five cells there (21 to 47 ms, ranges apart),
+    equal in those cells here and a gain on admin.
+  - The time answering as plain files: `@Lazy()` ahead at 1 s there; here units ahead at 1 s in
+    both runs and both lazy rows at 1 s and 10 s with 1024 MB. From a bundle: equal at every point
+    there, NestJS ahead in six of 24 comparisons here; its medians are lower from 10 s on in both
+    places, by 260 to 417 ms at 60 s there and by 303 to 487 ms here.
+  - The p99 of the minute: NestJS ahead in three of six there, in four and in three of six here;
+    against the plain eager row it was equal there and NestJS is ahead here in both runs, against
+    the plain `@Lazy()` row NestJS was ahead there and it is equal here.
+  - RSS: the values are not the same measure (91 to 172 MB from `/proc` here, 114 to 215 MB from
+    `ps` on macOS there). On the plain lazy rows Leyyo was 11 MB lower at 1 s there and is 1 to 3 MB
+    lower here, and at 60 s the two were equal there and NestJS is 5 to 8 MB lower here; on the
+    bundled eager row NestJS was 18 MB lower at 60 s there and is 9 and 5 MB lower here.
+  - Not seen here: the plain waking request of the eager rows falling in two groups in the minute
+    part (385 to 507 ms and 784 to 911 ms on Leyyo there); here it is 1,078 to 1,227 ms and 880 to
+    1,085 ms in nine of ten minutes on Leyyo and 1,203 to 1,500 ms and 1,089 to 1,247 ms in nine of
+    ten on NestJS, near the waking part's medians.
 
 ### What the numbers say
 
-Each sentence is a row of the tables above. "Lower by" is in the unit of the table; the percentages
+Each sentence is a row of the tables of "On the developer machine"; the two runs on one vCPU are
+read in their own section, "What the one-vCPU runs say" above. "Lower by" is in the unit of the table; the percentages
 are the tables' own, (Nest − Leyyo) / Nest of the medians. "Equal" is the rule of "Method": the
 ranges of the two rows overlap; where the medians still differ, the sentence says by how much and on
 which side, and where one run makes the overlap, it says that too.
@@ -633,6 +1160,49 @@ which side, and where one run makes the overlap, it says that too.
   on the plain `@Lazy()` row (252 against 319 ms); the heap as plain files (1.5 to 2.9 MB); the RSS
   of the plain lazy rows at 1 s (11 MB).
 
+- **On one vCPU (2026-12-11, `@leyyo/core` 2.0.184 and `@leyyo/server` 2.0.92; one run with 512 MB
+  and one with 1024 MB; "What the one-vCPU runs say"). Equal:** the waking request of the eager rows
+  as plain files in all eight comparisons (Leyyo's medians 138 to 234 ms, 13 to 21%, lower; ahead on
+  the developer machine) and from a bundle in all eight (NestJS's median lower in six, by 7 to 39
+  ms; Leyyo's in one, by 20 ms); the waking request of the lazy rows from a bundle in all sixteen
+  (NestJS's medians 3 to 56 ms lower); the time answering at 60 s in the ten comparisons that get a
+  verdict, plain and bundled; the p50 of a request after the first in all twelve; the first call of
+  an area on the lazy rows in all eight; the RSS of the plain eager rows at 60 s.
+- **NestJS ahead on one vCPU: the first seconds from a bundle.** Time answering at 1 s in all three
+  comparisons with 512 MB (449 against 486 ms eager; 289 against 326 and 334 ms lazy, the ranges 5
+  ms or less apart) and against `@Lazy()` with 1024 MB (286 against 327 ms), at 10 s against
+  `@Lazy()` with 1024 MB (475 against 599 ms) and at 30 s with 512 MB (865 against 1,066 ms); the
+  waking request of the minute part on both lazy rows with 1024 MB (259 against 278 and 298 ms). Its
+  medians are lower in all 24 comparisons of the bundled time answering, at 60 s by 303 to 487 ms
+  (18 to 32%), equal by the rule there.
+- **NestJS ahead on one vCPU: the p99 of the minute in seven of twelve comparisons**: against the
+  plain eager row in both runs (4.33 against 5.30 ms, 4.79 against 6.08 ms), against all three
+  bundled rows with 512 MB (4.12 against 5.62 ms; 4.30 against 5.36 and 5.17 ms) and against both
+  bundled lazy rows with 1024 MB (4.45 against 5.50 and 5.49 ms). Its median is lower in eleven of
+  twelve, by 0.08 to 1.50 ms.
+- **NestJS ahead on one vCPU: the first call of an area on the eager row**: billing 1.2 to 3.9 ms
+  against 4.5 to 17.1 ms as plain files and 2.2 to 5.3 ms against 9.6 to 15.2 ms from a bundle with
+  512 MB, 2.2 to 7.7 ms against 8.7 to 15.0 ms from a bundle with 1024 MB, the ranges apart
+  (overlapping as plain files with 1024 MB).
+- **NestJS ahead on one vCPU: RSS at 60 s** on the plain lazy rows (103 against 111 and 110 MB; 121
+  against 127 and 126 MB) and on all three bundled rows (9, 3 and 4 MB lower with 512 MB; 5, 4 and
+  6 MB with 1024 MB), and at 1 s from a bundle with 1024 MB (5, 8 and 9 MB). Against a limit of 512
+  MB these are under 2% of it; the highest RSS of any row is 163 MB on Leyyo and 153 MB on NestJS
+  with that limit.
+- **NestJS ahead on one vCPU: what bundling gives a lazy row**: 170 to 443 ms (39 to 57%) on all
+  four first requests in both runs; Leyyo's lazy rows gain only on admin (151 to 210 ms) and are
+  equal on the other three.
+- **NestJS's medians lower on one vCPU, inside overlapping ranges:** the 576 to 597 requests after
+  the waking one, by 17 to 454 ms a minute in all twelve comparisons (ranges apart on the plain
+  eager rows with 1024 MB); the p50 in ten of twelve (0.21 to 0.76 ms).
+- **Leyyo ahead on one vCPU:** the waking request of the lazy rows as plain files, `@Lazy()` in all
+  eight comparisons (163 to 243 ms, 25 to 46%) and units in six of eight (140 to 243 ms); the time
+  answering at 1 s as plain files on units in both runs (173 and 211 ms) and on `@Lazy()` with 1024
+  MB (201 ms), and at 10 s on both lazy rows with 1024 MB (225 and 207 ms); the eager row at 1 s
+  with 1024 MB (1,030 against 1,230 ms, the ranges 4 ms apart); the heap as plain files (1.0 to 1.7
+  MB at 60 s); the RSS at 1 s as plain files (1 to 3 MB; all three comparisons with 512 MB, the
+  eager row with 1024 MB).
+
 ## Findings against Leyyo
 
 From the run of 2026-12-11 on `@leyyo/core` 2.0.180 and `@leyyo/server` 2.0.87 (one run, a load
@@ -676,14 +1246,41 @@ or the memory goes.
    does not name the cause (nvl-t865, "What the suite asserts"); not timed, listed here so the list
    is whole.
 
+On one vCPU (the two runs of 2026-12-11 on `@leyyo/core` 2.0.184 and `@leyyo/server` 2.0.92, one
+per limit; "What the one-vCPU runs say"), the same findings read:
+
+- **Finding 1 holds in direction.** The p50 of a request after the first is higher on Leyyo by the
+  medians in ten of twelve comparisons (0.21 to 0.76 ms; equal by the rule in all twelve), the later
+  requests of a minute take 17 to 454 ms more in all twelve (the ranges apart once: the plain eager
+  rows with 1024 MB, 1,469–2,034 against 1,131–1,364 ms), and the p99 is higher with the ranges
+  apart in seven of twelve.
+- **Finding 2 is stronger there.** From a bundle NestJS is ahead by the rule in six of 24
+  comparisons of the time answering (four of them at 1 s) and its median is lower in all 24; at 60 s
+  Leyyo's bundled rows have answered for 303 to 487 ms (18 to 32%) longer, equal by the rule.
+- **Finding 3 holds.** As plain files Leyyo's lazy rows are ahead at 1 s (and at 10 s with 1024 MB)
+  and equal at 30 s and 60 s; the eager row's median is 123 and 275 ms higher than NestJS's at 60 s.
+- **Finding 4 is not seen as a loss there**: from a bundle Leyyo's lazy rows wake equal on `/ping`,
+  rentals and billing and 151 to 210 ms sooner on admin. What stays: NestJS's lazy row gains 170 to
+  443 ms from its bundle, and from a bundle its medians are 3 to 56 ms lower than those of Leyyo's
+  lazy rows (equal by the rule), where Leyyo's are 122 to 243 ms lower as plain files.
+- **Finding 5 holds in direction, in megabytes that are small against the limit**: at 60 s NestJS's
+  RSS is lower by 3 to 9 MB from a bundle and by 5 to 8 MB on the plain lazy rows, the ranges apart;
+  the RSS grows by 11 to 22 MB over the minute on Leyyo and by 7 to 17 MB on NestJS. No row passes
+  163 MB with the limit of 512 MB.
+- **Finding 6 holds**: the first call of billing on the eager row takes 4.4 to 17.1 ms against 1.1 to
+  7.7 ms on NestJS's, the ranges apart in three of the four cells.
+- **The eager row as plain files**, ahead in the waking request on the developer machine, is equal
+  on one vCPU: its median is 138 to 234 ms lower in all eight comparisons, inside ranges 275 to 716
+  ms wide.
+
 ## Not measured
 
 - **A real function platform**: AWS Lambda's init and SnapStart, Cloud Run, Azure Functions; the
-  Lambda runtime emulator of leyyo's container catalog was not started (no container may be
-  started in this work).
-- **The function-shaped machine by the author of this topic**: the Docker command above was
-  written and read, not run; the Linux paths of the command (`/proc`, the cgroup files) follow
-  `workspaces/lazy-curve/commands/curve.cjs` and were not executed.
+  Lambda runtime emulator of leyyo's container catalog was not started.
+- **A function-shaped machine other than the one container**: one vCPU as Docker's `--cpus=1` on
+  the developer machine, once per memory limit, on a host that was not idle; no second run per
+  limit, no amd64, no half or quarter vCPU, no memory limit below 512 MB, and the same Leyyo
+  versions were not measured on the host (the host's tables are on `@leyyo/core` 2.0.180).
 - **NestJS on Fastify** (`@nestjs/platform-fastify`), the common community choice for a faster
   start: no row; lazy-curve has no Fastify entry and this topic writes no application code.
 - **Other bundlers**: `nest build --builder webpack`, which the serverless page of the NestJS
