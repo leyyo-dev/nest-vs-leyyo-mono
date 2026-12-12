@@ -399,6 +399,43 @@ Heap after a full collection, RSS from outside the process (medians); a bundle i
 
 Every run and every request: `results/first-minute-2026-12-12.json`; the run took 4,443 s.
 
+### Warmed after listen
+
+`--rows leyyo-eager,leyyo-eager-warm,nest-eager --suffix warm`, 2026-12-12 20:10–20:55, `@leyyo/core`
+2.0.224 and `@leyyo/server` 2.0.108; the full counts as above (20 waking requests per cell, five
+minutes per row). The run waited for the one-minute load to fall below 4; it stayed between 2.2
+and 6.6 (median 4.0) while it ran, macOS's file sync and indexing included, the same for every row.
+Every run and request: `results/first-minute-2026-12-12-warm.json`.
+
+The row `leyyo-eager-warm` is `leyyo-eager` with `SERVER_SHOULD_WARM_UP=true`: once the server
+listens, it creates each route's controller and what it injects, one route per `setImmediate`, so
+the first call of an area finds them made. The first call of billing is the second request of each
+minute (coupons, billing, rentals in turn); median (min–max) of five minutes:
+
+| Build                                  | Leyyo, default        | Leyyo, warmed after listen | NestJS, eager       |
+| -------------------------------------- | --------------------- | -------------------------- | ------------------- |
+| plain `node dist`, first billing call  | 10.01 ms (5.11–16.53) | 2.35 ms (1.30–3.84)        | 2.88 ms (1.72–5.81) |
+| plain `node dist`, second billing call | 1.81 ms               | 1.87 ms                    | 2.02 ms             |
+| bundled, first billing call            | 8.74 ms (7.65–12.36)  | 3.39 ms (1.03–3.93)        | 2.15 ms (1.14–5.03) |
+| bundled, second billing call           | 1.98 ms               | 1.91 ms                    | 1.82 ms             |
+| plain, p99 at 1 s                      | 9.66 ms (5.03–16.05)  | 3.71 ms (2.91–4.34)        | 3.36 ms (2.61–5.76) |
+| bundled, p99 at 1 s                    | 8.35 ms (7.48–11.79)  | 3.81 ms (1.68–4.66)        | 2.93 ms (2.42–5.01) |
+
+- **Warmed, the first call of an area is equal to NestJS**: the ranges overlap on both builds,
+  where the default row is 3.5 to 4 times slower with the ranges apart.
+- **The cost moves to the first second after listen.** A waking request that is itself heavy
+  shares that second with the warm-up: the waking request on admin (exceljs) took 406 against 389
+  ms plain and 268 against 244 ms bundled, the default row against the warmed one. Leyyo is
+  still ahead of NestJS there plain (406 against 467 ms) and equal bundled (268 against 272 ms).
+  On `/ping`, rentals and billing the waking request is unchanged.
+- **Memory**: the heap after a full collection is 1.4 MB larger after the minute (48.0 against 46.6
+  MB plain, 34.1 against 32.7 MB bundled): every controller is made, also those the minute never
+  called.
+- The other first-minute figures of the warmed row are those of the default row within their
+  ranges; NestJS keeps its lead on the later p50 and on RSS at 60 s bundled, as above.
+- Warming is off by default; the sample turns it on only through the variable, with no change to
+  its code.
+
 ### One vCPU, 512 MB and 1024 MB
 
 Measured on 2026-12-11 with the command of "On a function-shaped machine", once per limit: with
@@ -1104,7 +1141,9 @@ which side, and where one run makes the overlap, it says that too.
   only that service marked `@Injectable({ eager: true })`, the first billing call was 3.7 to 6.2 ms,
   level with NestJS's 3.0 to 4.2 ms (measured by Leyyo's developer on a copy of the build, three
   runs each, not by the command); the sample keeps Leyyo's default, so this row shows where a
-  default Leyyo application pays for its first object.
+  default Leyyo application pays for its first object. Since `@leyyo/server` 2.0.108 the server can
+  create them right after it listens instead (`SERVER_SHOULD_WARM_UP=true`); the row
+  `leyyo-eager-warm` measures it, see "Warmed after listen" below.
 - **NestJS ahead: the first call of an area on a lazy row from a bundle.** The p99 at 1 s, which
   holds it, is 14.0 ms against 17.1 ms on both of Leyyo's lazy rows (12.5–15.3 against 16.1–19.8
   ms), the first call of billing 13.1 to 16.1 ms against 16.7 to 20.8 ms. As plain files it is equal.
