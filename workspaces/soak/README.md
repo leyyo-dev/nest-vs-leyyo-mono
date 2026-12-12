@@ -116,19 +116,65 @@ platform, the processor, the package versions, the parameters, and every sample 
 
 ### Does the RSS grow?
 
-Not measured yet: `node workspaces/soak/commands/measure.cjs` has not run alone on the machine; the numbers come with that run. <!-- RESULTS-PENDING -->
+Measured 2026-12-11, 21:33 to 03:42, `results/soak-2026-12-11.json`: one run of 60 minutes per row, one row at a time, on an Apple M3 Max (16 cores, 64 GiB), macOS, Node.js 24.22.1; `@leyyo/core` 2.0.196, `@leyyo/server` 2.0.101 (the other versions are in the JSON). Nothing else ran a test, a build or a container meanwhile (load average 2.9 at the start, 0.9 at the end); the machine ran on its battery for the first four hours and on power for the last two (rows 5 and 6).
+
+| Row                                                            | RSS at the start | at half time | at the end | highest    | Slope, first half | Slope, second half | After the idle time |
+| -------------------------------------------------------------- | ---------------- | ------------ | ---------- | ---------- | ----------------- | ------------------ | ------------------- |
+| Leyyo                                                          | 208.1 MiB        | 304.3 MiB    | 306.9 MiB  | 306.9 MiB  | +101.57 MiB/h     | +3.66 MiB/h        | 306.9 MiB           |
+| NestJS, as documented (Express)                                | 149.6 MiB        | 158.8 MiB    | 176 MiB    | 176 MiB    | +31.62 MiB/h      | +48.86 MiB/h       | 176 MiB             |
+| NestJS on Fastify                                              | 151.8 MiB        | 161.7 MiB    | 185.7 MiB  | 185.7 MiB  | +42.72 MiB/h      | +68.86 MiB/h       | 185.7 MiB           |
+| Leyyo, with the rate limit and the metrics                     | 356 MiB          | 449.5 MiB    | 451.6 MiB  | 452.5 MiB  | +66.99 MiB/h      | +5.05 MiB/h        | 303 MiB             |
+| NestJS (Express), with the throttler and the written metrics   | 184 MiB          | 284.5 MiB    | 299.8 MiB  | 299.8 MiB  | +172.96 MiB/h     | +24.36 MiB/h       | 295.4 MiB           |
+| NestJS (Express), the address as the metrics label (a mistake) | 157.5 MiB        | 1988.3 MiB   | 4065.1 MiB | 4326.2 MiB | +3812.23 MiB/h    | +4191.16 MiB/h     | 4344.3 MiB          |
+
+Leyyo starts higher (208 against 150 MiB) and grows in the first half, then settles: +3.7 MiB an hour in the second half, against +48.9 on NestJS with Express and +68.9 with Fastify, whose RSS still rose at the end of the hour. At the end of the hour Leyyo's process is still the largest of the plain rows (307 against 176 and 186 MiB). With the address as the label, NestJS reaches 4.3 GiB and still grows 4.2 GiB an hour.
 
 ### The heap
 
-Not measured yet: `node workspaces/soak/commands/measure.cjs` has not run alone on the machine; the numbers come with that run. <!-- RESULTS-PENDING -->
+| Row                                                            | `heapUsed` at the start | at the end | Floor, first window | Floor, last window | Floor slope, first half | Floor slope, second half | `heapTotal` start, highest, end | `external` start to end | RSS less `heapTotal` and `external`, start to end |
+| -------------------------------------------------------------- | ----------------------- | ---------- | ------------------- | ------------------ | ----------------------- | ------------------------ | ------------------------------- | ----------------------- | ------------------------------------------------- |
+| Leyyo                                                          | 59.3 MiB                | 45.8 MiB   | 22.2 MiB            | 24.2 MiB           | +12.03 MiB/h            | -6.18 MiB/h              | 152.2, 200.2, 192.7 MiB         | 4.5 to 5.3 MiB          | 51.4 to 108.8 MiB                                 |
+| NestJS, as documented (Express)                                | 26.7 MiB                | 39.2 MiB   | 26 MiB              | 27.7 MiB           | +1.13 MiB/h             | -2.7 MiB/h               | 60.6, 63.1, 63.1 MiB            | 4.2 to 4.5 MiB          | 84.8 to 108.3 MiB                                 |
+| NestJS on Fastify                                              | 35.4 MiB                | 39.8 MiB   | 29 MiB              | 30.2 MiB           | -1.14 MiB/h             | -4.13 MiB/h              | 64.3, 65.6, 65.6 MiB            | 4.3 to 6.3 MiB          | 83.2 to 113.7 MiB                                 |
+| Leyyo, with the rate limit and the metrics                     | 76.7 MiB                | 105.6 MiB  | 32.9 MiB            | 42.9 MiB           | +1.83 MiB/h             | +0.38 MiB/h              | 162.4, 241.2, 224.8 MiB         | 109.5 to 117.5 MiB      | 84.1 to 109.3 MiB                                 |
+| NestJS (Express), with the throttler and the written metrics   | 46.9 MiB                | 86.7 MiB   | 43.6 MiB            | 44.2 MiB           | +7.91 MiB/h             | -0.21 MiB/h              | 98.3, 185.2, 182.9 MiB          | 4.4 to 4.9 MiB          | 81.2 to 112 MiB                                   |
+| NestJS (Express), the address as the metrics label (a mistake) | 31.9 MiB                | 118.1 MiB  | 29.4 MiB            | 68.8 MiB           | -17.51 MiB/h            | +5.09 MiB/h              | 63.3, 653.2, 269.9 MiB          | 4.3 to 5.1 MiB          | 89.9 to 3790.1 MiB                                |
+
+The floor of `heapUsed` stays flat on every row (Leyyo 22.2 to 24.2 MiB, NestJS 26.0 to 27.7 MiB): no row keeps what it handled. Leyyo's `heapTotal` is about three times NestJS's (152 to 200 MiB against 61 to 63 MiB), so the larger RSS is heap the engine keeps for garbage made per request, not data kept; the `external` of about 110 MiB of the equipped Leyyo row is geoip-lite (nvl-t963).
 
 ### The load each row took
 
-Not measured yet: `node workspaces/soak/commands/measure.cjs` has not run alone on the machine; the numbers come with that run. <!-- RESULTS-PENDING -->
+| Row                                                            | Sent   | Answered | Failed | Not sent | Unexpected status | p50 / p99, first tenth | p50 / p99, last tenth | Lines logged, start to end of load |
+| -------------------------------------------------------------- | ------ | -------- | ------ | -------- | ----------------- | ---------------------- | --------------------- | ---------------------------------- |
+| Leyyo                                                          | 900000 | 900000   | 0      | 0        | none              | 1.1 / 3.3 ms           | 1.1 / 2.9 ms          | 4                                  |
+| NestJS, as documented (Express)                                | 900000 | 899999   | 1      | 0        | none              | 0.8 / 1.8 ms           | 0.6 / 1.5 ms          | 10                                 |
+| NestJS on Fastify                                              | 900000 | 900000   | 0      | 0        | none              | 0.6 / 1.3 ms           | 0.7 / 1.7 ms          | 10                                 |
+| Leyyo, with the rate limit and the metrics                     | 900000 | 900000   | 0      | 0        | none              | 1.3 / 3.5 ms           | 1 / 2.7 ms            | 5                                  |
+| NestJS (Express), with the throttler and the written metrics   | 900000 | 900000   | 0      | 0        | none              | 0.8 / 2.1 ms           | 0.9 / 2.2 ms          | 15                                 |
+| NestJS (Express), the address as the metrics label (a mistake) | 900000 | 900000   | 0      | 0        | none              | 0.8 / 2.3 ms           | 0.7 / 196.6 ms        | 14                                 |
+
+The statuses of the first run, per kind of request:
+
+| Row                                                            | list          | read          | write        | unknown bike | no route     | refused write |
+| -------------------------------------------------------------- | ------------- | ------------- | ------------ | ------------ | ------------ | ------------- |
+| Leyyo                                                          | 200 × 450,000 | 200 × 225,000 | 201 × 90,000 | 404 × 45,000 | 404 × 45,000 | 422 × 45,000  |
+| NestJS, as documented (Express)                                | 200 × 449,999 | 200 × 225,000 | 201 × 90,000 | 404 × 45,000 | 404 × 45,000 | 400 × 45,000  |
+| NestJS on Fastify                                              | 200 × 450,000 | 200 × 225,000 | 201 × 90,000 | 404 × 45,000 | 404 × 45,000 | 400 × 45,000  |
+| Leyyo, with the rate limit and the metrics                     | 200 × 450,000 | 200 × 225,000 | 201 × 90,000 | 404 × 45,000 | 404 × 45,000 | 422 × 45,000  |
+| NestJS (Express), with the throttler and the written metrics   | 200 × 450,000 | 200 × 225,000 | 201 × 90,000 | 404 × 45,000 | 404 × 45,000 | 400 × 45,000  |
+| NestJS (Express), the address as the metrics label (a mistake) | 200 × 450,000 | 200 × 225,000 | 201 × 90,000 | 404 × 45,000 | 404 × 45,000 | 400 × 45,000  |
+
+No row slows down as it ages: the answer times of the last tenth are those of the first, except the mistake row (p99 196.6 ms at the end). NestJS answers faster on every plain row (p50 0.6 to 0.8 ms against 1.1 ms, p99 1.3 to 1.8 ms against 2.9 to 3.3 ms). One request of 900,000 failed on NestJS with Express; none on any other row.
 
 ### What a scrape holds, first to last
 
-Not measured yet: `node workspaces/soak/commands/measure.cjs` has not run alone on the machine; the numbers come with that run. <!-- RESULTS-PENDING -->
+| Row                                                            | Scrapes | Series, first scrape | Series, last scrape | `http_server_*` series, first | last   | Bytes of a scrape, first | last     |
+| -------------------------------------------------------------- | ------- | -------------------- | ------------------- | ----------------------------- | ------ | ------------------------ | -------- |
+| Leyyo, with the rate limit and the metrics                     | 242     | 194                  | 209                 | 77                            | 92     | 27827                    | 30238    |
+| NestJS (Express), with the throttler and the written metrics   | 242     | 179                  | 194                 | 62                            | 77     | 16480                    | 18005    |
+| NestJS (Express), the address as the metrics label (a mistake) | 242     | 6538                 | 681553              | 6421                          | 681436 | 606558                   | 63731328 |
+
+With the route template both equipped rows add 15 series over the hour, the first scrapes' new status codes. With the address as the label, NestJS grows from 6,538 to 681,553 series and a scrape from 0.6 MB to 64 MB.
 
 ## What each side keeps per request, and where it shows
 
