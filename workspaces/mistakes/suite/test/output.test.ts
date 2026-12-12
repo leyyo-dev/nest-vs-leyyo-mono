@@ -7,8 +7,6 @@ import { get, loggedErrorOf, loggedFieldsOf, runOf, TEST_TIMEOUT_MS } from './ru
 const BIKE = { id: 'gravel-one', name: 'Gravel One', priceCents: 79_900 };
 const NEST_500 = { status: 500, body: { statusCode: 500, message: 'Internal server error' } };
 
-const FIX_HEAD = 'Fix in what BikesController.one returns, or in its @Output type:';
-
 describe('the answer of a handler', () => {
   // The row of the stock has `costCents`; the type of the answer has not. NestJS with the
   // `ClassSerializerInterceptor` of its "Serialization" page, three ways.
@@ -49,7 +47,7 @@ describe('the answer of a handler', () => {
   );
 
   test(
-    '[nvl-t118] mistake 9: both answer a plain 500; the log of NestJS has the TypeError of JSON.stringify with the path of the circle, the log of Leyyo leyyo.core.handler.invalid-output with one type mismatch, of the array 21 times round the circle, no word of a circle, and the depth limit only in its stack',
+    '[nvl-t118] mistake 9: both answer a plain 500; the log of NestJS has the TypeError of JSON.stringify with the path of the circle, the log of Leyyo leyyo.core.handler.circular-output with the path of the circle and a fix',
     async () => {
       const requests = [get('/bikes/gravel-one')];
       const [nest, leyyo] = await Promise.all([
@@ -78,34 +76,18 @@ describe('the answer of a handler', () => {
         target: 'BikesController.one',
         status: 500,
       });
+      // Since `@leyyo/core` 2.0.213 the answer of a typed handler is written in one pass that keeps
+      // the objects it walks: the circle is found where it closes and named with its path, as
+      // with @RawOutput (nvl-t119), and no longer as a type mismatch 65 levels deep.
       const error = loggedErrorOf(leyyo.output, 'handler failed');
-      assert.equal(error?.code, 'leyyo.core.handler.invalid-output');
+      assert.equal(error?.code, 'leyyo.core.handler.circular-output');
+      assert.equal(error.message, 'Output has a circular reference: $.set.bikes[0] is $ again');
+      assert.equal(error.params['path'], '$.set.bikes[0]');
+      assert.equal(error.params['target'], '$');
       assert.equal(
-        error.message,
-        'BikesController.one returned a value that does not match its @Output',
+        error.params['fix'],
+        'Return a tree without back references (e.g. an id instead of the parent object), or declare an @Output DTO that leaves the back reference out.',
       );
-      const mismatches = error.params['mismatches'] as string[];
-      // Since `@leyyo/core` 2.0.195 a typed field counts levels like a free object, and only an
-      // object or an array past the limit is too deep: 64 nested parts pass (21 times `set`,
-      // `bikes` and `[0]`, then `set`), the 65th, the array `bikes`, is the one mismatch. The text
-      // field `name` beside it, a mismatch up to 2.0.194, passes.
-      assert.deepEqual(mismatches, [
-        `$${'.set.bikes[0]'.repeat(21)}.set.bikes: expected velo.shop.BikeWithSet[], got array`,
-      ]);
-      assert.equal(error.params['fix'], `${FIX_HEAD}\n${mismatches[0] ?? ''}`);
-      // The message, the mismatch and the fix say nothing of a depth; the stack does, in the
-      // header of the suppressed type mismatch.
-      assert.doesNotMatch(
-        JSON.stringify([error.message, error.params]),
-        /deep|depth|levels|nest(ed|ing)/i,
-      );
-      assert.ok(
-        error.stack?.includes(
-          `Suppressed: TypeMismatchError: Expected velo.shop.BikeWithSet[] at $${'.set.bikes[0]'.repeat(21)}.set.bikes, got array (deeper than 64 levels)\n`,
-        ),
-        error.stack,
-      );
-      assert.doesNotMatch(leyyo.output, /circular|\bcycle/i);
     },
     TEST_TIMEOUT_MS,
   );

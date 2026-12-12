@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-cycles",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "private": true,
   "description": "Circular dependencies, NestJS next to Leyyo: two services, a ring, an import cycle, modules, eager resolution and async factories",
   "keywords": [

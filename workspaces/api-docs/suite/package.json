@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-api-docs",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "API documents, NestJS next to Leyyo: two Address classes in one application, what the OpenAPI and AsyncAPI documents and a generated client make of them",
   "keywords": [

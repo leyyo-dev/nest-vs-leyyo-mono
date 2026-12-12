@@ -8,18 +8,11 @@ import { SingleApp } from './single-app.ts';
 
 /** The cycle as the first resolution finds it: the chain starts at the class the call asked for. */
 const LEYYO_CYCLE =
-  /"code":"leyyo\.core\.di\.cycle","where":"dist\/eager\/(naive|at-start)\/payments\.service\.js:53".*"message":"Dependency cycle: OrdersService → PaymentsService → OrdersService; break it with a lazy @Inject accessor"/;
+  /"code":"leyyo\.core\.di\.cycle","where":"src\/eager\/(naive|at-start)\/payments\.service\.ts:8".*"message":"Dependency cycle: OrdersService → PaymentsService → OrdersService; break it with a lazy @Inject accessor"/;
 
 /** The fix of the first resolution: the accessor goes into the orders. */
 const LEYYO_FIX_IN_ORDERS =
   'In one of the classes (OrdersService), take the other as a lazy accessor instead of a constructor-time value:\\n@Inject(PaymentsService) accessor other!: PaymentsService;\\n(@Inject(lazyRef(() => PaymentsService)) on both sides when their files import each other), or move what both use into a third class.';
-
-/**
- * The fix of the start check, from the records of `leyyo gen`: the accessor goes into the
- * payments, and the line of code names classes whether the chain names classes or FQNs.
- */
-const LEYYO_FIX_IN_PAYMENTS =
-  'In one of the classes (PaymentsService), take the other as a lazy accessor instead of a constructor-time value:\\n@Inject(OrdersService) accessor other!: OrdersService;\\n(@Inject(lazyRef(() => OrdersService)) on both sides when their files import each other), or move what both use into a third class.';
 
 const NEST_CYCLE =
   /CircularDependencyException \[Error\]: A circular dependency has been detected inside "OrdersService"\. Please, make sure that each side of a bidirectional relationships are decorated with "forwardRef\(\)"\./;
@@ -95,9 +88,12 @@ describe('a cycle through eager resolution', () => {
         assert.equal(leyyo.code, 1);
         assert.match(
           leyyo.output,
-          /"message":"application start failed".*"code":"leyyo\.core\.di\.cycle","where":"src\/eager\/naive\/payments\.service\.ts:8".*"message":"Dependency cycle: PaymentsService → OrdersService → PaymentsService; break it with a lazy @Inject accessor","params":\{"chain":\["PaymentsService","OrdersService","PaymentsService"\],"where":"src\/eager\/naive\/payments\.service\.ts:8"/,
+          /"message":"application start failed".*"code":"leyyo\.core\.di\.cycle","where":"src\/eager\/naive\/orders\.service\.ts:8".*"message":"Dependency cycle: OrdersService → PaymentsService → OrdersService; break it with a lazy @Inject accessor","params":\{"chain":\["OrdersService","PaymentsService","OrdersService"\],"where":"src\/eager\/naive\/orders\.service\.ts:8"/,
         );
-        assert.ok(leyyo.output.includes(`"fix":"${LEYYO_FIX_IN_PAYMENTS}"`));
+        // Since `@leyyo/core` 2.0.202 the start check begins the chain at the class the controller
+        // takes (OrdersController's @Inject accessor), as the first call does without records
+        // (nvl-t101): the chain, its line and its fix are the same in both.
+        assert.ok(leyyo.output.includes(`"fix":"${LEYYO_FIX_IN_ORDERS}"`));
         assert.doesNotMatch(
           leyyo.output,
           /"message":"(application started|http server listening)"/,
@@ -178,12 +174,12 @@ describe('a cycle through eager resolution', () => {
         assert.equal(exit.code, 1);
         assert.match(
           exit.output,
-          /"message":"application start failed".*"code":"leyyo\.core\.di\.cycle","where":"src\/eager\/named\/payments\.service\.ts:10".*"message":"Dependency cycle: velo\.shop\.PaymentsService → velo\.shop\.OrdersService → velo\.shop\.PaymentsService; break it with a lazy @Inject accessor"/,
+          /"message":"application start failed".*"code":"leyyo\.core\.di\.cycle","where":"src\/eager\/named\/orders\.service\.ts:10".*"message":"Dependency cycle: velo\.shop\.OrdersService → velo\.shop\.PaymentsService → velo\.shop\.OrdersService; break it with a lazy @Inject accessor"/,
         );
         assert.doesNotMatch(exit.output, /"message":"(application started|http server listening)"/);
         assert.equal(exit.output.match(/"code":"leyyo\.core\.di\.cycle"/g)?.length, 1);
         // The line of code in the fix names the classes, as the code needs them.
-        assert.ok(exit.output.includes(`"fix":"${LEYYO_FIX_IN_PAYMENTS}"`));
+        assert.ok(exit.output.includes(`"fix":"${LEYYO_FIX_IN_ORDERS}"`));
 
         // Two variants in one package: each class name is shared by two classes without an FQN.
         // `leyyo gen` says so and records neither, so the records hold no inject() at all.
@@ -235,7 +231,7 @@ describe('a cycle through eager resolution', () => {
   );
 
   test(
-    '[nvl-t102] case 5 fixed: the accessor of the Leyyo error in the orders, as the first request names it, answers; in the payments, as the start names it, the line of the fix stops the import with a ReferenceError of Node.js and its lazyRef form answers; forwardRef around both tokens on NestJS answers',
+    '[nvl-t102] case 5 fixed: the accessor of the Leyyo error in the orders, as the first request names it, answers; in the payments, as the start named it up to core 2.0.201, the line of the fix stops the import with a ReferenceError of Node.js and its lazyRef form answers; forwardRef around both tokens on NestJS answers',
     async () => {
       const single = new SingleApp('eager-fixed', 'naive');
       const service = 'src/eager/naive/payments.service.ts';

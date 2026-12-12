@@ -360,7 +360,7 @@ describe('two Address classes Leyyo cannot tell apart', () => {
     assert.notEqual(exit.code, 0);
     assert.match(exit.output, /DeveloperError: FQN "velo\.shop\.Address" is already used/);
     assert.match(exit.output, /'\$code': 'leyyo\.core\.fqn\.duplicated'/);
-    assert.match(exit.output, /where: 'dist\/same-fqn\/shipping\/address\.js:\d+'/);
+    assert.match(exit.output, /where: 'src\/same-fqn\/shipping\/address\.ts:6'/);
     // The class that has the FQN already is not named.
     assert.doesNotMatch(exit.output, /billing\/address/);
     assert.doesNotMatch(exit.output, /application started|name-clash/);

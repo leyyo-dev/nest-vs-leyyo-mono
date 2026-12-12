@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-idempotency",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "private": true,
   "description": "Idempotency, NestJS next to Leyyo: the same POST twice with one Idempotency-Key, and what each side charges, answers, keeps and forgets",
   "keywords": [

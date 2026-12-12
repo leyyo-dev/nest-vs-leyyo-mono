@@ -38,7 +38,7 @@ describe('mistakes with the decorators of the team', () => {
         leyyo.output,
         /fix: 'Move @velo\.shop\.Report to a method, or use a decorator meant for a class\.'/,
       );
-      assert.match(leyyo.output, /where: 'dist\/on-class\/shipping\.service\.js:\d+'/);
+      assert.match(leyyo.output, /where: 'src\/on-class\/shipping\.service\.ts:7'/);
     },
     TEST_TIMEOUT_MS,
   );
@@ -116,7 +116,7 @@ describe('mistakes with the decorators of the team', () => {
         leyyo.output,
         /DeveloperError: .*InvoicesService|target: '.*InvoicesService/,
       );
-      assert.match(leyyo.output, /where: 'dist\/conflict\/invoices\.service\.js:\d+'/);
+      assert.match(leyyo.output, /where: 'src\/conflict\/invoices\.service\.ts:11'/);
     },
     TEST_TIMEOUT_MS,
   );
@@ -180,7 +180,7 @@ describe('mistakes with the decorators of the team', () => {
       assert.match(leyyo.output, /'\$code': 'leyyo\.core\.decorator\.conflict'/);
       // The class is named by the file of `where` only.
       assert.doesNotMatch(leyyo.output, /InvoicePrinter/);
-      assert.match(leyyo.output, /where: 'dist\/conflict-plain\/invoice-printer\.js:\d+'/);
+      assert.match(leyyo.output, /where: 'src\/conflict-plain\/invoice-printer\.ts:9'/);
     },
     TEST_TIMEOUT_MS,
   );
@@ -223,7 +223,7 @@ describe('mistakes with the decorators of the team', () => {
         leyyo.output,
         /DeveloperError: .*InvoicesService|target: '.*InvoicesService/,
       );
-      assert.match(leyyo.output, /where: 'dist\/twice\/invoices\.service\.js:\d+'/);
+      assert.match(leyyo.output, /where: 'src\/twice\/invoices\.service\.ts:10'/);
     },
     TEST_TIMEOUT_MS,
   );

@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-build-cost",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "private": true,
   "description": "The cost of building, NestJS next to Leyyo: leyyo gen and tsc against nest build on tsc and on SWC, what each build writes, checks and lets through",
   "keywords": [

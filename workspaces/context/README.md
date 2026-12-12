@@ -33,8 +33,9 @@ and `@nestjs/websockets` 12.6.3 on Express and `ws` 8.23.0, `@nestjs/axios` 12.0
 `@leyyo/websocket-ws` 2.0.25, `@leyyo/graphql` 2.0.44 with `@leyyo/graphql-http` 2.0.27,
 `@leyyo/caller` 2.0.16, `@leyyo/caller-language` 2.0.12, `@leyyo/security` 2.0.31 with
 `@leyyo/security-jwt` 2.0.19. Run again on 2026-12-11 with `@leyyo/core` 2.0.196, `@leyyo/server`
-2.0.98, `@leyyo/scheduler` 2.0.63 and `@leyyo/caller` 2.0.17; what changed with them is said
-where it is measured.
+2.0.98, `@leyyo/scheduler` 2.0.63 and `@leyyo/caller` 2.0.17, and on 2026-12-12 with `@leyyo/core`
+2.0.216, `@leyyo/server` 2.0.105, `@leyyo/common-http` 2.0.74 and `@leyyo/queue` 2.0.74; what
+changed with them is said where it is measured.
 
 ## The rows
 
@@ -162,7 +163,8 @@ Kafka listener in A, three hops after the request (one line, formatted here):
 ```
 
 The line of every hop that has the id carries it there, with the kind of the call (`http`,
-`grpc`, `event` for the Kafka listener and for the queue worker, `cron`) (nvl-t726).
+`grpc`, `event` for the Kafka listener, `queue` for the queue worker, `cron`) (nvl-t726). Since
+`@leyyo/queue` 2.0.74 a queue job is a kind of its own; before, it was `event`.
 
 The log call of the NestJS application writes the id into its message, on all three rows:
 `this.logger.log(`trail ${hop} correlation=${context.correlationId}`)`.
@@ -271,10 +273,12 @@ No side sends the caller to B: neither forwards the token, and the suite did not
 What differs is inside A: a timeout planned by the call keeps the caller on both full NestJS
 rows, and a scheduled run of Leyyo has none.
 
-"Two settings" is `SERVER_IS_BAGGAGE_TRUSTED=true` and `PROPAGATION_TRUSTED_KINDS=event;grpc` on
-both Leyyo services: as started, a Leyyo service sends the language on and the receiving service
+"Two settings" is `SERVER_IS_BAGGAGE_TRUSTED=true` and
+`PROPAGATION_TRUSTED_KINDS=event;grpc;queue` on both Leyyo services: as started, a Leyyo service sends the language on and the receiving service
 does not take it from a caller it was not told to trust. With them the language reaches HTTP,
-gRPC, the Kafka listener and the queue worker; the three scheduled runs stay `en` (nvl-t755). The
+gRPC, the Kafka listener and the queue worker; the three scheduled runs stay `en` (nvl-t755).
+Since `@leyyo/core` 2.0.211 trusting `event` no longer covers queue jobs, so a list written as
+`event;grpc` before leaves the queue worker in `en` (seen when the packages moved on 2026-12-12). The
 Leyyo answer also says which language it was written in, `Content-Language: tr` and
 `Vary: Accept-Language` (nvl-t742); the NestJS rows set neither (nvl-t743).
 
@@ -358,7 +362,7 @@ reader.
    (nvl-t737).
 3. As started, the language of the caller is not taken by the next service or by the listener and
    the worker of the same service: every later hop runs in `en` (nvl-t754). It takes
-   `SERVER_IS_BAGGAGE_TRUSTED=true` and `PROPAGATION_TRUSTED_KINDS=event;grpc` (nvl-t755).
+   `SERVER_IS_BAGGAGE_TRUSTED=true` and `PROPAGATION_TRUSTED_KINDS=event;grpc;queue` (nvl-t755).
 4. A malformed or 2000-character `Correlation-Id` is replaced: 201 and a new UUID in the header.
    With `LOG_LEVEL=debug` the service that got it writes one debug line with the header, the
    length, the first 64 characters of the id and the id given instead (nvl-t748, nvl-t750). As

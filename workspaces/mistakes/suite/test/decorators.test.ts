@@ -2,7 +2,7 @@
 // member that cannot hold together.
 import { describe, test } from 'vitest';
 import { strict as assert } from 'node:assert';
-import { emittedLineOf, frameLineOf, get, post, runOf, TEST_TIMEOUT_MS, toolOf } from './runs.ts';
+import { get, post, runOf, TEST_TIMEOUT_MS, toolOf } from './runs.ts';
 
 describe('decorators', () => {
   // `@Get` above the class, where `@Controller` was meant. TypeScript's legacy decorators are
@@ -10,7 +10,7 @@ describe('decorators', () => {
   // build); the standard decorators of Leyyo are typed alike for every target, so it compiles and
   // the class fails when it is defined.
   test(
-    '[nvl-t107] mistake 2: @Get on a class does not compile on NestJS (TS1238); on Leyyo it compiles and stops the import with leyyo.core.decorator.invalid-target, whose where is the line of the emitted file that decorates the class',
+    '[nvl-t107] mistake 2: @Get on a class does not compile on NestJS (TS1238); on Leyyo it compiles and stops the import with leyyo.core.decorator.invalid-target, whose where is the line of the class in the source',
     async () => {
       const [nestCompile, leyyoCompile] = await Promise.all([
         toolOf('nest', 'tsc', ['-p', 'src/assets/unbuilt/wrong-target']),
@@ -52,20 +52,11 @@ describe('decorators', () => {
         leyyo.output,
         /fix: 'Move @leyyo\.http\.Get to a method, or use a decorator meant for a class\.'/,
       );
-      // `where` names the emitted file and the line in it where the decorators of the class are
-      // applied (the frame of the class's static block), no longer the frame of tsc's
-      // `__esDecorate` helper; it is a line of `dist/`, not of the source.
-      const where = /where: '(dist\/wrong-target\/bikes\.controller\.js:(\d+))'/.exec(leyyo.output);
-      assert.notEqual(where, null);
-      assert.equal(
-        where?.[2],
-        frameLineOf(leyyo.output, '<static_initializer>', 'bikes.controller.js'),
-      );
-      assert.notEqual(where?.[2], frameLineOf(leyyo.output, '__esDecorate', 'bikes.controller.js'));
-      assert.match(
-        emittedLineOf(where?.[1] ?? ''),
-        /^\s+__esDecorate\(null, _classDescriptor = .*\{ kind: "class", name: _classThis\.name,/,
-      );
+      // Since `@leyyo/core` 2.0.202 `where` is the line of the source, through the source map next to
+      // the emitted file: the class the decorator was put on (line 12, `export class
+      // BikesController`), no longer the line of `dist/` that applies the decorators.
+      assert.match(leyyo.output, /where: 'src\/wrong-target\/bikes\.controller\.ts:12'/);
+      assert.doesNotMatch(leyyo.output, /where: 'dist\//);
       // Thrown before the lifecycle: Node.js prints it, no log line of Leyyo.
       assert.doesNotMatch(leyyo.output, /"logger"|application start failed/);
     },
@@ -75,7 +66,7 @@ describe('decorators', () => {
   // The id of a review said to come from the path and from the body: `@Path() @Body()` on the
   // DTO field on Leyyo, `@Param('id') @Body('id')` on the parameter on NestJS.
   test(
-    '[nvl-t108] mistake 3: two sources on one input never surface on NestJS (the path wins silently); Leyyo stops the import with leyyo.core.decorator.conflict, which names the field and not its class; its where is the line of the emitted file that decorates the field',
+    '[nvl-t108] mistake 3: two sources on one input never surface on NestJS (the path wins silently); Leyyo stops the import with leyyo.core.decorator.conflict, which names the field and not its class; its where is the line of the field in the source',
     async () => {
       const [nest, leyyo] = await Promise.all([
         runOf('nest', 'conflict.main', {
@@ -104,16 +95,10 @@ describe('decorators', () => {
       // Refused when the second decorator is applied, before the class has its name: the class
       // (`NewReviewDto`, `velo.shop.NewReview`) is in no line of the output, only its file is.
       assert.doesNotMatch(leyyo.output, /NewReview/);
-      // As in mistake 2, `where` is the line of the emitted file that applies the decorators,
-      // here those of the field, not the helper of tsc (`__esDecorate`).
-      const where = /where: '(dist\/conflict\/review\.dto\.js:(\d+))'/.exec(leyyo.output);
-      assert.notEqual(where, null);
-      assert.equal(where?.[2], frameLineOf(leyyo.output, '<static_initializer>', 'review.dto.js'));
-      assert.notEqual(where?.[2], frameLineOf(leyyo.output, '__esDecorate', 'review.dto.js'));
-      assert.match(
-        emittedLineOf(where?.[1] ?? ''),
-        /^\s+__esDecorate\(null, null, _id_decorators, \{ kind: "field", name: "id",/,
-      );
+      // As in mistake 2, `where` is the line of the source: the field (line 11, `id!: string;`)
+      // under its two decorators.
+      assert.match(leyyo.output, /where: 'src\/conflict\/review\.dto\.ts:11'/);
+      assert.doesNotMatch(leyyo.output, /where: 'dist\//);
     },
     TEST_TIMEOUT_MS,
   );

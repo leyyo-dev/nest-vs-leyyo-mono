@@ -13,10 +13,10 @@ npm test -w @leyyo/nest-vs-leyyo-mistakes
 
 It needs no container.
 
-Tested (2026-12-11): Node.js 24.22.1, TypeScript 6.0.3; `@nestjs/core` and `@nestjs/common` 12.6.3
+Tested (2026-12-12): Node.js 24.22.1, TypeScript 6.0.3; `@nestjs/core` and `@nestjs/common` 12.6.3
 on Express, `@nestjs/config` 12.1.1, class-validator 0.15.1, class-transformer 0.5.1, and as rows
 of their own Joi 18.3.2 and nestjs-pino 5.3.2 (pino 10.4.0, pino-http 11.0.0); `@leyyo/core`
-2.0.194, `@leyyo/server` 2.0.96 on `@leyyo/server-node` 2.0.27.
+2.0.216, `@leyyo/server` 2.0.105 on `@leyyo/server-node` 2.0.27.
 
 The NestJS side is written as its documentation tells: `@nestjs/config` with the `validate`
 function of the "Configuration" page, the global `ValidationPipe` (`whitelist`, `transform`), the
@@ -53,9 +53,9 @@ in).
 | 1: a provider nobody registered                    | NestJS                            | start         | yes   | no   | yes | yes | no  | –                         | no         | nvl-t106           |
 |                                                    | Leyyo                             | start         | yes   | no   | yes | yes | yes | –                         | yes        | nvl-t106, nvl-t122 |
 | 2: `@Get` on the class                             | NestJS                            | compile       | yes   | yes  | yes | no  | yes | –                         | no         | nvl-t107           |
-|                                                    | Leyyo                             | import        | yes   | no   | yes | yes | yes | –                         | no         | nvl-t107           |
+|                                                    | Leyyo                             | import        | yes   | yes  | yes | yes | yes | –                         | no         | nvl-t107           |
 | 3: two sources on one input                        | NestJS                            | never         | –     | –    | –   | –   | –   | 201, the path wins        | no         | nvl-t108           |
-|                                                    | Leyyo                             | import        | yes   | no   | yes | yes | yes | –                         | no         | nvl-t108           |
+|                                                    | Leyyo                             | import        | yes   | yes  | yes | yes | yes | –                         | no         | nvl-t108           |
 | 4: a field of the input with no decorator          | NestJS                            | never         | –     | –    | –   | –   | –   | 201, the value is dropped | no         | nvl-t110           |
 |                                                    | Leyyo                             | first request | yes   | no   | yes | yes | yes | 201, the value is dropped | no         | nvl-t110           |
 | 5: a route declared twice                          | NestJS                            | never         | –     | –    | –   | –   | –   | 200, the first handler    | no         | nvl-t112           |
@@ -71,7 +71,7 @@ in).
 |                                                    | Leyyo                             | first request | yes   | no   | yes | yes | yes | 200 without the field     | no         | nvl-t117           |
 | 9: the answer holds itself                         | NestJS                            | first request | yes   | no   | yes | no  | no  | a plain 500               | no         | nvl-t118           |
 |                                                    | NestJS, serializer                | first request | no    | no   | no  | no  | no  | a plain 500               | no         | nvl-t119           |
-|                                                    | Leyyo, `@Output`                  | first request | yes   | no   | no  | yes | yes | a plain 500               | yes        | nvl-t118, nvl-t122 |
+|                                                    | Leyyo, `@Output`                  | first request | yes   | no   | yes | yes | yes | a plain 500               | yes        | nvl-t118, nvl-t122 |
 |                                                    | Leyyo, `@RawOutput()`             | first request | yes   | no   | yes | yes | yes | a plain 500               | yes        | nvl-t119, nvl-t122 |
 | 10: a second copy of the framework in a plugin     | NestJS                            | never         | –     | –    | –   | –   | –   | 500 for the plugin's 404  | no         | nvl-t120           |
 |                                                    | Leyyo                             | import        | yes   | no   | yes | yes | yes | –                         | no         | nvl-t120           |
@@ -111,9 +111,9 @@ address  https://leyyo.dev/e-leyyo.core.di.no-provider/
 
 Equal on where, why and fix; neither names a file. NestJS adds the module to look in and a page
 for all such errors; Leyyo adds a key of this error and the member that asked. On a developer
-machine Leyyo's error also has a `where`, the line of the emitted file that decorates the
-accessor (`dist/provider/bikes.controller.js:58`), and is written to `.TODO.md` (nvl-t121,
-nvl-t122).
+machine Leyyo's error also has a `where`, the line of the accessor in the source, read through the
+source map (`src/provider/bikes.controller.ts:14`), and is written to `.TODO.md` (nvl-t121,
+nvl-t122); the JSON log of the table has no `where`, so its "Line" stays no.
 
 ### 2: a decorator on the wrong target
 
@@ -138,13 +138,13 @@ DeveloperError: @leyyo.http.Get cannot be used on a class (BikesController); all
   hint: 'A decorator is defined for some kinds of targets only; elsewhere its work would not fit.'
   fix: 'Move @leyyo.http.Get to a method, or use a decorator meant for a class.'
   '$code': 'leyyo.core.decorator.invalid-target'
-  where: 'dist/wrong-target/bikes.controller.js:59'
+  where: 'src/wrong-target/bikes.controller.ts:12'
 ```
 
-NestJS is ahead: compile time, with the file and the line of the source. Leyyo's `where` is line
-59 of the emitted file, the line in the class that applies its decorators (on `@leyyo/core`
-2.0.160 it was line 19, the decorator helper `tsc` writes at the top of every file); the source
-line is 10.
+NestJS is ahead on the moment: compile time against import. Both name the file and the line of
+the source: since `@leyyo/core` 2.0.202 Leyyo's `where` is read through the source map, the line
+of the class the decorator was put on (`export class BikesController`, line 12); before, it was
+a line of the emitted file in `dist/`.
 
 ### 3: two decorators that contradict each other
 
@@ -160,14 +160,14 @@ Leyyo stops at the import:
 DeveloperError: @leyyo.http.Path and @leyyo.http.Body cannot be used together: id
   fix: 'Remove @leyyo.http.Path or @leyyo.http.Body from id.'
   '$code': 'leyyo.core.decorator.conflict'
-  where: 'dist/conflict/review.dto.js:56'
+  where: 'src/conflict/review.dto.ts:11'
 ```
 
-with a `hint`; `where` is again a line of the emitted file, the one that applies the decorators
-of the field `id`. Since `@leyyo/core` 2.0.160 the
+with a `hint`; `where` is again the line of the source, the field `id` under its two decorators
+(a line of the emitted file before `@leyyo/core` 2.0.202). Since `@leyyo/core` 2.0.160 the
 conflict is refused when the second decorator is applied, before the class has its name: the
 message names the field (`id`) and no longer its class (`velo.shop.NewReview.id` before); the
-class is found only through the file in `where` and the stack.
+class is found only through `where`, which points at the field in its file, and the stack.
 
 A second pair, `@Get` and `@Post` on one handler, is a mistake only on NestJS: it maps the GET,
 answers `Cannot POST /bikes/gravel-one` (404) and logs no warning; Leyyo mounts both routes and
@@ -220,10 +220,10 @@ Leyyo logs a warning at the start, `leyyo.core.DeveloperWarning` with the code
 GET /bikes/:id is served by both BikesController.one and BikesController.detail; BikesController.detail is closed
 ```
 
-with a `hint`, a `fix` and its address; one route is mounted. On a developer machine the same
-problem is written to `.TODO.md` twice, as the warning under that key and as the error it
-carries under another, `leyyo.http.duplicate-route` (nvl-t122): two entries and two keys for one
-mistake.
+with a `hint`, a `fix` and its address; one route is mounted. On a developer machine the problem
+is written to `.TODO.md` once, under the key of the warning; its JSON names the error it carries
+(`"error": "leyyo.http.duplicate-route"`) and its fix line is there once (nvl-t122). Up to
+`@leyyo/server` 2.0.102 the error was a second entry under its own key.
 
 ### 6: an environment key missing, and one malformed
 
@@ -318,24 +318,25 @@ NestJS. Under the `ClassSerializerInterceptor` the same answer is logged as `Ran
 call stack size exceeded` in class-transformer, with no word of a circle or of the handler.
 
 Leyyo with `@Output(BikeWithSetDto)`: `handler failed`, target `BikesController.one`, the code
-`leyyo.core.handler.invalid-output` and
+`leyyo.core.handler.circular-output` and
 
 ```text
-BikesController.one returned a value that does not match its @Output
-$.set.bikes[0].set.bikes[0]. … .set.bikes: expected velo.shop.BikeWithSet[], got array
+Output has a circular reference: $.set.bikes[0] is $ again
+  path  $.set.bikes[0]
+  target  $
+  fix   Return a tree without back references (e.g. an id instead of the parent object), or declare an @Output DTO that leaves the back reference out.
 ```
 
-The cast walks the circle 21 times round, 64 nested parts, and then reports one type mismatch,
-of the 65th part ("expected velo.shop.BikeWithSet[], got array"); the record has no word of a
-circle, and the limit is said only in its stack, in the header of the suppressed
-`TypeMismatchError`: "got array (deeper than 64 levels)". Up to `@leyyo/core` 2.0.194 there were two: the text field `name` at that
-level was refused too ("expected leyyo.core.PlainText, got string"); since 2.0.195 only an object
-or an array past the limit is too deep. NestJS is ahead here: the message of Node.js it passes on
-names the circle and its path.
+with a hint. Since `@leyyo/core` 2.0.213 the answer of a typed handler is written in one pass
+that keeps the objects it walks, so the circle is found where it closes. On 2.0.196 the cast
+walked the circle 21 times round and reported `leyyo.core.handler.invalid-output`, one type
+mismatch of the 65th nested part, with no word of a circle. Both sides now name the circle and
+its path; Leyyo adds a fix and a key, NestJS a stack with the handler as its last frame.
 
 Leyyo with `@RawOutput()`: the code `leyyo.core.handler.circular-output`, "Output has a circular
 reference: $.set.bikes[0] is $ again", with a hint, a fix and its address; since `@leyyo/core`
-2.0.160 it names the path of the circle (`path: '$.set.bikes[0]'`, `target: '$'`).
+2.0.160 it names the path of the circle (`path: '$.set.bikes[0]'`, `target: '$'`): the same
+error as the typed handler now.
 
 ### 10: a second copy of the framework
 
@@ -373,8 +374,8 @@ WARN   leyyo.core.DeveloperWarning  developer warning
     fix:   Run leyyo gen in the application (npm run dev and npm run build run it) and keep src/assets/leyyo/types.json; …
     docs:  https://leyyo.dev/e-leyyo.core.di.records.missing/
 ERROR  leyyo.core.Lifecycle  application start failed
-  leyyo.core.DeveloperError [leyyo.core.di.no-provider, developer]: No provider for StockService, required by the @Inject accessor BikesController._stock (dist/provider/bikes.controller.js:58)
-    where: dist/provider/bikes.controller.js:58
+  leyyo.core.DeveloperError [leyyo.core.di.no-provider, developer]: No provider for StockService, required by the @Inject accessor BikesController._stock (src/provider/bikes.controller.ts:14)
+    where: src/provider/bikes.controller.ts:14
     hint:  An @Inject accessor reads its key on first use; …
     fix:   Mark the class @Injectable(), or provide the key before start:
            container.provide(StockService, { useValue: ... })  // or useClass / useFactory
@@ -382,8 +383,9 @@ ERROR  leyyo.core.Lifecycle  application start failed
     docs:  https://leyyo.dev/e-leyyo.core.di.no-provider/
 ```
 
-The error has a `where:` line on a developer machine only, the line of the emitted file that
-decorates the accessor (the source line is 13), and the line that said `why:` on `@leyyo/core`
+The error has a `where:` line on a developer machine only, the line of the accessor in the
+source (`private accessor _stock`, line 14, read through the source map since `@leyyo/core`
+2.0.202; a line of `dist/` before), and the line that said `why:` on `@leyyo/core`
 2.0.160 says `hint:`. NestJS's output does not change with the machine.
 
 The first block is not about a mistake of the topic. The Leyyo application here is built with
@@ -395,18 +397,18 @@ types cannot be written").
 
 `.TODO.md` (nvl-t122), by the keys of the entries each entry point leaves, that warning left out:
 
-| Mistake                               | Leyyo writes                                                                              |
-| ------------------------------------- | ----------------------------------------------------------------------------------------- |
-| 1: a provider nobody registered       | `leyyo.core.di.no-provider`                                                               |
-| 2, 3, 10 (stopped at the import)      | nothing, and no warning either: the import stops before anything can write                |
-| 4: a field with no decorator          | nothing                                                                                   |
-| 5: a route declared twice             | `leyyo.server.route.duplicate` (the warning) and `leyyo.http.duplicate-route` (its error) |
-| 6: the environment                    | nothing, and no warning either: the config fails to load first                            |
-| 7: a secret in a log call             | nothing                                                                                   |
-| 8: a field the type has not           | nothing                                                                                   |
-| 9: the answer holds itself, `@Output` | `leyyo.core.handler.invalid-output`                                                       |
-| 9: the same with `@RawOutput()`       | `leyyo.core.handler.circular-output`                                                      |
-| Five at once, the conflict fixed      | nothing: the config fails to load first                                                   |
+| Mistake                               | Leyyo writes                                                                           |
+| ------------------------------------- | -------------------------------------------------------------------------------------- |
+| 1: a provider nobody registered       | `leyyo.core.di.no-provider`                                                            |
+| 2, 3, 10 (stopped at the import)      | nothing, and no warning either: the import stops before anything can write             |
+| 4: a field with no decorator          | nothing                                                                                |
+| 5: a route declared twice             | `leyyo.server.route.duplicate`, one entry; its JSON names `leyyo.http.duplicate-route` |
+| 6: the environment                    | nothing, and no warning either: the config fails to load first                         |
+| 7: a secret in a log call             | nothing                                                                                |
+| 8: a field the type has not           | nothing                                                                                |
+| 9: the answer holds itself, `@Output` | `leyyo.core.handler.circular-output`                                                   |
+| 9: the same with `@RawOutput()`       | `leyyo.core.handler.circular-output`                                                   |
+| Five at once, the conflict fixed      | nothing: the config fails to load first                                                |
 
 Four of the ten mistakes reach the file (1, 5 and both rows of 9); on `@leyyo/core` 2.0.160 only
 the route declared twice did. The two warnings at a request (mistakes 4 and 8) and the wrong

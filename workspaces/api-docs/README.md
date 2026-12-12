@@ -26,10 +26,10 @@ application attaches its Kafka broker (`BROKER_KAFKA_BROKERS=127.0.0.1:9`), whic
 first publish; nothing publishes, so nothing is dialled (nvl-t275). The NestJS application
 connects no microservice: its `@EventPattern` handlers are written and nothing calls them.
 
-Tested (2026-12-03): Node.js 26.12.1, TypeScript 6.0.3; `@nestjs/core`, `@nestjs/common` and
+Tested (2026-12-12): Node.js 26.12.1, TypeScript 6.0.3; `@nestjs/core`, `@nestjs/common` and
 `@nestjs/microservices` 12.6.3 on Express, `@nestjs/swagger` 12.1.3, class-validator 0.15.1,
-class-transformer 0.5.1; `@leyyo/core` 2.0.159, `@leyyo/server` 2.0.68 on `@leyyo/server-node`
-2.0.22, `@leyyo/common-http` 2.0.65, `@leyyo/security` 2.0.31, `@leyyo/doc` 2.0.24,
+class-transformer 0.5.1; `@leyyo/core` 2.0.216, `@leyyo/server` 2.0.105 on `@leyyo/server-node`
+2.0.22, `@leyyo/common-http` 2.0.74, `@leyyo/security` 2.0.31, `@leyyo/doc` 2.0.24,
 `@leyyo/doc-openapi` 2.0.30, `@leyyo/doc-asyncapi` 2.0.26, `@leyyo/broker` 2.0.59,
 `@leyyo/broker-kafka` 2.0.29; the client generator `@hey-api/openapi-ts` 0.99.0 (types only).
 
@@ -224,7 +224,7 @@ DeveloperError: FQN "velo.shop.Address" is already used
     fix: 'Rename one of the two targets that use "velo.shop.Address" (a copied @Fqn is the usual cause), or load one copy of the package (npm ls; overrides in package.json).',
     '$code': 'leyyo.core.fqn.duplicated'
   },
-  where: 'dist/same-fqn/shipping/address.js:31'
+  where: 'src/same-fqn/shipping/address.ts:6'
 ```
 
 ## The AsyncAPI documents
@@ -380,8 +380,8 @@ without an FQN)`: `Address.Response` is in no source and in no document, and nei
 - **The caller of the document gets `Internal error`.** The reason is only in the log of the
   application (nvl-t272).
 - **Two classes with one FQN are not `leyyo.core.contract.name-clash`.** They are refused earlier,
-  as `leyyo.core.fqn.duplicated`, when the second class loads; its `where` names the second file
-  only, not the class that has the FQN already (nvl-t274).
+  as `leyyo.core.fqn.duplicated`, when the second class loads; its `where` names the source line
+  of the second file only, not the class that has the FQN already (nvl-t274).
 - **The warning `leyyo.core.fqn.missing` comes late.** It is logged when a document is asked for,
   not at start and not when the routes answer (nvl-t272).
 

@@ -206,7 +206,9 @@ describe.skipIf(BROKERS === undefined || HOST === undefined)('context', () => {
         trusted = await withPair(
           startPair('leyyo', run, 'leyyo-trusted', {
             SERVER_IS_BAGGAGE_TRUSTED: 'true',
-            PROPAGATION_TRUSTED_KINDS: 'event;grpc',
+            // Since `@leyyo/core` 2.0.211 a job of the queue is a kind of its own (`queue`), apart
+            // from a broker's `event`; trusting `event` alone no longer covers it.
+            PROPAGATION_TRUSTED_KINDS: 'event;grpc;queue',
           }),
           async (pair) => {
             const placed = await order(pair, 'nvl-corr-trusted');
@@ -296,7 +298,8 @@ describe.skipIf(BROKERS === undefined || HOST === undefined)('context', () => {
         'stock.http': 'http',
         'stock.grpc': 'grpc',
         'orders.kafka': 'event',
-        'orders.queue': 'event',
+        // Since `@leyyo/queue` 2.0.74 a queue job runs in a context of its own kind.
+        'orders.queue': 'queue',
         'orders.scheduled-with-id': 'cron',
         'orders.scheduled-command': 'cron',
       });

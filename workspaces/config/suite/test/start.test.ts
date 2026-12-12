@@ -28,11 +28,11 @@ const LEYYO_KEYS = [
 const HELD_MEMBER =
   'leyyo.core.Integer is part of number, so number | leyyo.core.Integer is number';
 const REQUIRES_CLASS =
-  '@leyyo.core.OnBootstrap can be used only in classes marked with @leyyo.core.Injectable: PriceList.warm';
+  '@leyyo.core.OnBootstrap can be used only in classes marked with @leyyo.core.Injectable: warm (src/several/price-list.ts:15) is in a class with no class decorator';
 
 describe('config checked at the start', () => {
   test(
-    '[nvl-t446] the three required keys missing: without a schema the application starts and reads `undefined`; Joi, class-validator, zod and Leyyo stop with exit code 1 and name all three in one start; on Leyyo that start also names a union mistake of a DTO, in one StartCheckError, and not a hook in a class without @Injectable, which the next start names',
+    '[nvl-t446] the three required keys missing: without a schema the application starts and reads `undefined`; Joi, class-validator, zod and Leyyo stop with exit code 1 and name all three in one start; on Leyyo that start also names a hook in a class without @Injectable and a union mistake of a DTO, in one StartCheckError',
     async () => {
       const runs = await rowsOf({ requests: CONFIG });
       assert.equal(runs.plain.isListening, true);
@@ -88,24 +88,28 @@ describe('config checked at the start', () => {
       assert.equal(first.code, 1);
       const found = leyyoStartErrorOf(first);
       assert.equal(found?.name, 'leyyo.core.StartCheckError');
-      assert.equal(found.message, 'The start found 2 problems');
-      assert.equal(found.params?.count, 2);
+      // Since `@leyyo/core` 2.0.215 the hook without `@Injectable()` is one of them: the start
+      // names its member and its source line (before, it was left out here and the hook never ran).
+      assert.equal(found.message, 'The start found 3 problems');
+      assert.equal(found.params?.count, 3);
       assert.deepEqual(
         found.items?.map((i) => [i.name, i.code, i.message]),
         [
           ['leyyo.core.ConfigLoadError', undefined, 'Config could not be loaded'],
+          ['leyyo.core.DeveloperError', 'leyyo.core.decorator.requires-class', REQUIRES_CLASS],
           ['leyyo.core.DeveloperError', 'leyyo.core.type.held-member', HELD_MEMBER],
         ],
+      );
+      assert.equal(
+        found.items[1]?.params?.fix,
+        'Mark the class of warm (src/several/price-list.ts:15) with @leyyo.core.Injectable, or move the member to such a class.',
       );
       assert.deepEqual((found.items[0]?.params?.fix ?? '').split('\n').slice(1), LEYYO_KEYS);
       assert.equal(found.items[0]?.items?.length, 3);
       assert.equal(
-        found.items[1]?.params?.fix,
+        found.items[2]?.params?.fix,
         'Write number alone, or drop number: leyyo.core.Integer.',
       );
-      // The hook without `@Injectable()` is a constraint of a decorator (`requiresClass`) and is
-      // not in that start: the class has member decorators only and is not known yet.
-      assert.doesNotMatch(first.output, /requires-class|PriceList/);
 
       // The second start, the keys given and the union left as it is: the hook alone, and the
       // union is not named with it. The union stops a start on its own (`several.union.main`).

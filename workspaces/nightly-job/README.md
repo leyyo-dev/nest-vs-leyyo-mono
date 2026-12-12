@@ -46,6 +46,9 @@ Re-run the same day on `@leyyo/core` 2.0.195, `@leyyo/server` 2.0.96 on `@leyyo/
 2.0.27, `@leyyo/scheduler` 2.0.63 and `@leyyo/record` 0.1.5 (the other packages as above): the
 warning of a stated memory reason and the fix of the forgotten lock store read differently
 (nvl-t585, nvl-t597, both asserted in full), and nvl-t586 gained the case of a stated reason.
+Re-run (2026-12-12) on `@leyyo/core` 2.0.216, `@leyyo/server` 2.0.105, `@leyyo/scheduler` 2.0.66,
+`@leyyo/lock` 2.0.5 and `@leyyo/entity` 2.0.97: the fix of the refused memory store leads with the
+one line for a single pod (nvl-t585).
 
 ## How a night is measured
 
@@ -151,8 +154,13 @@ was not run here.
 }).attach() of @leyyo/scheduler-records.`
   - As production (`DEPLOY_ENV=production`; also `staging` and a process that states no
     environment, seen by hand) no pod starts: `leyyo.scheduler.memory-refused`, `The scheduler
-store main would keep its runs in memory in production`, with the same line to add or
-    `SCHEDULER_MEMORY_REASON`. No report is written twice, since none is written.
+store main would keep its runs in memory in production`. Since `@leyyo/scheduler` 2.0.66 its
+    fix leads with the one line for a single pod, then the shared store for several pods:
+    `For an application that runs one pod, state why memory is fine; one line is enough:`
+    `SCHEDULER_MEMORY_REASON='one pod'` `(or schedulers.attachMemory('main', { memory: { reason:
+'one pod' } })). With several pods, attach a shared store: SchedulerRecords.create('main')
+.configure({ store: 'main' }).attach() of @leyyo/scheduler-records.` (three lines). No report
+    is written twice, since none is written.
   - As production with `SCHEDULER_MEMORY_REASON='a single pod'` both pods start and both run the
     night: two reports again, and each pod warns once with the stated reason
     (`leyyo.scheduler.memory.exception`): `The scheduler store main keeps its runs in memory in
@@ -289,7 +297,8 @@ for the store, `@leyyo/record` and `@leyyo/record-postgres` on `@leyyo/sql` and
 - **One pod and no database starts as it is on NestJS**: `@nestjs/schedule` runs in production
   with nothing to state. Leyyo's memory store is refused there until the team states a reason
   (`SCHEDULER_MEMORY_REASON`, or `schedulers.attachMemory('main', { memory: { reason } })`), one
-  more key for the service that really has one pod (nvl-t585).
+  more key for the service that really has one pod; since `@leyyo/scheduler` 2.0.66 the refusal's
+  fix gives that line first (nvl-t585).
 - **Updates inside the declared ranges**: the NestJS entries of this topic were not touched since
   the first measurement (2026-12-03). The Leyyo entries were rewritten three times: for the lock
   store that stopped the start, for the record stores that moved to their own packages, and for

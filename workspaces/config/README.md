@@ -12,10 +12,10 @@ npm test -w @leyyo/nest-vs-leyyo-config
 
 It needs no container.
 
-Tested (2026-12-04, macOS): Node.js 24.22.1, TypeScript 6.0.3; `@nestjs/core` and `@nestjs/common`
+Tested (2026-12-12, macOS): Node.js 24.22.1, TypeScript 6.0.3; `@nestjs/core` and `@nestjs/common`
 12.6.3 on Express, `@nestjs/config` 12.1.1, Joi 18.3.2, class-validator 0.15.1, class-transformer
-0.5.1, and as a row of its own zod 4.6.7; `@leyyo/core` 2.0.167, `@leyyo/rule-validator` 2.0.21,
-`@leyyo/server` 2.0.77 on `@leyyo/server-node` 2.0.22.
+0.5.1, and as a row of its own zod 4.6.7; `@leyyo/core` 2.0.216, `@leyyo/rule-validator` 2.0.21,
+`@leyyo/server` 2.0.105 on `@leyyo/server-node` 2.0.22.
 
 ## The rows
 
@@ -116,17 +116,22 @@ with the three keys missing in an application that also has two mistakes in its 
 a type and the type it is part of), and a class with an `@OnBootstrap()` method and no
 `@Injectable()`, which a controller takes with `@Inject` (nvl-t446).
 
-| Start                                                        | What it names                                                                                                                    |
-| ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
-| 1: the three keys missing                                    | exit code 1, `leyyo.core.StartCheckError` "The start found 2 problems": the `ConfigLoadError` with the three keys, and the union |
-| 2: the keys given, the union left as it is                   | exit code 1, `leyyo.core.decorator.requires-class` for the hook, alone; the union is not named in this start                     |
-| the keys given, the union the only mistake (`several.union`) | exit code 1, `leyyo.core.type.held-member`, alone                                                                                |
-| the three keys missing, no mistake in a class (`config`)     | exit code 1, `leyyo.core.ConfigLoadError` itself, as before                                                                      |
+| Start                                                        | What it names                                                                                                                              |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1: the three keys missing                                    | exit code 1, `leyyo.core.StartCheckError` "The start found 3 problems": the `ConfigLoadError` with the three keys, the hook, and the union |
+| 2: the keys given, the union left as it is                   | exit code 1, `leyyo.core.decorator.requires-class` for the hook, alone; the union is not named in this start                               |
+| the keys given, the union the only mistake (`several.union`) | exit code 1, `leyyo.core.type.held-member`, alone                                                                                          |
+| the three keys missing, no mistake in a class (`config`)     | exit code 1, `leyyo.core.ConfigLoadError` itself, as before                                                                                |
 
 ```text
 "message":"application start failed" … "error":{"name":"leyyo.core.StartCheckError","group":"developer",
-"message":"The start found 2 problems","params":{"count":2}, "items":[
+"message":"The start found 3 problems","params":{"count":3,
+  "hint":"One start ran every check it could, so each item is a problem of its own: the config first, then what the checks of the classes found.",
+  "fix":"Fix each item; the next start names those left."}, "items":[
   {"name":"leyyo.core.ConfigLoadError","message":"Config could not be loaded","params":{"count":3, … the three keys …}, "items":[ … ]},
+  {"name":"leyyo.core.DeveloperError","code":"leyyo.core.decorator.requires-class",
+   "message":"@leyyo.core.OnBootstrap can be used only in classes marked with @leyyo.core.Injectable: warm (src/several/price-list.ts:15) is in a class with no class decorator",
+   "params":{ … "fix":"Mark the class of warm (src/several/price-list.ts:15) with @leyyo.core.Injectable, or move the member to such a class."}},
   {"name":"leyyo.core.DeveloperError","code":"leyyo.core.type.held-member",
    "message":"leyyo.core.Integer is part of number, so number | leyyo.core.Integer is number",
    "params":{"where":"PriceDto.cents","union":"number | leyyo.core.Integer","member":"leyyo.core.Integer","holder":"number",
@@ -134,11 +139,11 @@ a type and the type it is part of), and a class with an `@OnBootstrap()` method 
    "fix":"Write number alone, or drop number: leyyo.core.Integer."}}]}
 ```
 
-So one start names mistakes of two kinds, the config and a union of a DTO. It does not name the
-hook, although `requiresClass` is in the list of the README: the class has member decorators
-only, the registry knows such a class "from its first query on", and nothing asks for it before
-the config is loaded. The second start names the hook alone: the class checks are not gathered
-with each other, only with a config error. With a class decorator on the class (`@Fqn`), the same
+So one start names mistakes of three kinds: the config, the hook in a class without a class
+decorator (with its member and its source line, since `@leyyo/core` 2.0.215; up to 2.0.214 it was
+left out of that start, and the next start named it alone), and a union of a DTO. With the keys
+given, the hook stops the start alone: the class checks are not gathered with each other, only
+with a config error. With a class decorator on the class (`@Fqn`), the same
 `requires-class` stops the import, before the start, as the conflict of `workspaces/mistakes`
 does (seen while writing the scenario; not kept as a test).
 
@@ -225,7 +230,7 @@ DeveloperError: Config is read before it is loaded (velo.shop.ShopConfig); load 
     fix: 'Read velo.shop.ShopConfig with config.get(...) after the config stage, e.g. in an @OnBootstrap hook or a handler, never at module load.',
     '$code': 'leyyo.core.config.not-loaded'
   },
-  where: 'dist/early/price-list.js:4'
+  where: 'src/early/price-list.ts:5'
 }
 ```
 
@@ -240,7 +245,7 @@ DeveloperError: Config is read before it is loaded (velo.shop.ShopConfig); load 
   it is imported (a constant, an option of a decorator) gets `undefined` for a key of the `.env`
   file, because `ConfigModule` reads the file later, and the application starts with it; with the
   key in the environment the same line works. Leyyo's `config.get` refuses the read at import and
-  names the line (nvl-t452).
+  names the line of the source, `src/early/price-list.ts:5` (nvl-t452).
 
 ## Where the values come from
 
@@ -360,14 +365,10 @@ every answer and the files of `shop/` (the namespace, the guard, the server's st
 6. A field that holds a key and has no `@Secret()` is written in clear and stays in
    `process.env`; nothing warns (nvl-t458).
 7. An empty value of an optional key is taken as "not set" without a line (nvl-t445).
-8. The `StartCheckError` of `@leyyo/core` 2.0.167 holds for a union of a DTO and not for the
-   `requiresClass` of a class that has member decorators only: with the three keys missing, the
-   first start names the keys and the union ("The start found 2 problems"), and the hook in a
-   class without `@Injectable()` shows in the second start, alone (nvl-t446). The README of
-   `@leyyo/core` lists "the constraints of the decorators (`requiresClass`, conflicts)" among
-   the checks of that first start.
-9. `StartCheckError` has no `hint` and no `fix` of its own (`"params":{"count":2}`); what to do is
-   in its items (nvl-t446).
+8. With the keys given, the checks of the classes are not gathered with each other: the hook
+   stops the start alone and the union is named only by the next start (nvl-t446). (Up to
+   `@leyyo/core` 2.0.214 the first start left the hook out, and `StartCheckError` had no `hint`
+   and no `fix` of its own; both are fixed in 2.0.215.)
 
 ## Not measured
 

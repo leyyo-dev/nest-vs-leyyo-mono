@@ -102,7 +102,7 @@ describe('config at the read site', () => {
           leyyo.output,
           /fix: 'Read velo\.shop\.ShopConfig with config\.get\(\.\.\.\) after the config stage, e\.g\. in an @OnBootstrap hook or a handler, never at module load\.'/,
         );
-        assert.match(leyyo.output, /where: 'dist\/early\/price-list\.js:4'/);
+        assert.match(leyyo.output, /where: 'src\/early\/price-list\.ts:5'/);
       } finally {
         folder.dispose();
       }

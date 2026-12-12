@@ -150,7 +150,7 @@ describe('idempotency: the store', () => {
   );
 
   test(
-    '[nvl-t575] the keys in memory outside development: both refuse to start in production and both start with a stated exception. NestJS refuses under NODE_ENV=production only (it starts on memory under NODE_ENV=staging and with NODE_ENV not set) and starts with allowInMemoryStorage: true; Leyyo exits with 1 before the server listens under DEPLOY_ENV=production, staging and with no environment set: one failed start names both of its memory stores, a leyyo.core.LifecycleHookError caused by one leyyo.core.MultipleError whose two refusals, the keys and then the locks, stand in its stack by their messages only, with no code, no fix and neither variable in the log (before @leyyo/caller-idempotency 0.1.17 that start named the locks alone, with the fix); it starts only with both CALLER_IDEMPOTENCY_MEMORY_REASON and LOCK_MEMORY_REASON, logging each reason once at the start; with one reason alone it exits with 1 on the refusal of the other store, a leyyo.core.DeveloperError with its code and its fix (it started and answered 500 to every call with a key before 0.1.16)',
+    '[nvl-t575] the keys in memory outside development: both refuse to start in production and both start with a stated exception. NestJS refuses under NODE_ENV=production only (it starts on memory under NODE_ENV=staging and with NODE_ENV not set) and starts with allowInMemoryStorage: true; Leyyo exits with 1 before the server listens under DEPLOY_ENV=production, staging and with no environment set: one failed start names both of its memory stores, a leyyo.core.LifecycleHookError caused by one leyyo.core.MultipleError whose two refusals, the keys and then the locks, follow it as causes with their codes and fixes, both variables named; it starts only with both CALLER_IDEMPOTENCY_MEMORY_REASON and LOCK_MEMORY_REASON, logging each reason once at the start; with one reason alone it exits with 1 on the refusal of the other store, a leyyo.core.DeveloperError with its code and its fix (it started and answered 500 to every call with a key before 0.1.16)',
     async () => {
       const production = { NODE_ENV: 'production', DEPLOY_ENV: 'production' };
       const staging = { NODE_ENV: 'staging', DEPLOY_ENV: 'staging' };
@@ -183,10 +183,18 @@ describe('idempotency: the store', () => {
       // Leyyo: every environment but development and test refuses the memory stores at the start.
       // The verify hook checks the store of the keys and then the lock store before either stops
       // the start, so one failed start names both.
-      const LOCK_FIX =
-        /"fix":"Attach a store \(LockRecords\.create\('main'\)\.configure\(\{ store: 'main' \}\)\.attach\(\)\), or state why memory is fine: locks\.attachMemory\('main', \{ memory: \{ reason: '\.\.\.' \} \}\) or LOCK_MEMORY_REASON\."/;
-      const KEYS_FIX =
-        /"fix":"Attach a store \(IdempotencyRecords\.create\('main'\)\.configure\(\{ store: 'main' \}\)\.attach\(\)\), or state why memory is fine: idempotency\.attachMemory\('main', \{ memory: \{ reason: '\.\.\.' \} \}\) or CALLER_IDEMPOTENCY_MEMORY_REASON\."/;
+      // Since @leyyo/lock 2.0.5 and @leyyo/caller-idempotency 0.1.18 the fix leads with the one
+      // line of a single pod, then the shared store for several pods.
+      const fixOf = (variable: string, area: string, records: string): RegExp =>
+        new RegExp(
+          `"fix":"For an application that runs one pod, state why memory is fine; one line is enough:\\\\n${variable}='one pod'\\\\n\\(or ${area}\\.attachMemory\\('main', \\{ memory: \\{ reason: 'one pod' \\} \\}\\)\\)\\. With several pods, attach a shared store: ${records}\\.create\\('main'\\)\\.configure\\(\\{ store: 'main' \\}\\)\\.attach\\(\\)\\."`,
+        );
+      const LOCK_FIX = fixOf('LOCK_MEMORY_REASON', 'locks', 'LockRecords');
+      const KEYS_FIX = fixOf(
+        'CALLER_IDEMPOTENCY_MEMORY_REASON',
+        'idempotency',
+        'IdempotencyRecords',
+      );
       /** The last line of a start that failed, the only error of the log, of this error name. */
       const failureOf = (output: string, name: string): string => {
         const lines = output.trim().split('\n');
@@ -215,32 +223,40 @@ describe('idempotency: the store', () => {
           ),
           log,
         );
-        // One error carries both refusals: it is the only cause of the failed hook.
-        assert.ok(
-          log.endsWith(
-            '"causes":[{"name":"leyyo.core.MultipleError","message":"The stores of idempotency cannot start"}]},' +
-              log.slice(log.lastIndexOf('"context":{')),
-          ),
-          log,
-        );
-        // The two refusals stand in the stack only, the keys first, each by its message.
-        const suppressed = [...log.matchAll(/Suppressed: (\w+): ([^\\]+)\\n/g)].map((m) => [
-          m[1],
-          m[2],
-        ]);
-        assert.deepEqual(suppressed, [
+        // One error carries both refusals. Since `@leyyo/core` 2.0.211 the log lists them after it
+        // as causes of their own, each with its code and its fix, the keys first: what to set is
+        // in this start's log, both variables.
+        const causes = (
+          JSON.parse(log) as {
+            error: {
+              causes: { name: string; message: string; code?: string; params?: { fix?: string } }[];
+            };
+          }
+        ).error.causes;
+        assert.deepEqual(
+          causes.map((c) => [c.name, c.message, c.code]),
           [
-            'DeveloperError',
-            `The idempotency store main would keep its keys in memory in ${environment}`,
+            ['leyyo.core.MultipleError', 'The stores of idempotency cannot start', undefined],
+            [
+              'leyyo.core.DeveloperError',
+              `The idempotency store main would keep its keys in memory in ${environment}`,
+              'leyyo.caller.idempotency.memory-refused',
+            ],
+            [
+              'leyyo.core.DeveloperError',
+              `The locks of main would be held in memory in ${environment}`,
+              'leyyo.lock.memory-refused',
+            ],
           ],
-          ['DeveloperError', `The locks of main would be held in memory in ${environment}`],
-        ]);
-        // Neither code, neither fix and neither variable reaches the log of this start: what to
-        // set is read from the documentation, or from the next start once one reason is given.
-        assert.doesNotMatch(leyyo.output, /memory-refused/);
-        assert.doesNotMatch(leyyo.output, /"code":"leyyo\.(lock|caller)/);
-        assert.doesNotMatch(leyyo.output, /LOCK_MEMORY_REASON|CALLER_IDEMPOTENCY_MEMORY_REASON/);
-        assert.doesNotMatch(leyyo.output, /attachMemory|\.attach\(\)/);
+        );
+        assert.match(
+          causes[1]?.params?.fix ?? '',
+          /^For an application that runs one pod, state why memory is fine; one line is enough:\nCALLER_IDEMPOTENCY_MEMORY_REASON='one pod'\n/,
+        );
+        assert.match(
+          causes[2]?.params?.fix ?? '',
+          /^For an application that runs one pod, state why memory is fine; one line is enough:\nLOCK_MEMORY_REASON='one pod'\n/,
+        );
         // Only the start without any environment says which one it took.
         const alarms = alarmsOf(leyyo.output);
         assert.equal(alarms.length, env === unset ? 2 : 1, leyyo.output);

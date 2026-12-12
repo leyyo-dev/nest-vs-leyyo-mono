@@ -156,9 +156,13 @@ describe.skipIf(HOST === undefined)('a nightly job across pods', () => {
         exit.output,
         /"message":"The scheduler store main would keep its runs in memory in production"/,
       );
-      assert.match(
+      // Since `@leyyo/scheduler` 2.0.66 the fix leads with the one line of a single pod, then the
+      // shared store for several pods.
+      assert.ok(
+        exit.output.includes(
+          `"fix":"For an application that runs one pod, state why memory is fine; one line is enough:\\nSCHEDULER_MEMORY_REASON='one pod'\\n(or schedulers.attachMemory('main', { memory: { reason: 'one pod' } })). With several pods, attach a shared store: SchedulerRecords.create('main').configure({ store: 'main' }).attach() of @leyyo/scheduler-records."`,
+        ),
         exit.output,
-        /"fix":"Attach a store \(SchedulerRecords\.create\('main'\)\.configure\(\{ store: 'main' \}\)\.attach\(\) of @leyyo\/scheduler-records\), or state why memory is fine: [^"]*SCHEDULER_MEMORY_REASON\."/,
       );
       assert.doesNotMatch(exit.output, /"message":"scheduler opened"/);
       // With a stated reason it starts in production: one report per pod again, and each pod

@@ -17,9 +17,9 @@ npm test -w @leyyo/nest-vs-leyyo-decorators
 
 It needs no container.
 
-Tested (2026-12-03): Node.js 26.12.1, TypeScript 6.0.3; `@nestjs/core` and `@nestjs/common` 12.6.3
-on Express, and as a row of its own `@golevelup/nestjs-discovery` 7.1.0; `@leyyo/core` 2.0.160,
-`@leyyo/server` 2.0.69 on `@leyyo/server-node` 2.0.22.
+Tested (2026-12-12): Node.js 26.12.1, TypeScript 6.0.3; `@nestjs/core` and `@nestjs/common` 12.6.3
+on Express, and as a row of its own `@golevelup/nestjs-discovery` 7.1.0; `@leyyo/core` 2.0.216,
+`@leyyo/server` 2.0.105 on `@leyyo/server-node` 2.0.22.
 
 The NestJS side is written as its documentation tells: `DiscoveryService.createDecorator()` for
 the class decorator and `Reflector.createDecorator<T>()` for the others ("Discovery service",
@@ -93,14 +93,15 @@ its metadata on the class, where the lookup of methods never reads it (nvl-t170)
 logged.
 
 Leyyo: `tsc` passes, since `def.decorate()` returns a decorator for every target; the import
-stops, as Node.js prints an uncaught error (nvl-t170):
+stops, as Node.js prints an uncaught error; since `@leyyo/core` 2.0.216 its `where` is the line
+of the source that declares the class, read through the source map (nvl-t170):
 
 ```text
 DeveloperError: @velo.shop.Report cannot be used on a class (ShippingService); allowed: method
   hint: 'A decorator is defined for some kinds of targets only; elsewhere its work would not fit.'
   fix: 'Move @velo.shop.Report to a method, or use a decorator meant for a class.'
   '$code': 'leyyo.core.decorator.invalid-target'
-  where: 'dist/on-class/shipping.service.js:12'
+  where: 'src/on-class/shipping.service.ts:7'
 ```
 
 Both sides move the mistake to the compiler with one more type: the function of the decorator
@@ -143,7 +144,7 @@ DeveloperError: @velo.shop.Export and @velo.shop.Report cannot be used together:
   hint: 'The two decorators are declared as conflicting (def.conflicts), on the same target or inherited from a parent.'
   fix: 'Remove @velo.shop.Export or @velo.shop.Report from monthlyInvoices.'
   '$code': 'leyyo.core.decorator.conflict'
-  where: 'dist/conflict/invoices.service.js:19'
+  where: 'src/conflict/invoices.service.ts:11'
 ```
 
 Since `@leyyo/core` 2.0.160 the conflict is refused when the second decorator is applied, no
@@ -155,7 +156,9 @@ longer when a class decorator links the class. Two things follow:
   stops the import for this class as well (nvl-t174): equal.
 - The message and its params name the method without its class (`monthlyInvoices`;
   `InvoicesService.monthlyInvoices` up to 2.0.159), since the class has no name yet when a member
-  decorator runs; the class is in the file name of `where` (nvl-t172). The team's own message on
+  decorator runs; the class is in `where`, the line of the method in the source file
+  (`src/conflict/invoices.service.ts:11`; `src/conflict-plain/invoice-printer.ts:9` for the plain
+  class, nvl-t172, nvl-t174). The team's own message on
   NestJS names both (nvl-t173).
 
 ### 3: the same decorator twice on one member
@@ -173,11 +176,12 @@ DeveloperError: @velo.shop.Report can be used only once on monthlyInvoices
   hint: "@velo.shop.Report is defined with repeat: 'once'; its aliases count as the same decorator."
   fix: 'Keep one @velo.shop.Report (or one of its aliases) on monthlyInvoices and merge the options into it.'
   '$code': 'leyyo.core.decorator.repeated'
-  where: 'dist/twice/invoices.service.js:19'
+  where: 'src/twice/invoices.service.ts:10'
 ```
 
 The message and its params name the method without its class (nvl-t175), like the conflict of
-mistake 2 and unlike the wrong target of mistake 1; the class is in the file name of `where`.
+mistake 2 and unlike the wrong target of mistake 1; the class is in `where`, the line of the
+method in the source file.
 
 ### 4: the alias used against what it narrowed
 
@@ -259,6 +263,4 @@ long here because each key is asked for providers and for controllers.
   carries a decorator of the team.
 - ESLint on the projects kept out of the checked sources (`src/assets/unbuilt/`); editor
   diagnostics.
-- The line of `where` in the messages of Leyyo: `workspaces/mistakes` found it to be a line of a
-  helper of `tsc`, not of the class (nvl-t107).
 - Timings.

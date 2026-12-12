@@ -104,7 +104,7 @@ describe('a wrong decorator use', () => {
   );
 
   test(
-    '[nvl-t980] a misspelt name: @Field of an unknown type passes every step of the Leyyo build, and the start fails before the server listens with leyyo.core.handler.unknown-type, the handler, the field and the name, and no near name (a built-in type is not offered); the misspelt validator of NestJS fails on tsc and on SWC with --type-check, and SWC alone builds an application that does not start',
+    '[nvl-t980] a misspelt name: @Field of an unknown type passes every step of the Leyyo build, and the start fails before the server listens with leyyo.core.handler.unknown-type, the handler, the field, the name and the near name leyyo.core.Integer; the misspelt validator of NestJS fails on tsc and on SWC with --type-check, and SWC alone builds an application that does not start',
     async () => {
       const [leyyoBuild, nestTsc, nestSwc] = await Promise.all([
         name.npm('leyyo', 'build'),
@@ -124,17 +124,15 @@ describe('a wrong decorator use', () => {
         start.output,
         /"message":"application start failed".*"code":"leyyo\.core\.handler\.unknown-type".*"message":"velo\.shop\.BikeController\.create names a type no loaded module defines: \\"leyyo\.core\.Intger\\" in the field NewBikeDto\.price","params":\{"handler":"velo\.shop\.BikeController\.create","part":"input","field":"NewBikeDto\.price","type":"leyyo\.core\.Intger","cause":\{"name":"leyyo\.core\.DeveloperError","message":"Unknown type \\"leyyo\.core\.Intger\\""\}/,
       );
-      // The fix speaks of an import and of a renamed FQN and is the last of the params: it does
-      // not offer the name meant. The near names of `@leyyo/core` 2.0.195 (`near` in the params,
-      // "Near names registered now: …" at the end of the fix) are taken from the registered
-      // classes and types, not from the built-in types, so `leyyo.core.Integer` is not offered.
+      // The fix speaks of an import and of a renamed FQN, and since `@leyyo/core` 2.0.199 offers the
+      // name meant: the built-in types are among the near names (`near` in the params, "Near names
+      // registered now: …" at the end of the fix), as NestJS's tsc offers `IsInt` for `IsIntt`.
       assert.ok(
         start.output.includes(
-          `"fix":"Import the module that defines leyyo.core.Intger as a value (import { X } from '...', not import type) where velo.shop.BikeController.create is defined, or correct the FQN in the field NewBikeDto.price to the one the type has now (a renamed class or namespace); when the name comes from types.json, run leyyo gen again."},"stack":`,
+          `"fix":"Import the module that defines leyyo.core.Intger as a value (import { X } from '...', not import type) where velo.shop.BikeController.create is defined, or correct the FQN in the field NewBikeDto.price to the one the type has now (a renamed class or namespace); when the name comes from types.json, run leyyo gen again. Near names registered now: leyyo.core.Integer.","near":["leyyo.core.Integer"]}`,
         ),
         start.output,
       );
-      assert.doesNotMatch(start.output, /leyyo\.core\.Integer|Did you mean|Near names|"near"/);
       assert.doesNotMatch(start.output, /"message":"(application started|http server listening)"/);
       assert.equal(start.output.match(/"level":"error"/g)?.length, 1);
 

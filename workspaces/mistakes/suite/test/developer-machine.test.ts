@@ -3,16 +3,7 @@
 // file come one after another: they share that file.
 import { describe, test } from 'vitest';
 import { strict as assert } from 'node:assert';
-import {
-  emittedLineOf,
-  get,
-  post,
-  runOf,
-  SECRET,
-  TEST_TIMEOUT_MS,
-  todoFile,
-  type RunOptions,
-} from './runs.ts';
+import { get, post, runOf, SECRET, TEST_TIMEOUT_MS, todoFile, type RunOptions } from './runs.ts';
 
 const LOCAL = { IS_LOCAL: 'true' };
 
@@ -73,18 +64,15 @@ describe('on a developer machine', () => {
       const leyyo = await runOf('leyyo', 'provider.main', { env: LOCAL });
       const nest = await runOf('nest', 'provider.main', { env: LOCAL });
       assert.equal(leyyo.code, 1);
-      // On a developer machine the error also says where: the line of the emitted file that
-      // decorates the accessor, in the message and as a line of its own.
+      // On a developer machine the error also says where: since `@leyyo/core` 2.0.202 the line of
+      // the accessor in the source (line 14, `private accessor _stock`), through the source map,
+      // in the message and as a line of its own.
       const block =
-        / ERROR {2}leyyo\.core\.Lifecycle {2}application start failed {2}durationMs=\d+ .*\n {2}leyyo\.core\.DeveloperError \[leyyo\.core\.di\.no-provider, developer\]: No provider for StockService, required by the @Inject accessor BikesController\._stock \((dist\/provider\/bikes\.controller\.js:\d+)\)\n {4}where: (dist\/provider\/bikes\.controller\.js:\d+)\n {4}hint: {2}An @Inject accessor reads its key on first use;.*\n {4}fix: {3}Mark the class @Injectable\(\), or provide the key before start:\n {11}container\.provide\(StockService, \{ useValue: \.\.\. \}\) {2}\/\/ or useClass \/ useFactory\n {11}Check that the file defining it is imported somewhere, or remove the accessor _stock from BikesController\.\n {4}docs: {2}https:\/\/leyyo\.dev\/e-leyyo\.core\.di\.no-provider\/\n/.exec(
+        / ERROR {2}leyyo\.core\.Lifecycle {2}application start failed {2}durationMs=\d+ .*\n {2}leyyo\.core\.DeveloperError \[leyyo\.core\.di\.no-provider, developer\]: No provider for StockService, required by the @Inject accessor BikesController\._stock \((src\/provider\/bikes\.controller\.ts:14)\)\n {4}where: (src\/provider\/bikes\.controller\.ts:14)\n {4}hint: {2}An @Inject accessor reads its key on first use;.*\n {4}fix: {3}Mark the class @Injectable\(\), or provide the key before start:\n {11}container\.provide\(StockService, \{ useValue: \.\.\. \}\) {2}\/\/ or useClass \/ useFactory\n {11}Check that the file defining it is imported somewhere, or remove the accessor _stock from BikesController\.\n {4}docs: {2}https:\/\/leyyo\.dev\/e-leyyo\.core\.di\.no-provider\/\n/.exec(
           leyyo.output,
         );
       assert.notEqual(block, null, leyyo.output);
       assert.equal(block?.[1], block?.[2]);
-      assert.match(
-        emittedLineOf(block?.[1] ?? ''),
-        /^\s+__esDecorate\(this, null, __stock_decorators, \{ kind: "accessor", name: "_stock",/,
-      );
       // Before it, the warning of the build without `leyyo gen`, as a block of the same form.
       assert.ok(
         leyyo.output.includes(
@@ -114,7 +102,7 @@ describe('on a developer machine', () => {
   );
 
   test(
-    '[nvl-t122] .TODO.md: Leyyo writes the missing provider, the route declared twice (under two keys) and both circular answers to it, and nothing for the six other mistakes; every entry point that reaches the start also gets the warning of the build without leyyo gen; NestJS writes no such file',
+    '[nvl-t122] .TODO.md: Leyyo writes the missing provider, the route declared twice (one entry) and both circular answers to it, and nothing for the six other mistakes; every entry point that reaches the start also gets the warning of the build without leyyo gen; NestJS writes no such file',
     async () => {
       const written: Record<string, readonly string[]> = {};
       let entryOfDuplicate = '';
@@ -134,36 +122,29 @@ describe('on a developer machine', () => {
           'conflict.main': [],
           // The dropped field is a log line only.
           'dto-field.main': [NO_RECORDS],
-          'duplicate-route.main': [
-            NO_RECORDS,
-            'leyyo.server.route.duplicate',
-            'leyyo.http.duplicate-route',
-          ],
+          // One mistake, one entry since `@leyyo/server` 2.0.103: the warning, which names the
+          // error it carries.
+          'duplicate-route.main': [NO_RECORDS, 'leyyo.server.route.duplicate'],
           // The config fails to load before the start knows it is a developer machine.
           'env.main': [],
           'secret-log.main': [NO_RECORDS],
           'extra-field.main': [NO_RECORDS],
-          'circular.main': [NO_RECORDS, 'leyyo.core.handler.invalid-output'],
+          'circular.main': [NO_RECORDS, 'leyyo.core.handler.circular-output'],
           'circular-raw.main': [NO_RECORDS, 'leyyo.core.handler.circular-output'],
           'second-copy.main': [],
           'many.fixed-conflict.main': [],
         });
-        // One mistake, two entries: the warning under its own key, then the error it carries.
         assert.match(
           entryOfDuplicate,
           /\n## \S+ DeveloperWarning: GET \/bikes\/:id is served by both BikesController\.one and BikesController\.detail; BikesController\.detail is closed\n\nSee https:\/\/leyyo\.dev\/e-leyyo\.server\.route\.duplicate\/\n\n- Key: `leyyo\.server\.route\.duplicate`\n/,
         );
-        assert.match(
-          entryOfDuplicate,
-          /\n## \S+ leyyo\.core\.DeveloperError: GET \/bikes\/:id is served by both BikesController\.one and BikesController\.detail; BikesController\.detail is closed\n\nSee https:\/\/leyyo\.dev\/e-leyyo\.http\.duplicate-route\/\n\n- Key: `leyyo\.http\.duplicate-route`\n/,
-        );
-        assert.match(entryOfDuplicate, /"\$code": "leyyo\.http\.duplicate-route"/);
-        assert.match(entryOfDuplicate, /"warning": "leyyo\.server\.route\.duplicate"/);
+        assert.match(entryOfDuplicate, /"error": "leyyo\.http\.duplicate-route"/);
+        assert.doesNotMatch(entryOfDuplicate, /DeveloperError|"\$code"/);
         assert.equal(
           entryOfDuplicate.match(
             /^Give one of BikesController\.one and BikesController\.detail another path, method or version \(@Version\), or remove one of them\.$/gm,
           )?.length,
-          2,
+          1,
         );
 
         todoFile.remove('nest');
