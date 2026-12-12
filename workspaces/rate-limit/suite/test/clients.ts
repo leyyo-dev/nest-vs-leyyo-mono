@@ -1,6 +1,6 @@
 // The four clients of the scenarios: plain `fetch` for HTTP and GraphQL, the `ws` library for
 // WebSocket, `@grpc/grpc-js` with the `.proto` of the side for gRPC.
-import { createServer } from 'node:net';
+import { connect, createServer } from 'node:net';
 import { fileURLToPath } from 'node:url';
 import { credentials, loadPackageDefinition, Metadata, type ServiceError } from '@grpc/grpc-js';
 import { loadSync } from '@grpc/proto-loader';
@@ -45,7 +45,37 @@ const freePort = (): Promise<number> =>
     });
   });
 
-/** Starts an entry point of a side with a free gRPC port of its own. */
+/** How long a started application has to open its gRPC port. */
+const GRPC_OPEN_MS = 15_000;
+
+/**
+ * Waits until the gRPC port takes a TCP connection. The start of an application waits for its
+ * HTTP port only, and the gRPC server listens a moment later; on a loaded machine the first
+ * calls met a closed port. A bare connection reaches no handler, so it spends no budget.
+ */
+const waitForPort = async (port: number): Promise<void> => {
+  const until = Date.now() + GRPC_OPEN_MS;
+  for (;;) {
+    const isOpen = await new Promise<boolean>((resolve) => {
+      const socket = connect(port, '127.0.0.1');
+      socket.once('connect', () => {
+        socket.destroy();
+        resolve(true);
+      });
+      socket.once('error', () => {
+        socket.destroy();
+        resolve(false);
+      });
+    });
+    if (isOpen) return;
+    if (Date.now() > until) {
+      throw new Error(`the gRPC port ${String(port)} did not open in ${String(GRPC_OPEN_MS)} ms`);
+    }
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+};
+
+/** Starts an entry point of a side with a free gRPC port of its own, and waits for that port. */
 const startStock = async (
   framework: Framework,
   entry = 'main',
@@ -57,6 +87,7 @@ const startStock = async (
     PRJ_GRPC_PORT: String(grpcPort),
     GRPC_PORT: String(grpcPort),
   });
+  await waitForPort(grpcPort);
   return { app, framework, grpcPort };
 };
 

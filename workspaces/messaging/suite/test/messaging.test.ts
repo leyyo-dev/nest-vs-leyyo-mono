@@ -181,24 +181,25 @@ describe.skipIf(BROKERS === undefined)('kafka', () => {
       ]);
       const plannedOf = (seen: Json): string[] => seen['repairsPlanned'] as string[];
       const attemptsOf = (seen: Json): unknown => (seen['repairAttempts'] as Json)['fail-000001'];
+      const repairLetters = (seen: Json): Json[] =>
+        (seen['deadLetters'] as Json[]).filter((d) => String(d['topic']).includes('repair'));
+      // The next message is handled as soon as the first is dead-lettered; the dead letter is
+      // read back by a consumer of its own, which may come a moment later. Wait for both.
       const fromLeyyo = await until(
         () => seenOf(leyyo),
-        (s) => plannedOf(s).length > 0,
+        (s) => plannedOf(s).length > 0 && repairLetters(s).length > 0,
         25_000,
       );
       assert.equal(attemptsOf(fromLeyyo), 4);
       assert.deepEqual(plannedOf(fromLeyyo), ['repair-000002']);
-      assert.deepEqual(
-        (fromLeyyo['deadLetters'] as Json[]).filter((d) => String(d['topic']).includes('repair')),
-        [
-          {
-            topic: `${DOMAINS.leyyo}.repair-booked.dlq`,
-            data: { repairId: 'fail-000001', bikeId: 'bike-000002' },
-            error: 'leyyo.core.ServiceUnavailableError',
-            attempts: '4',
-          },
-        ],
-      );
+      assert.deepEqual(repairLetters(fromLeyyo), [
+        {
+          topic: `${DOMAINS.leyyo}.repair-booked.dlq`,
+          data: { repairId: 'fail-000001', bikeId: 'bike-000002' },
+          error: 'leyyo.core.ServiceUnavailableError',
+          attempts: '4',
+        },
+      ]);
       // Nest: kafkajs retries the message in the consumer (the first call and 5 retries), then
       // the consumer crashes; the next message of the partition is never handled, and no dead
       // letter exists.
