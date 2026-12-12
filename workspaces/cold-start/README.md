@@ -198,6 +198,15 @@ Measured on 2026-12-12: Node.js 24.22.1, darwin arm64, Apple M3 Max; `@leyyo/cor
 
 Node.js alone (`node -e ""`, the spawn to the exit): 21 ms (19–27).
 
+Both sides are built as ES modules (`"type": "module"`); a resource is 7 files on Leyyo (the
+record, the service, the controller and four DTOs) and 6 on NestJS (the module, the service, the
+controller and three in `dto` and `entities`). In a profile of `main-50` against `main-200` by
+Leyyo's developer, about half of Leyyo's cost per route is Node.js loading and compiling those
+files, about a third running their decorators and the rest the mount. So the `tsc` rows measure
+the application as each side builds it, files included; the bundled rows take the loading of the
+files out and are the closer measure of what the framework itself costs per route (234 against
+108 and 152 µs).
+
 #### RSS at the first answer (`ps`)
 
 | Row                             | 50 routes        | 200 routes       | 200 against 50 (medians) | Per route more |

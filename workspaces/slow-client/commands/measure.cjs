@@ -155,10 +155,27 @@ function rssMb(pid) {
   return round(Number(out.trim()) / 1024);
 }
 
+/** The preload that runs two full collections on the message `gc` (both sides alike). */
+const GC_ON_MESSAGE = path.join(__dirname, 'gc-on-message.cjs');
+
+/**
+ * What a process keeps: two full collections, then the RSS from outside and the heap from its
+ * probe. Unlike a plain RSS read it does not depend on when V8 collected last.
+ */
+async function retained(app) {
+  await new Promise((resolve) => {
+    app.child.once('message', resolve);
+    app.child.send('gc');
+  });
+  await sleep(1000);
+  const state = await probe(app.port);
+  return { rssMb: rssMb(app.pid), heapUsedMb: round(state.heapUsedBytes / 1048576) };
+}
+
 /** Starts an application of the topic on a free port and waits until its probe answers. */
 async function startApp(target, entry, env = {}) {
   const port = await freePort();
-  const child = spawn(process.execPath, [`dist/${entry}.js`], {
+  const child = spawn(process.execPath, ['--expose-gc', '--require', GC_ON_MESSAGE, `dist/${entry}.js`], {
     cwd: path.join(TOPIC, target.side),
     env: {
       ...process.env,
@@ -168,7 +185,7 @@ async function startApp(target, entry, env = {}) {
       PORT: String(port),
       NO_COLOR: '1',
     },
-    stdio: ['ignore', 'pipe', 'pipe'],
+    stdio: ['ignore', 'pipe', 'pipe', 'ipc'],
   });
   const app = { child, port, pid: child.pid, output: '' };
   child.stdout.on('data', (chunk) => (app.output += chunk));
@@ -499,6 +516,8 @@ async function countRun(target, kind, count) {
     const deadline = Date.now() + 15000;
     while ((await probe(app.port)).held > 0 && Date.now() < deadline) await sleep(250);
     await sleep(1000);
+    const rssAfterMb = rssMb(app.pid);
+    const kept = await retained(app);
     return {
       wanted: count,
       opened: clients.length,
@@ -507,7 +526,9 @@ async function countRun(target, kind, count) {
       rssAtStartMb,
       rssBeforeMb,
       rssWithMb,
-      rssAfterMb: rssMb(app.pid),
+      rssAfterMb,
+      retainedRssMb: kept.rssMb,
+      retainedHeapMb: kept.heapUsedMb,
       heapUsedWithMb: round(state.heapUsedBytes / 1048576),
       arrayBuffersWithMb: round(state.arrayBuffersBytes / 1048576),
       before,
@@ -713,6 +734,26 @@ function printTables(result) {
   );
   out.push(
     `\nMedian of ${result.parameters.runs} run(s), lowest to highest in brackets; each run a fresh process; ${result.parameters.latencyRequests} normal requests one after another, each on a new connection; RSS read with \`ps\`, the buffers from \`process.memoryUsage()\` of the application.`,
+  );
+
+  out.push('\n### What the process keeps, after two forced collections\n');
+  const keptRows = [];
+  for (const kind of ['slow-headers', 'silent', 'stream-reader', 'buffered-reader']) {
+    for (const target of targets) {
+      const runs = target.counts.find((c) => c.kind === kind).runs.filter((r) => r.retainedRssMb !== undefined);
+      if (runs.length === 0) continue;
+      keptRows.push([
+        KIND_LABELS[kind],
+        target.label,
+        spread(runs.map((r) => r.rssAfterMb), ' MB'),
+        spread(runs.map((r) => r.retainedRssMb), ' MB'),
+        spread(runs.map((r) => r.retainedHeapMb), ' MB'),
+      ]);
+    }
+  }
+  out.push(table(['The client', 'Server', 'RSS after the clients left', 'RSS after two collections', '`heapUsed` after two collections'], keptRows));
+  out.push(
+    '\nRead once the clients have left and the catalog was answered: the message `gc` runs `global.gc()` twice in the application (`commands/gc-on-message.cjs`, preloaded with `--expose-gc` on both sides), then the RSS is read with `ps` and the heap from its probe after 1 s.',
   );
   console.log(out.join('\n'));
 }
