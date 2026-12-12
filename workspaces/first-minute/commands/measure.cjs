@@ -73,6 +73,14 @@ const AREA_PACKAGES = [
 
 const ROWS = [
   { name: 'leyyo-eager', side: 'leyyo', entry: 'eager-main', prefix: '/eager', label: 'Leyyo, eager controllers' },
+  {
+    name: 'leyyo-eager-warm',
+    side: 'leyyo',
+    entry: 'eager-main',
+    prefix: '/eager',
+    label: 'Leyyo, eager controllers, warmed after listen',
+    env: { SERVER_SHOULD_WARM_UP: 'true' },
+  },
   { name: 'leyyo-lazy', side: 'leyyo', entry: 'main', prefix: '', label: 'Leyyo, `@Lazy()` controllers' },
   { name: 'leyyo-units', side: 'leyyo', entry: 'units-main', prefix: '/units', label: 'Leyyo, units (`lazyEntry`)' },
   { name: 'nest-eager', side: 'nest', entry: 'eager-main', prefix: '', label: 'NestJS, eager modules' },
@@ -81,6 +89,7 @@ const ROWS = [
 /** [Leyyo row, NestJS row, title]: eager against eager, lazy against lazy. */
 const PAIRS = [
   ['leyyo-eager', 'nest-eager', 'Eager: Leyyo / NestJS'],
+  ['leyyo-eager-warm', 'nest-eager', 'Eager: Leyyo warmed after listen / NestJS'],
   ['leyyo-lazy', 'nest-lazy', 'Lazy: `@Lazy()` / `LazyModuleLoader`'],
   ['leyyo-units', 'nest-lazy', 'Lazy: units / `LazyModuleLoader`'],
 ];
@@ -197,6 +206,7 @@ function start(row, build, port, isPreloaded) {
       NODE_ENV: 'production',
       DEPLOY_ENV: 'production',
       NO_COLOR: '1',
+      ...row.env,
     },
     stdio: isPreloaded ? ['ignore', 'ignore', 'ignore', 'ipc'] : ['ignore', 'ignore', 'ignore'],
   });

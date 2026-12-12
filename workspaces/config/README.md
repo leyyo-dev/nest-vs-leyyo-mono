@@ -119,7 +119,7 @@ a type and the type it is part of), and a class with an `@OnBootstrap()` method 
 | Start                                                        | What it names                                                                                                                              |
 | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | 1: the three keys missing                                    | exit code 1, `leyyo.core.StartCheckError` "The start found 3 problems": the `ConfigLoadError` with the three keys, the hook, and the union |
-| 2: the keys given, the union left as it is                   | exit code 1, `leyyo.core.decorator.requires-class` for the hook, alone; the union is not named in this start                               |
+| 2: the keys given, the union left as it is                   | exit code 1, `leyyo.core.StartCheckError` "The start found 2 problems": the hook and the union, each once                                  |
 | the keys given, the union the only mistake (`several.union`) | exit code 1, `leyyo.core.type.held-member`, alone                                                                                          |
 | the three keys missing, no mistake in a class (`config`)     | exit code 1, `leyyo.core.ConfigLoadError` itself, as before                                                                                |
 
@@ -142,8 +142,9 @@ a type and the type it is part of), and a class with an `@OnBootstrap()` method 
 So one start names mistakes of three kinds: the config, the hook in a class without a class
 decorator (with its member and its source line, since `@leyyo/core` 2.0.215; up to 2.0.214 it was
 left out of that start, and the next start named it alone), and a union of a DTO. With the keys
-given, the hook stops the start alone: the class checks are not gathered with each other, only
-with a config error. With a class decorator on the class (`@Fqn`), the same
+given, the start names the hook and the union together, each once (`@leyyo/core` 2.0.223 and
+2.0.224; up to 2.0.222 the hook stopped the start alone, and on 2.0.222 and 2.0.223 a mistake
+could be named twice). A single mistake is thrown alone, as itself, not in a `StartCheckError`. With a class decorator on the class (`@Fqn`), the same
 `requires-class` stops the import, before the start, as the conflict of `workspaces/mistakes`
 does (seen while writing the scenario; not kept as a test).
 
@@ -365,10 +366,11 @@ every answer and the files of `shop/` (the namespace, the guard, the server's st
 6. A field that holds a key and has no `@Secret()` is written in clear and stays in
    `process.env`; nothing warns (nvl-t458).
 7. An empty value of an optional key is taken as "not set" without a line (nvl-t445).
-8. With the keys given, the checks of the classes are not gathered with each other: the hook
-   stops the start alone and the union is named only by the next start (nvl-t446). (Up to
-   `@leyyo/core` 2.0.214 the first start left the hook out, and `StartCheckError` had no `hint`
-   and no `fix` of its own; both are fixed in 2.0.215.)
+8. Up to `@leyyo/core` 2.0.222 the checks of the classes were not gathered with each other when
+   the keys were given: the hook stopped the start alone and the union came only in the next
+   start; 2.0.223 gathers them, and 2.0.224 names each mistake once (nvl-t446). (Up to 2.0.214 the
+   first start left the hook out, and `StartCheckError` had no `hint` and no `fix` of its own;
+   both are fixed in 2.0.215.)
 
 ## Not measured
 

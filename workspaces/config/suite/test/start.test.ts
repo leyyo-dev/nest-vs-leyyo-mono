@@ -32,7 +32,7 @@ const REQUIRES_CLASS =
 
 describe('config checked at the start', () => {
   test(
-    '[nvl-t446] the three required keys missing: without a schema the application starts and reads `undefined`; Joi, class-validator, zod and Leyyo stop with exit code 1 and name all three in one start; on Leyyo that start also names a hook in a class without @Injectable and a union mistake of a DTO, in one StartCheckError',
+    '[nvl-t446] the three required keys missing: without a schema the application starts and reads `undefined`; Joi, class-validator, zod and Leyyo stop with exit code 1 and name all three in one start; on Leyyo that start also names a hook in a class without @Injectable and a union mistake of a DTO, in one StartCheckError, and with the keys given the next start names the two, each once',
     async () => {
       const runs = await rowsOf({ requests: CONFIG });
       assert.equal(runs.plain.isListening, true);
@@ -111,16 +111,22 @@ describe('config checked at the start', () => {
         'Write number alone, or drop number: leyyo.core.Integer.',
       );
 
-      // The second start, the keys given and the union left as it is: the hook alone, and the
-      // union is not named with it. The union stops a start on its own (`several.union.main`).
+      // The second start, the keys given: since `@leyyo/core` 2.0.223 a failed lock also runs the
+      // checks that read only the classes, so the hook and the union are named together, each
+      // once (up to 2.0.216 the hook came alone; on 2.0.222 it was named twice and the union not).
+      // The union stops a start on its own too (`several.union.main`).
       const second = await runOf('leyyo', 'several.main', { env: REQUIRED });
       assert.equal(second.code, 1);
+      const both = leyyoStartErrorOf(second);
+      assert.equal(both?.name, 'leyyo.core.StartCheckError');
+      assert.equal(both.message, 'The start found 2 problems');
       assert.deepEqual(
-        [leyyoStartErrorOf(second)?.name, leyyoStartErrorOf(second)?.code],
-        ['leyyo.core.DeveloperError', 'leyyo.core.decorator.requires-class'],
+        both.items?.map((i) => [i.name, i.code, i.message]),
+        [
+          ['leyyo.core.DeveloperError', 'leyyo.core.decorator.requires-class', REQUIRES_CLASS],
+          ['leyyo.core.DeveloperError', 'leyyo.core.type.held-member', HELD_MEMBER],
+        ],
       );
-      assert.equal(leyyoStartErrorOf(second)?.message, REQUIRES_CLASS);
-      assert.doesNotMatch(second.output, /held-member|StartCheckError/);
       const union = await runOf('leyyo', 'several.union.main', { env: REQUIRED });
       assert.equal(union.code, 1);
       assert.deepEqual(
