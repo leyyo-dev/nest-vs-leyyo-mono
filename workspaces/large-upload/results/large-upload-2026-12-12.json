@@ -1,0 +1,311 @@
+{
+ "topic": "large-upload",
+ "date": "2026-12-12",
+ "quick": false,
+ "node": "24.22.1",
+ "platform": "darwin 24.2.0 arm64",
+ "cpu": "Apple M3 Max",
+ "cpus": 16,
+ "memoryGiB": 64,
+ "versions": {
+  "@nestjs/core": "12.6.3",
+  "@nestjs/common": "12.6.3",
+  "@nestjs/platform-express": "12.6.3",
+  "express": "5.3.0",
+  "multer": "2.5.0",
+  "busboy": "1.6.0",
+  "file-type": "22.3.0",
+  "@tus/server": "2.4.7",
+  "@tus/file-store": "2.1.2",
+  "@leyyo/core": "2.0.224",
+  "@leyyo/server": "2.0.109",
+  "@leyyo/server-node": "2.0.27",
+  "@leyyo/common-http": "2.0.74",
+  "@leyyo/file-chunked": "0.2.20",
+  "@leyyo/file-probe": "0.1.8",
+  "@leyyo/file-upload": "0.1.6",
+  "@leyyo/bucket": "2.0.43",
+  "@leyyo/bucket-fs": "2.0.29"
+ },
+ "parameters": {
+  "sizesBytes": [
+   500000000,
+   1000000000
+  ],
+  "runs": 3,
+  "rows": [
+   "nest-disk",
+   "leyyo-temp",
+   "leyyo-spill"
+  ],
+  "chunkBytes": 8388608,
+  "limitBytes": 16777216,
+  "threeBytes": 500000000,
+  "env": {
+   "NODE_ENV": "production",
+   "DEPLOY_ENV": "production"
+  },
+  "rssEveryMs": 50,
+  "probeEveryMs": 250
+ },
+ "durationSeconds": 28,
+ "peakDiskBytes": 1001048598,
+ "upload": [
+  {
+   "row": "nest-disk",
+   "sizeBytes": 500000000,
+   "runs": [
+    {
+     "ok": true,
+     "status": 201,
+     "ms": 350,
+     "beforeRssMiB": 123.7,
+     "peakRssMiB": 202.5,
+     "peakHeapUsedMiB": 28.2,
+     "peakBuffersMiB": 43.6,
+     "cpuMs": 667,
+     "longestWaitMs": 3,
+     "rssSamples": 9
+    },
+    {
+     "ok": true,
+     "status": 201,
+     "ms": 329,
+     "beforeRssMiB": 119.3,
+     "peakRssMiB": 198.1,
+     "peakHeapUsedMiB": 28.4,
+     "peakBuffersMiB": 35,
+     "cpuMs": 627,
+     "longestWaitMs": 4,
+     "rssSamples": 9
+    },
+    {
+     "ok": true,
+     "status": 201,
+     "ms": 324,
+     "beforeRssMiB": 118.6,
+     "peakRssMiB": 196.3,
+     "peakHeapUsedMiB": 29.4,
+     "peakBuffersMiB": 13,
+     "cpuMs": 615,
+     "longestWaitMs": 4,
+     "rssSamples": 9
+    }
+   ]
+  },
+  {
+   "row": "leyyo-temp",
+   "sizeBytes": 500000000,
+   "runs": [
+    {
+     "ok": true,
+     "status": 201,
+     "ms": 324,
+     "beforeRssMiB": 124.8,
+     "peakRssMiB": 200.3,
+     "peakHeapUsedMiB": 28.6,
+     "peakBuffersMiB": 39.5,
+     "cpuMs": 604,
+     "longestWaitMs": 3,
+     "rssSamples": 9
+    },
+    {
+     "ok": true,
+     "status": 201,
+     "ms": 323,
+     "beforeRssMiB": 128.4,
+     "peakRssMiB": 206.3,
+     "peakHeapUsedMiB": 28.1,
+     "peakBuffersMiB": 40.4,
+     "cpuMs": 609,
+     "longestWaitMs": 3,
+     "rssSamples": 9
+    },
+    {
+     "ok": true,
+     "status": 201,
+     "ms": 355,
+     "beforeRssMiB": 128.1,
+     "peakRssMiB": 203.5,
+     "peakHeapUsedMiB": 28.1,
+     "peakBuffersMiB": 40.4,
+     "cpuMs": 659,
+     "longestWaitMs": 3,
+     "rssSamples": 9
+    }
+   ]
+  },
+  {
+   "row": "leyyo-spill",
+   "sizeBytes": 500000000,
+   "runs": [
+    {
+     "ok": true,
+     "status": 201,
+     "ms": 335,
+     "beforeRssMiB": 130.7,
+     "peakRssMiB": 205.7,
+     "peakHeapUsedMiB": 28,
+     "peakBuffersMiB": 37.4,
+     "cpuMs": 630,
+     "longestWaitMs": 5,
+     "rssSamples": 9
+    },
+    {
+     "ok": true,
+     "status": 201,
+     "ms": 329,
+     "beforeRssMiB": 127.7,
+     "peakRssMiB": 207.1,
+     "peakHeapUsedMiB": 28,
+     "peakBuffersMiB": 39.2,
+     "cpuMs": 617,
+     "longestWaitMs": 3,
+     "rssSamples": 9
+    },
+    {
+     "ok": true,
+     "status": 201,
+     "ms": 336,
+     "beforeRssMiB": 128.5,
+     "peakRssMiB": 205.5,
+     "peakHeapUsedMiB": 28,
+     "peakBuffersMiB": 43.8,
+     "cpuMs": 623,
+     "longestWaitMs": 3,
+     "rssSamples": 9
+    }
+   ]
+  },
+  {
+   "row": "nest-disk",
+   "sizeBytes": 1000000000,
+   "runs": [
+    {
+     "ok": true,
+     "status": 201,
+     "ms": 633,
+     "beforeRssMiB": 120.3,
+     "peakRssMiB": 198.3,
+     "peakHeapUsedMiB": 27.9,
+     "peakBuffersMiB": 60.2,
+     "cpuMs": 1198,
+     "longestWaitMs": 5,
+     "rssSamples": 14
+    },
+    {
+     "ok": true,
+     "status": 201,
+     "ms": 628,
+     "beforeRssMiB": 119.2,
+     "peakRssMiB": 198,
+     "peakHeapUsedMiB": 29,
+     "peakBuffersMiB": 38.7,
+     "cpuMs": 1182,
+     "longestWaitMs": 5,
+     "rssSamples": 15
+    },
+    {
+     "ok": true,
+     "status": 201,
+     "ms": 634,
+     "beforeRssMiB": 119.4,
+     "peakRssMiB": 198.8,
+     "peakHeapUsedMiB": 28.3,
+     "peakBuffersMiB": 25.8,
+     "cpuMs": 1201,
+     "longestWaitMs": 6,
+     "rssSamples": 15
+    }
+   ]
+  },
+  {
+   "row": "leyyo-temp",
+   "sizeBytes": 1000000000,
+   "runs": [
+    {
+     "ok": true,
+     "status": 201,
+     "ms": 631,
+     "beforeRssMiB": 128.4,
+     "peakRssMiB": 206.7,
+     "peakHeapUsedMiB": 28.5,
+     "peakBuffersMiB": 50.3,
+     "cpuMs": 1186,
+     "longestWaitMs": 5,
+     "rssSamples": 15
+    },
+    {
+     "ok": true,
+     "status": 201,
+     "ms": 628,
+     "beforeRssMiB": 129.2,
+     "peakRssMiB": 206.7,
+     "peakHeapUsedMiB": 28.1,
+     "peakBuffersMiB": 44.1,
+     "cpuMs": 1193,
+     "longestWaitMs": 6,
+     "rssSamples": 15
+    },
+    {
+     "ok": true,
+     "status": 201,
+     "ms": 621,
+     "beforeRssMiB": 128.8,
+     "peakRssMiB": 205.8,
+     "peakHeapUsedMiB": 28.1,
+     "peakBuffersMiB": 56,
+     "cpuMs": 1135,
+     "longestWaitMs": 5,
+     "rssSamples": 14
+    }
+   ]
+  },
+  {
+   "row": "leyyo-spill",
+   "sizeBytes": 1000000000,
+   "runs": [
+    {
+     "ok": true,
+     "status": 201,
+     "ms": 622,
+     "beforeRssMiB": 123.2,
+     "peakRssMiB": 208,
+     "peakHeapUsedMiB": 32.1,
+     "peakBuffersMiB": 50.6,
+     "cpuMs": 1129,
+     "longestWaitMs": 5,
+     "rssSamples": 14
+    },
+    {
+     "ok": true,
+     "status": 201,
+     "ms": 631,
+     "beforeRssMiB": 133.2,
+     "peakRssMiB": 210.2,
+     "peakHeapUsedMiB": 28,
+     "peakBuffersMiB": 32.1,
+     "cpuMs": 1196,
+     "longestWaitMs": 5,
+     "rssSamples": 15
+    },
+    {
+     "ok": true,
+     "status": 201,
+     "ms": 637,
+     "beforeRssMiB": 128.4,
+     "peakRssMiB": 206.2,
+     "peakHeapUsedMiB": 28,
+     "peakBuffersMiB": 54.5,
+     "cpuMs": 1235,
+     "longestWaitMs": 6,
+     "rssSamples": 15
+    }
+   ]
+  }
+ ],
+ "limit": [],
+ "cut": [],
+ "three": [],
+ "content": []
+}

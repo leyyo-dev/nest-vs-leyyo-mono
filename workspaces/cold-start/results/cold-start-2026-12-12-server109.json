@@ -1,0 +1,5420 @@
+{
+  "meta": {
+    "date": "2026-12-12",
+    "node": "v24.22.1",
+    "platform": "darwin arm64",
+    "cpu": "Apple M3 Max",
+    "cpus": 16,
+    "versions": {
+      "@leyyo/core": "2.0.224",
+      "@leyyo/server": "2.0.109",
+      "@leyyo/server-node": "2.0.27",
+      "@leyyo/common-http": "2.0.74",
+      "@leyyo/security": "2.0.35",
+      "@leyyo/build": "2.0.62",
+      "@nestjs/core": "12.6.3",
+      "@nestjs/common": "12.6.3",
+      "@nestjs/platform-express": "12.6.3",
+      "@nestjs/platform-fastify": "12.6.3",
+      "@nestjs/mapped-types": "12.0.1",
+      "express": "5.3.0",
+      "fastify": "5.12.8",
+      "class-validator": "0.15.1",
+      "class-transformer": "0.5.1",
+      "esbuild": "0.28.2",
+      "typescript": "6.0.3"
+    },
+    "parameters": {
+      "isQuick": false,
+      "runs": 20,
+      "memoryRuns": 10,
+      "routes": {
+        "50": 51,
+        "200": 201
+      },
+      "env": {
+        "NODE_ENV": "production"
+      }
+    },
+    "nodeAloneMs": [
+      23.579874999999447,
+      21.155291999999463,
+      19.965084000001298,
+      21.79791699999987,
+      22.645165999998426,
+      20.254541999998764,
+      21.07008400000268,
+      21.191792000001442,
+      21.994166000000405,
+      20.41475000000355,
+      20.423374999998487,
+      19.907500000001164,
+      20.826624999994237,
+      21.527916999999434,
+      19.90675000000192,
+      21.18554199999926,
+      21.917084000000614,
+      20.148875000006228,
+      19.99495900000329,
+      21.145582999997714
+    ],
+    "deployed": {
+      "leyyo": {
+        "packages": [
+          "@leyyo/common-http@2.0.74",
+          "@leyyo/core@2.0.224",
+          "@leyyo/security@2.0.35",
+          "@leyyo/server@2.0.109",
+          "@leyyo/server-node@2.0.27",
+          "busboy@1.6.0",
+          "call-bind-apply-helpers@1.0.2",
+          "call-bound@1.0.4",
+          "content-disposition@2.0.1",
+          "cookie@2.0.2",
+          "dunder-proto@1.0.1",
+          "es-define-property@1.0.1",
+          "es-errors@1.3.0",
+          "es-object-atoms@1.1.2",
+          "function-bind@1.1.2",
+          "get-intrinsic@1.3.0",
+          "get-proto@1.0.1",
+          "gopd@1.2.0",
+          "has-symbols@1.1.0",
+          "hasown@2.0.4",
+          "helmet@8.3.0",
+          "math-intrinsics@1.1.0",
+          "object-inspect@1.14.0",
+          "qs@6.17.1",
+          "side-channel@1.1.1",
+          "side-channel-list@1.0.1",
+          "side-channel-map@1.0.1",
+          "side-channel-weakmap@1.0.2",
+          "streamsearch@1.1.0"
+        ],
+        "installed": {
+          "files": 1067,
+          "bytes": 9275872
+        },
+        "dist": {
+          "files": 576,
+          "bytes": 2046771
+        },
+        "bundles": {
+          "leyyo-50": 2289937,
+          "leyyo-200": 3142960
+        },
+        "besidePackages": [],
+        "beside": {
+          "files": 73,
+          "bytes": 73275
+        }
+      },
+      "nest": {
+        "packages": [
+          "@borewit/text-codec@0.2.3",
+          "@fastify/ajv-compiler@4.0.8",
+          "ajv@8.20.0",
+          "fast-uri@3.1.9",
+          "fast-uri@4.2.4",
+          "json-schema-traverse@1.0.0",
+          "@fastify/cors@11.4.3",
+          "@fastify/deepmerge@3.2.4",
+          "@fastify/error@4.3.0",
+          "@fastify/fast-json-stringify-compiler@5.2.0",
+          "@fastify/formbody@9.0.2",
+          "@fastify/forwarded@3.1.2",
+          "@fastify/merge-json-schemas@0.2.2",
+          "@fastify/middie@9.3.9",
+          "path-to-regexp@9.0.0",
+          "@fastify/proxy-addr@5.1.3",
+          "ipaddr.js@2.5.0",
+          "@lukeed/csprng@1.1.0",
+          "@nestjs/common@12.6.3",
+          "@nestjs/core@12.6.3",
+          "@nestjs/mapped-types@12.0.1",
+          "@nestjs/platform-express@12.6.3",
+          "@nestjs/platform-fastify@12.6.3",
+          "find-my-way@9.10.2",
+          "@pinojs/redact@0.4.0",
+          "@standard-schema/spec@1.1.0",
+          "@tokenizer/inflate@0.6.1",
+          "@tokenizer/token@0.3.0",
+          "@types/validator@13.15.10",
+          "abstract-logging@2.0.1",
+          "accepts@2.0.0",
+          "ajv-formats@3.0.1",
+          "ajv@8.20.0",
+          "json-schema-traverse@1.0.0",
+          "append-field@1.0.0",
+          "atomic-sleep@1.0.0",
+          "avvio@9.3.1",
+          "body-parser@2.4.0",
+          "busboy@1.6.0",
+          "bytes@3.1.2",
+          "call-bind-apply-helpers@1.0.2",
+          "call-bound@1.0.4",
+          "class-transformer@0.5.1",
+          "class-validator@0.15.1",
+          "content-disposition@2.0.1",
+          "content-type@2.1.0",
+          "cookie@2.0.2",
+          "cookie-signature@1.2.2",
+          "cors@2.8.6",
+          "debug@4.4.3",
+          "depd@2.0.0",
+          "dequal@2.0.3",
+          "dunder-proto@1.0.1",
+          "ee-first@1.1.1",
+          "encodeurl@2.0.3",
+          "es-define-property@1.0.1",
+          "es-errors@1.3.0",
+          "es-object-atoms@1.1.2",
+          "escape-html@1.0.3",
+          "etag@1.8.1",
+          "express@5.3.0",
+          "cookie@0.7.2",
+          "fast-decode-uri-component@1.0.1",
+          "fast-deep-equal@3.1.3",
+          "fast-json-stringify@7.3.12",
+          "ajv@8.20.0",
+          "fast-uri@3.1.9",
+          "fast-uri@4.2.4",
+          "json-schema-traverse@1.0.0",
+          "fast-querystring@1.1.2",
+          "fast-safe-stringify@2.1.1",
+          "fast-uri@3.1.9",
+          "fastify@5.12.8",
+          "fastify-plugin@6.0.1",
+          "find-my-way@9.10.2",
+          "fastq@1.20.3",
+          "file-type@22.3.0",
+          "finalhandler@2.1.1",
+          "find-my-way@9.7.0",
+          "forwarded@0.2.0",
+          "fresh@2.0.0",
+          "function-bind@1.1.2",
+          "get-intrinsic@1.3.0",
+          "get-proto@1.0.1",
+          "gopd@1.2.0",
+          "has-symbols@1.1.0",
+          "hasown@2.0.4",
+          "http-errors@2.0.1",
+          "iconv-lite@0.7.3",
+          "ieee754@1.2.1",
+          "inherits@2.0.4",
+          "ipaddr.js@1.9.1",
+          "is-promise@4.0.0",
+          "iterare@1.2.1",
+          "json-schema-ref-resolver@3.0.1",
+          "libphonenumber-js@1.13.17",
+          "light-my-request@6.8.1",
+          "load-esm@1.0.3",
+          "math-intrinsics@1.1.0",
+          "media-typer@1.1.1",
+          "merge-descriptors@2.0.0",
+          "mime-db@1.54.0",
+          "mime-types@3.0.2",
+          "ms@2.1.3",
+          "multer@2.5.0",
+          "media-typer@0.3.0",
+          "mime-db@1.52.0",
+          "mime-types@2.1.35",
+          "type-is@1.6.18",
+          "negotiator@1.1.0",
+          "object-assign@4.1.1",
+          "object-inspect@1.14.0",
+          "on-exit-leak-free@2.1.2",
+          "on-finished@2.4.2",
+          "once@1.4.0",
+          "parseurl@1.3.3",
+          "path-to-regexp@8.4.2",
+          "pino@10.4.0",
+          "pino-abstract-transport@3.0.0",
+          "pino-std-serializers@7.1.0",
+          "process-warning@5.1.1",
+          "proxy-addr@2.0.8",
+          "qs@6.17.1",
+          "quick-format-unescaped@4.0.4",
+          "range-parser@1.3.0",
+          "raw-body@3.0.2",
+          "real-require@1.0.0",
+          "reflect-metadata@0.2.2",
+          "require-from-string@2.0.2",
+          "reusify@1.1.0",
+          "rfdc@1.4.1",
+          "router@2.3.0",
+          "rxjs@7.8.2",
+          "safe-regex2@5.1.2",
+          "ret@0.5.1",
+          "safe-stable-stringify@2.5.0",
+          "safer-buffer@2.1.2",
+          "secure-json-parse@4.1.1",
+          "semver@7.8.6",
+          "send@1.2.1",
+          "serve-static@2.2.1",
+          "set-cookie-parser@3.2.3",
+          "setprototypeof@1.2.0",
+          "side-channel@1.1.1",
+          "side-channel-list@1.0.1",
+          "side-channel-map@1.0.1",
+          "side-channel-weakmap@1.0.2",
+          "sonic-boom@4.2.1",
+          "split2@4.2.0",
+          "statuses@2.0.2",
+          "streamsearch@1.1.0",
+          "strtok3@10.8.0",
+          "thread-stream@4.2.1",
+          "toad-cache@3.7.4",
+          "toidentifier@1.0.1",
+          "token-types@6.2.0",
+          "tslib@2.9.1",
+          "type-is@2.1.0",
+          "uid@2.0.2",
+          "uint8array-extras@1.6.0",
+          "unpipe@1.0.0",
+          "validator@13.15.35",
+          "vary@1.1.2",
+          "wrappy@1.0.2"
+        ],
+        "installed": {
+          "files": 10300,
+          "bytes": 40072969
+        },
+        "dist": {
+          "files": 494,
+          "bytes": 527463
+        },
+        "bundles": {
+          "nest-express-50": 2960272,
+          "nest-express-200": 3176557,
+          "nest-fastify-50": 5412272,
+          "nest-fastify-200": 5628557
+        },
+        "besidePackages": [
+          "@types/validator@13.15.10",
+          "class-transformer@0.5.1",
+          "class-validator@0.15.1",
+          "libphonenumber-js@1.13.17",
+          "validator@13.15.35"
+        ],
+        "beside": {
+          "files": 2603,
+          "bytes": 17207586
+        }
+      }
+    },
+    "codeCounts": {
+      "leyyo": {
+        "resource": {
+          "files": 7,
+          "lines": 150
+        },
+        "shared": {
+          "files": 5,
+          "lines": 44
+        },
+        "entry50": {
+          "files": 1,
+          "lines": 15
+        },
+        "entry200": {
+          "files": 1,
+          "lines": 45
+        },
+        "total50": {
+          "files": 76,
+          "lines": 1559
+        },
+        "total200": {
+          "files": 286,
+          "lines": 6089
+        }
+      },
+      "nest-express": {
+        "resource": {
+          "files": 6,
+          "lines": 94
+        },
+        "shared": {
+          "files": 1,
+          "lines": 8
+        },
+        "entry50": {
+          "files": 2,
+          "lines": 34
+        },
+        "entry200": {
+          "files": 2,
+          "lines": 94
+        },
+        "total50": {
+          "files": 63,
+          "lines": 988
+        },
+        "total200": {
+          "files": 243,
+          "lines": 3928
+        }
+      },
+      "nest-fastify": {
+        "resource": {
+          "files": 6,
+          "lines": 94
+        },
+        "shared": {
+          "files": 1,
+          "lines": 8
+        },
+        "entry50": {
+          "files": 2,
+          "lines": 35
+        },
+        "entry200": {
+          "files": 2,
+          "lines": 95
+        },
+        "total50": {
+          "files": 63,
+          "lines": 989
+        },
+        "total200": {
+          "files": 243,
+          "lines": 3929
+        }
+      }
+    },
+    "durationSeconds": 105
+  },
+  "rows": [
+    {
+      "name": "leyyo-tsc-50",
+      "kind": "leyyo",
+      "side": "leyyo",
+      "build": "tsc",
+      "size": 50,
+      "label": "Leyyo, `tsc` output",
+      "timing": [
+        {
+          "firstAnswerMs": 152.74895900000047,
+          "rss": 116998144,
+          "firstPostMs": 1.550875000000815,
+          "listsMs": 6.658790999999837
+        },
+        {
+          "firstAnswerMs": 148.20883400000093,
+          "rss": 115081216,
+          "firstPostMs": 1.6465420000004087,
+          "listsMs": 6.6400419999990845
+        },
+        {
+          "firstAnswerMs": 148.79570799999965,
+          "rss": 117260288,
+          "firstPostMs": 1.7140419999996084,
+          "listsMs": 6.443499999997584
+        },
+        {
+          "firstAnswerMs": 151.06704099999843,
+          "rss": 115245056,
+          "firstPostMs": 1.6680000000014843,
+          "listsMs": 6.510999999998603
+        },
+        {
+          "firstAnswerMs": 154.62033300000257,
+          "rss": 118341632,
+          "firstPostMs": 1.9567080000015267,
+          "listsMs": 6.550250000000233
+        },
+        {
+          "firstAnswerMs": 151.32933299999786,
+          "rss": 117473280,
+          "firstPostMs": 1.6627919999991718,
+          "listsMs": 6.807125000002998
+        },
+        {
+          "firstAnswerMs": 146.7721249999995,
+          "rss": 115638272,
+          "firstPostMs": 1.7522920000010345,
+          "listsMs": 6.590542000001733
+        },
+        {
+          "firstAnswerMs": 147.42516700000124,
+          "rss": 115245056,
+          "firstPostMs": 1.727374999998574,
+          "listsMs": 6.665249999998196
+        },
+        {
+          "firstAnswerMs": 147.07883299999958,
+          "rss": 116637696,
+          "firstPostMs": 1.8253329999970447,
+          "listsMs": 6.773083000000042
+        },
+        {
+          "firstAnswerMs": 148.45729199999914,
+          "rss": 115179520,
+          "firstPostMs": 1.807250000001659,
+          "listsMs": 6.748459000002185
+        },
+        {
+          "firstAnswerMs": 147.934874999999,
+          "rss": 115376128,
+          "firstPostMs": 1.6318749999991269,
+          "listsMs": 5.82341599999927
+        },
+        {
+          "firstAnswerMs": 145.50645800000348,
+          "rss": 117129216,
+          "firstPostMs": 1.7238340000039898,
+          "listsMs": 6.57362500000454
+        },
+        {
+          "firstAnswerMs": 147.3174579999977,
+          "rss": 117473280,
+          "firstPostMs": 1.6460420000003069,
+          "listsMs": 6.450624999997672
+        },
+        {
+          "firstAnswerMs": 148.72299999999814,
+          "rss": 117981184,
+          "firstPostMs": 1.5697500000023865,
+          "listsMs": 6.823958000000857
+        },
+        {
+          "firstAnswerMs": 146.80516699999862,
+          "rss": 116588544,
+          "firstPostMs": 1.6086670000004233,
+          "listsMs": 5.781957999999577
+        },
+        {
+          "firstAnswerMs": 147.53583300000173,
+          "rss": 118194176,
+          "firstPostMs": 1.7461659999971744,
+          "listsMs": 6.609915999993973
+        },
+        {
+          "firstAnswerMs": 154.92141600000468,
+          "rss": 115720192,
+          "firstPostMs": 1.6347919999971054,
+          "listsMs": 6.403540999999677
+        },
+        {
+          "firstAnswerMs": 145.77024999999412,
+          "rss": 116670464,
+          "firstPostMs": 1.8103330000012647,
+          "listsMs": 6.635207999999693
+        },
+        {
+          "firstAnswerMs": 177.17212499999732,
+          "rss": 115949568,
+          "firstPostMs": 1.794292000005953,
+          "listsMs": 6.994665999998688
+        },
+        {
+          "firstAnswerMs": 227.22004200000083,
+          "rss": 115310592,
+          "firstPostMs": 2.224167000000307,
+          "listsMs": 7.6085000000020955
+        }
+      ],
+      "memory": [
+        {
+          "atStart": {
+            "modules": 211,
+            "ownModules": 66,
+            "packageModules": 145,
+            "packages": 8,
+            "heapUsed": 20962864,
+            "rss": 119603200
+          },
+          "afterRoutes": {
+            "modules": 211,
+            "ownModules": 66,
+            "packageModules": 145,
+            "packages": 8,
+            "heapUsed": 22289000,
+            "rss": 121044992
+          },
+          "requests": 50,
+          "outputLines": 4,
+          "outputBytes": 985
+        },
+        {
+          "atStart": {
+            "modules": 211,
+            "ownModules": 66,
+            "packageModules": 145,
+            "packages": 8,
+            "heapUsed": 20963304,
+            "rss": 117129216
+          },
+          "afterRoutes": {
+            "modules": 211,
+            "ownModules": 66,
+            "packageModules": 145,
+            "packages": 8,
+            "heapUsed": 22289600,
+            "rss": 118046720
+          },
+          "requests": 50,
+          "outputLines": 4,
+          "outputBytes": 985
+        },
+        {
+          "atStart": {
+            "modules": 211,
+            "ownModules": 66,
+            "packageModules": 145,
+            "packages": 8,
+            "heapUsed": 20962480,
+            "rss": 118243328
+          },
+          "afterRoutes": {
+            "modules": 211,
+            "ownModules": 66,
+            "packageModules": 145,
+            "packages": 8,
+            "heapUsed": 22288784,
+            "rss": 119144448
+          },
+          "requests": 50,
+          "outputLines": 4,
+          "outputBytes": 985
+        },
+        {
+          "atStart": {
+            "modules": 211,
+            "ownModules": 66,
+            "packageModules": 145,
+            "packages": 8,
+            "heapUsed": 20962792,
+            "rss": 118439936
+          },
+          "afterRoutes": {
+            "modules": 211,
+            "ownModules": 66,
+            "packageModules": 145,
+            "packages": 8,
+            "heapUsed": 22288784,
+            "rss": 119619584
+          },
+          "requests": 50,
+          "outputLines": 4,
+          "outputBytes": 985
+        },
+        {
+          "atStart": {
+            "modules": 211,
+            "ownModules": 66,
+            "packageModules": 145,
+            "packages": 8,
+            "heapUsed": 20965312,
+            "rss": 116670464
+          },
+          "afterRoutes": {
+            "modules": 211,
+            "ownModules": 66,
+            "packageModules": 145,
+            "packages": 8,
+            "heapUsed": 22288976,
+            "rss": 117899264
+          },
+          "requests": 50,
+          "outputLines": 4,
+          "outputBytes": 985
+        },
+        {
+          "atStart": {
+            "modules": 211,
+            "ownModules": 66,
+            "packageModules": 145,
+            "packages": 8,
+            "heapUsed": 20972120,
+            "rss": 118538240
+          },
+          "afterRoutes": {
+            "modules": 211,
+            "ownModules": 66,
+            "packageModules": 145,
+            "packages": 8,
+            "heapUsed": 22298384,
+            "rss": 120225792
+          },
+          "requests": 50,
+          "outputLines": 4,
+          "outputBytes": 985
+        },
+        {
+          "atStart": {
+            "modules": 211,
+            "ownModules": 66,
+            "packageModules": 145,
+            "packages": 8,
+            "heapUsed": 20962736,
+            "rss": 124125184
+          },
+          "afterRoutes": {
+            "modules": 211,
+            "ownModules": 66,
+            "packageModules": 145,
+            "packages": 8,
+            "heapUsed": 22288808,
+            "rss": 125714432
+          },
+          "requests": 50,
+          "outputLines": 4,
+          "outputBytes": 985
+        },
+        {
+          "atStart": {
+            "modules": 211,
+            "ownModules": 66,
+            "packageModules": 145,
+            "packages": 8,
+            "heapUsed": 20960984,
+            "rss": 120373248
+          },
+          "afterRoutes": {
+            "modules": 211,
+            "ownModules": 66,
+            "packageModules": 145,
+            "packages": 8,
+            "heapUsed": 22288800,
+            "rss": 121372672
+          },
+          "requests": 50,
+          "outputLines": 4,
+          "outputBytes": 985
+        },
+        {
+          "atStart": {
+            "modules": 211,
+            "ownModules": 66,
+            "packageModules": 145,
+            "packages": 8,
+            "heapUsed": 20962880,
+            "rss": 116719616
+          },
+          "afterRoutes": {
+            "modules": 211,
+            "ownModules": 66,
+            "packageModules": 145,
+            "packages": 8,
+            "heapUsed": 22288976,
+            "rss": 118210560
+          },
+          "requests": 50,
+          "outputLines": 4,
+          "outputBytes": 985
+        },
+        {
+          "atStart": {
+            "modules": 211,
+            "ownModules": 66,
+            "packageModules": 145,
+            "packages": 8,
+            "heapUsed": 20962704,
+            "rss": 119324672
+          },
+          "afterRoutes": {
+            "modules": 211,
+            "ownModules": 66,
+            "packageModules": 145,
+            "packages": 8,
+            "heapUsed": 22288784,
+            "rss": 120438784
+          },
+          "requests": 50,
+          "outputLines": 4,
+          "outputBytes": 985
+        }
+      ],
+      "entry": "dist/main-50.js"
+    },
+    {
+      "name": "leyyo-tsc-200",
+      "kind": "leyyo",
+      "side": "leyyo",
+      "build": "tsc",
+      "size": 200,
+      "label": "Leyyo, `tsc` output",
+      "timing": [
+        {
+          "firstAnswerMs": 204.96508399999948,
+          "rss": 139493376,
+          "firstPostMs": 1.5391250000011496,
+          "listsMs": 18.644125000000713
+        },
+        {
+          "firstAnswerMs": 203.86854200000016,
+          "rss": 138592256,
+          "firstPostMs": 1.7080839999998716,
+          "listsMs": 18.177332999999635
+        },
+        {
+          "firstAnswerMs": 207.27724999999919,
+          "rss": 138395648,
+          "firstPostMs": 1.7855000000017753,
+          "listsMs": 18.45062500000131
+        },
+        {
+          "firstAnswerMs": 241.34787499999948,
+          "rss": 148062208,
+          "firstPostMs": 1.710124999997788,
+          "listsMs": 18.989166999999725
+        },
+        {
+          "firstAnswerMs": 206.825499999999,
+          "rss": 138723328,
+          "firstPostMs": 1.6742919999996957,
+          "listsMs": 18.78362500000003
+        },
+        {
+          "firstAnswerMs": 211.99645800000144,
+          "rss": 139051008,
+          "firstPostMs": 1.5267500000009022,
+          "listsMs": 18.847750000000815
+        },
+        {
+          "firstAnswerMs": 204.36616700000013,
+          "rss": 137936896,
+          "firstPostMs": 1.5485420000004524,
+          "listsMs": 18.496374999998807
+        },
+        {
+          "firstAnswerMs": 210.04200000000128,
+          "rss": 138199040,
+          "firstPostMs": 1.7294589999983145,
+          "listsMs": 18.71704200000022
+        },
+        {
+          "firstAnswerMs": 202.48783399999957,
+          "rss": 139132928,
+          "firstPostMs": 1.7669580000001588,
+          "listsMs": 19.274583000002167
+        },
+        {
+          "firstAnswerMs": 205.0848330000008,
+          "rss": 137527296,
+          "firstPostMs": 1.5836249999993015,
+          "listsMs": 18.80779199999597
+        },
+        {
+          "firstAnswerMs": 204.90625,
+          "rss": 140394496,
+          "firstPostMs": 1.5767909999995027,
+          "listsMs": 18.351833000000624
+        },
+        {
+          "firstAnswerMs": 204.38345800000388,
+          "rss": 139575296,
+          "firstPostMs": 1.7011659999989206,
+          "listsMs": 19.32208399999945
+        },
+        {
+          "firstAnswerMs": 205.43220799999835,
+          "rss": 139608064,
+          "firstPostMs": 1.6360419999982696,
+          "listsMs": 19.140457999994396
+        },
+        {
+          "firstAnswerMs": 207.966207999998,
+          "rss": 140623872,
+          "firstPostMs": 1.6943750000064028,
+          "listsMs": 18.352584000000206
+        },
+        {
+          "firstAnswerMs": 205.9498339999991,
+          "rss": 139673600,
+          "firstPostMs": 1.6318749999991269,
+          "listsMs": 18.687792000004265
+        },
+        {
+          "firstAnswerMs": 221.94049999999697,
+          "rss": 143982592,
+          "firstPostMs": 1.9574590000047465,
+          "listsMs": 25.524375000000873
+        },
+        {
+          "firstAnswerMs": 205.66291700000147,
+          "rss": 138739712,
+          "firstPostMs": 1.678583000000799,
+          "listsMs": 19.557832999998936
+        },
+        {
+          "firstAnswerMs": 207.96233300000313,
+          "rss": 144424960,
+          "firstPostMs": 1.6867500000007567,
+          "listsMs": 17.549791000004916
+        },
+        {
+          "firstAnswerMs": 203.83024999999907,
+          "rss": 138641408,
+          "firstPostMs": 1.6215839999931632,
+          "listsMs": 18.857874999994237
+        },
+        {
+          "firstAnswerMs": 208.10800000000017,
+          "rss": 137330688,
+          "firstPostMs": 1.5745410000017728,
+          "listsMs": 19.246375000002445
+        }
+      ],
+      "memory": [
+        {
+          "atStart": {
+            "modules": 391,
+            "ownModules": 246,
+            "packageModules": 145,
+            "packages": 8,
+            "heapUsed": 28679808,
+            "rss": 140689408
+          },
+          "afterRoutes": {
+            "modules": 391,
+            "ownModules": 246,
+            "packageModules": 145,
+            "packages": 8,
+            "heapUsed": 31156936,
+            "rss": 142868480
+          },
+          "requests": 200,
+          "outputLines": 4,
+          "outputBytes": 986
+        },
+        {
+          "atStart": {
+            "modules": 391,
+            "ownModules": 246,
+            "packageModules": 145,
+            "packages": 8,
+            "heapUsed": 28681264,
+            "rss": 146472960
+          },
+          "afterRoutes": {
+            "modules": 391,
+            "ownModules": 246,
+            "packageModules": 145,
+            "packages": 8,
+            "heapUsed": 31157984,
+            "rss": 148717568
+          },
+          "requests": 200,
+          "outputLines": 4,
+          "outputBytes": 986
+        },
+        {
+          "atStart": {
+            "modules": 391,
+            "ownModules": 246,
+            "packageModules": 145,
+            "packages": 8,
+            "heapUsed": 28683248,
+            "rss": 140378112
+          },
+          "afterRoutes": {
+            "modules": 391,
+            "ownModules": 246,
+            "packageModules": 145,
+            "packages": 8,
+            "heapUsed": 31142488,
+            "rss": 142295040
+          },
+          "requests": 200,
+          "outputLines": 4,
+          "outputBytes": 986
+        },
+        {
+          "atStart": {
+            "modules": 391,
+            "ownModules": 246,
+            "packageModules": 145,
+            "packages": 8,
+            "heapUsed": 28680992,
+            "rss": 140263424
+          },
+          "afterRoutes": {
+            "modules": 391,
+            "ownModules": 246,
+            "packageModules": 145,
+            "packages": 8,
+            "heapUsed": 31157472,
+            "rss": 142426112
+          },
+          "requests": 200,
+          "outputLines": 4,
+          "outputBytes": 986
+        },
+        {
+          "atStart": {
+            "modules": 391,
+            "ownModules": 246,
+            "packageModules": 145,
+            "packages": 8,
+            "heapUsed": 28681736,
+            "rss": 146948096
+          },
+          "afterRoutes": {
+            "modules": 391,
+            "ownModules": 246,
+            "packageModules": 145,
+            "packages": 8,
+            "heapUsed": 31158040,
+            "rss": 149471232
+          },
+          "requests": 200,
+          "outputLines": 4,
+          "outputBytes": 986
+        },
+        {
+          "atStart": {
+            "modules": 391,
+            "ownModules": 246,
+            "packageModules": 145,
+            "packages": 8,
+            "heapUsed": 28680136,
+            "rss": 140525568
+          },
+          "afterRoutes": {
+            "modules": 391,
+            "ownModules": 246,
+            "packageModules": 145,
+            "packages": 8,
+            "heapUsed": 31159176,
+            "rss": 142524416
+          },
+          "requests": 200,
+          "outputLines": 4,
+          "outputBytes": 986
+        },
+        {
+          "atStart": {
+            "modules": 391,
+            "ownModules": 246,
+            "packageModules": 145,
+            "packages": 8,
+            "heapUsed": 28681112,
+            "rss": 143163392
+          },
+          "afterRoutes": {
+            "modules": 391,
+            "ownModules": 246,
+            "packageModules": 145,
+            "packages": 8,
+            "heapUsed": 31157840,
+            "rss": 144818176
+          },
+          "requests": 200,
+          "outputLines": 4,
+          "outputBytes": 986
+        },
+        {
+          "atStart": {
+            "modules": 391,
+            "ownModules": 246,
+            "packageModules": 145,
+            "packages": 8,
+            "heapUsed": 28679736,
+            "rss": 142721024
+          },
+          "afterRoutes": {
+            "modules": 391,
+            "ownModules": 246,
+            "packageModules": 145,
+            "packages": 8,
+            "heapUsed": 31157168,
+            "rss": 148668416
+          },
+          "requests": 200,
+          "outputLines": 4,
+          "outputBytes": 986
+        },
+        {
+          "atStart": {
+            "modules": 391,
+            "ownModules": 246,
+            "packageModules": 145,
+            "packages": 8,
+            "heapUsed": 28685256,
+            "rss": 140165120
+          },
+          "afterRoutes": {
+            "modules": 391,
+            "ownModules": 246,
+            "packageModules": 145,
+            "packages": 8,
+            "heapUsed": 31159400,
+            "rss": 142049280
+          },
+          "requests": 200,
+          "outputLines": 4,
+          "outputBytes": 986
+        },
+        {
+          "atStart": {
+            "modules": 391,
+            "ownModules": 246,
+            "packageModules": 145,
+            "packages": 8,
+            "heapUsed": 28683016,
+            "rss": 142196736
+          },
+          "afterRoutes": {
+            "modules": 391,
+            "ownModules": 246,
+            "packageModules": 145,
+            "packages": 8,
+            "heapUsed": 31156976,
+            "rss": 143851520
+          },
+          "requests": 200,
+          "outputLines": 4,
+          "outputBytes": 986
+        }
+      ],
+      "entry": "dist/main-200.js"
+    },
+    {
+      "name": "leyyo-bundle-50",
+      "kind": "leyyo",
+      "side": "leyyo",
+      "build": "bundle",
+      "size": 50,
+      "label": "Leyyo, esbuild bundle",
+      "timing": [
+        {
+          "firstAnswerMs": 118.81975000000057,
+          "rss": 110739456,
+          "firstPostMs": 1.5690830000003189,
+          "listsMs": 6.540124999999534
+        },
+        {
+          "firstAnswerMs": 118.71529200000077,
+          "rss": 108920832,
+          "firstPostMs": 1.7568749999991269,
+          "listsMs": 6.805916999999681
+        },
+        {
+          "firstAnswerMs": 117.58658300000025,
+          "rss": 117047296,
+          "firstPostMs": 1.7847080000010465,
+          "listsMs": 6.716666000000259
+        },
+        {
+          "firstAnswerMs": 117.39745799999946,
+          "rss": 108707840,
+          "firstPostMs": 1.6970409999994445,
+          "listsMs": 6.681000000000495
+        },
+        {
+          "firstAnswerMs": 115.95679200000086,
+          "rss": 112001024,
+          "firstPostMs": 1.8181670000012673,
+          "listsMs": 6.732665999999881
+        },
+        {
+          "firstAnswerMs": 115.77574999999706,
+          "rss": 109920256,
+          "firstPostMs": 1.5467080000016722,
+          "listsMs": 6.68724999999904
+        },
+        {
+          "firstAnswerMs": 116.45287499999904,
+          "rss": 109887488,
+          "firstPostMs": 1.6250419999996666,
+          "listsMs": 6.849459000000934
+        },
+        {
+          "firstAnswerMs": 119.15341599999738,
+          "rss": 109756416,
+          "firstPostMs": 1.7076249999990978,
+          "listsMs": 6.926417000002402
+        },
+        {
+          "firstAnswerMs": 117.11650000000009,
+          "rss": 111640576,
+          "firstPostMs": 1.6579579999997804,
+          "listsMs": 6.714457999998558
+        },
+        {
+          "firstAnswerMs": 114.74479199999769,
+          "rss": 109658112,
+          "firstPostMs": 1.5912500000049477,
+          "listsMs": 6.627749999999651
+        },
+        {
+          "firstAnswerMs": 116.67020800000319,
+          "rss": 110182400,
+          "firstPostMs": 1.619165999996767,
+          "listsMs": 6.719709000004514
+        },
+        {
+          "firstAnswerMs": 117.02995799999917,
+          "rss": 110133248,
+          "firstPostMs": 1.5190409999995609,
+          "listsMs": 6.829957999994804
+        },
+        {
+          "firstAnswerMs": 116.25950000000012,
+          "rss": 110542848,
+          "firstPostMs": 1.607040999995661,
+          "listsMs": 6.631625000001804
+        },
+        {
+          "firstAnswerMs": 117.17391599999974,
+          "rss": 108298240,
+          "firstPostMs": 1.5405840000021271,
+          "listsMs": 6.628667000004498
+        },
+        {
+          "firstAnswerMs": 119.12504099999933,
+          "rss": 110329856,
+          "firstPostMs": 1.5939579999976559,
+          "listsMs": 8.043041999997513
+        },
+        {
+          "firstAnswerMs": 134.0270840000012,
+          "rss": 108789760,
+          "firstPostMs": 1.713500000005297,
+          "listsMs": 6.728499999997439
+        },
+        {
+          "firstAnswerMs": 115.44491700000071,
+          "rss": 110067712,
+          "firstPostMs": 1.6237499999988358,
+          "listsMs": 6.679874999994354
+        },
+        {
+          "firstAnswerMs": 119.95991700000013,
+          "rss": 109527040,
+          "firstPostMs": 1.6674159999965923,
+          "listsMs": 5.8616670000046724
+        },
+        {
+          "firstAnswerMs": 116.02554200000304,
+          "rss": 108969984,
+          "firstPostMs": 1.6020419999986188,
+          "listsMs": 6.593207999998413
+        },
+        {
+          "firstAnswerMs": 117.44350000000122,
+          "rss": 110608384,
+          "firstPostMs": 1.6233750000028522,
+          "listsMs": 6.549417000001995
+        }
+      ],
+      "memory": [
+        {
+          "atStart": {
+            "modules": 1,
+            "ownModules": 1,
+            "packageModules": 0,
+            "packages": 0,
+            "heapUsed": 16261656,
+            "rss": 111476736
+          },
+          "afterRoutes": {
+            "modules": 1,
+            "ownModules": 1,
+            "packageModules": 0,
+            "packages": 0,
+            "heapUsed": 17591016,
+            "rss": 113491968
+          },
+          "requests": 50,
+          "outputLines": 4,
+          "outputBytes": 985
+        },
+        {
+          "atStart": {
+            "modules": 1,
+            "ownModules": 1,
+            "packageModules": 0,
+            "packages": 0,
+            "heapUsed": 16258096,
+            "rss": 112885760
+          },
+          "afterRoutes": {
+            "modules": 1,
+            "ownModules": 1,
+            "packageModules": 0,
+            "packages": 0,
+            "heapUsed": 17589928,
+            "rss": 114507776
+          },
+          "requests": 50,
+          "outputLines": 4,
+          "outputBytes": 985
+        },
+        {
+          "atStart": {
+            "modules": 1,
+            "ownModules": 1,
+            "packageModules": 0,
+            "packages": 0,
+            "heapUsed": 16255592,
+            "rss": 110608384
+          },
+          "afterRoutes": {
+            "modules": 1,
+            "ownModules": 1,
+            "packageModules": 0,
+            "packages": 0,
+            "heapUsed": 17588992,
+            "rss": 112377856
+          },
+          "requests": 50,
+          "outputLines": 4,
+          "outputBytes": 985
+        },
+        {
+          "atStart": {
+            "modules": 1,
+            "ownModules": 1,
+            "packageModules": 0,
+            "packages": 0,
+            "heapUsed": 16259984,
+            "rss": 112820224
+          },
+          "afterRoutes": {
+            "modules": 1,
+            "ownModules": 1,
+            "packageModules": 0,
+            "packages": 0,
+            "heapUsed": 17588744,
+            "rss": 114802688
+          },
+          "requests": 50,
+          "outputLines": 4,
+          "outputBytes": 985
+        },
+        {
+          "atStart": {
+            "modules": 1,
+            "ownModules": 1,
+            "packageModules": 0,
+            "packages": 0,
+            "heapUsed": 16256832,
+            "rss": 111853568
+          },
+          "afterRoutes": {
+            "modules": 1,
+            "ownModules": 1,
+            "packageModules": 0,
+            "packages": 0,
+            "heapUsed": 17588944,
+            "rss": 114933760
+          },
+          "requests": 50,
+          "outputLines": 4,
+          "outputBytes": 985
+        },
+        {
+          "atStart": {
+            "modules": 1,
+            "ownModules": 1,
+            "packageModules": 0,
+            "packages": 0,
+            "heapUsed": 16258000,
+            "rss": 111902720
+          },
+          "afterRoutes": {
+            "modules": 1,
+            "ownModules": 1,
+            "packageModules": 0,
+            "packages": 0,
+            "heapUsed": 17590608,
+            "rss": 114409472
+          },
+          "requests": 50,
+          "outputLines": 4,
+          "outputBytes": 985
+        },
+        {
+          "atStart": {
+            "modules": 1,
+            "ownModules": 1,
+            "packageModules": 0,
+            "packages": 0,
+            "heapUsed": 16255064,
+            "rss": 112345088
+          },
+          "afterRoutes": {
+            "modules": 1,
+            "ownModules": 1,
+            "packageModules": 0,
+            "packages": 0,
+            "heapUsed": 17589040,
+            "rss": 113901568
+          },
+          "requests": 50,
+          "outputLines": 4,
+          "outputBytes": 985
+        },
+        {
+          "atStart": {
+            "modules": 1,
+            "ownModules": 1,
+            "packageModules": 0,
+            "packages": 0,
+            "heapUsed": 16256136,
+            "rss": 110968832
+          },
+          "afterRoutes": {
+            "modules": 1,
+            "ownModules": 1,
+            "packageModules": 0,
+            "packages": 0,
+            "heapUsed": 17589160,
+            "rss": 113082368
+          },
+          "requests": 50,
+          "outputLines": 4,
+          "outputBytes": 985
+        },
+        {
+          "atStart": {
+            "modules": 1,
+            "ownModules": 1,
+            "packageModules": 0,
+            "packages": 0,
+            "heapUsed": 16257312,
+            "rss": 110051328
+          },
+          "afterRoutes": {
+            "modules": 1,
+            "ownModules": 1,
+            "packageModules": 0,
+            "packages": 0,
+            "heapUsed": 17590512,
+            "rss": 112001024
+          },
+          "requests": 50,
+          "outputLines": 4,
+          "outputBytes": 985
+        },
+        {
+          "atStart": {
+            "modules": 1,
+            "ownModules": 1,
+            "packageModules": 0,
+            "packages": 0,
+            "heapUsed": 16257824,
+            "rss": 112508928
+          },
+          "afterRoutes": {
+            "modules": 1,
+            "ownModules": 1,
+            "packageModules": 0,
+            "packages": 0,
+            "heapUsed": 17590880,
+            "rss": 114556928
+          },
+          "requests": 50,
+          "outputLines": 4,
+          "outputBytes": 985
+        }
+      ],
+      "entry": "main-50.mjs"
+    },
+    {
+      "name": "leyyo-bundle-200",
+      "kind": "leyyo",
+      "side": "leyyo",
+      "build": "bundle",
+      "size": 200,
+      "label": "Leyyo, esbuild bundle",
+      "timing": [
+        {
+          "firstAnswerMs": 228.43124999999964,
+          "rss": 126730240,
+          "firstPostMs": 2.18737499999952,
+          "listsMs": 23.15258399999948
+        },
+        {
+          "firstAnswerMs": 198.9780410000003,
+          "rss": 130531328,
+          "firstPostMs": 2.070625000000291,
+          "listsMs": 20.75304199999846
+        },
+        {
+          "firstAnswerMs": 148.06745799999953,
+          "rss": 130433024,
+          "firstPostMs": 1.674250000000029,
+          "listsMs": 21.055457999998907
+        },
+        {
+          "firstAnswerMs": 147.52416699999958,
+          "rss": 131317760,
+          "firstPostMs": 1.589708999999857,
+          "listsMs": 18.416250000002037
+        },
+        {
+          "firstAnswerMs": 148.3584579999988,
+          "rss": 131366912,
+          "firstPostMs": 1.5316669999992882,
+          "listsMs": 18.964207999997598
+        },
+        {
+          "firstAnswerMs": 146.51666599999953,
+          "rss": 128221184,
+          "firstPostMs": 1.6684999999997672,
+          "listsMs": 20.182457999999315
+        },
+        {
+          "firstAnswerMs": 148.68799999999828,
+          "rss": 128974848,
+          "firstPostMs": 1.6803749999999127,
+          "listsMs": 20.193332999999257
+        },
+        {
+          "firstAnswerMs": 148.60829199999716,
+          "rss": 129351680,
+          "firstPostMs": 1.6696249999986321,
+          "listsMs": 18.27729199999885
+        },
+        {
+          "firstAnswerMs": 148.0717079999995,
+          "rss": 129171456,
+          "firstPostMs": 1.4800840000025346,
+          "listsMs": 18.615499999999884
+        },
+        {
+          "firstAnswerMs": 147.31700000000274,
+          "rss": 130056192,
+          "firstPostMs": 1.6781669999982114,
+          "listsMs": 19.204708000004757
+        },
+        {
+          "firstAnswerMs": 146.49133400000574,
+          "rss": 131743744,
+          "firstPostMs": 3.34375,
+          "listsMs": 19.265625
+        },
+        {
+          "firstAnswerMs": 152.29683400000067,
+          "rss": 132055040,
+          "firstPostMs": 1.7068330000038259,
+          "listsMs": 24.268790999994962
+        },
+        {
+          "firstAnswerMs": 147.3172080000004,
+          "rss": 129597440,
+          "firstPostMs": 1.5117500000051223,
+          "listsMs": 18.453750000000582
+        },
+        {
+          "firstAnswerMs": 145.64037500000268,
+          "rss": 127270912,
+          "firstPostMs": 1.677917000000889,
+          "listsMs": 19.27045899999939
+        },
+        {
+          "firstAnswerMs": 147.93783400000393,
+          "rss": 128040960,
+          "firstPostMs": 1.6123749999969732,
+          "listsMs": 19.894000000000233
+        },
+        {
+          "firstAnswerMs": 147.3564170000027,
+          "rss": 130220032,
+          "firstPostMs": 1.5359170000010636,
+          "listsMs": 18.952125000003434
+        },
+        {
+          "firstAnswerMs": 147.40237500000512,
+          "rss": 127303680,
+          "firstPostMs": 1.6414159999985714,
+          "listsMs": 18.667708000000857
+        },
+        {
+          "firstAnswerMs": 148.7271249999976,
+          "rss": 130318336,
+          "firstPostMs": 1.6183750000054715,
+          "listsMs": 18.417541999995592
+        },
+        {
+          "firstAnswerMs": 150.02620799999568,
+          "rss": 131743744,
+          "firstPostMs": 1.6348749999961,
+          "listsMs": 19.063083000000915
+        },
+        {
+          "firstAnswerMs": 147.71308300000237,
+          "rss": 131891200,
+          "firstPostMs": 1.6393750000061118,
+          "listsMs": 18.792874999999185
+        }
+      ],
+      "memory": [
+        {
+          "atStart": {
+            "modules": 1,
+            "ownModules": 1,
+            "packageModules": 0,
+            "packages": 0,
+            "heapUsed": 22226976,
+            "rss": 133316608
+          },
+          "afterRoutes": {
+            "modules": 1,
+            "ownModules": 1,
+            "packageModules": 0,
+            "packages": 0,
+            "heapUsed": 24677664,
+            "rss": 140460032
+          },
+          "requests": 200,
+          "outputLines": 4,
+          "outputBytes": 986
+        },
+        {
+          "atStart": {
+            "modules": 1,
+            "ownModules": 1,
+            "packageModules": 0,
+            "packages": 0,
+            "heapUsed": 22225992,
+            "rss": 134529024
+          },
+          "afterRoutes": {
+            "modules": 1,
+            "ownModules": 1,
+            "packageModules": 0,
+            "packages": 0,
+            "heapUsed": 24676328,
+            "rss": 141705216
+          },
+          "requests": 200,
+          "outputLines": 4,
+          "outputBytes": 986
+        },
+        {
+          "atStart": {
+            "modules": 1,
+            "ownModules": 1,
+            "packageModules": 0,
+            "packages": 0,
+            "heapUsed": 22225824,
+            "rss": 133644288
+          },
+          "afterRoutes": {
+            "modules": 1,
+            "ownModules": 1,
+            "packageModules": 0,
+            "packages": 0,
+            "heapUsed": 24661616,
+            "rss": 143917056
+          },
+          "requests": 200,
+          "outputLines": 4,
+          "outputBytes": 986
+        },
+        {
+          "atStart": {
+            "modules": 1,
+            "ownModules": 1,
+            "packageModules": 0,
+            "packages": 0,
+            "heapUsed": 22225280,
+            "rss": 132349952
+          },
+          "afterRoutes": {
+            "modules": 1,
+            "ownModules": 1,
+            "packageModules": 0,
+            "packages": 0,
+            "heapUsed": 24676384,
+            "rss": 139689984
+          },
+          "requests": 200,
+          "outputLines": 4,
+          "outputBytes": 986
+        },
+        {
+          "atStart": {
+            "modules": 1,
+            "ownModules": 1,
+            "packageModules": 0,
+            "packages": 0,
+            "heapUsed": 22222216,
+            "rss": 131891200
+          },
+          "afterRoutes": {
+            "modules": 1,
+            "ownModules": 1,
+            "packageModules": 0,
+            "packages": 0,
+            "heapUsed": 24676976,
+            "rss": 140607488
+          },
+          "requests": 200,
+          "outputLines": 4,
+          "outputBytes": 986
+        },
+        {
+          "atStart": {
+            "modules": 1,
+            "ownModules": 1,
+            "packageModules": 0,
+            "packages": 0,
+            "heapUsed": 22222352,
+            "rss": 132743168
+          },
+          "afterRoutes": {
+            "modules": 1,
+            "ownModules": 1,
+            "packageModules": 0,
+            "packages": 0,
+            "heapUsed": 24676560,
+            "rss": 141344768
+          },
+          "requests": 200,
+          "outputLines": 4,
+          "outputBytes": 986
+        },
+        {
+          "atStart": {
+            "modules": 1,
+            "ownModules": 1,
+            "packageModules": 0,
+            "packages": 0,
+            "heapUsed": 22227072,
+            "rss": 133431296
+          },
+          "afterRoutes": {
+            "modules": 1,
+            "ownModules": 1,
+            "packageModules": 0,
+            "packages": 0,
+            "heapUsed": 24677760,
+            "rss": 140591104
+          },
+          "requests": 200,
+          "outputLines": 4,
+          "outputBytes": 986
+        },
+        {
+          "atStart": {
+            "modules": 1,
+            "ownModules": 1,
+            "packageModules": 0,
+            "packages": 0,
+            "heapUsed": 22226016,
+            "rss": 134496256
+          },
+          "afterRoutes": {
+            "modules": 1,
+            "ownModules": 1,
+            "packageModules": 0,
+            "packages": 0,
+            "heapUsed": 24676160,
+            "rss": 141688832
+          },
+          "requests": 200,
+          "outputLines": 4,
+          "outputBytes": 986
+        },
+        {
+          "atStart": {
+            "modules": 1,
+            "ownModules": 1,
+            "packageModules": 0,
+            "packages": 0,
+            "heapUsed": 22226832,
+            "rss": 134856704
+          },
+          "afterRoutes": {
+            "modules": 1,
+            "ownModules": 1,
+            "packageModules": 0,
+            "packages": 0,
+            "heapUsed": 24676056,
+            "rss": 142000128
+          },
+          "requests": 200,
+          "outputLines": 4,
+          "outputBytes": 986
+        },
+        {
+          "atStart": {
+            "modules": 1,
+            "ownModules": 1,
+            "packageModules": 0,
+            "packages": 0,
+            "heapUsed": 22226056,
+            "rss": 134316032
+          },
+          "afterRoutes": {
+            "modules": 1,
+            "ownModules": 1,
+            "packageModules": 0,
+            "packages": 0,
+            "heapUsed": 24677416,
+            "rss": 141852672
+          },
+          "requests": 200,
+          "outputLines": 4,
+          "outputBytes": 986
+        }
+      ],
+      "entry": "main-200.mjs"
+    },
+    {
+      "name": "nest-express-tsc-50",
+      "kind": "nest-express",
+      "side": "nest",
+      "build": "tsc",
+      "size": 50,
+      "label": "NestJS, Express, `tsc` output",
+      "timing": [
+        {
+          "firstAnswerMs": 206.50170799999978,
+          "rss": 118849536,
+          "firstPostMs": 4.44116700000086,
+          "listsMs": 4.844499999999243
+        },
+        {
+          "firstAnswerMs": 205.82029200000034,
+          "rss": 118898688,
+          "firstPostMs": 4.291999999999462,
+          "listsMs": 4.64954200000102
+        },
+        {
+          "firstAnswerMs": 205.61266699999942,
+          "rss": 116244480,
+          "firstPostMs": 4.380957999999737,
+          "listsMs": 4.946249999999054
+        },
+        {
+          "firstAnswerMs": 208.53650000000198,
+          "rss": 119046144,
+          "firstPostMs": 4.504791999999725,
+          "listsMs": 4.747541999997338
+        },
+        {
+          "firstAnswerMs": 208.33991700000115,
+          "rss": 117604352,
+          "firstPostMs": 4.351583000003302,
+          "listsMs": 4.696250000000873
+        },
+        {
+          "firstAnswerMs": 203.50520799999867,
+          "rss": 117866496,
+          "firstPostMs": 4.208750000001601,
+          "listsMs": 4.9299580000006245
+        },
+        {
+          "firstAnswerMs": 207.27062499999738,
+          "rss": 118505472,
+          "firstPostMs": 4.425999999999476,
+          "listsMs": 4.630083000000013
+        },
+        {
+          "firstAnswerMs": 206.35437499999898,
+          "rss": 119259136,
+          "firstPostMs": 4.29870800000208,
+          "listsMs": 4.536875000001601
+        },
+        {
+          "firstAnswerMs": 209.4289170000011,
+          "rss": 118767616,
+          "firstPostMs": 4.492582999999286,
+          "listsMs": 4.387791999997717
+        },
+        {
+          "firstAnswerMs": 203.23058399999718,
+          "rss": 118407168,
+          "firstPostMs": 4.270292000001064,
+          "listsMs": 4.491249999999127
+        },
+        {
+          "firstAnswerMs": 208.6949999999997,
+          "rss": 119095296,
+          "firstPostMs": 4.397917000002053,
+          "listsMs": 4.4689999999973224
+        },
+        {
+          "firstAnswerMs": 206.1648750000022,
+          "rss": 119226368,
+          "firstPostMs": 4.304708999996365,
+          "listsMs": 4.5051669999957085
+        },
+        {
+          "firstAnswerMs": 205.9829580000005,
+          "rss": 119767040,
+          "firstPostMs": 4.4537080000009155,
+          "listsMs": 4.612166999999317
+        },
+        {
+          "firstAnswerMs": 204.2286249999961,
+          "rss": 117489664,
+          "firstPostMs": 4.516125000001921,
+          "listsMs": 4.415167000006477
+        },
+        {
+          "firstAnswerMs": 203.5061659999992,
+          "rss": 118226944,
+          "firstPostMs": 4.3802079999950365,
+          "listsMs": 4.641917000000831
+        },
+        {
+          "firstAnswerMs": 207.33983299999818,
+          "rss": 119209984,
+          "firstPostMs": 4.33545900000172,
+          "listsMs": 4.2248340000005555
+        },
+        {
+          "firstAnswerMs": 202.1397089999955,
+          "rss": 117800960,
+          "firstPostMs": 4.430166999998619,
+          "listsMs": 4.790000000000873
+        },
+        {
+          "firstAnswerMs": 203.43420800000604,
+          "rss": 118636544,
+          "firstPostMs": 4.260750000001281,
+          "listsMs": 4.909250000004249
+        },
+        {
+          "firstAnswerMs": 202.29100000000471,
+          "rss": 118292480,
+          "firstPostMs": 4.362957999997889,
+          "listsMs": 3.766042000002926
+        },
+        {
+          "firstAnswerMs": 217.90829200000007,
+          "rss": 122306560,
+          "firstPostMs": 4.497500000004948,
+          "listsMs": 4.585292000003392
+        }
+      ],
+      "memory": [
+        {
+          "atStart": {
+            "modules": 1125,
+            "ownModules": 63,
+            "packageModules": 1062,
+            "packages": 85,
+            "heapUsed": 24124416,
+            "rss": 122011648
+          },
+          "afterRoutes": {
+            "modules": 1135,
+            "ownModules": 63,
+            "packageModules": 1072,
+            "packages": 85,
+            "heapUsed": 25349976,
+            "rss": 123928576
+          },
+          "requests": 50,
+          "outputLines": 75,
+          "outputBytes": 7562
+        },
+        {
+          "atStart": {
+            "modules": 1125,
+            "ownModules": 63,
+            "packageModules": 1062,
+            "packages": 85,
+            "heapUsed": 24139680,
+            "rss": 121602048
+          },
+          "afterRoutes": {
+            "modules": 1135,
+            "ownModules": 63,
+            "packageModules": 1072,
+            "packages": 85,
+            "heapUsed": 25365432,
+            "rss": 123109376
+          },
+          "requests": 50,
+          "outputLines": 75,
+          "outputBytes": 7562
+        },
+        {
+          "atStart": {
+            "modules": 1125,
+            "ownModules": 63,
+            "packageModules": 1062,
+            "packages": 85,
+            "heapUsed": 24139056,
+            "rss": 125960192
+          },
+          "afterRoutes": {
+            "modules": 1135,
+            "ownModules": 63,
+            "packageModules": 1072,
+            "packages": 85,
+            "heapUsed": 25364864,
+            "rss": 127500288
+          },
+          "requests": 50,
+          "outputLines": 75,
+          "outputBytes": 7562
+        },
+        {
+          "atStart": {
+            "modules": 1125,
+            "ownModules": 63,
+            "packageModules": 1062,
+            "packages": 85,
+            "heapUsed": 24122672,
+            "rss": 122437632
+          },
+          "afterRoutes": {
+            "modules": 1135,
+            "ownModules": 63,
+            "packageModules": 1072,
+            "packages": 85,
+            "heapUsed": 25349480,
+            "rss": 123928576
+          },
+          "requests": 50,
+          "outputLines": 75,
+          "outputBytes": 7562
+        },
+        {
+          "atStart": {
+            "modules": 1125,
+            "ownModules": 63,
+            "packageModules": 1062,
+            "packages": 85,
+            "heapUsed": 24123304,
+            "rss": 121913344
+          },
+          "afterRoutes": {
+            "modules": 1135,
+            "ownModules": 63,
+            "packageModules": 1072,
+            "packages": 85,
+            "heapUsed": 25349408,
+            "rss": 123863040
+          },
+          "requests": 50,
+          "outputLines": 75,
+          "outputBytes": 7562
+        },
+        {
+          "atStart": {
+            "modules": 1125,
+            "ownModules": 63,
+            "packageModules": 1062,
+            "packages": 85,
+            "heapUsed": 24123392,
+            "rss": 121798656
+          },
+          "afterRoutes": {
+            "modules": 1135,
+            "ownModules": 63,
+            "packageModules": 1072,
+            "packages": 85,
+            "heapUsed": 25349720,
+            "rss": 123371520
+          },
+          "requests": 50,
+          "outputLines": 75,
+          "outputBytes": 7562
+        },
+        {
+          "atStart": {
+            "modules": 1125,
+            "ownModules": 63,
+            "packageModules": 1062,
+            "packages": 85,
+            "heapUsed": 24123504,
+            "rss": 121569280
+          },
+          "afterRoutes": {
+            "modules": 1135,
+            "ownModules": 63,
+            "packageModules": 1072,
+            "packages": 85,
+            "heapUsed": 25349328,
+            "rss": 123076608
+          },
+          "requests": 50,
+          "outputLines": 75,
+          "outputBytes": 7562
+        },
+        {
+          "atStart": {
+            "modules": 1125,
+            "ownModules": 63,
+            "packageModules": 1062,
+            "packages": 85,
+            "heapUsed": 24139624,
+            "rss": 120897536
+          },
+          "afterRoutes": {
+            "modules": 1135,
+            "ownModules": 63,
+            "packageModules": 1072,
+            "packages": 85,
+            "heapUsed": 25364744,
+            "rss": 122339328
+          },
+          "requests": 50,
+          "outputLines": 75,
+          "outputBytes": 7562
+        },
+        {
+          "atStart": {
+            "modules": 1125,
+            "ownModules": 63,
+            "packageModules": 1062,
+            "packages": 85,
+            "heapUsed": 24139728,
+            "rss": 127352832
+          },
+          "afterRoutes": {
+            "modules": 1135,
+            "ownModules": 63,
+            "packageModules": 1072,
+            "packages": 85,
+            "heapUsed": 25364424,
+            "rss": 128942080
+          },
+          "requests": 50,
+          "outputLines": 75,
+          "outputBytes": 7562
+        },
+        {
+          "atStart": {
+            "modules": 1125,
+            "ownModules": 63,
+            "packageModules": 1062,
+            "packages": 85,
+            "heapUsed": 24123760,
+            "rss": 121896960
+          },
+          "afterRoutes": {
+            "modules": 1135,
+            "ownModules": 63,
+            "packageModules": 1072,
+            "packages": 85,
+            "heapUsed": 25349296,
+            "rss": 123469824
+          },
+          "requests": 50,
+          "outputLines": 75,
+          "outputBytes": 7562
+        }
+      ],
+      "entry": "dist/express-50.main.js"
+    },
+    {
+      "name": "nest-express-tsc-200",
+      "kind": "nest-express",
+      "side": "nest",
+      "build": "tsc",
+      "size": 200,
+      "label": "NestJS, Express, `tsc` output",
+      "timing": [
+        {
+          "firstAnswerMs": 236.9274170000008,
+          "rss": 127926272,
+          "firstPostMs": 4.402583999999479,
+          "listsMs": 15.066458999999668
+        },
+        {
+          "firstAnswerMs": 238.27729199999885,
+          "rss": 127664128,
+          "firstPostMs": 4.431083999999828,
+          "listsMs": 14.255583000000115
+        },
+        {
+          "firstAnswerMs": 234.1755830000002,
+          "rss": 129531904,
+          "firstPostMs": 4.425959000000148,
+          "listsMs": 14.92120900000009
+        },
+        {
+          "firstAnswerMs": 239.18800000000192,
+          "rss": 128860160,
+          "firstPostMs": 4.442041999998764,
+          "listsMs": 14.975542000000132
+        },
+        {
+          "firstAnswerMs": 248.38175000000047,
+          "rss": 129318912,
+          "firstPostMs": 4.444791999998415,
+          "listsMs": 14.746624999999767
+        },
+        {
+          "firstAnswerMs": 235.15400000000227,
+          "rss": 126566400,
+          "firstPostMs": 4.460957999999664,
+          "listsMs": 15.437708999997994
+        },
+        {
+          "firstAnswerMs": 238.40516699999716,
+          "rss": 129368064,
+          "firstPostMs": 4.601624999999331,
+          "listsMs": 15.27954200000022
+        },
+        {
+          "firstAnswerMs": 269.98970799999734,
+          "rss": 136085504,
+          "firstPostMs": 6.271208000001934,
+          "listsMs": 15.470916999998735
+        },
+        {
+          "firstAnswerMs": 235.15562499999942,
+          "rss": 130318336,
+          "firstPostMs": 4.445999999999913,
+          "listsMs": 18.24029199999859
+        },
+        {
+          "firstAnswerMs": 236.52387499999895,
+          "rss": 128319488,
+          "firstPostMs": 4.766666999996232,
+          "listsMs": 15.187167000003683
+        },
+        {
+          "firstAnswerMs": 239.60791700000118,
+          "rss": 127877120,
+          "firstPostMs": 4.459249999999884,
+          "listsMs": 15.586957999999868
+        },
+        {
+          "firstAnswerMs": 236.81620800000383,
+          "rss": 128008192,
+          "firstPostMs": 4.523207999998704,
+          "listsMs": 15.238624999998137
+        },
+        {
+          "firstAnswerMs": 236.0988339999967,
+          "rss": 129744896,
+          "firstPostMs": 4.407375000002503,
+          "listsMs": 15.146833999999217
+        },
+        {
+          "firstAnswerMs": 240.87904200000048,
+          "rss": 128532480,
+          "firstPostMs": 4.506874999999127,
+          "listsMs": 14.594875000002503
+        },
+        {
+          "firstAnswerMs": 236.8357079999987,
+          "rss": 128188416,
+          "firstPostMs": 4.332583000003069,
+          "listsMs": 14.605583000004117
+        },
+        {
+          "firstAnswerMs": 240.62808300000324,
+          "rss": 127352832,
+          "firstPostMs": 4.4597089999952,
+          "listsMs": 14.10216699999728
+        },
+        {
+          "firstAnswerMs": 243.856832999998,
+          "rss": 133857280,
+          "firstPostMs": 4.785790999994788,
+          "listsMs": 15.719958000001498
+        },
+        {
+          "firstAnswerMs": 237.68237500000396,
+          "rss": 128745472,
+          "firstPostMs": 4.485500000002503,
+          "listsMs": 14.376124999995227
+        },
+        {
+          "firstAnswerMs": 238.65858400000434,
+          "rss": 128811008,
+          "firstPostMs": 4.574500000002445,
+          "listsMs": 15.009417000001122
+        },
+        {
+          "firstAnswerMs": 273.18554199999926,
+          "rss": 136888320,
+          "firstPostMs": 4.923459000005096,
+          "listsMs": 15.62529099999665
+        }
+      ],
+      "memory": [
+        {
+          "atStart": {
+            "modules": 1305,
+            "ownModules": 243,
+            "packageModules": 1062,
+            "packages": 85,
+            "heapUsed": 27740528,
+            "rss": 139476992
+          },
+          "afterRoutes": {
+            "modules": 1315,
+            "ownModules": 243,
+            "packageModules": 1072,
+            "packages": 85,
+            "heapUsed": 29377672,
+            "rss": 141443072
+          },
+          "requests": 200,
+          "outputLines": 285,
+          "outputBytes": 28877
+        },
+        {
+          "atStart": {
+            "modules": 1305,
+            "ownModules": 243,
+            "packageModules": 1062,
+            "packages": 85,
+            "heapUsed": 27740120,
+            "rss": 138690560
+          },
+          "afterRoutes": {
+            "modules": 1315,
+            "ownModules": 243,
+            "packageModules": 1072,
+            "packages": 85,
+            "heapUsed": 29377440,
+            "rss": 140787712
+          },
+          "requests": 200,
+          "outputLines": 285,
+          "outputBytes": 28877
+        },
+        {
+          "atStart": {
+            "modules": 1305,
+            "ownModules": 243,
+            "packageModules": 1062,
+            "packages": 85,
+            "heapUsed": 27740184,
+            "rss": 140034048
+          },
+          "afterRoutes": {
+            "modules": 1315,
+            "ownModules": 243,
+            "packageModules": 1072,
+            "packages": 85,
+            "heapUsed": 29377352,
+            "rss": 144949248
+          },
+          "requests": 200,
+          "outputLines": 285,
+          "outputBytes": 28877
+        },
+        {
+          "atStart": {
+            "modules": 1305,
+            "ownModules": 243,
+            "packageModules": 1062,
+            "packages": 85,
+            "heapUsed": 27736616,
+            "rss": 137248768
+          },
+          "afterRoutes": {
+            "modules": 1315,
+            "ownModules": 243,
+            "packageModules": 1072,
+            "packages": 85,
+            "heapUsed": 29374080,
+            "rss": 138969088
+          },
+          "requests": 200,
+          "outputLines": 285,
+          "outputBytes": 28877
+        },
+        {
+          "atStart": {
+            "modules": 1305,
+            "ownModules": 243,
+            "packageModules": 1062,
+            "packages": 85,
+            "heapUsed": 27736528,
+            "rss": 137101312
+          },
+          "afterRoutes": {
+            "modules": 1315,
+            "ownModules": 243,
+            "packageModules": 1072,
+            "packages": 85,
+            "heapUsed": 29372952,
+            "rss": 139018240
+          },
+          "requests": 200,
+          "outputLines": 285,
+          "outputBytes": 28877
+        },
+        {
+          "atStart": {
+            "modules": 1305,
+            "ownModules": 243,
+            "packageModules": 1062,
+            "packages": 85,
+            "heapUsed": 27739168,
+            "rss": 136790016
+          },
+          "afterRoutes": {
+            "modules": 1315,
+            "ownModules": 243,
+            "packageModules": 1072,
+            "packages": 85,
+            "heapUsed": 29376520,
+            "rss": 139051008
+          },
+          "requests": 200,
+          "outputLines": 285,
+          "outputBytes": 28877
+        },
+        {
+          "atStart": {
+            "modules": 1305,
+            "ownModules": 243,
+            "packageModules": 1062,
+            "packages": 85,
+            "heapUsed": 27740152,
+            "rss": 137773056
+          },
+          "afterRoutes": {
+            "modules": 1315,
+            "ownModules": 243,
+            "packageModules": 1072,
+            "packages": 85,
+            "heapUsed": 29377352,
+            "rss": 139902976
+          },
+          "requests": 200,
+          "outputLines": 285,
+          "outputBytes": 28877
+        },
+        {
+          "atStart": {
+            "modules": 1305,
+            "ownModules": 243,
+            "packageModules": 1062,
+            "packages": 85,
+            "heapUsed": 27740376,
+            "rss": 137527296
+          },
+          "afterRoutes": {
+            "modules": 1315,
+            "ownModules": 243,
+            "packageModules": 1072,
+            "packages": 85,
+            "heapUsed": 29377576,
+            "rss": 139575296
+          },
+          "requests": 200,
+          "outputLines": 285,
+          "outputBytes": 28877
+        },
+        {
+          "atStart": {
+            "modules": 1305,
+            "ownModules": 243,
+            "packageModules": 1062,
+            "packages": 85,
+            "heapUsed": 27739088,
+            "rss": 138395648
+          },
+          "afterRoutes": {
+            "modules": 1315,
+            "ownModules": 243,
+            "packageModules": 1072,
+            "packages": 85,
+            "heapUsed": 29376576,
+            "rss": 140689408
+          },
+          "requests": 200,
+          "outputLines": 285,
+          "outputBytes": 28877
+        },
+        {
+          "atStart": {
+            "modules": 1305,
+            "ownModules": 243,
+            "packageModules": 1062,
+            "packages": 85,
+            "heapUsed": 27739144,
+            "rss": 138100736
+          },
+          "afterRoutes": {
+            "modules": 1315,
+            "ownModules": 243,
+            "packageModules": 1072,
+            "packages": 85,
+            "heapUsed": 29376880,
+            "rss": 139657216
+          },
+          "requests": 200,
+          "outputLines": 285,
+          "outputBytes": 28877
+        }
+      ],
+      "entry": "dist/express-200.main.js"
+    },
+    {
+      "name": "nest-express-bundle-50",
+      "kind": "nest-express",
+      "side": "nest",
+      "build": "bundle",
+      "size": 50,
+      "label": "NestJS, Express, esbuild bundle",
+      "timing": [
+        {
+          "firstAnswerMs": 146.02829200000087,
+          "rss": 112295936,
+          "firstPostMs": 3.513042000000496,
+          "listsMs": 4.685790999999881
+        },
+        {
+          "firstAnswerMs": 144.8471669999999,
+          "rss": 114556928,
+          "firstPostMs": 3.475624999999127,
+          "listsMs": 4.626207999999679
+        },
+        {
+          "firstAnswerMs": 146.03670899999997,
+          "rss": 112623616,
+          "firstPostMs": 3.3653340000000753,
+          "listsMs": 4.873666000001322
+        },
+        {
+          "firstAnswerMs": 145.24870799999917,
+          "rss": 112820224,
+          "firstPostMs": 3.3877919999977166,
+          "listsMs": 4.567167000001064
+        },
+        {
+          "firstAnswerMs": 148.5714160000025,
+          "rss": 114475008,
+          "firstPostMs": 3.3946670000004815,
+          "listsMs": 4.572542000001704
+        },
+        {
+          "firstAnswerMs": 147.06370900000184,
+          "rss": 112164864,
+          "firstPostMs": 3.3514159999976982,
+          "listsMs": 4.451874999998836
+        },
+        {
+          "firstAnswerMs": 144.03712499999892,
+          "rss": 114262016,
+          "firstPostMs": 3.425666999999521,
+          "listsMs": 4.532500000001164
+        },
+        {
+          "firstAnswerMs": 147.77774999999747,
+          "rss": 114180096,
+          "firstPostMs": 3.352708000002167,
+          "listsMs": 4.752458999999362
+        },
+        {
+          "firstAnswerMs": 148.37062499999956,
+          "rss": 113868800,
+          "firstPostMs": 3.3529579999994894,
+          "listsMs": 4.677209000001312
+        },
+        {
+          "firstAnswerMs": 148.17808299999888,
+          "rss": 114540544,
+          "firstPostMs": 3.5099579999950947,
+          "listsMs": 4.417333000004874
+        },
+        {
+          "firstAnswerMs": 150.52462500000547,
+          "rss": 114327552,
+          "firstPostMs": 3.400374999997439,
+          "listsMs": 4.787415999999212
+        },
+        {
+          "firstAnswerMs": 145.97633300000598,
+          "rss": 111886336,
+          "firstPostMs": 3.4144169999999576,
+          "listsMs": 4.484500000005937
+        },
+        {
+          "firstAnswerMs": 147.23775000000023,
+          "rss": 115539968,
+          "firstPostMs": 3.4234579999974812,
+          "listsMs": 4.840124999995169
+        },
+        {
+          "firstAnswerMs": 148.66720799999894,
+          "rss": 114065408,
+          "firstPostMs": 3.4822500000009313,
+          "listsMs": 4.580625000002328
+        },
+        {
+          "firstAnswerMs": 147.11108299999614,
+          "rss": 112050176,
+          "firstPostMs": 3.300041999995301,
+          "listsMs": 4.821791000002122
+        },
+        {
+          "firstAnswerMs": 146.5850000000064,
+          "rss": 114573312,
+          "firstPostMs": 3.4013750000012806,
+          "listsMs": 4.68858299999556
+        },
+        {
+          "firstAnswerMs": 146.57908300000418,
+          "rss": 113115136,
+          "firstPostMs": 3.626416999999492,
+          "listsMs": 4.596416000000318
+        },
+        {
+          "firstAnswerMs": 144.85804199999984,
+          "rss": 111837184,
+          "firstPostMs": 3.403707999998005,
+          "listsMs": 4.851875000000291
+        },
+        {
+          "firstAnswerMs": 143.78733300000022,
+          "rss": 112099328,
+          "firstPostMs": 3.452707999997074,
+          "listsMs": 4.725832999996783
+        },
+        {
+          "firstAnswerMs": 148.23091700000077,
+          "rss": 115392512,
+          "firstPostMs": 3.8022080000009737,
+          "listsMs": 3.5806250000023283
+        }
+      ],
+      "memory": [
+        {
+          "atStart": {
+            "modules": 356,
+            "ownModules": 1,
+            "packageModules": 355,
+            "packages": 4,
+            "heapUsed": 20474704,
+            "rss": 118980608
+          },
+          "afterRoutes": {
+            "modules": 356,
+            "ownModules": 1,
+            "packageModules": 355,
+            "packages": 4,
+            "heapUsed": 21590384,
+            "rss": 120193024
+          },
+          "requests": 50,
+          "outputLines": 75,
+          "outputBytes": 7562
+        },
+        {
+          "atStart": {
+            "modules": 356,
+            "ownModules": 1,
+            "packageModules": 355,
+            "packages": 4,
+            "heapUsed": 20466576,
+            "rss": 118734848
+          },
+          "afterRoutes": {
+            "modules": 356,
+            "ownModules": 1,
+            "packageModules": 355,
+            "packages": 4,
+            "heapUsed": 21590272,
+            "rss": 119898112
+          },
+          "requests": 50,
+          "outputLines": 75,
+          "outputBytes": 7562
+        },
+        {
+          "atStart": {
+            "modules": 356,
+            "ownModules": 1,
+            "packageModules": 355,
+            "packages": 4,
+            "heapUsed": 20475320,
+            "rss": 118980608
+          },
+          "afterRoutes": {
+            "modules": 356,
+            "ownModules": 1,
+            "packageModules": 355,
+            "packages": 4,
+            "heapUsed": 21590344,
+            "rss": 120291328
+          },
+          "requests": 50,
+          "outputLines": 75,
+          "outputBytes": 7562
+        },
+        {
+          "atStart": {
+            "modules": 356,
+            "ownModules": 1,
+            "packageModules": 355,
+            "packages": 4,
+            "heapUsed": 20474312,
+            "rss": 119521280
+          },
+          "afterRoutes": {
+            "modules": 356,
+            "ownModules": 1,
+            "packageModules": 355,
+            "packages": 4,
+            "heapUsed": 21590648,
+            "rss": 120782848
+          },
+          "requests": 50,
+          "outputLines": 75,
+          "outputBytes": 7562
+        },
+        {
+          "atStart": {
+            "modules": 356,
+            "ownModules": 1,
+            "packageModules": 355,
+            "packages": 4,
+            "heapUsed": 20474088,
+            "rss": 118374400
+          },
+          "afterRoutes": {
+            "modules": 356,
+            "ownModules": 1,
+            "packageModules": 355,
+            "packages": 4,
+            "heapUsed": 21590536,
+            "rss": 119848960
+          },
+          "requests": 50,
+          "outputLines": 75,
+          "outputBytes": 7562
+        },
+        {
+          "atStart": {
+            "modules": 356,
+            "ownModules": 1,
+            "packageModules": 355,
+            "packages": 4,
+            "heapUsed": 20475944,
+            "rss": 116178944
+          },
+          "afterRoutes": {
+            "modules": 356,
+            "ownModules": 1,
+            "packageModules": 355,
+            "packages": 4,
+            "heapUsed": 21592328,
+            "rss": 118276096
+          },
+          "requests": 50,
+          "outputLines": 75,
+          "outputBytes": 7562
+        },
+        {
+          "atStart": {
+            "modules": 356,
+            "ownModules": 1,
+            "packageModules": 355,
+            "packages": 4,
+            "heapUsed": 20469232,
+            "rss": 119373824
+          },
+          "afterRoutes": {
+            "modules": 356,
+            "ownModules": 1,
+            "packageModules": 355,
+            "packages": 4,
+            "heapUsed": 21592240,
+            "rss": 121028608
+          },
+          "requests": 50,
+          "outputLines": 75,
+          "outputBytes": 7562
+        },
+        {
+          "atStart": {
+            "modules": 356,
+            "ownModules": 1,
+            "packageModules": 355,
+            "packages": 4,
+            "heapUsed": 20466376,
+            "rss": 119848960
+          },
+          "afterRoutes": {
+            "modules": 356,
+            "ownModules": 1,
+            "packageModules": 355,
+            "packages": 4,
+            "heapUsed": 21590456,
+            "rss": 121208832
+          },
+          "requests": 50,
+          "outputLines": 75,
+          "outputBytes": 7562
+        },
+        {
+          "atStart": {
+            "modules": 356,
+            "ownModules": 1,
+            "packageModules": 355,
+            "packages": 4,
+            "heapUsed": 20473872,
+            "rss": 123273216
+          },
+          "afterRoutes": {
+            "modules": 356,
+            "ownModules": 1,
+            "packageModules": 355,
+            "packages": 4,
+            "heapUsed": 21590416,
+            "rss": 125288448
+          },
+          "requests": 50,
+          "outputLines": 75,
+          "outputBytes": 7562
+        },
+        {
+          "atStart": {
+            "modules": 356,
+            "ownModules": 1,
+            "packageModules": 355,
+            "packages": 4,
+            "heapUsed": 20473912,
+            "rss": 119783424
+          },
+          "afterRoutes": {
+            "modules": 356,
+            "ownModules": 1,
+            "packageModules": 355,
+            "packages": 4,
+            "heapUsed": 21590264,
+            "rss": 121749504
+          },
+          "requests": 50,
+          "outputLines": 75,
+          "outputBytes": 7562
+        }
+      ],
+      "entry": "express-50.main.mjs"
+    },
+    {
+      "name": "nest-express-bundle-200",
+      "kind": "nest-express",
+      "side": "nest",
+      "build": "bundle",
+      "size": 200,
+      "label": "NestJS, Express, esbuild bundle",
+      "timing": [
+        {
+          "firstAnswerMs": 164.75054199999977,
+          "rss": 126418944,
+          "firstPostMs": 3.5142500000001746,
+          "listsMs": 15.201124999999593
+        },
+        {
+          "firstAnswerMs": 161.964915999999,
+          "rss": 127107072,
+          "firstPostMs": 3.4520420000008016,
+          "listsMs": 14.764999999999418
+        },
+        {
+          "firstAnswerMs": 163.00170799999978,
+          "rss": 125419520,
+          "firstPostMs": 3.440415999999459,
+          "listsMs": 13.55987499999901
+        },
+        {
+          "firstAnswerMs": 192.39895800000158,
+          "rss": 125747200,
+          "firstPostMs": 3.8647909999999683,
+          "listsMs": 14.354875000000902
+        },
+        {
+          "firstAnswerMs": 166.18612500000017,
+          "rss": 128581632,
+          "firstPostMs": 3.5857920000016748,
+          "listsMs": 14.169708000001265
+        },
+        {
+          "firstAnswerMs": 161.37412499999846,
+          "rss": 127320064,
+          "firstPostMs": 3.410667000000103,
+          "listsMs": 13.957334000002447
+        },
+        {
+          "firstAnswerMs": 161.3279999999977,
+          "rss": 126910464,
+          "firstPostMs": 3.8061670000024606,
+          "listsMs": 14.65008300000045
+        },
+        {
+          "firstAnswerMs": 160.8927500000027,
+          "rss": 129007616,
+          "firstPostMs": 3.417417000000569,
+          "listsMs": 14.310958999998547
+        },
+        {
+          "firstAnswerMs": 161.89824999999837,
+          "rss": 126058496,
+          "firstPostMs": 3.4080419999991136,
+          "listsMs": 14.054709000000003
+        },
+        {
+          "firstAnswerMs": 162.52562500000204,
+          "rss": 126812160,
+          "firstPostMs": 3.403374999994412,
+          "listsMs": 13.8216670000038
+        },
+        {
+          "firstAnswerMs": 162.14216700000543,
+          "rss": 127156224,
+          "firstPostMs": 3.440083000001323,
+          "listsMs": 14.345957999998063
+        },
+        {
+          "firstAnswerMs": 163.10499999999593,
+          "rss": 128417792,
+          "firstPostMs": 3.4654169999994338,
+          "listsMs": 14.374832999994396
+        },
+        {
+          "firstAnswerMs": 166.43533300000126,
+          "rss": 126976000,
+          "firstPostMs": 3.447833999998693,
+          "listsMs": 14.281875000000582
+        },
+        {
+          "firstAnswerMs": 163.97849999999744,
+          "rss": 129384448,
+          "firstPostMs": 3.4723749999975553,
+          "listsMs": 14.543125000003783
+        },
+        {
+          "firstAnswerMs": 163.20387499999924,
+          "rss": 125812736,
+          "firstPostMs": 3.500292000004265,
+          "listsMs": 14.004832999999053
+        },
+        {
+          "firstAnswerMs": 165.86120800000208,
+          "rss": 125239296,
+          "firstPostMs": 3.470499999995809,
+          "listsMs": 13.349041000001307
+        },
+        {
+          "firstAnswerMs": 177.33283400000073,
+          "rss": 130449408,
+          "firstPostMs": 4.197166000005382,
+          "listsMs": 14.881000000001222
+        },
+        {
+          "firstAnswerMs": 162.52233400000114,
+          "rss": 126402560,
+          "firstPostMs": 3.511207999996259,
+          "listsMs": 14.850834000004397
+        },
+        {
+          "firstAnswerMs": 161.43083299999853,
+          "rss": 127811584,
+          "firstPostMs": 3.493666000002122,
+          "listsMs": 15.007333000001381
+        },
+        {
+          "firstAnswerMs": 161.96766599999683,
+          "rss": 127418368,
+          "firstPostMs": 3.707791000000725,
+          "listsMs": 14.198333000000275
+        }
+      ],
+      "memory": [
+        {
+          "atStart": {
+            "modules": 356,
+            "ownModules": 1,
+            "packageModules": 355,
+            "packages": 4,
+            "heapUsed": 23219528,
+            "rss": 127696896
+          },
+          "afterRoutes": {
+            "modules": 356,
+            "ownModules": 1,
+            "packageModules": 355,
+            "packages": 4,
+            "heapUsed": 24751448,
+            "rss": 131530752
+          },
+          "requests": 200,
+          "outputLines": 285,
+          "outputBytes": 28877
+        },
+        {
+          "atStart": {
+            "modules": 356,
+            "ownModules": 1,
+            "packageModules": 355,
+            "packages": 4,
+            "heapUsed": 23215808,
+            "rss": 130138112
+          },
+          "afterRoutes": {
+            "modules": 356,
+            "ownModules": 1,
+            "packageModules": 355,
+            "packages": 4,
+            "heapUsed": 24751600,
+            "rss": 133890048
+          },
+          "requests": 200,
+          "outputLines": 285,
+          "outputBytes": 28877
+        },
+        {
+          "atStart": {
+            "modules": 356,
+            "ownModules": 1,
+            "packageModules": 355,
+            "packages": 4,
+            "heapUsed": 23221080,
+            "rss": 129744896
+          },
+          "afterRoutes": {
+            "modules": 356,
+            "ownModules": 1,
+            "packageModules": 355,
+            "packages": 4,
+            "heapUsed": 24749464,
+            "rss": 133496832
+          },
+          "requests": 200,
+          "outputLines": 285,
+          "outputBytes": 28877
+        },
+        {
+          "atStart": {
+            "modules": 356,
+            "ownModules": 1,
+            "packageModules": 355,
+            "packages": 4,
+            "heapUsed": 23214664,
+            "rss": 129433600
+          },
+          "afterRoutes": {
+            "modules": 356,
+            "ownModules": 1,
+            "packageModules": 355,
+            "packages": 4,
+            "heapUsed": 24747560,
+            "rss": 133562368
+          },
+          "requests": 200,
+          "outputLines": 285,
+          "outputBytes": 28877
+        },
+        {
+          "atStart": {
+            "modules": 356,
+            "ownModules": 1,
+            "packageModules": 355,
+            "packages": 4,
+            "heapUsed": 23229680,
+            "rss": 130629632
+          },
+          "afterRoutes": {
+            "modules": 356,
+            "ownModules": 1,
+            "packageModules": 355,
+            "packages": 4,
+            "heapUsed": 24749704,
+            "rss": 138526720
+          },
+          "requests": 200,
+          "outputLines": 285,
+          "outputBytes": 28877
+        },
+        {
+          "atStart": {
+            "modules": 356,
+            "ownModules": 1,
+            "packageModules": 355,
+            "packages": 4,
+            "heapUsed": 23224736,
+            "rss": 129482752
+          },
+          "afterRoutes": {
+            "modules": 356,
+            "ownModules": 1,
+            "packageModules": 355,
+            "packages": 4,
+            "heapUsed": 24746904,
+            "rss": 133873664
+          },
+          "requests": 200,
+          "outputLines": 285,
+          "outputBytes": 28877
+        },
+        {
+          "atStart": {
+            "modules": 356,
+            "ownModules": 1,
+            "packageModules": 355,
+            "packages": 4,
+            "heapUsed": 23221984,
+            "rss": 130007040
+          },
+          "afterRoutes": {
+            "modules": 356,
+            "ownModules": 1,
+            "packageModules": 355,
+            "packages": 4,
+            "heapUsed": 24749504,
+            "rss": 134168576
+          },
+          "requests": 200,
+          "outputLines": 285,
+          "outputBytes": 28877
+        },
+        {
+          "atStart": {
+            "modules": 356,
+            "ownModules": 1,
+            "packageModules": 355,
+            "packages": 4,
+            "heapUsed": 23221552,
+            "rss": 130596864
+          },
+          "afterRoutes": {
+            "modules": 356,
+            "ownModules": 1,
+            "packageModules": 355,
+            "packages": 4,
+            "heapUsed": 24749872,
+            "rss": 134643712
+          },
+          "requests": 200,
+          "outputLines": 285,
+          "outputBytes": 28877
+        },
+        {
+          "atStart": {
+            "modules": 356,
+            "ownModules": 1,
+            "packageModules": 355,
+            "packages": 4,
+            "heapUsed": 23217864,
+            "rss": 130105344
+          },
+          "afterRoutes": {
+            "modules": 356,
+            "ownModules": 1,
+            "packageModules": 355,
+            "packages": 4,
+            "heapUsed": 24750776,
+            "rss": 134742016
+          },
+          "requests": 200,
+          "outputLines": 285,
+          "outputBytes": 28877
+        },
+        {
+          "atStart": {
+            "modules": 356,
+            "ownModules": 1,
+            "packageModules": 355,
+            "packages": 4,
+            "heapUsed": 23213568,
+            "rss": 130269184
+          },
+          "afterRoutes": {
+            "modules": 356,
+            "ownModules": 1,
+            "packageModules": 355,
+            "packages": 4,
+            "heapUsed": 24746976,
+            "rss": 135217152
+          },
+          "requests": 200,
+          "outputLines": 285,
+          "outputBytes": 28877
+        }
+      ],
+      "entry": "express-200.main.mjs"
+    },
+    {
+      "name": "nest-fastify-tsc-50",
+      "kind": "nest-fastify",
+      "side": "nest",
+      "build": "tsc",
+      "size": 50,
+      "label": "NestJS, Fastify, `tsc` output",
+      "timing": [
+        {
+          "firstAnswerMs": 236.93204200000037,
+          "rss": 124469248,
+          "firstPostMs": 2.317124999999578,
+          "listsMs": 3.906709000000774
+        },
+        {
+          "firstAnswerMs": 234.6381250000013,
+          "rss": 126238720,
+          "firstPostMs": 2.3321670000004815,
+          "listsMs": 3.721709000001283
+        },
+        {
+          "firstAnswerMs": 235.5749169999999,
+          "rss": 126320640,
+          "firstPostMs": 2.424541999998837,
+          "listsMs": 3.9943750000002183
+        },
+        {
+          "firstAnswerMs": 238.92470900000262,
+          "rss": 125239296,
+          "firstPostMs": 2.3350829999981215,
+          "listsMs": 3.56474999999773
+        },
+        {
+          "firstAnswerMs": 244.62008299999798,
+          "rss": 125386752,
+          "firstPostMs": 2.2823329999991984,
+          "listsMs": 3.7582499999989523
+        },
+        {
+          "firstAnswerMs": 237.12333300000319,
+          "rss": 125042688,
+          "firstPostMs": 2.3081659999988915,
+          "listsMs": 3.7764589999969758
+        },
+        {
+          "firstAnswerMs": 241.50645799999984,
+          "rss": 130940928,
+          "firstPostMs": 2.3464590000003227,
+          "listsMs": 3.890625
+        },
+        {
+          "firstAnswerMs": 246.57029200000034,
+          "rss": 126599168,
+          "firstPostMs": 2.4484579999989364,
+          "listsMs": 3.795916999999463
+        },
+        {
+          "firstAnswerMs": 241.4106670000001,
+          "rss": 127680512,
+          "firstPostMs": 2.2442919999994047,
+          "listsMs": 3.7347090000002936
+        },
+        {
+          "firstAnswerMs": 235.8153749999983,
+          "rss": 125992960,
+          "firstPostMs": 2.3494169999976293,
+          "listsMs": 3.8195830000040587
+        },
+        {
+          "firstAnswerMs": 238.77858399999968,
+          "rss": 124780544,
+          "firstPostMs": 2.331500000000233,
+          "listsMs": 3.8532500000001164
+        },
+        {
+          "firstAnswerMs": 245.1044170000023,
+          "rss": 126156800,
+          "firstPostMs": 2.3996249999981956,
+          "listsMs": 3.7678330000053393
+        },
+        {
+          "firstAnswerMs": 236.06854100000055,
+          "rss": 124944384,
+          "firstPostMs": 2.401791999996931,
+          "listsMs": 3.960417000002053
+        },
+        {
+          "firstAnswerMs": 238.5845410000038,
+          "rss": 125992960,
+          "firstPostMs": 2.3509590000030585,
+          "listsMs": 4.079334000001836
+        },
+        {
+          "firstAnswerMs": 238.22875000000204,
+          "rss": 126615552,
+          "firstPostMs": 2.3500420000054874,
+          "listsMs": 3.804041999996116
+        },
+        {
+          "firstAnswerMs": 237.52787499999977,
+          "rss": 124928000,
+          "firstPostMs": 2.2513749999998254,
+          "listsMs": 3.701541999995243
+        },
+        {
+          "firstAnswerMs": 242.77779200000077,
+          "rss": 125583360,
+          "firstPostMs": 2.323374999999942,
+          "listsMs": 3.910291000000143
+        },
+        {
+          "firstAnswerMs": 236.19633299999987,
+          "rss": 124567552,
+          "firstPostMs": 2.4077499999984866,
+          "listsMs": 3.9682079999984126
+        },
+        {
+          "firstAnswerMs": 238.73216699999466,
+          "rss": 126402560,
+          "firstPostMs": 2.2668330000014976,
+          "listsMs": 3.7229579999984708
+        },
+        {
+          "firstAnswerMs": 236.69862499999726,
+          "rss": 125501440,
+          "firstPostMs": 2.2910419999971054,
+          "listsMs": 3.723083000004408
+        }
+      ],
+      "memory": [
+        {
+          "atStart": {
+            "modules": 1394,
+            "ownModules": 63,
+            "packageModules": 1331,
+            "packages": 47,
+            "heapUsed": 28288312,
+            "rss": 132841472
+          },
+          "afterRoutes": {
+            "modules": 1394,
+            "ownModules": 63,
+            "packageModules": 1331,
+            "packages": 47,
+            "heapUsed": 29069408,
+            "rss": 134316032
+          },
+          "requests": 50,
+          "outputLines": 75,
+          "outputBytes": 7562
+        },
+        {
+          "atStart": {
+            "modules": 1394,
+            "ownModules": 63,
+            "packageModules": 1331,
+            "packages": 47,
+            "heapUsed": 28290136,
+            "rss": 128466944
+          },
+          "afterRoutes": {
+            "modules": 1394,
+            "ownModules": 63,
+            "packageModules": 1331,
+            "packages": 47,
+            "heapUsed": 29065016,
+            "rss": 129892352
+          },
+          "requests": 50,
+          "outputLines": 75,
+          "outputBytes": 7562
+        },
+        {
+          "atStart": {
+            "modules": 1394,
+            "ownModules": 63,
+            "packageModules": 1331,
+            "packages": 47,
+            "heapUsed": 28298984,
+            "rss": 133824512
+          },
+          "afterRoutes": {
+            "modules": 1394,
+            "ownModules": 63,
+            "packageModules": 1331,
+            "packages": 47,
+            "heapUsed": 29080328,
+            "rss": 135544832
+          },
+          "requests": 50,
+          "outputLines": 75,
+          "outputBytes": 7562
+        },
+        {
+          "atStart": {
+            "modules": 1394,
+            "ownModules": 63,
+            "packageModules": 1331,
+            "packages": 47,
+            "heapUsed": 28287024,
+            "rss": 130023424
+          },
+          "afterRoutes": {
+            "modules": 1394,
+            "ownModules": 63,
+            "packageModules": 1331,
+            "packages": 47,
+            "heapUsed": 29065032,
+            "rss": 131317760
+          },
+          "requests": 50,
+          "outputLines": 75,
+          "outputBytes": 7562
+        },
+        {
+          "atStart": {
+            "modules": 1394,
+            "ownModules": 63,
+            "packageModules": 1331,
+            "packages": 47,
+            "heapUsed": 28300576,
+            "rss": 140492800
+          },
+          "afterRoutes": {
+            "modules": 1394,
+            "ownModules": 63,
+            "packageModules": 1331,
+            "packages": 47,
+            "heapUsed": 29080544,
+            "rss": 141770752
+          },
+          "requests": 50,
+          "outputLines": 75,
+          "outputBytes": 7562
+        },
+        {
+          "atStart": {
+            "modules": 1394,
+            "ownModules": 63,
+            "packageModules": 1331,
+            "packages": 47,
+            "heapUsed": 28288616,
+            "rss": 130400256
+          },
+          "afterRoutes": {
+            "modules": 1394,
+            "ownModules": 63,
+            "packageModules": 1331,
+            "packages": 47,
+            "heapUsed": 29064952,
+            "rss": 131481600
+          },
+          "requests": 50,
+          "outputLines": 75,
+          "outputBytes": 7562
+        },
+        {
+          "atStart": {
+            "modules": 1394,
+            "ownModules": 63,
+            "packageModules": 1331,
+            "packages": 47,
+            "heapUsed": 28299528,
+            "rss": 132038656
+          },
+          "afterRoutes": {
+            "modules": 1394,
+            "ownModules": 63,
+            "packageModules": 1331,
+            "packages": 47,
+            "heapUsed": 29079976,
+            "rss": 133120000
+          },
+          "requests": 50,
+          "outputLines": 75,
+          "outputBytes": 7562
+        },
+        {
+          "atStart": {
+            "modules": 1394,
+            "ownModules": 63,
+            "packageModules": 1331,
+            "packages": 47,
+            "heapUsed": 28295688,
+            "rss": 134479872
+          },
+          "afterRoutes": {
+            "modules": 1394,
+            "ownModules": 63,
+            "packageModules": 1331,
+            "packages": 47,
+            "heapUsed": 29080544,
+            "rss": 135774208
+          },
+          "requests": 50,
+          "outputLines": 75,
+          "outputBytes": 7562
+        },
+        {
+          "atStart": {
+            "modules": 1394,
+            "ownModules": 63,
+            "packageModules": 1331,
+            "packages": 47,
+            "heapUsed": 28286424,
+            "rss": 129925120
+          },
+          "afterRoutes": {
+            "modules": 1394,
+            "ownModules": 63,
+            "packageModules": 1331,
+            "packages": 47,
+            "heapUsed": 29065136,
+            "rss": 131186688
+          },
+          "requests": 50,
+          "outputLines": 75,
+          "outputBytes": 7562
+        },
+        {
+          "atStart": {
+            "modules": 1394,
+            "ownModules": 63,
+            "packageModules": 1331,
+            "packages": 47,
+            "heapUsed": 28299176,
+            "rss": 133316608
+          },
+          "afterRoutes": {
+            "modules": 1394,
+            "ownModules": 63,
+            "packageModules": 1331,
+            "packages": 47,
+            "heapUsed": 29080896,
+            "rss": 134545408
+          },
+          "requests": 50,
+          "outputLines": 75,
+          "outputBytes": 7562
+        }
+      ],
+      "entry": "dist/fastify-50.main.js"
+    },
+    {
+      "name": "nest-fastify-tsc-200",
+      "kind": "nest-fastify",
+      "side": "nest",
+      "build": "tsc",
+      "size": 200,
+      "label": "NestJS, Fastify, `tsc` output",
+      "timing": [
+        {
+          "firstAnswerMs": 279.3250000000007,
+          "rss": 144605184,
+          "firstPostMs": 2.4094999999997526,
+          "listsMs": 11.246124999999665
+        },
+        {
+          "firstAnswerMs": 276.5425830000004,
+          "rss": 144965632,
+          "firstPostMs": 2.266583000000537,
+          "listsMs": 11.270833999999013
+        },
+        {
+          "firstAnswerMs": 282.1856250000001,
+          "rss": 143966208,
+          "firstPostMs": 2.2882920000010927,
+          "listsMs": 11.520167000000583
+        },
+        {
+          "firstAnswerMs": 282.752457999999,
+          "rss": 144785408,
+          "firstPostMs": 2.3057499999995343,
+          "listsMs": 10.912333000000217
+        },
+        {
+          "firstAnswerMs": 283.6501250000001,
+          "rss": 144097280,
+          "firstPostMs": 2.384874999999738,
+          "listsMs": 11.398708000000624
+        },
+        {
+          "firstAnswerMs": 274.976749999998,
+          "rss": 143147008,
+          "firstPostMs": 2.377542000001995,
+          "listsMs": 11.668291999998473
+        },
+        {
+          "firstAnswerMs": 274.96791700000176,
+          "rss": 143228928,
+          "firstPostMs": 2.2494579999984126,
+          "listsMs": 12.012125000001106
+        },
+        {
+          "firstAnswerMs": 284.66412499999933,
+          "rss": 144556032,
+          "firstPostMs": 2.3832499999989523,
+          "listsMs": 12.334917000000132
+        },
+        {
+          "firstAnswerMs": 288.599124999997,
+          "rss": 144179200,
+          "firstPostMs": 2.4393330000020796,
+          "listsMs": 9.900000000001455
+        },
+        {
+          "firstAnswerMs": 276.2092080000002,
+          "rss": 143982592,
+          "firstPostMs": 2.255457999999635,
+          "listsMs": 11.530457999997452
+        },
+        {
+          "firstAnswerMs": 275.0845000000045,
+          "rss": 142557184,
+          "firstPostMs": 2.3817500000004657,
+          "listsMs": 11.343874999998661
+        },
+        {
+          "firstAnswerMs": 294.3347500000018,
+          "rss": 149880832,
+          "firstPostMs": 2.7546670000010636,
+          "listsMs": 12.77704200000153
+        },
+        {
+          "firstAnswerMs": 278.393458999999,
+          "rss": 142884864,
+          "firstPostMs": 2.442250000000058,
+          "listsMs": 12.18800000000192
+        },
+        {
+          "firstAnswerMs": 280.4447919999948,
+          "rss": 144310272,
+          "firstPostMs": 2.458250000003318,
+          "listsMs": 11.123999999996158
+        },
+        {
+          "firstAnswerMs": 276.8827919999967,
+          "rss": 144457728,
+          "firstPostMs": 2.342083999996248,
+          "listsMs": 11.514582999996492
+        },
+        {
+          "firstAnswerMs": 277.3119999999981,
+          "rss": 144605184,
+          "firstPostMs": 2.314582999999402,
+          "listsMs": 11.449124999999185
+        },
+        {
+          "firstAnswerMs": 297.091042,
+          "rss": 150011904,
+          "firstPostMs": 2.706084000004921,
+          "listsMs": 13.47520899999654
+        },
+        {
+          "firstAnswerMs": 275.81524999999965,
+          "rss": 143228928,
+          "firstPostMs": 2.431416999999783,
+          "listsMs": 9.702250000002095
+        },
+        {
+          "firstAnswerMs": 280.92954199999804,
+          "rss": 144818176,
+          "firstPostMs": 2.3587919999990845,
+          "listsMs": 11.725875000003725
+        },
+        {
+          "firstAnswerMs": 274.9750419999982,
+          "rss": 144474112,
+          "firstPostMs": 2.3489169999957085,
+          "listsMs": 11.396166999998968
+        }
+      ],
+      "memory": [
+        {
+          "atStart": {
+            "modules": 1574,
+            "ownModules": 243,
+            "packageModules": 1331,
+            "packages": 47,
+            "heapUsed": 32547464,
+            "rss": 152698880
+          },
+          "afterRoutes": {
+            "modules": 1574,
+            "ownModules": 243,
+            "packageModules": 1331,
+            "packages": 47,
+            "heapUsed": 33683192,
+            "rss": 153845760
+          },
+          "requests": 200,
+          "outputLines": 285,
+          "outputBytes": 28877
+        },
+        {
+          "atStart": {
+            "modules": 1574,
+            "ownModules": 243,
+            "packageModules": 1331,
+            "packages": 47,
+            "heapUsed": 32597088,
+            "rss": 150470656
+          },
+          "afterRoutes": {
+            "modules": 1574,
+            "ownModules": 243,
+            "packageModules": 1331,
+            "packages": 47,
+            "heapUsed": 33689024,
+            "rss": 151912448
+          },
+          "requests": 200,
+          "outputLines": 285,
+          "outputBytes": 28877
+        },
+        {
+          "atStart": {
+            "modules": 1574,
+            "ownModules": 243,
+            "packageModules": 1331,
+            "packages": 47,
+            "heapUsed": 32547920,
+            "rss": 149520384
+          },
+          "afterRoutes": {
+            "modules": 1574,
+            "ownModules": 243,
+            "packageModules": 1331,
+            "packages": 47,
+            "heapUsed": 33683648,
+            "rss": 151044096
+          },
+          "requests": 200,
+          "outputLines": 285,
+          "outputBytes": 28877
+        },
+        {
+          "atStart": {
+            "modules": 1574,
+            "ownModules": 243,
+            "packageModules": 1331,
+            "packages": 47,
+            "heapUsed": 32596840,
+            "rss": 150536192
+          },
+          "afterRoutes": {
+            "modules": 1574,
+            "ownModules": 243,
+            "packageModules": 1331,
+            "packages": 47,
+            "heapUsed": 33688824,
+            "rss": 151552000
+          },
+          "requests": 200,
+          "outputLines": 285,
+          "outputBytes": 28877
+        },
+        {
+          "atStart": {
+            "modules": 1574,
+            "ownModules": 243,
+            "packageModules": 1331,
+            "packages": 47,
+            "heapUsed": 32669528,
+            "rss": 150290432
+          },
+          "afterRoutes": {
+            "modules": 1574,
+            "ownModules": 243,
+            "packageModules": 1331,
+            "packages": 47,
+            "heapUsed": 33689864,
+            "rss": 151748608
+          },
+          "requests": 200,
+          "outputLines": 285,
+          "outputBytes": 28877
+        },
+        {
+          "atStart": {
+            "modules": 1574,
+            "ownModules": 243,
+            "packageModules": 1331,
+            "packages": 47,
+            "heapUsed": 32668968,
+            "rss": 151371776
+          },
+          "afterRoutes": {
+            "modules": 1574,
+            "ownModules": 243,
+            "packageModules": 1331,
+            "packages": 47,
+            "heapUsed": 33689200,
+            "rss": 152682496
+          },
+          "requests": 200,
+          "outputLines": 285,
+          "outputBytes": 28877
+        },
+        {
+          "atStart": {
+            "modules": 1574,
+            "ownModules": 243,
+            "packageModules": 1331,
+            "packages": 47,
+            "heapUsed": 32669040,
+            "rss": 150536192
+          },
+          "afterRoutes": {
+            "modules": 1574,
+            "ownModules": 243,
+            "packageModules": 1331,
+            "packages": 47,
+            "heapUsed": 33689240,
+            "rss": 154812416
+          },
+          "requests": 200,
+          "outputLines": 285,
+          "outputBytes": 28877
+        },
+        {
+          "atStart": {
+            "modules": 1574,
+            "ownModules": 243,
+            "packageModules": 1331,
+            "packages": 47,
+            "heapUsed": 32548640,
+            "rss": 149831680
+          },
+          "afterRoutes": {
+            "modules": 1574,
+            "ownModules": 243,
+            "packageModules": 1331,
+            "packages": 47,
+            "heapUsed": 33684104,
+            "rss": 151273472
+          },
+          "requests": 200,
+          "outputLines": 285,
+          "outputBytes": 28877
+        },
+        {
+          "atStart": {
+            "modules": 1574,
+            "ownModules": 243,
+            "packageModules": 1331,
+            "packages": 47,
+            "heapUsed": 32670032,
+            "rss": 150306816
+          },
+          "afterRoutes": {
+            "modules": 1574,
+            "ownModules": 243,
+            "packageModules": 1331,
+            "packages": 47,
+            "heapUsed": 33690496,
+            "rss": 151732224
+          },
+          "requests": 200,
+          "outputLines": 285,
+          "outputBytes": 28877
+        },
+        {
+          "atStart": {
+            "modules": 1574,
+            "ownModules": 243,
+            "packageModules": 1331,
+            "packages": 47,
+            "heapUsed": 32598336,
+            "rss": 149962752
+          },
+          "afterRoutes": {
+            "modules": 1574,
+            "ownModules": 243,
+            "packageModules": 1331,
+            "packages": 47,
+            "heapUsed": 33690392,
+            "rss": 151126016
+          },
+          "requests": 200,
+          "outputLines": 285,
+          "outputBytes": 28877
+        }
+      ],
+      "entry": "dist/fastify-200.main.js"
+    },
+    {
+      "name": "nest-fastify-bundle-50",
+      "kind": "nest-fastify",
+      "side": "nest",
+      "build": "bundle",
+      "size": 50,
+      "label": "NestJS, Fastify, esbuild bundle",
+      "timing": [
+        {
+          "firstAnswerMs": 172.77258299999994,
+          "rss": 125452288,
+          "firstPostMs": 2.2865419999998267,
+          "listsMs": 3.676166999999623
+        },
+        {
+          "firstAnswerMs": 170.87879099999918,
+          "rss": 123469824,
+          "firstPostMs": 2.2525839999998425,
+          "listsMs": 3.7949589999989257
+        },
+        {
+          "firstAnswerMs": 173.5119999999988,
+          "rss": 128974848,
+          "firstPostMs": 3.8830419999994774,
+          "listsMs": 3.8077920000014274
+        },
+        {
+          "firstAnswerMs": 171.9499160000014,
+          "rss": 130875392,
+          "firstPostMs": 2.980999999999767,
+          "listsMs": 2.9309170000015
+        },
+        {
+          "firstAnswerMs": 174.6195000000007,
+          "rss": 126255104,
+          "firstPostMs": 2.4282920000005106,
+          "listsMs": 2.9672089999985474
+        },
+        {
+          "firstAnswerMs": 174.16579199999978,
+          "rss": 130662400,
+          "firstPostMs": 2.2737079999969865,
+          "listsMs": 3.763542000000598
+        },
+        {
+          "firstAnswerMs": 170.1147920000003,
+          "rss": 128466944,
+          "firstPostMs": 2.2877910000024713,
+          "listsMs": 4.048290999999153
+        },
+        {
+          "firstAnswerMs": 171.7106249999997,
+          "rss": 129384448,
+          "firstPostMs": 2.260083000001032,
+          "listsMs": 3.6327909999999974
+        },
+        {
+          "firstAnswerMs": 172.2780410000014,
+          "rss": 124354560,
+          "firstPostMs": 2.5385840000017197,
+          "listsMs": 3.729583000000275
+        },
+        {
+          "firstAnswerMs": 170.2258750000001,
+          "rss": 130154496,
+          "firstPostMs": 2.2662079999972775,
+          "listsMs": 3.7689169999976
+        },
+        {
+          "firstAnswerMs": 170.375,
+          "rss": 125026304,
+          "firstPostMs": 2.596124999996391,
+          "listsMs": 3.734041999996407
+        },
+        {
+          "firstAnswerMs": 183.46483300000546,
+          "rss": 134004736,
+          "firstPostMs": 2.3535419999971054,
+          "listsMs": 3.9231670000008307
+        },
+        {
+          "firstAnswerMs": 171.4541670000035,
+          "rss": 125403136,
+          "firstPostMs": 2.368125000000873,
+          "listsMs": 4.032916000003752
+        },
+        {
+          "firstAnswerMs": 169.41070800000307,
+          "rss": 125272064,
+          "firstPostMs": 2.219249999994645,
+          "listsMs": 3.89983399999619
+        },
+        {
+          "firstAnswerMs": 170.56020900000294,
+          "rss": 124125184,
+          "firstPostMs": 2.397499999999127,
+          "listsMs": 3.521166999998968
+        },
+        {
+          "firstAnswerMs": 172.7705829999977,
+          "rss": 130760704,
+          "firstPostMs": 2.80329100000381,
+          "listsMs": 3.554582999997365
+        },
+        {
+          "firstAnswerMs": 191.8350000000064,
+          "rss": 133545984,
+          "firstPostMs": 2.3204580000019632,
+          "listsMs": 3.862082999999984
+        },
+        {
+          "firstAnswerMs": 170.1055419999975,
+          "rss": 124092416,
+          "firstPostMs": 2.3122090000033495,
+          "listsMs": 3.7006660000042757
+        },
+        {
+          "firstAnswerMs": 173.20375000000058,
+          "rss": 123764736,
+          "firstPostMs": 2.2614580000008573,
+          "listsMs": 3.6741670000046724
+        },
+        {
+          "firstAnswerMs": 170.84070800000336,
+          "rss": 124469248,
+          "firstPostMs": 2.2637919999979204,
+          "listsMs": 3.3178749999933643
+        }
+      ],
+      "memory": [
+        {
+          "atStart": {
+            "modules": 356,
+            "ownModules": 1,
+            "packageModules": 355,
+            "packages": 4,
+            "heapUsed": 21819112,
+            "rss": 132907008
+          },
+          "afterRoutes": {
+            "modules": 356,
+            "ownModules": 1,
+            "packageModules": 355,
+            "packages": 4,
+            "heapUsed": 22634024,
+            "rss": 134774784
+          },
+          "requests": 50,
+          "outputLines": 75,
+          "outputBytes": 7562
+        },
+        {
+          "atStart": {
+            "modules": 356,
+            "ownModules": 1,
+            "packageModules": 355,
+            "packages": 4,
+            "heapUsed": 21826488,
+            "rss": 130990080
+          },
+          "afterRoutes": {
+            "modules": 356,
+            "ownModules": 1,
+            "packageModules": 355,
+            "packages": 4,
+            "heapUsed": 22632832,
+            "rss": 132907008
+          },
+          "requests": 50,
+          "outputLines": 75,
+          "outputBytes": 7562
+        },
+        {
+          "atStart": {
+            "modules": 356,
+            "ownModules": 1,
+            "packageModules": 355,
+            "packages": 4,
+            "heapUsed": 21818032,
+            "rss": 132792320
+          },
+          "afterRoutes": {
+            "modules": 356,
+            "ownModules": 1,
+            "packageModules": 355,
+            "packages": 4,
+            "heapUsed": 22631568,
+            "rss": 134414336
+          },
+          "requests": 50,
+          "outputLines": 75,
+          "outputBytes": 7562
+        },
+        {
+          "atStart": {
+            "modules": 356,
+            "ownModules": 1,
+            "packageModules": 355,
+            "packages": 4,
+            "heapUsed": 21817176,
+            "rss": 132661248
+          },
+          "afterRoutes": {
+            "modules": 356,
+            "ownModules": 1,
+            "packageModules": 355,
+            "packages": 4,
+            "heapUsed": 22633280,
+            "rss": 136822784
+          },
+          "requests": 50,
+          "outputLines": 75,
+          "outputBytes": 7562
+        },
+        {
+          "atStart": {
+            "modules": 356,
+            "ownModules": 1,
+            "packageModules": 355,
+            "packages": 4,
+            "heapUsed": 21827320,
+            "rss": 134184960
+          },
+          "afterRoutes": {
+            "modules": 356,
+            "ownModules": 1,
+            "packageModules": 355,
+            "packages": 4,
+            "heapUsed": 22633784,
+            "rss": 135380992
+          },
+          "requests": 50,
+          "outputLines": 75,
+          "outputBytes": 7562
+        },
+        {
+          "atStart": {
+            "modules": 356,
+            "ownModules": 1,
+            "packageModules": 355,
+            "packages": 4,
+            "heapUsed": 21826880,
+            "rss": 131153920
+          },
+          "afterRoutes": {
+            "modules": 356,
+            "ownModules": 1,
+            "packageModules": 355,
+            "packages": 4,
+            "heapUsed": 22631952,
+            "rss": 132251648
+          },
+          "requests": 50,
+          "outputLines": 75,
+          "outputBytes": 7562
+        },
+        {
+          "atStart": {
+            "modules": 356,
+            "ownModules": 1,
+            "packageModules": 355,
+            "packages": 4,
+            "heapUsed": 21817992,
+            "rss": 133742592
+          },
+          "afterRoutes": {
+            "modules": 356,
+            "ownModules": 1,
+            "packageModules": 355,
+            "packages": 4,
+            "heapUsed": 22631648,
+            "rss": 134987776
+          },
+          "requests": 50,
+          "outputLines": 75,
+          "outputBytes": 7562
+        },
+        {
+          "atStart": {
+            "modules": 356,
+            "ownModules": 1,
+            "packageModules": 355,
+            "packages": 4,
+            "heapUsed": 21825224,
+            "rss": 133382144
+          },
+          "afterRoutes": {
+            "modules": 356,
+            "ownModules": 1,
+            "packageModules": 355,
+            "packages": 4,
+            "heapUsed": 22633520,
+            "rss": 134774784
+          },
+          "requests": 50,
+          "outputLines": 75,
+          "outputBytes": 7562
+        },
+        {
+          "atStart": {
+            "modules": 356,
+            "ownModules": 1,
+            "packageModules": 355,
+            "packages": 4,
+            "heapUsed": 21817928,
+            "rss": 132448256
+          },
+          "afterRoutes": {
+            "modules": 356,
+            "ownModules": 1,
+            "packageModules": 355,
+            "packages": 4,
+            "heapUsed": 22631296,
+            "rss": 134217728
+          },
+          "requests": 50,
+          "outputLines": 75,
+          "outputBytes": 7562
+        },
+        {
+          "atStart": {
+            "modules": 356,
+            "ownModules": 1,
+            "packageModules": 355,
+            "packages": 4,
+            "heapUsed": 21813704,
+            "rss": 132956160
+          },
+          "afterRoutes": {
+            "modules": 356,
+            "ownModules": 1,
+            "packageModules": 355,
+            "packages": 4,
+            "heapUsed": 22631824,
+            "rss": 134184960
+          },
+          "requests": 50,
+          "outputLines": 75,
+          "outputBytes": 7562
+        }
+      ],
+      "entry": "fastify-50.main.mjs"
+    },
+    {
+      "name": "nest-fastify-bundle-200",
+      "kind": "nest-fastify",
+      "side": "nest",
+      "build": "bundle",
+      "size": 200,
+      "label": "NestJS, Fastify, esbuild bundle",
+      "timing": [
+        {
+          "firstAnswerMs": 192.94716700000026,
+          "rss": 147406848,
+          "firstPostMs": 2.3654999999998836,
+          "listsMs": 11.375332999999955
+        },
+        {
+          "firstAnswerMs": 192.90020800000093,
+          "rss": 142999552,
+          "firstPostMs": 2.355541999999332,
+          "listsMs": 11.991416999999274
+        },
+        {
+          "firstAnswerMs": 196.51337500000045,
+          "rss": 148144128,
+          "firstPostMs": 2.392249999998967,
+          "listsMs": 11.850583999999799
+        },
+        {
+          "firstAnswerMs": 197.40295799999876,
+          "rss": 142409728,
+          "firstPostMs": 2.312708000001294,
+          "listsMs": 11.165499999999156
+        },
+        {
+          "firstAnswerMs": 202.01558300000033,
+          "rss": 143097856,
+          "firstPostMs": 2.456791999997222,
+          "listsMs": 8.511750000001484
+        },
+        {
+          "firstAnswerMs": 194.06695800000307,
+          "rss": 140312576,
+          "firstPostMs": 2.3884590000016033,
+          "listsMs": 11.350417000001471
+        },
+        {
+          "firstAnswerMs": 191.575499999999,
+          "rss": 145129472,
+          "firstPostMs": 2.4549999999981083,
+          "listsMs": 11.647750000000087
+        },
+        {
+          "firstAnswerMs": 194.38824999999997,
+          "rss": 140427264,
+          "firstPostMs": 2.3278339999997115,
+          "listsMs": 10.06199999999808
+        },
+        {
+          "firstAnswerMs": 193.6642920000013,
+          "rss": 140427264,
+          "firstPostMs": 2.422999999998865,
+          "listsMs": 12.311249999998836
+        },
+        {
+          "firstAnswerMs": 193.20866699999897,
+          "rss": 145244160,
+          "firstPostMs": 2.3182080000005953,
+          "listsMs": 11.81104200000118
+        },
+        {
+          "firstAnswerMs": 198.6411670000016,
+          "rss": 151535616,
+          "firstPostMs": 2.5952089999991586,
+          "listsMs": 11.490875000003143
+        },
+        {
+          "firstAnswerMs": 192.4108750000014,
+          "rss": 140066816,
+          "firstPostMs": 2.3481249999967986,
+          "listsMs": 11.529916999999841
+        },
+        {
+          "firstAnswerMs": 193.87633300000016,
+          "rss": 147439616,
+          "firstPostMs": 2.3103330000012647,
+          "listsMs": 10.952791999996407
+        },
+        {
+          "firstAnswerMs": 193.721375000001,
+          "rss": 139706368,
+          "firstPostMs": 2.426040999998804,
+          "listsMs": 11.315541000003577
+        },
+        {
+          "firstAnswerMs": 192.689750000005,
+          "rss": 146161664,
+          "firstPostMs": 2.287625000004482,
+          "listsMs": 11.825292000001355
+        },
+        {
+          "firstAnswerMs": 196.89716699999553,
+          "rss": 141524992,
+          "firstPostMs": 2.4125830000048154,
+          "listsMs": 9.104083999998693
+        },
+        {
+          "firstAnswerMs": 195.35087499999645,
+          "rss": 140902400,
+          "firstPostMs": 2.3329159999993863,
+          "listsMs": 11.492041999998037
+        },
+        {
+          "firstAnswerMs": 193.0744160000031,
+          "rss": 140181504,
+          "firstPostMs": 2.3522500000035507,
+          "listsMs": 12.34324999999808
+        },
+        {
+          "firstAnswerMs": 194.90866700000333,
+          "rss": 141393920,
+          "firstPostMs": 2.3369170000005397,
+          "listsMs": 11.479917000004207
+        },
+        {
+          "firstAnswerMs": 194.98570800000016,
+          "rss": 145965056,
+          "firstPostMs": 2.2303330000067945,
+          "listsMs": 9.91912500000035
+        }
+      ],
+      "memory": [
+        {
+          "atStart": {
+            "modules": 356,
+            "ownModules": 1,
+            "packageModules": 355,
+            "packages": 4,
+            "heapUsed": 25373400,
+            "rss": 147341312
+          },
+          "afterRoutes": {
+            "modules": 356,
+            "ownModules": 1,
+            "packageModules": 355,
+            "packages": 4,
+            "heapUsed": 26429768,
+            "rss": 148930560
+          },
+          "requests": 200,
+          "outputLines": 285,
+          "outputBytes": 28877
+        },
+        {
+          "atStart": {
+            "modules": 356,
+            "ownModules": 1,
+            "packageModules": 355,
+            "packages": 4,
+            "heapUsed": 25371648,
+            "rss": 146292736
+          },
+          "afterRoutes": {
+            "modules": 356,
+            "ownModules": 1,
+            "packageModules": 355,
+            "packages": 4,
+            "heapUsed": 26428000,
+            "rss": 147931136
+          },
+          "requests": 200,
+          "outputLines": 285,
+          "outputBytes": 28877
+        },
+        {
+          "atStart": {
+            "modules": 356,
+            "ownModules": 1,
+            "packageModules": 355,
+            "packages": 4,
+            "heapUsed": 25371856,
+            "rss": 147505152
+          },
+          "afterRoutes": {
+            "modules": 356,
+            "ownModules": 1,
+            "packageModules": 355,
+            "packages": 4,
+            "heapUsed": 26428344,
+            "rss": 149028864
+          },
+          "requests": 200,
+          "outputLines": 285,
+          "outputBytes": 28877
+        },
+        {
+          "atStart": {
+            "modules": 356,
+            "ownModules": 1,
+            "packageModules": 355,
+            "packages": 4,
+            "heapUsed": 25371800,
+            "rss": 147783680
+          },
+          "afterRoutes": {
+            "modules": 356,
+            "ownModules": 1,
+            "packageModules": 355,
+            "packages": 4,
+            "heapUsed": 26428072,
+            "rss": 149372928
+          },
+          "requests": 200,
+          "outputLines": 285,
+          "outputBytes": 28877
+        },
+        {
+          "atStart": {
+            "modules": 356,
+            "ownModules": 1,
+            "packageModules": 355,
+            "packages": 4,
+            "heapUsed": 25371832,
+            "rss": 147259392
+          },
+          "afterRoutes": {
+            "modules": 356,
+            "ownModules": 1,
+            "packageModules": 355,
+            "packages": 4,
+            "heapUsed": 26428512,
+            "rss": 149045248
+          },
+          "requests": 200,
+          "outputLines": 285,
+          "outputBytes": 28877
+        },
+        {
+          "atStart": {
+            "modules": 356,
+            "ownModules": 1,
+            "packageModules": 355,
+            "packages": 4,
+            "heapUsed": 25374928,
+            "rss": 148504576
+          },
+          "afterRoutes": {
+            "modules": 356,
+            "ownModules": 1,
+            "packageModules": 355,
+            "packages": 4,
+            "heapUsed": 26426392,
+            "rss": 150175744
+          },
+          "requests": 200,
+          "outputLines": 285,
+          "outputBytes": 28877
+        },
+        {
+          "atStart": {
+            "modules": 356,
+            "ownModules": 1,
+            "packageModules": 355,
+            "packages": 4,
+            "heapUsed": 25373472,
+            "rss": 146243584
+          },
+          "afterRoutes": {
+            "modules": 356,
+            "ownModules": 1,
+            "packageModules": 355,
+            "packages": 4,
+            "heapUsed": 26429840,
+            "rss": 150700032
+          },
+          "requests": 200,
+          "outputLines": 285,
+          "outputBytes": 28877
+        },
+        {
+          "atStart": {
+            "modules": 356,
+            "ownModules": 1,
+            "packageModules": 355,
+            "packages": 4,
+            "heapUsed": 25365056,
+            "rss": 147685376
+          },
+          "afterRoutes": {
+            "modules": 356,
+            "ownModules": 1,
+            "packageModules": 355,
+            "packages": 4,
+            "heapUsed": 26421544,
+            "rss": 149340160
+          },
+          "requests": 200,
+          "outputLines": 285,
+          "outputBytes": 28877
+        },
+        {
+          "atStart": {
+            "modules": 356,
+            "ownModules": 1,
+            "packageModules": 355,
+            "packages": 4,
+            "heapUsed": 25373264,
+            "rss": 145014784
+          },
+          "afterRoutes": {
+            "modules": 356,
+            "ownModules": 1,
+            "packageModules": 355,
+            "packages": 4,
+            "heapUsed": 26429656,
+            "rss": 146702336
+          },
+          "requests": 200,
+          "outputLines": 285,
+          "outputBytes": 28877
+        },
+        {
+          "atStart": {
+            "modules": 356,
+            "ownModules": 1,
+            "packageModules": 355,
+            "packages": 4,
+            "heapUsed": 25372144,
+            "rss": 146751488
+          },
+          "afterRoutes": {
+            "modules": 356,
+            "ownModules": 1,
+            "packageModules": 355,
+            "packages": 4,
+            "heapUsed": 26428632,
+            "rss": 148881408
+          },
+          "requests": 200,
+          "outputLines": 285,
+          "outputBytes": 28877
+        }
+      ],
+      "entry": "fastify-200.main.mjs"
+    }
+  ],
+  "comparisons": [
+    {
+      "measure": "firstAnswerMs",
+      "nest": {
+        "median": 206.07391650000136,
+        "min": 202.1397089999955,
+        "max": 217.90829200000007
+      },
+      "build": "tsc",
+      "size": 50,
+      "leyyo": {
+        "median": 148.33306300000004,
+        "min": 145.50645800000348,
+        "max": 227.22004200000083
+      },
+      "pct": 28.019486638912372,
+      "pctLow": -12.407425104191626,
+      "pctHigh": 33.22582786340071,
+      "isEqual": true
+    },
+    {
+      "measure": "firstAnswerMs",
+      "nest": {
+        "median": 238.341229499998,
+        "min": 234.1755830000002,
+        "max": 273.18554199999926
+      },
+      "build": "tsc",
+      "size": 200,
+      "leyyo": {
+        "median": 205.80637550000029,
+        "min": 202.48783399999957,
+        "max": 241.34787499999948
+      },
+      "pct": 13.650535439567326,
+      "pctLow": -3.062783877001934,
+      "pctHigh": 25.879007901523533,
+      "isEqual": true
+    },
+    {
+      "measure": "firstAnswerMs",
+      "nest": {
+        "median": 146.82435450000412,
+        "min": 143.78733300000022,
+        "max": 150.52462500000547
+      },
+      "build": "bundle",
+      "size": 50,
+      "leyyo": {
+        "median": 117.14520799999991,
+        "min": 114.74479199999769,
+        "max": 134.0270840000012
+      },
+      "pct": 20.214048684956673,
+      "pctLow": 6.787975544409748,
+      "pctHigh": 23.77008612378638,
+      "isEqual": false
+    },
+    {
+      "measure": "firstAnswerMs",
+      "nest": {
+        "median": 162.7636665000009,
+        "min": 160.8927500000027,
+        "max": 192.39895800000158
+      },
+      "build": "bundle",
+      "size": 200,
+      "leyyo": {
+        "median": 148.00264600000173,
+        "min": 145.64037500000268,
+        "max": 228.43124999999964
+      },
+      "pct": 9.068989914895468,
+      "pctLow": -41.977342049281766,
+      "pctHigh": 24.302929436862396,
+      "isEqual": true
+    },
+    {
+      "measure": "rss",
+      "nest": {
+        "median": 113.203125,
+        "min": 110.859375,
+        "max": 116.640625
+      },
+      "build": "tsc",
+      "size": 50,
+      "leyyo": {
+        "median": 111.2109375,
+        "min": 109.75,
+        "max": 112.859375
+      },
+      "pct": 1.7598343685300208,
+      "pctLow": -1.8040873854827344,
+      "pctHigh": 5.907568653717347,
+      "isEqual": true
+    },
+    {
+      "measure": "rss",
+      "nest": {
+        "median": 122.8125,
+        "min": 120.703125,
+        "max": 130.546875
+      },
+      "build": "tsc",
+      "size": 200,
+      "leyyo": {
+        "median": 132.6484375,
+        "min": 130.96875,
+        "max": 141.203125
+      },
+      "pct": -8.008905852417303,
+      "pctLow": -16.983818770226534,
+      "pctHigh": -0.3231597845601436,
+      "isEqual": true
+    },
+    {
+      "measure": "rss",
+      "nest": {
+        "median": 108.6875,
+        "min": 106.65625,
+        "max": 110.1875
+      },
+      "build": "bundle",
+      "size": 50,
+      "leyyo": {
+        "median": 104.8984375,
+        "min": 103.28125,
+        "max": 111.625
+      },
+      "pct": 3.486198964922369,
+      "pctLow": -4.658658072077351,
+      "pctHigh": 6.267725467952354,
+      "isEqual": true
+    },
+    {
+      "measure": "rss",
+      "nest": {
+        "median": 121.15625,
+        "min": 119.4375,
+        "max": 124.40625
+      },
+      "build": "bundle",
+      "size": 200,
+      "leyyo": {
+        "median": 124.109375,
+        "min": 120.859375,
+        "max": 125.9375
+      },
+      "pct": -2.4374516378643283,
+      "pctLow": -5.442176870748299,
+      "pctHigh": 2.8510424516453154,
+      "isEqual": true
+    },
+    {
+      "measure": "heapAtStart",
+      "nest": {
+        "median": 23.00652313232422,
+        "min": 23.005172729492188,
+        "max": 23.021438598632812
+      },
+      "build": "tsc",
+      "size": 50,
+      "leyyo": {
+        "median": 19.991710662841797,
+        "min": 19.989952087402344,
+        "max": 20.000572204589844
+      },
+      "pct": 13.104163771911296,
+      "pctLow": 13.060543210138578,
+      "pctHigh": 13.168101976956825,
+      "isEqual": false
+    },
+    {
+      "measure": "heapAtStart",
+      "nest": {
+        "median": 26.454586029052734,
+        "min": 26.451614379882812,
+        "max": 26.455429077148438
+      },
+      "build": "tsc",
+      "size": 200,
+      "leyyo": {
+        "median": 27.35251235961914,
+        "min": 27.35112762451172,
+        "max": 27.35639190673828
+      },
+      "pct": -3.394218036828447,
+      "pctLow": -3.42050021545595,
+      "pctHigh": -3.385688981839134,
+      "isEqual": false
+    },
+    {
+      "measure": "heapAtStart",
+      "nest": {
+        "median": 19.525527954101562,
+        "min": 19.51825714111328,
+        "max": 19.527381896972656
+      },
+      "build": "bundle",
+      "size": 50,
+      "leyyo": {
+        "median": 15.504425048828125,
+        "min": 15.502037048339844,
+        "max": 15.508323669433594
+      },
+      "pct": 20.594080296962,
+      "pctLow": 20.544526300112928,
+      "pctHigh": 20.613848133204506,
+      "isEqual": false
+    },
+    {
+      "measure": "heapAtStart",
+      "nest": {
+        "median": 22.144607543945312,
+        "min": 22.13818359375,
+        "max": 22.153549194335938
+      },
+      "build": "bundle",
+      "size": 200,
+      "leyyo": {
+        "median": 21.196369171142578,
+        "min": 21.19275665283203,
+        "max": 21.1973876953125
+      },
+      "pct": 4.282028348982856,
+      "pctLow": 4.249652616952293,
+      "pctHigh": 4.336968912184757,
+      "isEqual": false
+    },
+    {
+      "measure": "heapAfterRoutes",
+      "nest": {
+        "median": 24.175498962402344,
+        "min": 24.174972534179688,
+        "max": 24.19036102294922
+      },
+      "build": "tsc",
+      "size": 50,
+      "leyyo": {
+        "median": 21.256343841552734,
+        "min": 21.256240844726562,
+        "max": 21.265396118164062
+      },
+      "pct": 12.07484952178017,
+      "pctLow": 12.035490058579931,
+      "pctHigh": 12.12929470312195,
+      "isEqual": false
+    },
+    {
+      "measure": "heapAfterRoutes",
+      "nest": {
+        "median": 28.01620101928711,
+        "min": 28.012229919433594,
+        "max": 28.01673126220703
+      },
+      "build": "tsc",
+      "size": 200,
+      "leyyo": {
+        "median": 29.714256286621094,
+        "min": 29.699790954589844,
+        "max": 29.715919494628906
+      },
+      "pct": -6.06097616934215,
+      "pctLow": -6.0819491347005235,
+      "pctHigh": -6.007337817646,
+      "isEqual": false
+    },
+    {
+      "measure": "heapAfterRoutes",
+      "nest": {
+        "median": 20.59024429321289,
+        "min": 20.59008026123047,
+        "max": 20.59204864501953
+      },
+      "build": "bundle",
+      "size": 50,
+      "leyyo": {
+        "median": 16.774696350097656,
+        "min": 16.77393341064453,
+        "max": 16.776100158691406
+      },
+      "pct": 18.53085319814755,
+      "pctLow": 18.523386281890765,
+      "pctHigh": 18.54169684713941,
+      "isEqual": false
+    },
+    {
+      "measure": "heapAfterRoutes",
+      "nest": {
+        "median": 23.60306167602539,
+        "min": 23.600486755371094,
+        "max": 23.604965209960938
+      },
+      "build": "bundle",
+      "size": 200,
+      "leyyo": {
+        "median": 23.53331756591797,
+        "min": 23.519149780273438,
+        "max": 23.5345458984375
+      },
+      "pct": 0.2954875560837256,
+      "pctLow": 0.2794046479511134,
+      "pctHigh": 0.3635482150648847,
+      "isEqual": false
+    },
+    {
+      "measure": "firstPostMs",
+      "nest": {
+        "median": 4.380582999997387,
+        "min": 4.208750000001601,
+        "max": 4.516125000001921
+      },
+      "build": "tsc",
+      "size": 50,
+      "leyyo": {
+        "median": 1.718938000001799,
+        "min": 1.550875000000815,
+        "max": 2.224167000000307
+      },
+      "pct": 60.76006321526554,
+      "pctLow": 47.15373923375204,
+      "pctHigh": 65.65916576710885,
+      "isEqual": false
+    },
+    {
+      "measure": "firstPostMs",
+      "nest": {
+        "median": 4.460333499997432,
+        "min": 4.332583000003069,
+        "max": 6.271208000001934
+      },
+      "build": "tsc",
+      "size": 200,
+      "leyyo": {
+        "median": 1.6764375000002474,
+        "min": 1.5267500000009022,
+        "max": 1.9574590000047465
+      },
+      "pct": 62.41452572994346,
+      "pctLow": 54.82004614791316,
+      "pctHigh": 75.65461072252059,
+      "isEqual": false
+    },
+    {
+      "measure": "firstPostMs",
+      "nest": {
+        "median": 3.4090624999989814,
+        "min": 3.300041999995301,
+        "max": 3.8022080000009737
+      },
+      "build": "bundle",
+      "size": 50,
+      "leyyo": {
+        "median": 1.623562500000844,
+        "min": 1.5190409999995609,
+        "max": 1.8181670000012673
+      },
+      "pct": 52.3751031258204,
+      "pctLow": 44.90473151542143,
+      "pctHigh": 60.04845079492832,
+      "isEqual": false
+    },
+    {
+      "measure": "firstPostMs",
+      "nest": {
+        "median": 3.471437499996682,
+        "min": 3.403374999994412,
+        "max": 4.197166000005382
+      },
+      "build": "bundle",
+      "size": 200,
+      "leyyo": {
+        "median": 1.6549579999991693,
+        "min": 1.4800840000025346,
+        "max": 3.34375
+      },
+      "pct": 52.326435374372984,
+      "pctLow": 1.7519374149046154,
+      "pctHigh": 64.7361100323257,
+      "isEqual": false
+    },
+    {
+      "measure": "listsMs",
+      "nest": {
+        "median": 4.621124999999665,
+        "min": 3.766042000002926,
+        "max": 4.946249999999054
+      },
+      "build": "tsc",
+      "size": 50,
+      "leyyo": {
+        "median": 6.622561999996833,
+        "min": 5.781957999999577,
+        "max": 7.6085000000020955
+      },
+      "pct": -43.31060077356299,
+      "pctLow": -102.02907986677216,
+      "pctHigh": -16.895789739715593,
+      "isEqual": false
+    },
+    {
+      "measure": "listsMs",
+      "nest": {
+        "median": 15.106646499999442,
+        "min": 14.10216699999728,
+        "max": 18.24029199999859
+      },
+      "build": "tsc",
+      "size": 200,
+      "leyyo": {
+        "median": 18.795708499998,
+        "min": 17.549791000004916,
+        "max": 25.524375000000873
+      },
+      "pct": -24.420125273989125,
+      "pctLow": -80.99611924894803,
+      "pctHigh": 3.785580844833664,
+      "isEqual": true
+    },
+    {
+      "measure": "listsMs",
+      "nest": {
+        "median": 4.651708500000495,
+        "min": 3.5806250000023283,
+        "max": 4.873666000001322
+      },
+      "build": "bundle",
+      "size": 50,
+      "leyyo": {
+        "median": 6.700853999998799,
+        "min": 5.8616670000046724,
+        "max": 8.043041999997513
+      },
+      "pct": -44.05145980230888,
+      "pctLow": -124.62676208740884,
+      "pctHigh": -20.272234494589554,
+      "isEqual": false
+    },
+    {
+      "measure": "listsMs",
+      "nest": {
+        "median": 14.328458499998305,
+        "min": 13.349041000001307,
+        "max": 15.201124999999593
+      },
+      "build": "bundle",
+      "size": 200,
+      "leyyo": {
+        "median": 19.133895500002836,
+        "min": 18.27729199999885,
+        "max": 24.268790999994962
+      },
+      "pct": -33.537710982692936,
+      "pctLow": -81.80175639577844,
+      "pctHigh": -20.236443026416413,
+      "isEqual": false
+    },
+    {
+      "measure": "firstAnswerMs",
+      "nest": {
+        "median": 238.40664550000292,
+        "min": 234.6381250000013,
+        "max": 246.57029200000034
+      },
+      "build": "tsc",
+      "size": 50,
+      "leyyo": {
+        "median": 148.33306300000004,
+        "min": 145.50645800000348,
+        "max": 227.22004200000083
+      },
+      "pct": 37.78148982009051,
+      "pctLow": 3.1614994366326603,
+      "pctHigh": 40.98783887557578,
+      "isEqual": false
+    },
+    {
+      "measure": "firstAnswerMs",
+      "nest": {
+        "median": 278.85922949999986,
+        "min": 274.96791700000176,
+        "max": 297.091042
+      },
+      "build": "tsc",
+      "size": 200,
+      "leyyo": {
+        "median": 205.80637550000029,
+        "min": 202.48783399999957,
+        "max": 241.34787499999948
+      },
+      "pct": 26.197036451325207,
+      "pctLow": 12.226896274594127,
+      "pctHigh": 31.84317082169056,
+      "isEqual": false
+    },
+    {
+      "measure": "firstAnswerMs",
+      "nest": {
+        "median": 171.83027050000055,
+        "min": 169.41070800000307,
+        "max": 191.8350000000064
+      },
+      "build": "bundle",
+      "size": 50,
+      "leyyo": {
+        "median": 117.14520799999991,
+        "min": 114.74479199999769,
+        "max": 134.0270840000012
+      },
+      "pct": 31.825045925188405,
+      "pctLow": 20.8862972227241,
+      "pctHigh": 40.18568457268285,
+      "isEqual": false
+    },
+    {
+      "measure": "firstAnswerMs",
+      "nest": {
+        "median": 193.9716455000016,
+        "min": 191.575499999999,
+        "max": 202.01558300000033
+      },
+      "build": "bundle",
+      "size": 200,
+      "leyyo": {
+        "median": 148.00264600000173,
+        "min": 145.64037500000268,
+        "max": 228.43124999999964
+      },
+      "pct": 23.69882432120704,
+      "pctLow": -19.238237666090296,
+      "pctHigh": 27.906366015337326,
+      "isEqual": true
+    },
+    {
+      "measure": "rss",
+      "nest": {
+        "median": 119.9609375,
+        "min": 118.703125,
+        "max": 124.875
+      },
+      "build": "tsc",
+      "size": 50,
+      "leyyo": {
+        "median": 111.2109375,
+        "min": 109.75,
+        "max": 112.859375
+      },
+      "pct": 7.294041028980788,
+      "pctLow": 4.9229959194418855,
+      "pctHigh": 12.112112112112113,
+      "isEqual": false
+    },
+    {
+      "measure": "rss",
+      "nest": {
+        "median": 137.6953125,
+        "min": 135.953125,
+        "max": 143.0625
+      },
+      "build": "tsc",
+      "size": 200,
+      "leyyo": {
+        "median": 132.6484375,
+        "min": 130.96875,
+        "max": 141.203125
+      },
+      "pct": 3.6652482269503546,
+      "pctLow": -3.8616251005631534,
+      "pctHigh": 8.453473132372215,
+      "isEqual": true
+    },
+    {
+      "measure": "rss",
+      "nest": {
+        "median": 120.0234375,
+        "min": 117.75,
+        "max": 127.796875
+      },
+      "build": "bundle",
+      "size": 50,
+      "leyyo": {
+        "median": 104.8984375,
+        "min": 103.28125,
+        "max": 111.625
+      },
+      "pct": 12.601705396081494,
+      "pctLow": 5.201698513800425,
+      "pctHigh": 19.18327423890451,
+      "isEqual": false
+    },
+    {
+      "measure": "rss",
+      "nest": {
+        "median": 136.09375,
+        "min": 133.234375,
+        "max": 144.515625
+      },
+      "build": "bundle",
+      "size": 200,
+      "leyyo": {
+        "median": 124.109375,
+        "min": 120.859375,
+        "max": 125.9375
+      },
+      "pct": 8.805970149253731,
+      "pctLow": 5.476721003870059,
+      "pctHigh": 16.369337225646017,
+      "isEqual": false
+    },
+    {
+      "measure": "heapAtStart",
+      "nest": {
+        "median": 26.982223510742188,
+        "min": 26.976036071777344,
+        "max": 26.989532470703125
+      },
+      "build": "tsc",
+      "size": 50,
+      "leyyo": {
+        "median": 19.991710662841797,
+        "min": 19.989952087402344,
+        "max": 20.000572204589844
+      },
+      "pct": 25.90784575302818,
+      "pctLow": 25.85800170428047,
+      "pctHigh": 25.934426210971818,
+      "isEqual": false
+    },
+    {
+      "measure": "heapAtStart",
+      "nest": {
+        "median": 31.087600708007812,
+        "min": 31.03968048095703,
+        "max": 31.156570434570312
+      },
+      "build": "tsc",
+      "size": 200,
+      "leyyo": {
+        "median": 27.35251235961914,
+        "min": 27.35112762451172,
+        "max": 27.35639190673828
+      },
+      "pct": 12.01472054234972,
+      "pctLow": 11.866386886548213,
+      "pctHigh": 12.213933552314856,
+      "isEqual": false
+    },
+    {
+      "measure": "heapAtStart",
+      "nest": {
+        "median": 20.807811737060547,
+        "min": 20.80316925048828,
+        "max": 20.81615447998047
+      },
+      "build": "bundle",
+      "size": 50,
+      "leyyo": {
+        "median": 15.504425048828125,
+        "min": 15.502037048339844,
+        "max": 15.508323669433594
+      },
+      "pct": 25.48747919891366,
+      "pctLow": 25.45211028810146,
+      "pctHigh": 25.52881434825714,
+      "isEqual": false
+    },
+    {
+      "measure": "heapAtStart",
+      "nest": {
+        "median": 24.196624755859375,
+        "min": 24.19000244140625,
+        "max": 24.199417114257812
+      },
+      "build": "bundle",
+      "size": 200,
+      "leyyo": {
+        "median": 21.196369171142578,
+        "min": 21.19275665283203,
+        "max": 21.1973876953125
+      },
+      "pct": 12.399479741447264,
+      "pctLow": 12.371287490948177,
+      "pctHigh": 12.424516041976553,
+      "isEqual": false
+    },
+    {
+      "measure": "heapAfterRoutes",
+      "nest": {
+        "median": 27.727787017822266,
+        "min": 27.71849822998047,
+        "max": 27.73370361328125
+      },
+      "build": "tsc",
+      "size": 50,
+      "leyyo": {
+        "median": 21.256343841552734,
+        "min": 21.256240844726562,
+        "max": 21.265396118164062
+      },
+      "pct": 23.33919822779206,
+      "pctLow": 23.280850420809227,
+      "pctHigh": 23.355924109078344,
+      "isEqual": false
+    },
+    {
+      "measure": "heapAfterRoutes",
+      "nest": {
+        "median": 32.128440856933594,
+        "min": 32.12279510498047,
+        "max": 32.1297607421875
+      },
+      "build": "tsc",
+      "size": 200,
+      "leyyo": {
+        "median": 29.714256286621094,
+        "min": 29.699790954589844,
+        "max": 29.715919494628906
+      },
+      "pct": 7.51416659483337,
+      "pctLow": 7.4927340615461855,
+      "pctHigh": 7.562987496533147,
+      "isEqual": false
+    },
+    {
+      "measure": "heapAfterRoutes",
+      "nest": {
+        "median": 21.58393096923828,
+        "min": 21.5828857421875,
+        "max": 21.585487365722656
+      },
+      "build": "bundle",
+      "size": 50,
+      "leyyo": {
+        "median": 16.774696350097656,
+        "min": 16.77393341064453,
+        "max": 16.776100158691406
+      },
+      "pct": 22.281551150227514,
+      "pctLow": 22.271283093995148,
+      "pctHigh": 22.290689450536945,
+      "isEqual": false
+    },
+    {
+      "measure": "heapAfterRoutes",
+      "nest": {
+        "median": 25.204113006591797,
+        "min": 25.197547912597656,
+        "max": 25.205459594726562
+      },
+      "build": "bundle",
+      "size": 200,
+      "leyyo": {
+        "median": 23.53331756591797,
+        "min": 23.519149780273438,
+        "max": 23.5345458984375
+      },
+      "pct": 6.6290586787833155,
+      "pctLow": 6.5998565413134065,
+      "pctHigh": 6.690256165001378,
+      "isEqual": false
+    },
+    {
+      "measure": "firstPostMs",
+      "nest": {
+        "median": 2.3336249999993015,
+        "min": 2.2442919999994047,
+        "max": 2.4484579999989364
+      },
+      "build": "tsc",
+      "size": 50,
+      "leyyo": {
+        "median": 1.718938000001799,
+        "min": 1.550875000000815,
+        "max": 2.224167000000307
+      },
+      "pct": 26.34043601682731,
+      "pctLow": 0.8967193216882259,
+      "pctHigh": 36.659113613486994,
+      "isEqual": true
+    },
+    {
+      "measure": "firstPostMs",
+      "nest": {
+        "median": 2.3796460000012303,
+        "min": 2.2494579999984126,
+        "max": 2.7546670000010636
+      },
+      "build": "tsc",
+      "size": 200,
+      "leyyo": {
+        "median": 1.6764375000002474,
+        "min": 1.5267500000009022,
+        "max": 1.9574590000047465
+      },
+      "pct": 29.550971026809002,
+      "pctLow": 12.98086027807019,
+      "pctHigh": 44.57587795547292,
+      "isEqual": false
+    },
+    {
+      "measure": "firstPostMs",
+      "nest": {
+        "median": 2.3163335000026564,
+        "min": 2.219249999994645,
+        "max": 3.8830419999994774
+      },
+      "build": "bundle",
+      "size": 50,
+      "leyyo": {
+        "median": 1.623562500000844,
+        "min": 1.5190409999995609,
+        "max": 1.8181670000012673
+      },
+      "pct": 29.908085342677033,
+      "pctLow": 18.072907513544912,
+      "pctHigh": 60.880129547922344,
+      "isEqual": false
+    },
+    {
+      "measure": "firstPostMs",
+      "nest": {
+        "median": 2.3538960000014413,
+        "min": 2.2303330000067945,
+        "max": 2.5952089999991586
+      },
+      "build": "bundle",
+      "size": 200,
+      "leyyo": {
+        "median": 1.6549579999991693,
+        "min": 1.4800840000025346,
+        "max": 3.34375
+      },
+      "pct": 29.692815655485376,
+      "pctLow": -49.92155879816214,
+      "pctHigh": 42.968600987318766,
+      "isEqual": true
+    },
+    {
+      "measure": "listsMs",
+      "nest": {
+        "median": 3.7999794999977894,
+        "min": 3.56474999999773,
+        "max": 4.079334000001836
+      },
+      "build": "tsc",
+      "size": 50,
+      "leyyo": {
+        "median": 6.622561999996833,
+        "min": 5.781957999999577,
+        "max": 7.6085000000020955
+      },
+      "pct": -74.2788875571746,
+      "pctLow": -113.43712742848562,
+      "pctHigh": -41.7377934730761,
+      "isEqual": false
+    },
+    {
+      "measure": "listsMs",
+      "nest": {
+        "median": 11.481853999997838,
+        "min": 9.702250000002095,
+        "max": 13.47520899999654
+      },
+      "build": "tsc",
+      "size": 200,
+      "leyyo": {
+        "median": 18.795708499998,
+        "min": 17.549791000004916,
+        "max": 25.524375000000873
+      },
+      "pct": -63.699246654778385,
+      "pctLow": -163.07686361406232,
+      "pctHigh": -30.23761635169758,
+      "isEqual": false
+    },
+    {
+      "measure": "listsMs",
+      "nest": {
+        "median": 3.731812499998341,
+        "min": 2.9309170000015,
+        "max": 4.048290999999153
+      },
+      "build": "bundle",
+      "size": 50,
+      "leyyo": {
+        "median": 6.700853999998799,
+        "min": 5.8616670000046724,
+        "max": 8.043041999997513
+      },
+      "pct": -79.5603074913806,
+      "pctLow": -174.42066766112436,
+      "pctHigh": -44.7936178502459,
+      "isEqual": false
+    },
+    {
+      "measure": "listsMs",
+      "nest": {
+        "median": 11.485396000003675,
+        "min": 8.511750000001484,
+        "max": 12.34324999999808
+      },
+      "build": "bundle",
+      "size": 200,
+      "leyyo": {
+        "median": 19.133895500002836,
+        "min": 18.27729199999885,
+        "max": 24.268790999994962
+      },
+      "pct": -66.59325895247072,
+      "pctLow": -185.121050312694,
+      "pctHigh": -48.07519899541609,
+      "isEqual": false
+    }
+  ]
+}

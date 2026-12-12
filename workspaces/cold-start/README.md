@@ -308,6 +308,16 @@ Beside its bundles Leyyo deploys the assets of its packages (`leyyo-build assets
 The files and lines each side writes, which the command prints as its last table, are the table
 of "What each side writes" above.
 
+### Again on `@leyyo/server` 2.0.109
+
+The same command later the same day (21:12, load 2.1 to 3.6), `@leyyo/core` 2.0.224 and
+`@leyyo/server` 2.0.109 with its per-route start work; every run in
+`results/cold-start-2026-12-12-server109.json`. Leyyo per route more, start to the first answer:
+383 µs as `tsc` output (397 µs above) and 206 µs bundled (234 µs); 50 routes 148 and 117 ms, 200
+routes 206 and 148 ms. NestJS: 215 and 106 µs on Express, 270 and 148 µs on Fastify. The change
+is within the ranges of the rows; the per-route cost stays NestJS's lead, and the figures above
+stand.
+
 ### What the numbers say
 
 A range counts every run, so one slow run of twenty is enough to make two rows overlap, and the

@@ -320,6 +320,24 @@ peak RSS, and of the peak buffers of the disk rows (17 MiB to 67 MiB on `diskSto
 500 MB), a reading taken every 250 ms. The ranges of Leyyo's chunked row are within 3 % of its
 median in time.
 
+### The disk rows again, on a quiet machine
+
+`--rows nest-disk,leyyo-temp,leyyo-spill --only upload`, 2026-12-12 21:14, `@leyyo/core` 2.0.224
+and `@leyyo/server` 2.0.109, load 2.1 to 3.6 while it ran (against 5 to 9 for the run above);
+every run in `results/large-upload-2026-12-12.json`. Peak RSS, median (lowest to highest):
+
+| Row                                                 | 500 MB            | 1000 MB           | RSS before  | Time, 500 MB / 1000 MB |
+| --------------------------------------------------- | ----------------- | ----------------- | ----------- | ---------------------- |
+| NestJS `FileInterceptor`, `diskStorage`             | 198 MiB (196–203) | 198 MiB (198–199) | 119 MiB     | 329 / 633 ms           |
+| Leyyo form, `@UploadStorage('temp')`                | 204 MiB (200–206) | 207 MiB (206–207) | 128–129 MiB | 324 / 628 ms           |
+| Leyyo form, `@UploadStorage({ spillBytes: 1 MiB })` | 206 MiB (206–207) | 208 MiB (206–210) | 128–129 MiB | 335 / 631 ms           |
+
+The peak of a form written to disk is about 200 MiB on both sides, not the 300 to 350 MiB of
+the run above: that figure came with the load of the machine, not with the upload. The peak
+above the start is 79 MiB on NestJS and 76 to 79 MiB on Leyyo; Leyyo's peak is 6 to 10 MiB
+higher only because its process starts that much larger. The times are equal. The verdicts of
+"One upload" for the disk rows (equal) stand.
+
 ### 1000 MB against a limit of 16 MiB
 
 | Row                                                                         | Answer                                                                                        | Refused                                    | The client had sent | Time to the answer | Left on disk 1 s later |
