@@ -435,6 +435,11 @@ minute (coupons, billing, rentals in turn); median (min–max) of five minutes:
   ranges; NestJS keeps its lead on the later p50 and on RSS at 60 s bundled, as above.
 - Warming is off by default; the sample turns it on only through the variable, with no change to
   its code.
+- The waking request here comes as soon as the port opens, as a function platform sends it. Since
+  `@leyyo/server` 2.0.109 `httpServer.isWarm` stays false until every route is warmed, and
+  `@leyyo/app-infra` 2.0.34 answers `/infra/startup` and `/infra/ready` with 503 until then, so on
+  Kubernetes no request meets the warm-up. That moves the cost into the start rather than removing
+  it, and the sample has no probe, so no row measures it.
 
 ### One vCPU, 512 MB and 1024 MB
 
