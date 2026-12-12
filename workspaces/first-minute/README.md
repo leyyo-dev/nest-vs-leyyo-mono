@@ -1098,6 +1098,13 @@ which side, and where one run makes the overlap, it says that too.
   to 3.0 ms (median 2.4 ms) against 8.5 to 12.1 ms (median 9.5 ms) as plain files and 1.9 to 3.0 ms
   (2.4 ms) against 8.4 to 10.9 ms (8.7 ms) from a bundle, the ranges apart; the slowest request of
   the first second 2.69 against 9.18 ms plain and 2.80 against 8.39 ms bundled, the ranges apart.
+  The cost is moved, not added: the eager rows load every module at the start, but Leyyo still
+  creates an injectable at its first use unless it is marked `eager`, while NestJS creates every
+  provider at bootstrap. Most of the first billing call is `new Stripe()` in `BillingService`. With
+  only that service marked `@Injectable({ eager: true })`, the first billing call was 3.7 to 6.2 ms,
+  level with NestJS's 3.0 to 4.2 ms (measured by Leyyo's developer on a copy of the build, three
+  runs each, not by the command); the sample keeps Leyyo's default, so this row shows where a
+  default Leyyo application pays for its first object.
 - **NestJS ahead: the first call of an area on a lazy row from a bundle.** The p99 at 1 s, which
   holds it, is 14.0 ms against 17.1 ms on both of Leyyo's lazy rows (12.5–15.3 against 16.1–19.8
   ms), the first call of billing 13.1 to 16.1 ms against 16.7 to 20.8 ms. As plain files it is equal.
