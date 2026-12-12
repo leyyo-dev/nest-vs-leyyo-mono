@@ -179,8 +179,7 @@ a stream (see the method).
   MB on the Fastify adapter (the result file). This is the other way round from the run of
   2026-12-10, where ten of Leyyo's twelve runs stood at 211.6 to 221.3 MB and its process was the
   smallest by the medians; the NestJS packages are the same in both runs, and the machine was less
-  loaded in this one (see the method). Why most of Leyyo's runs now keep about 90 MB more after the
-  two reads is not looked into here.
+  loaded in this one (see the method). Leyyo's process has two states at that point on both days, about 215 MB or about 310 MB (high in two of twelve runs on 2026-12-10 and in eight of twelve on 2026-12-12), with the same command and the same sample point, 1 s after about 20 requests; which state a run lands in follows when V8 grows its heap, so the move between the two days is not a regression of Leyyo (its developer finds the same plateau, about 300 MiB, on core 2.0.180, 2.0.196 and 2.0.213 under a longer load, given back by V8 between 60 and 120 s of idle). A sample after a forced garbage collection would give a figure without that timing; the command does not take one yet.
 - **Normal requests meanwhile**: with 5000 slow connections held no median of a normal request is
   more than 0.01 ms above the one before them, on any server: Leyyo 0.36 ms against 0.38 ms with
   slow headers and 0.34 ms against 0.34 ms with silent connections, the Express adapter 0.27 ms
@@ -444,8 +443,7 @@ Fastify, and six at once are answered after 235 ms against 705 ms and 685 ms.
    was answered, the smallest by the medians, and NestJS ahead for a normal request on eight of the
    sixteen comparisons. Was, on 2.0.86: 284 to 368 MB once the catalog was answered, and NestJS
    ahead on ten of the sixteen. Between the runs of 2026-12-10 and 2026-12-12, as the developer of
-   Leyyo reports, `@leyyo/core` 2.0.212 to 2.0.214 cut the garbage a request leaves; what keeps
-   about 90 MB more in most runs after the two reads is not looked into here.
+   Leyyo reports, `@leyyo/core` 2.0.212 to 2.0.214 cut the garbage a request leaves; Leyyo's process has two states at that point on both days, about 215 MB or about 310 MB (high in two of twelve runs on 2026-12-10 and in eight of twelve on 2026-12-12), with the same command and the same sample point, 1 s after about 20 requests; which state a run lands in follows when V8 grows its heap, so the move between the two days is not a regression of Leyyo (its developer finds the same plateau, about 300 MiB, on core 2.0.180, 2.0.196 and 2.0.213 under a longer load, given back by V8 between 60 and 120 s of idle). A sample after a forced garbage collection would give a figure without that timing; the command does not take one yet.
 7. **No longer seen in the command: a socket timeout set by hand acts late.** With 3 s set on
    `native` and `streamWriteStallMs` of 2 s, the whole answer is cut by the stall limit after
    2.5 s, before the socket timeout. Was, on 2.0.78, where no limit reached the whole answer:

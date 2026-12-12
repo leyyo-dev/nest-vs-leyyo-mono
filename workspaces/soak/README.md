@@ -233,7 +233,7 @@ The floor of `heapUsed` is flat on both runs (plain row 22.2 to 24.2 MiB, then 2
 
 The per-request garbage cut in `@leyyo/core` 2.0.212 to 2.0.214, as Leyyo's developer reports it, made the start smaller: the plain process begins 35 MiB lower, with a `heapTotal` of 92 MiB instead of 152. It did not change where the process settles under a long load: about 310 MiB at the end of the hour, still well above NestJS's 176 MiB (Express) and 186 MiB (Fastify) of 2026-12-11. The slope of the second half is a little steeper than on 2026-12-11, not flatter.
 
-The NestJS rows were not run again, so a comparison across the two days mixes two states of the same machine: another load average, the power source (this run started on the battery and its switch to power is not recorded), and whatever else ran meanwhile. Differences of a few MiB or a few MiB an hour between the two days are within that.
+The NestJS rows were not run again, so a comparison across the two days mixes two states of the same machine: another load average, the power source (this run started on the battery and its switch to power is not recorded), and whatever else ran meanwhile. Differences of a few MiB or a few MiB an hour between the two days are within that. The idle time after the load is 60 s; V8 gives the memory of a loaded heap back on its own between 60 and 120 s of idle (seen by Leyyo's developer on three core versions), so whether the RSS after the idle time has fallen yet (303 MiB on 2026-12-11, 460 MiB on 2026-12-12 on the equipped row) is timing, not a finding.
 
 ## What each side keeps per request, and where it shows
 
