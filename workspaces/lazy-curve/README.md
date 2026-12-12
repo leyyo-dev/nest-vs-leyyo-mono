@@ -100,8 +100,9 @@ npm test -w @leyyo/nest-vs-leyyo-lazy-curve                         # nvl-t69 to
 
 It prints Markdown tables, with the comparisons of eager against eager, lazy against lazy and a
 worker against a worker, and writes every run, every step and every simulated hour to
-`results/curve-<date>.json` (kept in the repository: `results/curve-2026-12-02.json` holds the
-runs below, `results/curve-2026-12-02-quiet.json` the timings of "Busy against quiet machine";
+`results/curve-<date>.json` (kept in the repository: `results/curve-2026-12-12.json` holds the
+runs of "Results", `results/curve-2026-12-02.json` and `results/curve-2026-12-02-quiet.json` the
+runs of 2026-12-02 and the timings of "Busy against quiet machine";
 `node workspaces/lazy/commands/busy-quiet.cjs` prints both side by side). It needs the Node.js of `.nvmrc` and the root `npm install`.
 
 ## Method
@@ -146,32 +147,33 @@ start and runs each due job with `fireOnTick()` of its `CronJob` (`waitForComple
 every `@Cron`, so the call waits for the run). Both go through `src/clock.ts`, an IPC listener that
 is only active under a parent with an IPC channel; its time of a run is taken inside the process.
 
-## Results (2026-12-02)
+## Results (2026-12-12)
 
-Node.js 26.12.1, macOS arm64, Apple M3 Max; ES modules; `@leyyo/core` 2.0.140, `@leyyo/server`
-2.0.56, `@leyyo/scheduler` 2.0.42; `@nestjs/core` 12.6.3 on Express, `@nestjs/schedule` 12.0.4
+Node.js 24.22.1, macOS arm64, Apple M3 Max; ES modules; `@leyyo/core` 2.0.216, `@leyyo/server`
+2.0.105, `@leyyo/scheduler` 2.0.66; `@nestjs/core` 12.6.3 on Express, `@nestjs/schedule` 12.0.4
 (cron 4.4.0), Piscina 5.3.2; 20 fresh processes per row and pass; median (min–max), a single value
-when every run gave the same. Every run, step and simulated hour: `results/curve-2026-12-02.json`
-(the full tables, as `commands/curve.cjs` prints them, can be rebuilt from it). Other sessions ran
-builds and tests on the machine meanwhile, so the time ranges are wide; a check run of the step
-curve (10 more processes per row) gave medians inside these ranges on every row. One run of the
-`worker_threads` job row ended with exit code 1 and was run again (see "Not measured").
+when every run gave the same. Every run, step and simulated hour: `results/curve-2026-12-12.json`
+(the full tables, as `commands/curve.cjs` prints them, can be rebuilt from it). The run took from
+13:57 to 14:26 local time, on power, alone: the last of four commands of this repository run one
+after another, with a load average of 4.01 at its start (left by the two before it) and 1.67 at
+its end, on 16 cores. The runs of 2026-12-02, on Node.js 26.12.1 and `@leyyo/core` 2.0.140 and
+2.0.141, stay in their files; "Against 2026-12-02" compares them.
 
 ### The step curve
 
 Modules (main thread), the area packages loaded, the heap after `gc()` (main thread) and the RSS
 (the process).
 
-| Row                                                 | Start: first 200   | Start: modules, heap, RSS | Step 5         | Step 10        | Step 20                | Steps 1–20, sum    | Start plus steps 1–20 |
-| --------------------------------------------------- | ------------------ | ------------------------- | -------------- | -------------- | ---------------------- | ------------------ | --------------------- |
-| Leyyo, eager controllers                            | 475 ms (439–531)   | 1,911, 43.0 MB, 210 MB    | 1,911, 43.5 MB | 1,913, 44.5 MB | 1,913, 47.1 MB, 224 MB | 92 ms (77–176)     | 563 ms (527–665)      |
-| Leyyo, `@Lazy()` controllers                        | 163 ms (145–667)   | 137, 15.9 MB, 119 MB      | 515, 22.9 MB   | 774, 30.3 MB   | 1,914, 47.6 MB, 189 MB | 442 ms (397–831)   | 600 ms (555–1,498)    |
-| Leyyo, units (`lazyEntry`)                          | 182 ms (157–392)   | 157, 16.8 MB, 121 MB      | 530, 23.4 MB   | 784, 30.4 MB   | 1,914, 47.3 MB, 188 MB | 471 ms (392–843)   | 655 ms (563–1,042)    |
-| Leyyo, `@Lazy()`, reports and admin `@Isolated()`   | 158 ms (145–771)   | 137, 15.9 MB, 119 MB      | 515, 22.9 MB   | 722, 26.6 MB   | 1,190, 35.7 MB, 205 MB | 584 ms (496–1,240) | 742 ms (644–1,609)    |
-| NestJS, eager modules                               | 625 ms (511–1,223) | 2,577, 46.3 MB, 204 MB    | 2,577, 46.6 MB | 2,579, 47.4 MB | 2,579, 48.6 MB, 214 MB | 64 ms (45–103)     | 690 ms (568–1,306)    |
-| NestJS, `LazyModuleLoader`                          | 260 ms (225–422)   | 864, 19.0 MB, 122 MB      | 1,242, 25.5 MB | 1,501, 32.3 MB | 2,599, 49.0 MB, 185 MB | 431 ms (340–935)   | 685 ms (581–1,218)    |
-| NestJS, lazy, reports and admin in `worker_threads` | 276 ms (208–360)   | 865, 19.0 MB, 121 MB      | 1,243, 25.5 MB | 1,449, 28.6 MB | 1,916, 37.2 MB, 198 MB | 570 ms (505–985)   | 837 ms (737–1,264)    |
-| NestJS, lazy, reports and admin in Piscina          | 246 ms (221–948)   | 879, 19.3 MB, 123 MB      | 1,257, 25.8 MB | 1,463, 28.9 MB | 1,930, 37.5 MB, 200 MB | 596 ms (512–872)   | 867 ms (735–1,494)    |
+| Row                                                 | Start: first 200 | Start: modules, heap, RSS | Step 5         | Step 10        | Step 20                | Steps 1–20, sum  | Start plus steps 1–20 |
+| --------------------------------------------------- | ---------------- | ------------------------- | -------------- | -------------- | ---------------------- | ---------------- | --------------------- |
+| Leyyo, eager controllers                            | 364 ms (358–376) | 1,923, 44.9 MB, 181 MB    | 1,923, 45.4 MB | 1,925, 46.3 MB | 1,925, 48.8 MB, 190 MB | 61 ms (60–77)    | 425 ms (419–452)      |
+| Leyyo, `@Lazy()` controllers                        | 129 ms (127–155) | 149, 17.2 MB, 110 MB      | 527, 24.3 MB   | 786, 31.7 MB   | 1,926, 49.4 MB, 173 MB | 320 ms (316–370) | 448 ms (443–506)      |
+| Leyyo, units (`lazyEntry`)                          | 139 ms (137–142) | 169, 18.1 MB, 112 MB      | 542, 24.8 MB   | 796, 31.8 MB   | 1,926, 49.1 MB, 174 MB | 305 ms (302–337) | 445 ms (440–476)      |
+| Leyyo, `@Lazy()`, reports and admin `@Isolated()`   | 129 ms (127–202) | 149, 17.2 MB, 111 MB      | 527, 24.3 MB   | 734, 28.0 MB   | 1,202, 37.3 MB, 187 MB | 421 ms (415–470) | 550 ms (544–627)      |
+| NestJS, eager modules                               | 426 ms (423–463) | 2,579, 46.9 MB, 187 MB    | 2,579, 47.1 MB | 2,581, 47.9 MB | 2,581, 49.0 MB, 196 MB | 38 ms (35–42)    | 463 ms (461–504)      |
+| NestJS, `LazyModuleLoader`                          | 189 ms (186–229) | 866, 19.2 MB, 111 MB      | 1,244, 25.8 MB | 1,503, 32.6 MB | 2,601, 49.6 MB, 169 MB | 283 ms (280–330) | 473 ms (466–559)      |
+| NestJS, lazy, reports and admin in `worker_threads` | 188 ms (186–195) | 867, 19.2 MB, 111 MB      | 1,245, 25.8 MB | 1,451, 28.9 MB | 1,918, 37.6 MB, 184 MB | 420 ms (413–441) | 609 ms (601–636)      |
+| NestJS, lazy, reports and admin in Piscina          | 190 ms (186–231) | 881, 19.5 MB, 115 MB      | 1,259, 26.1 MB | 1,465, 29.3 MB | 1,932, 37.9 MB, 187 MB | 426 ms (420–470) | 616 ms (609–663)      |
 
 ### A week of the areas
 
@@ -182,34 +184,35 @@ before the weekly call of hour 123.
 
 | Row                                                 | 0 h                    | 1 day                  | 5 days 2 h             | 1 week                 | The weekly call (admin) |
 | --------------------------------------------------- | ---------------------- | ---------------------- | ---------------------- | ---------------------- | ----------------------- |
-| Leyyo, eager controllers                            | 1,911, 43.0 MB, 209 MB | 1,913, 46.0 MB, 220 MB | 1,913, 46.5 MB, 191 MB | 1,913, 47.2 MB, 193 MB | 14.0 ms (12.1–42.7)     |
-| Leyyo, `@Lazy()` controllers                        | 137, 15.9 MB, 119 MB   | 815, 33.5 MB, 180 MB   | 815, 33.9 MB, 166 MB   | 1,488, 42.3 MB, 191 MB | 282.2 ms (117.8–611.1)  |
-| Leyyo, units (`lazyEntry`)                          | 157, 16.8 MB, 121 MB   | 824, 33.5 MB, 181 MB   | 824, 34.0 MB, 167 MB   | 1,496, 42.4 MB, 192 MB | 279.1 ms (126.1–532.3)  |
-| Leyyo, `@Lazy()`, reports and admin `@Isolated()`   | 137, 15.9 MB, 118 MB   | 763, 29.7 MB, 184 MB   | 763, 30.2 MB, 201 MB   | 764, 30.4 MB, 206 MB   | 343.7 ms (171.7–535.3)  |
-| NestJS, eager modules                               | 2,577, 46.3 MB, 203 MB | 2,579, 48.4 MB, 210 MB | 2,579, 48.8 MB, 217 MB | 2,579, 49.5 MB, 211 MB | 13.8 ms (11.6–34.4)     |
-| NestJS, `LazyModuleLoader`                          | 864, 19.0 MB, 120 MB   | 1,542, 34.9 MB, 161 MB | 1,542, 35.4 MB, 169 MB | 2,173, 43.5 MB, 196 MB | 268.0 ms (101.9–573.8)  |
-| NestJS, lazy, reports and admin in `worker_threads` | 865, 19.0 MB, 120 MB   | 1,490, 31.2 MB, 179 MB | 1,490, 31.6 MB, 192 MB | 1,490, 31.7 MB, 207 MB | 354.4 ms (218.7–683.4)  |
-| NestJS, lazy, reports and admin in Piscina          | 879, 19.3 MB, 122 MB   | 1,504, 31.5 MB, 180 MB | 1,504, 32.0 MB, 193 MB | 1,504, 32.1 MB, 207 MB | 367.0 ms (190.6–545.3)  |
+| Leyyo, eager controllers                            | 1,923, 44.9 MB, 181 MB | 1,925, 47.7 MB, 195 MB | 1,925, 48.1 MB, 210 MB | 1,925, 48.8 MB, 214 MB | 11.3 ms (11.0–14.1)     |
+| Leyyo, `@Lazy()` controllers                        | 149, 17.2 MB, 111 MB   | 827, 34.7 MB, 161 MB   | 827, 35.1 MB, 172 MB   | 1,500, 43.8 MB, 196 MB | 101.2 ms (96.8–108.4)   |
+| Leyyo, units (`lazyEntry`)                          | 169, 18.1 MB, 112 MB   | 836, 34.8 MB, 166 MB   | 836, 35.2 MB, 175 MB   | 1,508, 43.9 MB, 197 MB | 100.4 ms (96.0–114.9)   |
+| Leyyo, `@Lazy()`, reports and admin `@Isolated()`   | 149, 17.2 MB, 111 MB   | 775, 31.1 MB, 178 MB   | 775, 31.5 MB, 217 MB   | 776, 31.7 MB, 258 MB   | 161.5 ms (158.6–172.1)  |
+| NestJS, eager modules                               | 2,579, 46.9 MB, 187 MB | 2,581, 48.9 MB, 197 MB | 2,581, 49.3 MB, 221 MB | 2,581, 50.0 MB, 228 MB | 11.1 ms (11.0–11.4)     |
+| NestJS, `LazyModuleLoader`                          | 866, 19.2 MB, 111 MB   | 1,544, 35.2 MB, 150 MB | 1,544, 35.6 MB, 173 MB | 2,175, 44.0 MB, 199 MB | 92.4 ms (88.0–99.8)     |
+| NestJS, lazy, reports and admin in `worker_threads` | 867, 19.2 MB, 111 MB   | 1,492, 31.5 MB, 171 MB | 1,492, 31.9 MB, 226 MB | 1,492, 31.9 MB, 240 MB | 171.8 ms (169.2–200.6)  |
+| NestJS, lazy, reports and admin in Piscina          | 881, 19.5 MB, 115 MB   | 1,506, 31.8 MB, 172 MB | 1,506, 32.3 MB, 227 MB | 1,506, 32.3 MB, 242 MB | 176.2 ms (172.1–180.3)  |
 
 The weekly call is timed with `measure.cjs` preloaded, on one kept-alive connection after
-millions of compressed-clock requests; it is slower than the cold first call of the step curve
-on every lazy row.
+millions of compressed-clock requests; on every lazy row it is slower than the first admin call
+of "The heavy calls" (101.2 against 98.5 ms on Leyyo's `@Lazy()` row, 92.4 against 85.7 ms on
+`LazyModuleLoader`).
 
 ### A week of the jobs
 
 Runs in the week: reminders 1,008, payouts 168, daily-report 7, weekly-export 1 (hour 123).
 
-| Row                                                | 0 h                    | 1 day                  | 1 week                 | First 200 of `/ping` | First run: reminders | payouts              | daily-report         | weekly-export          |
-| -------------------------------------------------- | ---------------------- | ---------------------- | ---------------------- | -------------------- | -------------------- | -------------------- | -------------------- | ---------------------- |
-| Leyyo, job imports its service                     | 1,164, 32.5 MB, 163 MB | 1,166, 34.1 MB, 167 MB | 1,166, 35.4 MB, 175 MB | 377 ms (307–720)     | 5.1 ms (4.2–8.3)     | 2.4 ms (2.0–3.4)     | 5.0 ms (4.5–12.8)    | 16.3 ms (11.9–57.5)    |
-| Leyyo, job takes a unit through `lazyEntry`        | 183, 16.7 MB, 121 MB   | 495, 26.5 MB, 139 MB   | 1,167, 35.5 MB, 176 MB | 175 ms (158–540)     | 18.4 ms (15.9–39.5)  | 36.2 ms (30.3–138.8) | 32.2 ms (28.9–192.4) | 133.2 ms (106.7–483.6) |
-| Leyyo, `scheduler.lazy`                            | 179, 16.6 MB, 120 MB   | 494, 26.5 MB, 139 MB   | 1,167, 35.5 MB, 175 MB | 190 ms (152–537)     | 22.2 ms (17.2–58.1)  | 36.9 ms (30.4–130.7) | 33.9 ms (29.7–130.8) | 134.1 ms (103.7–767.2) |
-| Leyyo, `@Lazy()` jobs                              | 179, 16.8 MB, 121 MB   | 494, 26.7 MB, 140 MB   | 1,167, 35.7 MB, 174 MB | 201 ms (154–580)     | 20.3 ms (17.1–52.2)  | 38.5 ms (31.7–174.5) | 32.9 ms (29.9–61.3)  | 130.3 ms (111.3–692.7) |
-| Leyyo, `@Lazy()`, weekly export `@Isolated()`      | 179, 16.8 MB, 120 MB   | 494, 26.7 MB, 140 MB   | 494, 27.4 MB, 184 MB   | 185 ms (155–543)     | 20.5 ms (16.8–36.5)  | 38.4 ms (31.8–128.7) | 33.5 ms (29.8–65.8)  | 205.6 ms (172.1–478.4) |
-| NestJS, `@Cron` with the service imported          | 1,811, 35.4 MB, 164 MB | 1,813, 36.1 MB, 168 MB | 1,813, 37.0 MB, 176 MB | 474 ms (384–1,085)   | 5.6 ms (3.2–8.2)     | 0.0 ms (0.0–0.1)     | 4.5 ms (3.8–19.7)    | 15.1 ms (11.7–83.6)    |
-| NestJS, `@Cron` with `LazyModuleLoader`            | 871, 20.0 MB, 124 MB   | 1,186, 28.9 MB, 145 MB | 1,817, 37.3 MB, 177 MB | 261 ms (230–731)     | 18.3 ms (14.9–47.4)  | 33.7 ms (28.6–52.3)  | 32.4 ms (28.3–82.7)  | 117.8 ms (102.4–205.2) |
-| NestJS, `@Cron`, weekly export in `worker_threads` | 872, 20.0 MB, 123 MB   | 1,187, 29.0 MB, 145 MB | 1,187, 29.4 MB, 189 MB | 260 ms (226–644)     | 17.1 ms (14.5–52.1)  | 33.6 ms (27.2–125.4) | 33.4 ms (28.7–186.1) | 209.1 ms (171.5–571.4) |
-| NestJS, `@Cron`, weekly export in Piscina          | 886, 20.2 MB, 127 MB   | 1,201, 29.2 MB, 148 MB | 1,201, 29.7 MB, 189 MB | 263 ms (228–422)     | 17.8 ms (14.9–48.4)  | 30.2 ms (26.8–64.7)  | 32.4 ms (28.5–92.7)  | 223.6 ms (177.7–382.3) |
+| Row                                                | 0 h                    | 1 day                  | 1 week                 | First 200 of `/ping` | First run: reminders | payouts             | daily-report        | weekly-export          |
+| -------------------------------------------------- | ---------------------- | ---------------------- | ---------------------- | -------------------- | -------------------- | ------------------- | ------------------- | ---------------------- |
+| Leyyo, job imports its service                     | 1,189, 34.5 MB, 153 MB | 1,191, 36.3 MB, 156 MB | 1,191, 37.5 MB, 167 MB | 282 ms (279–353)     | 4.1 ms (4.0–5.1)     | 1.8 ms (1.7–2.3)    | 4.5 ms (4.4–5.3)    | 10.9 ms (10.7–12.3)    |
+| Leyyo, job takes a unit through `lazyEntry`        | 208, 18.4 MB, 113 MB   | 520, 28.3 MB, 130 MB   | 1,192, 37.6 MB, 167 MB | 147 ms (145–151)     | 14.3 ms (14.2–14.7)  | 26.0 ms (25.6–26.7) | 25.4 ms (25.2–25.8) | 91.4 ms (90.6–109.3)   |
+| Leyyo, `scheduler.lazy`                            | 204, 18.2 MB, 112 MB   | 519, 28.3 MB, 130 MB   | 1,192, 37.6 MB, 164 MB | 145 ms (143–234)     | 15.0 ms (14.8–19.5)  | 26.3 ms (26.0–29.2) | 26.1 ms (25.7–27.6) | 91.8 ms (90.9–97.5)    |
+| Leyyo, `@Lazy()` jobs                              | 204, 18.5 MB, 112 MB   | 519, 28.6 MB, 130 MB   | 1,192, 37.9 MB, 165 MB | 147 ms (145–186)     | 15.1 ms (14.8–18.7)  | 26.5 ms (26.0–31.8) | 26.5 ms (25.7–31.5) | 92.1 ms (90.6–96.2)    |
+| Leyyo, `@Lazy()`, weekly export `@Isolated()`      | 204, 18.5 MB, 113 MB   | 519, 28.6 MB, 129 MB   | 519, 29.3 MB, 186 MB   | 147 ms (144–246)     | 15.1 ms (14.8–19.8)  | 26.5 ms (26.2–29.1) | 26.1 ms (25.8–28.2) | 159.0 ms (157.0–171.5) |
+| NestJS, `@Cron` with the service imported          | 1,813, 35.8 MB, 155 MB | 1,815, 36.6 MB, 157 MB | 1,815, 37.4 MB, 165 MB | 328 ms (322–368)     | 4.4 ms (2.5–5.4)     | 0.0 ms (0.0–0.1)    | 3.7 ms (3.6–4.3)    | 10.5 ms (10.3–11.9)    |
+| NestJS, `@Cron` with `LazyModuleLoader`            | 873, 20.1 MB, 115 MB   | 1,188, 29.1 MB, 133 MB | 1,819, 37.7 MB, 168 MB | 199 ms (196–223)     | 12.4 ms (12.2–18.6)  | 24.6 ms (23.6–27.5) | 24.6 ms (24.3–27.0) | 87.5 ms (83.9–101.1)   |
+| NestJS, `@Cron`, weekly export in `worker_threads` | 874, 20.1 MB, 116 MB   | 1,189, 29.1 MB, 133 MB | 1,189, 29.5 MB, 179 MB | 198 ms (196–236)     | 12.3 ms (12.1–13.3)  | 24.4 ms (23.7–24.7) | 24.5 ms (24.3–24.8) | 155.2 ms (154.0–164.3) |
+| NestJS, `@Cron`, weekly export in Piscina          | 888, 20.4 MB, 116 MB   | 1,203, 29.4 MB, 134 MB | 1,203, 29.9 MB, 179 MB | 200 ms (197–210)     | 12.4 ms (12.1–12.8)  | 24.3 ms (24.0–25.4) | 24.6 ms (24.2–24.9) | 159.5 ms (158.3–190.5) |
 
 The payouts job is synchronous (Stripe's client is made, no call leaves the process); NestJS's
 `fireOnTick` returns at once for it, Leyyo's run still writes its run records.
@@ -222,130 +225,142 @@ process's, the same points and one second after the fifth call.
 
 | Row                                      | Area    | First call             | Calls 2–5              | Main-thread modules | Heap before → peak → after → 1 s | RSS before → peak → after → 1 s → after call 5 |
 | ---------------------------------------- | ------- | ---------------------- | ---------------------- | ------------------- | -------------------------------- | ---------------------------------------------- |
-| Leyyo, `@Lazy()` (main thread)           | admin   | 135.0 ms (120.1–198.3) | 8.0 ms (4.8–26.5)      | 137 → 810           | 15.9 → 28.4 → 24.8 → 24.7 MB     | 119 → 142 → 142 → 142 → 151 MB                 |
-| Leyyo, `@Isolated()`                     | admin   | 191.7 ms (170.0–431.8) | 170.4 ms (150.0–297.8) | 137 → 138           | 15.9 → 21.0 → 16.3 → 16.3 MB     | 118 → 167 → 163 → 162 → 179 MB                 |
-| NestJS, `LazyModuleLoader` (main thread) | admin   | 116.7 ms (101.9–387.9) | 7.7 ms (3.9–33.7)      | 864 → 1,495         | 19.0 → 37.1 → 27.3 → 27.2 MB     | 120 → 148 → 149 → 149 → 160 MB                 |
-| NestJS, `worker_threads`                 | admin   | 211.8 ms (183.8–392.1) | 194.7 ms (165.6–315.6) | 865 → 865           | 19.0 → 19.6 → 19.1 → 19.1 MB     | 121 → 166 → 162 → 162 → 174 MB                 |
-| NestJS, Piscina                          | admin   | 220.0 ms (194.1–345.6) | 193.7 ms (3.6–441.9)   | 879 → 879           | 19.3 → 20.0 → 19.5 → 19.4 MB     | 122 → 168 → 164 → 163 → 176 MB                 |
-| Leyyo, `@Lazy()` (main thread)           | reports | 36.1 ms (32.3–90.3)    | 1.4 ms (0.9–91.9)      | 137 → 190           | 15.9 → 21.5 → 20.1 → 20.0 MB     | 118 → 125 → 126 → 126 → 127 MB                 |
-| Leyyo, `@Isolated()`                     | reports | 95.9 ms (87.6–223.8)   | 80.8 ms (72.3–133.2)   | 137 → 138           | 15.9 → 20.9 → 16.3 → 16.3 MB     | 118 → 152 → 147 → 147 → 165 MB                 |
-| NestJS, `LazyModuleLoader` (main thread) | reports | 33.4 ms (29.8–122.5)   | 1.2 ms (0.7–4.0)       | 864 → 917           | 19.0 → 27.9 → 23.0 → 23.0 MB     | 121 → 128 → 129 → 130 → 131 MB                 |
-| NestJS, `worker_threads`                 | reports | 121.3 ms (110.8–185.6) | 109.2 ms (97.6–266.5)  | 865 → 865           | 19.0 → 19.5 → 19.1 → 19.1 MB     | 120 → 154 → 150 → 150 → 166 MB                 |
-| NestJS, Piscina                          | reports | 124.7 ms (112.4–299.0) | 115.5 ms (1.4–191.7)   | 879 → 879           | 19.3 → 20.0 → 19.5 → 19.5 MB     | 122 → 156 → 152 → 152 → 166 MB                 |
+| Leyyo, `@Lazy()` (main thread)           | admin   | 98.5 ms (94.8–113.8)   | 6.0 ms (4.0–14.6)      | 149 → 822           | 17.2 → 39.8 → 26.3 → 26.1 MB     | 110 → 133 → 133 → 134 → 144 MB                 |
+| Leyyo, `@Isolated()`                     | admin   | 168.0 ms (165.0–184.4) | 147.6 ms (141.8–183.7) | 149 → 150           | 17.2 → 20.1 → 17.6 → 17.6 MB     | 110 → 159 → 159 → 152 → 170 MB                 |
+| NestJS, `LazyModuleLoader` (main thread) | admin   | 85.7 ms (83.8–101.9)   | 6.4 ms (3.7–13.5)      | 866 → 1,497         | 19.2 → 37.0 → 27.7 → 27.6 MB     | 111 → 137 → 138 → 138 → 151 MB                 |
+| NestJS, `worker_threads`                 | admin   | 179.4 ms (175.7–189.6) | 158.6 ms (155.2–186.8) | 867 → 867           | 19.2 → 19.7 → 19.3 → 19.3 MB     | 111 → 159 → 155 → 155 → 169 MB                 |
+| NestJS, Piscina                          | admin   | 181.3 ms (178.6–196.5) | 160.3 ms (2.8–207.4)   | 881 → 881           | 19.5 → 20.1 → 19.6 → 19.6 MB     | 115 → 164 → 159 → 159 → 178 MB                 |
+| Leyyo, `@Lazy()` (main thread)           | reports | 26.1 ms (25.7–28.4)    | 1.5 ms (0.9–4.2)       | 149 → 202           | 17.2 → 27.1 → 21.2 → 21.2 MB     | 111 → 116 → 118 → 118 → 119 MB                 |
+| Leyyo, `@Isolated()`                     | reports | 96.2 ms (94.2–118.9)   | 74.9 ms (72.4–102.8)   | 149 → 150           | 17.2 → 20.2 → 17.6 → 17.6 MB     | 111 → 149 → 149 → 142 → 158 MB                 |
+| NestJS, `LazyModuleLoader` (main thread) | reports | 24.4 ms (24.1–32.4)    | 1.4 ms (0.8–7.1)       | 866 → 919           | 19.2 → 27.6 → 23.1 → 23.1 MB     | 111 → 117 → 118 → 119 → 120 MB                 |
+| NestJS, `worker_threads`                 | reports | 111.4 ms (110.6–134.0) | 91.8 ms (90.8–121.5)   | 867 → 867           | 19.2 → 19.7 → 19.3 → 19.3 MB     | 111 → 148 → 143 → 143 → 153 MB                 |
+| NestJS, Piscina                          | reports | 112.1 ms (111.7–117.0) | 92.5 ms (0.8–121.7)    | 881 → 881           | 19.5 → 20.1 → 19.6 → 19.6 MB     | 112 → 150 → 149 → 145 → 156 MB                 |
 
-The low ends of Piscina's calls 2–5 (3.6 and 1.4 ms) are calls that found the previous thread
+The low ends of Piscina's calls 2–5 (2.8 and 0.8 ms) are calls that found the previous thread
 still alive: an idle thread ends "at once", but not before a call that follows right after.
 
 ### Like with like
 
 (Nest − Leyyo) / Nest of the medians, positive when Leyyo is lower; "equal" where the min–max
-ranges overlap. Every pair and measure is in `results/curve-2026-12-02.json` (`comparisons`). The
-cells marked "(quiet)" changed their verdict in the run on a quieter machine (see "Busy against
-quiet machine"); every other time kept it.
+ranges overlap. Every pair and measure is in `results/curve-2026-12-12.json` (`comparisons`); the
+verdicts that are not "equal" on a time are in bold.
 
-| Part, measure                | Eager: Leyyo / NestJS          | Lazy: `@Lazy()` / `LazyModuleLoader` | Lazy: units / `LazyModuleLoader` | Worker: `@Isolated()` / `worker_threads` | Worker: `@Isolated()` / Piscina |
-| ---------------------------- | ------------------------------ | ------------------------------------ | -------------------------------- | ---------------------------------------- | ------------------------------- |
-| Areas: first 200             | **+15% (+4 to +28)** (quiet)   | **+31% (+19 to +42)** (quiet)        | **+27% (+17 to +38)** (quiet)    | **+31% (+19 to +40)** (quiet)            | **+31% (+19 to +46)** (quiet)   |
-| Areas: modules at start      | +26%                           | +84%                                 | +82%                             | +84%                                     | +84%                            |
-| Areas: heap at start         | +7%                            | +16%                                 | +12%                             | +16%                                     | +17% (+17 to +18)               |
-| Areas: RSS at start          | equal (−3%, −23 to +2)         | equal (+2%, −1 to +5)                | equal (+1%, −3 to +2)            | equal (+2%, −1 to +8)                    | equal (+3%, −1 to +9)           |
-| Areas: modules at step 20    | +26%                           | +26%                                 | +26%                             | +38%                                     | +38%                            |
-| Areas: heap at step 20       | +3%                            | +3%                                  | +3%                              | +4%                                      | +5%                             |
-| Areas: RSS at step 20        | equal (−5%, −30 to +1)         | equal (−2%, −10 to +14)              | equal (−2%, −9 to +5)            | equal (−3%, −8 to +5)                    | equal (−3%, −16 to +6)          |
-| Areas: steps 1–20, sum       | **−69% (−106 to −24)** (quiet) | equal (−3%, −144 to +58)             | equal (−9%, −148 to +58)         | equal (−3%, −145 to +50)                 | equal (+2%, −142 to +43)        |
-| Areas: start plus steps 1–20 | equal (+18%, −17 to +60)       | equal (+12%, −158 to +54)            | equal (+4%, −79 to +54)          | equal (+11%, −118 to +49)                | **+9% (+0 to +22)** (quiet)     |
-| Week: modules, 1 day         | +26%                           | +47%                                 | +47%                             | +49%                                     | +49%                            |
-| Week: heap, 1 day            | +5%                            | +4%                                  | +4%                              | +5%                                      | +6%                             |
-| Week: RSS, 1 day             | equal (−5%, −29 to +17)        | equal (−12%, −25 to +6)              | **−12% (−27 to −3)**             | equal (−3%, −18 to +11)                  | equal (−2%, −23 to +12)         |
-| Week: modules, 1 week        | +26%                           | +32%                                 | +31%                             | +49%                                     | +49%                            |
-| Week: heap, 1 week           | +5%                            | +3%                                  | +3%                              | +4%                                      | +5%                             |
-| Week: RSS, 1 week            | equal (+8%, −32 to +27)        | equal (+3%, −15 to +14)              | equal (+2%, −11 to +20)          | equal (+0%, −59 to +31)                  | equal (+0%, −38 to +34)         |
-| Week: the weekly call        | equal (−2%, −267 to +65)       | equal (−5%, −500 to +79)             | equal (−4%, −422 to +78)         | equal (+3%, −145 to +75)                 | equal (+6%, −181 to +69)        |
+| Part, measure                | Eager: Leyyo / NestJS  | Lazy: `@Lazy()` / `LazyModuleLoader` | Lazy: units / `LazyModuleLoader` | Worker: `@Isolated()` / `worker_threads` | Worker: `@Isolated()` / Piscina |
+| ---------------------------- | ---------------------- | ------------------------------------ | -------------------------------- | ---------------------------------------- | ------------------------------- |
+| Areas: first 200             | **+15% (+11 to +23)**  | **+32% (+17 to +45)**                | **+26% (+24 to +40)**            | equal (+31%, −9 to +35)                  | equal (+32%, −8 to +45)         |
+| Areas: modules at start      | +25%                   | +83%                                 | +80%                             | +83%                                     | +83%                            |
+| Areas: heap at start         | +4%                    | +10%                                 | +6%                              | +10%                                     | +12%                            |
+| Areas: RSS at start          | equal (+3%, −1 to +10) | equal (+1%, −2 to +7)                | equal (−1%, −4 to +5)            | equal (+0%, −5 to +4)                    | equal (+4%, −3 to +6)           |
+| Areas: modules at step 20    | +25%                   | +26%                                 | +26%                             | +37%                                     | +38%                            |
+| Areas: heap at step 20       | +0%                    | +0%                                  | +1%                              | +1%                                      | +2%                             |
+| Areas: RSS at step 20        | equal (+3%, −3 to +11) | equal (−2%, −10 to +6)               | equal (−3%, −7 to +4)            | equal (−2%, −9 to +6)                    | equal (+0%, −7 to +7)           |
+| Areas: steps 1–20, sum       | **−58% (−117 to −42)** | equal (−13%, −32 to +4)              | equal (−8%, −20 to +8)           | equal (−0%, −14 to +6)                   | equal (+1%, −12 to +12)         |
+| Areas: start plus steps 1–20 | **+8% (+2 to +17)**    | equal (+5%, −9 to +21)               | equal (+6%, −2 to +21)           | equal (+10%, −4 to +15)                  | equal (+11%, −3 to +18)         |
+| Week: modules, 1 day         | +25%                   | +46%                                 | +46%                             | +48%                                     | +49%                            |
+| Week: heap, 1 day            | +3%                    | +1%                                  | +1%                              | +1%                                      | +2%                             |
+| Week: RSS, 1 day             | equal (+1%, −4 to +7)  | equal (−7%, −14 to +1)               | −11% (−18 to −3)                 | equal (−4%, −9 to +3)                    | equal (−3%, −8 to +4)           |
+| Week: modules, 1 week        | +25%                   | +31%                                 | +31%                             | +48%                                     | +48%                            |
+| Week: heap, 1 week           | +2%                    | +0%                                  | +0%                              | +1%                                      | +2%                             |
+| Week: RSS, 1 week            | +6% (+4 to +9)         | equal (+2%, −2 to +4)                | equal (+1%, −4 to +2)            | −7% (−10 to −4)                          | −6% (−10 to −2)                 |
+| Week: the weekly call        | equal (−2%, −29 to +3) | equal (−9%, −23 to +3)               | equal (−9%, −31 to +4)           | equal (+6%, −2 to +21)                   | equal (+8%, +0 to +12)          |
 
 | Part, measure                    | Eager: Leyyo / NestJS           | Lazy: `@Lazy()` / `LazyModuleLoader` | Lazy: `scheduler.lazy` / `LazyModuleLoader` | Lazy: `lazyEntry` / `LazyModuleLoader` | Worker: `@Isolated()` / `worker_threads` | Worker: `@Isolated()` / Piscina |
 | -------------------------------- | ------------------------------- | ------------------------------------ | ------------------------------------------- | -------------------------------------- | ---------------------------------------- | ------------------------------- |
-| Jobs: first 200                  | equal (+20%, −88 to +72)        | **+28% (+19 to +38)** (quiet)        | **+28% (+7 to +37)** (quiet)                | **+29% (+14 to +37)** (quiet)          | **+28% (+18 to +35)** (quiet)            | **+28% (+20 to +37)** (quiet)   |
-| Jobs: modules at start           | +36%                            | +79%                                 | +79%                                        | +79%                                   | +79%                                     | +80%                            |
-| Jobs: heap at start              | +8%                             | +16%                                 | +17%                                        | +16%                                   | +16%                                     | +17%                            |
-| Jobs: RSS at start               | equal (+0%, −3 to +5)           | equal (+2%, −1 to +6)                | equal (+3%, +0 to +6)                       | equal (+3%, −1 to +6)                  | equal (+2%, −4 to +7)                    | equal (+5%, −1 to +8)           |
-| Jobs: modules, 1 week            | +36%                            | +36%                                 | +36%                                        | +36%                                   | +58%                                     | +59%                            |
-| Jobs: heap, 1 week               | +4% (+4 to +5)                  | +4%                                  | +5%                                         | +5%                                    | +7%                                      | +8% (+7 to +8)                  |
-| Jobs: RSS, 1 week                | equal (+1%, −10 to +28)         | equal (+2%, −11 to +15)              | equal (+2%, −11 to +12)                     | equal (+1%, −12 to +16)                | equal (+3%, −15 to +15)                  | equal (+3%, −13 to +15)         |
-| Jobs: first run of payouts       | **−5162%** (2.4 against 0.0 ms) | equal (−14%, −510 to +39)            | equal (−9%, −357 to +42)                    | equal (−8%, −385 to +42)               | equal (−14%, −374 to +75)                | equal (−27%, −381 to +51)       |
-| Jobs: first run of weekly-export | equal (−8%, −391 to +86)        | equal (−11%, −576 to +46)            | equal (−14%, −649 to +49)                   | equal (−13%, −372 to +48)              | equal (+2%, −179 to +70)                 | equal (+8%, −169 to +55)        |
+| Jobs: first 200                  | equal (+14%, −10 to +24)        | **+26% (+5 to +35)**                 | equal (+27%, −20 to +36)                    | **+26% (+23 to +35)**                  | equal (+26%, −25 to +39)                 | equal (+26%, −25 to +31)        |
+| Jobs: modules at start           | +34%                            | +77%                                 | +77%                                        | +76%                                   | +77%                                     | +77%                            |
+| Jobs: heap at start              | +4% (+3 to +4)                  | +8%                                  | +9%                                         | +9%                                    | +8%                                      | +9%                             |
+| Jobs: RSS at start               | equal (+2%, −3 to +8)           | equal (+3%, −3 to +8)                | equal (+3%, −3 to +8)                       | equal (+2%, −5 to +7)                  | equal (+2%, −6 to +8)                    | equal (+3%, −6 to +9)           |
+| Jobs: modules, 1 week            | +34%                            | +34%                                 | +34%                                        | +34%                                   | +56%                                     | +57%                            |
+| Jobs: heap, 1 week               | −0%                             | −0%                                  | +0%                                         | +0%                                    | +1%                                      | +2%                             |
+| Jobs: RSS, 1 week                | equal (−1%, −10 to +6)          | equal (+2%, −12 to +7)               | equal (+2%, −11 to +8)                      | equal (+0%, −12 to +7)                 | equal (−4%, −10 to +6)                   | equal (−4%, −10 to +7)          |
+| Jobs: first run of reminders     | equal (+8%, −103 to +26)        | equal (−22%, −54 to +20)             | equal (−21%, −61 to +20)                    | equal (−15%, −21 to +24)               | **−22% (−64 to −11)**                    | **−21% (−64 to −16)**           |
+| Jobs: first run of payouts       | **−5369%** (1.8 against 0.0 ms) | equal (−8%, −35 to +5)               | equal (−7%, −24 to +5)                      | equal (−6%, −13 to +7)                 | **−9% (−23 to −6)**                      | **−9% (−21 to −3)**             |
+| Jobs: first run of daily-report  | **−21% (−48 to −2)**            | equal (−8%, −30 to +5)               | equal (−6%, −14 to +5)                      | equal (−3%, −6 to +7)                  | **−7% (−16 to −4)**                      | **−6% (−17 to −3)**             |
+| Jobs: first run of weekly-export | equal (−4%, −19 to +11)         | equal (−5%, −15 to +10)              | equal (−5%, −16 to +10)                     | equal (−4%, −30 to +10)                | equal (−2%, −11 to +4)                   | equal (+0%, −8 to +18)          |
 
-The other first runs (reminders, daily-report) are equal on every pair, but one in the quiet run:
-reminders on `scheduler.lazy`, where NestJS is ahead, −16% (−42 to −1), 13.9 against 16.1 ms. RSS at 1 h is lower on
-Leyyo beyond the spread on the three lazy job pairs (+4 to +5%) and against Piscina (+7%, and +5%
-at 1 day).
+The RSS of the jobs at 1 h and at 1 day is equal on every pair.
 
-| Heavy calls, measure        | Main thread: `@Lazy()` / `LazyModuleLoader`, admin | reports           | Worker: `@Isolated()` / `worker_threads`, admin | reports      | Worker: `@Isolated()` / Piscina, admin | reports           |
-| --------------------------- | -------------------------------------------------- | ----------------- | ----------------------------------------------- | ------------ | -------------------------------------- | ----------------- |
-| First call                  | equal (−16%)                                       | equal (−8%)       | equal (+9%)                                     | equal (+21%) | equal (+13%)                           | equal (+23%)      |
-| Calls 2–5                   | equal (−4%)                                        | equal (−22%)      | equal (+12%)                                    | equal (+26%) | equal (+12%)                           | equal (+30%)      |
-| Main modules after the call | +46%                                               | +79%              | +84%                                            | +84%         | +84%                                   | +84%              |
-| Heap after the call         | +9% (+9 to +10)                                    | +13% (+12 to +13) | +15%                                            | +15%         | +16% (+16 to +19)                      | +16% (+16 to +17) |
-| Peak RSS during the call    | +4% (+1 to +9)                                     | equal (+2%)       | equal (−1%)                                     | equal (+1%)  | equal (+0%)                            | equal (+2%)       |
-| RSS 1 s after the call      | equal (+5%)                                        | equal (+3%)       | equal (+0%)                                     | equal (+2%)  | equal (+1%)                            | equal (+3%)       |
-| RSS 1 s after call 5        | equal (+5%)                                        | equal (+3%)       | equal (−2%)                                     | equal (+1%)  | equal (−1%)                            | equal (+1%)       |
+| Heavy calls, measure        | Main thread: `@Lazy()` / `LazyModuleLoader`, admin | reports     | Worker: `@Isolated()` / `worker_threads`, admin | reports      | Worker: `@Isolated()` / Piscina, admin | reports           |
+| --------------------------- | -------------------------------------------------- | ----------- | ----------------------------------------------- | ------------ | -------------------------------------- | ----------------- |
+| First call                  | equal (−15%)                                       | equal (−7%) | equal (+6%)                                     | equal (+14%) | equal (+7%)                            | equal (+14%)      |
+| Calls 2–5                   | equal (+7%)                                        | equal (−5%) | equal (+7%)                                     | equal (+18%) | equal (+8%)                            | equal (+19%)      |
+| Main modules after the call | +45%                                               | +78%        | +83%                                            | +83%         | +83%                                   | +83%              |
+| Heap after the call         | +5%                                                | +8%         | +9%                                             | +9%          | +10% (+10 to +13)                      | +10% (+10 to +13) |
+| Peak RSS during the call    | equal (+3%)                                        | equal (+1%) | equal (+0%)                                     | equal (−1%)  | equal (+3%)                            | equal (+0%)       |
+| RSS 1 s after the call      | equal (+4%)                                        | equal (+1%) | equal (+2%)                                     | equal (+1%)  | +4% (+1 to +10)                        | equal (+2%)       |
+| RSS 1 s after call 5        | equal (+5%)                                        | equal (+0%) | equal (−1%)                                     | equal (−3%)  | equal (+5%)                            | equal (−1%)       |
 
 ### What the numbers say
 
-- **Time is equal on every pair in the busy run**, by the rule: the medians of the first 200
-  favour Leyyo (163 against 260 ms lazy, 475 against 625 ms eager), but every pair has a slow run
-  that makes the ranges overlap. On a quieter machine the start is lower on Leyyo beyond the
-  spread on every pair but the eager jobs (+15% to +31%), and NestJS is ahead beyond the spread
-  on the sum of the twenty first calls of the eager rows and on one first job run (see "Busy
-  against quiet machine"). Where the medians favour NestJS: the sum of the twenty first calls (442
-  against 431 ms lazy, 92 against 64 ms eager), the weekly call on the lazy rows (282 against
-  268 ms), most first runs of the lazy jobs (reminders, payouts, weekly-export: 18.3, 33.7 and
-  117.8 ms on NestJS's lazy row against 20.3, 38.5 and 130.3 ms on Leyyo's `@Lazy()` row) and the
-  first admin call on the main thread (116.7 against 135.0 ms). All of them inside the ranges.
-- **Where NestJS is ahead beyond the spread:** in the quiet run, the sum of the twenty first calls
-  on the eager rows (42.4 against 71.5 ms, −69%) and the first reminders run on `scheduler.lazy`
-  (13.9 against 16.1 ms, −16%); in both runs, the first run of the synchronous payouts job on the
-  eager rows (0.0 against 2.1 ms quiet, 2.4 ms busy: Leyyo's run writes its run records); and, in the busy run (the
-  memory was not run again), the RSS after a day of the areas on the unit row (161 against 181 MB, −12%; the `@Lazy()` row's −12% is inside the
-  ranges).
-- **Where Leyyo is lower beyond the spread: modules and heap**, on every pair and at every point:
-  at start +79 to +84% modules and +12 to +17% heap on the lazy and worker pairs, +26% and +7% on
-  the areas eager pair, +36% and +8% on the jobs eager pair; after everything is loaded the gap
-  closes to +26% modules and +3% heap (step 20 of the areas), as on 2026-11-27 the size of the
-  framework under the areas.
+- **The start is lower on Leyyo on every pair by the medians, beyond the spread on five of the
+  eleven.** Beyond the spread: the areas on the eager pair (364 against 426 ms, +15%) and on the
+  two lazy pairs (129 and 139 against 189 ms, +32% and +26%), the jobs on `@Lazy()` jobs and on
+  `lazyEntry` (147 against 199 ms, +26%). The six others are equal through one slow Leyyo run
+  each, with the medians 14% to 32% lower: the areas of the `@Isolated()` row (one run of 202 ms,
+  the others at most 137 ms, against NestJS's 186 to 231 ms), the eager jobs (353 ms, the others
+  at most 318 ms, against 322 to 368 ms), `scheduler.lazy` (234 ms, the others at most 190 ms,
+  against 196 to 223 ms) and the `@Isolated()` jobs (246 ms, the others at most 156 ms).
+- **Where NestJS is ahead beyond the spread:** the sum of the twenty first calls on the eager rows
+  (38 against 61 ms, −58%); the first payouts run on the eager rows (0.0 against 1.8 ms: Leyyo's
+  run writes its run records) and the first daily-report run there (3.7 against 4.5 ms, −21%);
+  on the two worker job pairs, the first runs of reminders, payouts and daily-report (12.3 to 12.4
+  against 15.1 ms, 24.3 to 24.4 against 26.5 ms, 24.5 to 24.6 against 26.1 ms; −6% to −22%),
+  which run on the main thread there as on the lazy rows; the RSS after a day of the areas on the
+  unit row (150 against 166 MB, −11%; the `@Lazy()` row's −7% is inside the ranges); and the RSS
+  after a week of the areas on both worker pairs (240 and 242 against 258 MB, −7% and −6%).
+- **Equal, with NestJS's median lower:** the sum of the twenty first calls on the lazy rows (283
+  against 320 ms on `@Lazy()`, −13%, and 305 ms on units, −8%), the weekly call on the lazy rows
+  (92.4 against 101.2 ms), every first job run on the lazy rows (reminders 12.4 against 14.3 to
+  15.1 ms, weekly-export 87.5 against 91.4 to 92.1 ms) and the first admin and reports call on the
+  main thread (85.7 against 98.5 ms, −15%; 24.4 against 26.1 ms, −7%).
+- **Equal, with Leyyo's median lower:** every call in a worker (`@Isolated()` against
+  `worker_threads` and Piscina: admin 168.0 against 179.4 and 181.3 ms first, reports 96.2 against
+  111.4 and 112.1 ms), the start plus the twenty first calls on the lazy and worker pairs (+5% to
+  +11%).
+- **Where Leyyo is lower beyond the spread besides the start:** the start plus the twenty first
+  calls on the eager rows (425 against 463 ms, +8%), the RSS after a week of the areas on the
+  eager rows (214 against 228 MB, +6%), the RSS one second after an isolated admin call against
+  Piscina (152 against 159 MB, +4%); and modules and heap, on every pair and at every point but
+  the heap after a week of the jobs, which is level (37.5 against 37.4 MB eager, 37.9 against 37.7
+  MB `@Lazy()`): at start +76% to +83% modules and +6% to +12% heap on the lazy and worker pairs,
+  +25% and +4% on the areas eager pair, +34% and +4% on the jobs eager pair; after everything is
+  loaded the gap closes to +25% to +26% modules and 0 to 1% heap (step 20 of the areas), the size
+  of the framework under the areas.
 - **RSS is equal almost everywhere.** It follows what the process touched, both frameworks alike;
-  the lazy jobs at 1 h are 4–7% lower on Leyyo, the areas of the unit row at 1 day 12% higher.
-- **Lazy against eager on one side** (not a headline): Leyyo's `@Lazy()` row starts with 137
-  modules and 15.9 MB against 1,911 and 43.0 MB eager, NestJS's lazy row with 864 and 19.0 MB
-  against 2,577 and 46.3 MB; once all twenty areas are called both lazy rows hold what the eager
-  ones hold (1,914 against 1,913 on Leyyo, 2,599 against 2,579 on NestJS).
+  the exceptions are the four above.
+- **Lazy against eager on one side** (not a headline): Leyyo's `@Lazy()` row starts with 149
+  modules and 17.2 MB against 1,923 and 44.9 MB eager, NestJS's lazy row with 866 and 19.2 MB
+  against 2,579 and 46.9 MB; once all twenty areas are called both lazy rows hold what the eager
+  ones hold (1,926 against 1,925 on Leyyo, 2,601 against 2,581 on NestJS).
 
 ### Does memory come back after a heavy call?
 
 - **On the main thread, never** (`@Lazy()`, units, `lazyEntry`, `scheduler.lazy`, `@Lazy()` jobs,
   `LazyModuleLoader`): after a week the lazy rows hold what the eager ones hold of the areas they
-  called; ExcelJS stays from hour 123 to the end (1,488 modules and 42.3 MB on Leyyo, 2,173 and
-  43.5 MB on NestJS; nvl-t69, nvl-t81, nvl-t71; jobs nvl-t72 to nvl-t74, nvl-t85). The core (`unit.ts`, a ready unit answers every later load at once) and
+  called; ExcelJS stays from hour 123 to the end (1,500 modules and 43.8 MB on Leyyo, 2,175 and
+  44.0 MB on NestJS; nvl-t69, nvl-t81, nvl-t71; jobs nvl-t72 to nvl-t74, nvl-t85). The core (`unit.ts`, a ready unit answers every later load at once) and
   NestJS's `LazyModuleLoader` (a loaded module returns its `ModuleRef`) both keep what they
   loaded, and Node.js's module cache keeps every imported file.
 - **In a worker per call, the main thread gives it back, on both sides.** `@Isolated()` on Leyyo,
   a hand-written `worker_threads` worker and Piscina on NestJS all leave the main thread as it was:
   one module more on Leyyo (the file of the lazy controller that calls `isolated.entry`), none on
   NestJS; the heap after the call within 0.4 MB of the heap before it.
-  Over the week, the isolated rows end at 764 modules and 30.4 MB (Leyyo) and 1,490 / 1,504
-  modules and 31.7 / 32.1 MB (NestJS), against 1,488 and 2,173 on their main-thread lazy rows:
+  Over the week, the isolated rows end at 776 modules and 31.7 MB (Leyyo) and 1,492 / 1,506
+  modules and 31.9 / 32.3 MB (NestJS), against 1,500 and 2,175 on their main-thread lazy rows:
   ExcelJS and PDFKit are never on the main thread (nvl-t83, nvl-t84).
 - **The RSS comes back late, on both sides** (corrected 2026-12-02, see "RSS on Linux"). An
   isolated admin call adds to the process's RSS, against its level before the first call, 26–42 MB
   after the first call and 27–49 MB after five (Linux: medians of 10 processes, `@Isolated()`,
   `worker_threads` and Piscina, glibc and musl, 512 MB and 1 GB; the worker's own V8 isolate and
-  its imports). On macOS, read one second after the call, it was 30 to 50 MB and grew with the
-  first calls (179 MB after five admin calls on Leyyo, 174 MB on `worker_threads`, 176 MB on
-  Piscina, against 151 and 160 MB when the area is loaded once on the main thread). It falls back
+  its imports). On macOS (2026-12-12), read one second after the first call, it is 31 to 44 MB and
+  grows with the next calls (170 MB after five admin calls on Leyyo, 169 MB on `worker_threads`,
+  178 MB on Piscina, against 144 and 151 MB when the area is loaded once on the main thread). It
+  falls back
   once the process is idle: 10–30 s after the last call on Linux and about 60 s on macOS, through
   V8's memory reducer. So a worker per call frees the main thread's heap and module cache at
   once, which keeps later GCs small, and the memory the pod is charged for once the process idles.
 - **Why the week never fell.** In the week the isolated rows end with the highest RSS of the lazy
-  rows (206 and 207 MB against 191 and 196 MB). `curve.cjs` sends the requests of every simulated
+  rows (258 MB on Leyyo, 240 and 242 MB on NestJS, against 196 to 199 MB). `curve.cjs` sends the requests of every simulated
   minute one after the other and the next minute right after them, with no wait (the 31,000
   requests of the week take a few seconds), and reads the last point right after the last minute;
   the admin call of hour 123 is followed by 45 simulated hours of per-minute requests, about a
@@ -353,13 +368,13 @@ at 1 day).
   after which the memory reducer gave the memory back above, so the week reads the worker's memory
   before it can come back. This follows from the script and from the `--no-memory-reducer` probe
   of "RSS on Linux"; a week with idle pauses was not run.
-- **The cost per call:** every call pays the worker's start and its imports: admin about 170 ms
-  on Leyyo and about 194 ms on NestJS's workers, reports 81 against 109–116 ms (calls 2–5,
-  medians; equal by the ranges), against 8 and 1.4 ms on the main thread once loaded. Leyyo's
+- **The cost per call:** every call pays the worker's start and its imports: admin about 148 ms
+  on Leyyo and about 159 to 160 ms on NestJS's workers, reports 75 against 92 to 93 ms (calls 2–5,
+  medians; equal by the ranges), against 6.0 and 1.5 ms on the main thread once loaded. Leyyo's
   worker imports the core (its container, config and context, as the README of `@leyyo/core`
   says: about 55 ms of the 70 ms of a trivial call); the hand-written worker imports nothing but
   the service, yet NestJS's worker rows are not faster. During an isolated call Leyyo's main heap
-  rises by about 5 MB (to 21 MB), NestJS's by under 1 MB, and falls back after it.
+  rises by about 3 MB (to 20 MB), NestJS's by under 1 MB, and falls back after it.
 - **What it takes to write.** Leyyo: `@Isolated()` on the class and `isolated.entry<T>(fqn, url)`
   at the caller (33 lines for admin, the task and its lazy controller), or `@Lazy() @Isolated()`
   on a job, nothing else (13 lines). NestJS has nothing of its own: the hand-written worker needs
@@ -522,7 +537,43 @@ after five; medians of 10, glibc and musl, 512 MB and 1 GB), and a pod that is n
 the limit has to cover the peak of the concurrent isolated calls. The docs say both: memory comes
 back after the worker ends and the process idles, not at once.
 
-### Against 2026-11-27
+### Against 2026-12-02
+
+The runs of 2026-12-02 (`results/curve-2026-12-02.json`, the timings again on a quieter machine in
+`results/curve-2026-12-02-quiet.json`, see "Busy against quiet machine") ran on Node.js 26.12.1,
+`@leyyo/core` 2.0.140 (2.0.141 in the quiet run), `@leyyo/server` 2.0.56 and `@leyyo/scheduler`
+2.0.42; the runs above on Node.js 24.22.1 (the `.nvmrc` since 2026-12-04), `@leyyo/core` 2.0.216,
+`@leyyo/server` 2.0.105 and `@leyyo/scheduler` 2.0.66, with the same NestJS packages. The Node.js
+version changed with them, so a difference on both sides is not a release of either.
+
+- **The start holds a little more on both sides.** Leyyo: 149 modules and 17.2 MB on the `@Lazy()`
+  row against 137 and 15.9 MB, 1,923 and 44.9 MB eager against 1,911 and 43.0 MB, 1,189 and 34.5
+  MB on the plain jobs against 1,164 and 32.5 MB. NestJS: 866 and 19.2 MB against 864 and 19.0 MB,
+  2,579 and 46.9 MB against 2,577 and 46.3 MB. Leyyo's lead in heap at the start of the lazy pairs
+  goes from +12% to +17% down to +6% to +12%.
+- **The times, against the quiet run.** Faster on both sides: the first 200 of the areas 385 → 364
+  ms eager and 136 → 129 ms lazy on Leyyo, 452 → 426 ms and 198 → 189 ms on NestJS; the sum of
+  the twenty first calls 72 → 61 ms eager and 356 → 320 ms lazy on Leyyo, 42 → 38 ms and 299 → 283
+  ms on NestJS; the first admin call on the main thread 111.7 → 98.5 ms on Leyyo, 95.9 → 85.7 ms
+  on NestJS; the first reminders run on `scheduler.lazy` 16.1 → 15.0 ms, on `LazyModuleLoader`
+  13.9 → 12.4 ms. In a worker the admin call is a little slower on both sides (163.2 → 168.0 ms
+  on Leyyo, 172.8 → 179.4 ms on `worker_threads`).
+- **Verdicts that changed.** No longer beyond the spread: the start of the areas on both worker
+  pairs and of the jobs on `scheduler.lazy` and on both worker pairs (each now equal through one
+  slow Leyyo run), the start plus the twenty first calls against Piscina (+9% then, +11% equal
+  now), and NestJS's lead on the first reminders run on `scheduler.lazy` (−16% then, −21% equal
+  now). Now beyond the spread: on Leyyo's side the start plus the twenty first calls of the eager
+  rows (+8%) and the RSS after a week of the eager areas (+6%); on NestJS's side the first
+  daily-report run of the eager rows (−21%), the first reminders, payouts and daily-report runs of
+  both worker job pairs (−6% to −22%) and the RSS after a week of the areas on both worker pairs
+  (−7%, −6%). Unchanged: NestJS ahead on the eager sum of the twenty first calls (−69% then, −58%
+  now) and on the eager payouts run, and on the RSS after a day of the unit row (−12% then, −11%
+  now); Leyyo ahead in modules and heap.
+- **The week of the jobs** ran on `@leyyo/scheduler` 2.0.66, whose memory store keeps at most 100
+  runs per job (2.0.42 kept every run): Leyyo's heap after the week of the plain jobs is 37.5 MB
+  against 37.4 MB on NestJS, where it was 35.4 MB against 37.0 MB on 2026-12-02.
+
+### 2026-12-02 against 2026-11-27
 
 - **Leyyo:** the start is smaller: 137 modules (`@Lazy()`) or 157 (units) against 382, 15.9 MB
   against 17.1 MB; 179 to 183 modules at the start of the lazy jobs against 403–407; the plain
@@ -535,9 +586,9 @@ back after the worker ends and the process idles, not at once.
 - **New:** the eager Leyyo rows, `@Lazy()` controllers and jobs, `lazyEntry` in place of
   `catalog.resolve`, the worker rows, RSS at every point, the comparisons.
 
-### Busy against quiet machine
+### Busy against quiet machine (2026-12-02)
 
-The 2026-12-02 runs above were taken while other sessions built and tested on the machine; every
+The 2026-12-02 runs (`results/curve-2026-12-02.json`) were taken while other sessions built and tested on the machine; every
 pair had a slow run, and it made every time "equal" while the medians differed by up to 43%. The
 timing passes alone were run again the same day without other builds and tests:
 `node workspaces/lazy-curve/commands/curve.cjs --no-build --timing-only --suffix quiet`, with
@@ -790,10 +841,10 @@ config and errors across.
   would add a record store and its database driver to the packages each row holds, which is what
   the topic counts; `@nestjs/schedule` keeps no run records at all. The memory store keeps at most
   `SCHEDULER_MAX_RUNS_PER_JOB` runs per job (100; the oldest ended ones go first), so a pod on it
-  levels off at 100 records per job. The week above was measured on `@leyyo/scheduler` 2.0.42,
-  whose memory store had no count limit and held every run of the compressed week (1,008 of
-  reminders); how much of the heap growth of that week they are was not measured, and the week was
-  not measured again with the limit.
+  levels off at 100 records per job. The week of "Results" was measured on `@leyyo/scheduler`
+  2.0.66, with that limit; the week of 2026-12-02 on 2.0.42, whose memory store had no count limit
+  and held every run of the compressed week (1,008 of reminders). How much of the heap of either
+  week the records are was not measured.
 - **`isolated` and process-only Node.js options.** `@Isolated()` starts its worker with
   `execArgv: process.execArgv` (the README of `@leyyo/core`, "Options"). Node.js refuses some
   options of a process in a worker's `execArgv` given explicitly (`ERR_WORKER_INVALID_EXEC_ARGV`),

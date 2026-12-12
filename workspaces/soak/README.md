@@ -176,6 +176,65 @@ No row slows down as it ages: the answer times of the last tenth are those of th
 
 With the route template both equipped rows add 15 series over the hour, the first scrapes' new status codes. With the address as the label, NestJS grows from 6,538 to 681,553 series and a scrape from 0.6 MB to 64 MB.
 
+## The Leyyo rows again, 2026-12-12 (core 2.0.216)
+
+Measured 2026-12-12, 14:37 to 16:40, `results/soak-2026-12-12.json`, with `node workspaces/soak/commands/measure.cjs --rows leyyo,leyyo-equipped`: the two Leyyo rows only, one run of 60 minutes each, on the same Apple M3 Max, macOS, Node.js 24.22.1; `@leyyo/core` 2.0.216, `@leyyo/server` 2.0.105. Load average about 2.5 at the start and 1.5 at the end. The machine started on its battery and was on power at the end; when it switched is not recorded. The NestJS rows were not run again; the tables above hold them.
+
+### Does the RSS grow?
+
+| Row                                        | RSS at the start | at half time | at the end | highest   | Slope, first half | Slope, second half | After the idle time |
+| ------------------------------------------ | ---------------- | ------------ | ---------- | --------- | ----------------- | ------------------ | ------------------- |
+| Leyyo                                      | 173.2 MiB        | 307.1 MiB    | 310.4 MiB  | 310.4 MiB | +59.24 MiB/h      | +5.98 MiB/h        | 310.4 MiB           |
+| Leyyo, with the rate limit and the metrics | 355.6 MiB        | 455.3 MiB    | 459.4 MiB  | 460.2 MiB | +66.05 MiB/h      | +7.45 MiB/h        | 460.1 MiB           |
+
+### The heap
+
+| Row                                        | `heapUsed` at the start | at the end | Floor, first window | Floor, last window | Floor slope, first half | Floor slope, second half | `heapTotal` start, highest, end | `external` start to end | RSS less `heapTotal` and `external`, start to end |
+| ------------------------------------------ | ----------------------- | ---------- | ------------------- | ------------------ | ----------------------- | ------------------------ | ------------------------------- | ----------------------- | ------------------------------------------------- |
+| Leyyo                                      | 44.9 MiB                | 77.6 MiB   | 25 MiB              | 20.9 MiB           | +12.64 MiB/h            | -18.2 MiB/h              | 91.9, 200.3, 190.5 MiB          | 4.8 to 12 MiB           | 76.5 to 107.9 MiB                                 |
+| Leyyo, with the rate limit and the metrics | 40.3 MiB                | 52.2 MiB   | 40.3 MiB            | 43.7 MiB           | -2.21 MiB/h             | -0.02 MiB/h              | 161.1, 241, 170.9 MiB           | 109.2 to 108.4 MiB      | 85.3 to 180.1 MiB                                 |
+
+### The load each row took
+
+| Row                                        | Sent   | Answered | Failed | Not sent | Unexpected status | p50 / p99, first tenth | p50 / p99, last tenth | Lines logged, start to end of load |
+| ------------------------------------------ | ------ | -------- | ------ | -------- | ----------------- | ---------------------- | --------------------- | ---------------------------------- |
+| Leyyo                                      | 900000 | 900000   | 0      | 0        | none              | 1.1 / 2.9 ms           | 1.1 / 2.7 ms          | 4                                  |
+| Leyyo, with the rate limit and the metrics | 900000 | 900000   | 0      | 0        | none              | 1.3 / 3.5 ms           | 1.3 / 3 ms            | 5                                  |
+
+The statuses, per kind of request:
+
+| Row                                        | list          | read          | write        | unknown bike | no route     | refused write |
+| ------------------------------------------ | ------------- | ------------- | ------------ | ------------ | ------------ | ------------- |
+| Leyyo                                      | 200 × 450,000 | 200 × 225,000 | 201 × 90,000 | 404 × 45,000 | 404 × 45,000 | 422 × 45,000  |
+| Leyyo, with the rate limit and the metrics | 200 × 450,000 | 200 × 225,000 | 201 × 90,000 | 404 × 45,000 | 404 × 45,000 | 422 × 45,000  |
+
+### What a scrape holds, first to last
+
+| Row                                        | Scrapes | Series, first scrape | Series, last scrape | `http_server_*` series, first | last | Bytes of a scrape, first | last  |
+| ------------------------------------------ | ------- | -------------------- | ------------------- | ----------------------------- | ---- | ------------------------ | ----- |
+| Leyyo, with the rate limit and the metrics | 242     | 194                  | 209                 | 77                            | 92   | 27826                    | 30242 |
+
+### Against the run of 2026-12-11 (core 2.0.196)
+
+| Row             | Figure                    | 2026-12-11, core 2.0.196 | 2026-12-12, core 2.0.216 |
+| --------------- | ------------------------- | ------------------------ | ------------------------ |
+| Leyyo           | RSS at the start          | 208 MiB                  | 173 MiB                  |
+| Leyyo           | RSS at the end            | 307 MiB                  | 310 MiB                  |
+| Leyyo           | RSS slope, second half    | +3.7 MiB/h               | +6.0 MiB/h               |
+| Leyyo           | `heapTotal` at the start  | 152 MiB                  | 92 MiB                   |
+| Leyyo           | p50, first and last tenth | 1.1 and 1.1 ms           | 1.1 and 1.1 ms           |
+| Leyyo, equipped | RSS at the start          | 356 MiB                  | 356 MiB                  |
+| Leyyo, equipped | RSS at the end            | 452 MiB                  | 459 MiB                  |
+| Leyyo, equipped | RSS slope, second half    | +5.1 MiB/h               | +7.5 MiB/h               |
+| Leyyo, equipped | RSS after the idle time   | 303 MiB                  | 460 MiB                  |
+| Leyyo, equipped | p50, first and last tenth | 1.3 and 1.0 ms           | 1.3 and 1.3 ms           |
+
+The floor of `heapUsed` is flat on both runs (plain row 22.2 to 24.2 MiB, then 25.0 to 20.9 MiB), the series of a scrape are the same (194 to 209), and no request failed.
+
+The per-request garbage cut in `@leyyo/core` 2.0.212 to 2.0.214, as Leyyo's developer reports it, made the start smaller: the plain process begins 35 MiB lower, with a `heapTotal` of 92 MiB instead of 152. It did not change where the process settles under a long load: about 310 MiB at the end of the hour, still well above NestJS's 176 MiB (Express) and 186 MiB (Fastify) of 2026-12-11. The slope of the second half is a little steeper than on 2026-12-11, not flatter.
+
+The NestJS rows were not run again, so a comparison across the two days mixes two states of the same machine: another load average, the power source (this run started on the battery and its switch to power is not recorded), and whatever else ran meanwhile. Differences of a few MiB or a few MiB an hour between the two days are within that.
+
 ## What each side keeps per request, and where it shows
 
 | What                                 | Leyyo                                                                                                                                                                                   | NestJS                                                                                                                              | Where it shows                                            | Tests                        |
@@ -253,7 +312,8 @@ The measurement is `commands/measure.cjs` (712 lines, no dependency); the suite'
   limit counts a path no route takes.
 - **Equal: with the route template as the label the series stay as they are** (nvl-t961,
   nvl-t964). On NestJS that is the team's code; on Leyyo it is the server's.
-- The rows of the hour, the level of the RSS among them, are in "Results".
+- The rows of the hour, the level of the RSS among them, are in "Results" (2026-12-11) and, for
+  the two Leyyo rows, in "The Leyyo rows again, 2026-12-12 (core 2.0.216)".
 
 ## Findings against Leyyo
 
