@@ -330,6 +330,19 @@ per route did not move: 398 µs and 210 µs on Leyyo against 220 µs and 109 µs
 152 µs on Fastify. The RSS at the first answer is 6 to 9 MB lower on Leyyo (105 and 126 MB as
 `tsc` output, 99 and 119 MB bundled), per route still about twice Express's (145 against 66 KB).
 
+### Again on `@leyyo/core` 2.0.229
+
+2026-12-13 12:46, load 3.2 to 3.0, `@leyyo/core` 2.0.229 and `@leyyo/server` 2.0.110; 2.0.229 reads
+the decorators of a member faster and skips the conflict checks of decorators that are in no
+conflict (server-533). Every run in `results/cold-start-2026-12-13.json`. Per route, start to the
+first answer: Leyyo 363 µs as `tsc` output and 203 µs bundled (398 and 210 on 2.0.226), against
+211 µs and 118 µs on Express (220 and 109) and 243 µs and 154 µs on Fastify (272 and 152). The
+`tsc` output gains 20 to 35 µs a route on Leyyo against the run above; the NestJS rows moved too,
+so part of it is the machine, and one run of 20 starts a row does not separate it. The cost per
+route stays NestJS's lead, about 1.7 times Express's. The whole start: Leyyo 133 ms and 188 ms
+for 50 and 200 routes as `tsc` output, 104 ms and 135 ms bundled; NestJS on Express 202 ms and
+233 ms, 143 ms and 161 ms bundled.
+
 ### What the numbers say
 
 A range counts every run, so one slow run of twenty is enough to make two rows overlap, and the

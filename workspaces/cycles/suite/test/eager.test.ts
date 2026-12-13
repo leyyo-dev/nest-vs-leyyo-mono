@@ -218,8 +218,9 @@ describe('a cycle through eager resolution', () => {
         // Only `leyyo gen` warned: the start says nothing, on a developer machine either, where
         // an application without any records is warned.
         const quiet = await shared.apps.start('leyyo', shared.entry, { IS_LOCAL: 'true' });
+        // The line may follow the port by a few milliseconds; stopping at once could cut it.
+        assert.match(await quiet.outputMatching(/application started/), /application started/);
         await quiet.stop();
-        assert.match(quiet.output, /application started/);
         assert.doesNotMatch(quiet.output, /DeveloperWarning|records\.missing|without an FQN/);
       } finally {
         bare.remove();
