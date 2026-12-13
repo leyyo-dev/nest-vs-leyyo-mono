@@ -6,8 +6,8 @@ import { mailTemplates } from '../shop/mail-templates.ts';
 import { WelcomeMailInput } from './customer.dto.ts';
 
 /**
- * The worker with the step forgotten: it sets the stored language as it is, without asking the
- * language policy whether the service accepts it.
+ * The worker with the wrong call: it sets the stored language with `callLanguage.set`, which
+ * throws for a tag the service does not accept, instead of `callLanguage.prefer`.
  */
 @Worker()
 export class SetLanguageMailWorker {

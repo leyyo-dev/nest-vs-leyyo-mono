@@ -10,7 +10,7 @@ import { entityBikes } from './bike.repo.ts';
 import { Bike } from './bike.ts';
 import { SaleConfig } from './sale.config.ts';
 
-/** Serves `BikeApi` from the repository, and two routes of its own that sell a bike. */
+/** Serves `BikeApi` from the repository, and three routes of its own that sell a bike. */
 @Controller()
 @Public()
 export class BikeController extends EntityController(BikeApi, Bike) {
@@ -32,5 +32,20 @@ export class BikeController extends EntityController(BikeApi, Bike) {
     const bike = await entityBikes.get(input.id);
     await pause(config.get(SaleConfig).pauseMs);
     return entityBikes.update(input.id, { stock: bike.stock - 1 }, { revision: bike._revision });
+  }
+
+  /**
+   * The same sale worked out from the record as the store holds it (`change`): on a conflict the
+   * record is read again and the sale worked out again, so no sale is lost and none is refused
+   * while the repository's tries last.
+   */
+  @Post('/:id/sell-changed')
+  @Input(EntityBikeIdDto)
+  @Output(Bike)
+  async sellChanged(input: EntityBikeIdDto): Promise<Bike> {
+    return entityBikes.change(input.id, async (bike) => {
+      await pause(config.get(SaleConfig).pauseMs);
+      return { stock: bike.stock - 1 };
+    });
   }
 }

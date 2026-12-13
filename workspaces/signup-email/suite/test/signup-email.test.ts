@@ -261,7 +261,7 @@ const jobFailures = (output: string): JobFailure[] =>
     });
 
 /** What `@leyyo/template` 2.0.18 and later log for a `{{#t}}` text the call's language lacks. */
-const TEXT_MISSING = 'a template text is missing in the language of the call';
+const TEXT_MISSING = 'a text is missing in the language of the call';
 const WELCOME_ROOT = 'velo.shop.WelcomeMail';
 
 /**
@@ -284,7 +284,7 @@ const warningsNaming = (output: string, words: readonly string[]): unknown[] =>
 
 /** The warning of the template for a text of the welcome mail that `language` lacks. */
 const textMissing = (key: string, language: string, shownIn?: string): unknown[] => [
-  'leyyo.template.TemplateHelpers',
+  'leyyo.common-i18n.Texts',
   'warn',
   TEXT_MISSING,
   {
@@ -292,10 +292,7 @@ const textMissing = (key: string, language: string, shownIn?: string): unknown[]
     key,
     language,
     ...(shownIn === undefined ? {} : { shownIn }),
-    hint:
-      shownIn === undefined
-        ? 'The template shows the key itself.'
-        : `The template shows the ${shownIn} text.`,
+    hint: shownIn === undefined ? 'The key itself is shown.' : `The ${shownIn} text is shown.`,
     fix: `Add "${key}" under "${WELCOME_ROOT}" to src/assets/i18n/${language}.json (or to the text server).`,
   },
 ];

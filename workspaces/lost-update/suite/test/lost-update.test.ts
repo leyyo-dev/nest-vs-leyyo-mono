@@ -623,7 +623,7 @@ describe.skipIf(HOST === undefined)('a lost update on PostgreSQL', () => {
     );
 
     test(
-      '[nvl-t716] the Leyyo entity repository, read then update, with two sales that overlap: with the revision that was read the second sale is 409 RevisionConflictError and the stock is right; without it both answer 201 and one sale is lost. With 20 at once: with the revision one sale is 201, 19 are 409 and the stock is 99; without it all 20 answer 201 and the stock is 99, 19 sales lost with no error',
+      '[nvl-t716] the Leyyo entity repository, read then update, with two sales that overlap: with the revision that was read the second sale is 409 RevisionConflictError and the stock is right; without it both answer 201 and one sale is lost. With 20 at once: with the revision one sale is 201, 19 are 409 and the stock is 99; without it all 20 answer 201 and the stock is 99, 19 sales lost with no error. With `change` the two that overlap both land (stock 98), six at once all land, and of 20 at once every sale that answers 201 is in the stock and the rest are 409',
       async () => {
         /** Two sales, the second sent while the first is between its read and its write. */
         const overlap = async (route: string): Promise<{ statuses: number[]; stock: unknown }> => {
@@ -669,6 +669,29 @@ describe.skipIf(HOST === undefined)('a lost update on PostgreSQL', () => {
         assert.equal(after['stock'], FULL_STOCK - 1);
         // A write that changes nothing moves no revision, so the 19 that lost the race leave no trace.
         assert.equal(after['revision'], 2);
+
+        // `change` (`@leyyo/entity` 2.0.98) works the sale out from the record as the store holds
+        // it, and on a conflict reads it again and works it out again: the two that overlap both
+        // land, and no sale is lost.
+        assert.deepEqual(await overlap('sell-changed'), { statuses: [201, 201], stock: 98 });
+        // As many at once as the repository has tries for: every sale lands.
+        const sure = await seedEntity(FULL_STOCK);
+        const sureSales = await atOnce(SURE_AT_ONCE, () =>
+          call(leyyo, 'POST', `/entity/bikes/${sure.id}/sell-changed`),
+        );
+        assert.deepEqual(statusesOf(sureSales), { 201: SURE_AT_ONCE });
+        assert.equal(fieldsOf(await entityOf(sure.id))['stock'], FULL_STOCK - SURE_AT_ONCE);
+        // 20 at once: the tries run out for some, which answer 409 instead of losing their sale;
+        // the stock is right for every 201.
+        const many = await seedEntity(FULL_STOCK);
+        const manySales = await atOnce(AT_ONCE, () =>
+          call(leyyo, 'POST', `/entity/bikes/${many.id}/sell-changed`),
+        );
+        const counted = statusesOf(manySales);
+        const sold = counted[201] ?? 0;
+        assert.equal(sold + (counted[409] ?? 0), AT_ONCE, JSON.stringify(counted));
+        assert.ok(sold >= SURE_AT_ONCE, JSON.stringify(counted));
+        assert.equal(fieldsOf(await entityOf(many.id))['stock'], FULL_STOCK - sold);
       },
       TEST_TIMEOUT_MS,
     );

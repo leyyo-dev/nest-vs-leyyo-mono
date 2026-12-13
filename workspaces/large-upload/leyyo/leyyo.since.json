@@ -11,7 +11,6 @@
   "velo.shop.PrjConfig.host": "2.0.0",
   "velo.shop.PrjConfig.port": "2.0.0",
   "velo.shop.ShopConfig": "2.0.0",
-  "velo.shop.ShopConfig.chunkDir": "2.0.0",
   "velo.shop.ShopConfig.videoDir": "2.0.0",
   "velo.shop.VideoContent": "2.0.0",
   "velo.shop.VideoContent.mediaType": "2.0.0",

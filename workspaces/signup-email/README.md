@@ -57,7 +57,7 @@ The rows below say what was measured before.
 | ---------------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Leyyo                        | `leyyo/src/main.ts`        | `@leyyo/queue` on pg-boss, the job added with `{ tx }` in the transaction of the customer into the outbox of `@leyyo/outbox` on `@leyyo/outbox-sql` (`OutboxSql.create().configure({ sql: 'main' }).attach()`, the way of the queue README since `@leyyo/queue` 2.0.69), `@leyyo/email` over SMTP, a Mustache template with `{{#t}}` texts, as the READMEs of the packages give them |
 | Leyyo with i18n-locale       | `leyyo/src/locale.main.ts` | the same application plus `locales.configure({ allowed: ['en', 'tr'] }); locales.attach();` of `@leyyo/i18n-locale` (three more lines)                                                                                                                                                                                                                                               |
-| Leyyo, language set directly | `leyyo/src/set.main.ts`    | the row above with a worker that calls `callLanguage.set(data.language)` instead of asking `languagePolicy.negotiate` first; only nvl-t616 runs it                                                                                                                                                                                                                                   |
+| Leyyo, language set directly | `leyyo/src/set.main.ts`    | the row above with a worker that calls `callLanguage.set(data.language)` instead of `callLanguage.prefer(data.language)`; only nvl-t616 runs it                                                                                                                                                                                                                                      |
 | Leyyo, job added directly    | `leyyo/src/direct.main.ts` | the Leyyo row as it was measured up to `@leyyo/queue` 2.0.66, the "before" of the outbox: no outbox, the controller writes the customer and then adds the job; nvl-t617 and nvl-t618 run it                                                                                                                                                                                          |
 | Leyyo, outbox line forgotten | `leyyo/src/memory.main.ts` | the Leyyo row without the `OutboxSql` line of its entry, the controller still adding the job with `{ tx }`; only nvl-t621 runs it                                                                                                                                                                                                                                                    |
 | NestJS                       | `nest/src/main.ts`         | the documented stack: `@nestjs/outbox` on PostgreSQL (through `@nestjs/typeorm`), `@nestjs/mail` with its `SmtpTransport` and `FileTemplateEngine`, `@nestjs/i18n`                                                                                                                                                                                                                   |
@@ -97,12 +97,14 @@ The warning of NestJS for the missing text (nvl-t605):
 WARN [I18nService] Missing translation "mail.footer" for locale "tr"; using "en"
 ```
 
-and of Leyyo with `@leyyo/i18n-locale`, since `@leyyo/template` 2.0.18 (the parts of its JSON line
-the suite reads; the plain row has the same line without `shownIn`, its hint `The template shows
-the key itself.`):
+and of Leyyo with `@leyyo/i18n-locale`, since `@leyyo/template` 2.0.19 with `@leyyo/common-i18n`
+2.0.59, where the `t` helper shows a text through `texts.show` and the warning comes from there
+(the parts of its JSON line the suite reads; the plain row has the same line without `shownIn`,
+its hint `The key itself is shown.`; in 2.0.18 the logger was `leyyo.template.TemplateHelpers`
+and the message `a template text is missing in the language of the call`):
 
 ```text
-"level":"warn","logger":"leyyo.template.TemplateHelpers","message":"a template text is missing in the language of the call","fields":{"root":"velo.shop.WelcomeMail","key":"footer","language":"tr","shownIn":"en","hint":"The template shows the en text.","fix":"Add \"footer\" under \"velo.shop.WelcomeMail\" to src/assets/i18n/tr.json (or to the text server)."}
+"level":"warn","logger":"leyyo.common-i18n.Texts","message":"a text is missing in the language of the call","fields":{"root":"velo.shop.WelcomeMail","key":"footer","language":"tr","shownIn":"en","hint":"The en text is shown.","fix":"Add \"footer\" under \"velo.shop.WelcomeMail\" to src/assets/i18n/tr.json (or to the text server)."}
 ```
 
 Plain Leyyo has no fallback language: `{{#t}}velo.shop.WelcomeMail:footer{{/t}}` renders the key's
@@ -306,11 +308,11 @@ Files and lines without blank lines and comments, of `src/` of each application.
 |                         | Leyyo | Leyyo with i18n-locale | NestJS |
 | ----------------------- | ----- | ---------------------- | ------ |
 | TypeScript files        | 12    | 12                     | 10     |
-| TypeScript lines        | 193   | 196                    | 215    |
+| TypeScript lines        | 190   | 193                    | 215    |
 | template and text files | 3     | 3                      | 3      |
 | template and text lines | 18    | 18                     | 14     |
 
-The parts, in lines: on Leyyo the DTOs 38, the controller 35, the dispatcher 11, the worker 27, the
+The parts, in lines: on Leyyo the DTOs 38, the controller 35, the dispatcher 11, the worker 24, the
 store 14, the list of failed mails 21, the start and setup files 47; on NestJS the module 55, the
 entity and the DTO 23, the controller 12, the service 31, the mailable 21, the handler 32, the list
 of failed mails 22, the environment and the start 19. The Leyyo application reads its connections
@@ -394,9 +396,11 @@ topic therefore depends on class-validator `^0.14.4`, a copy of its own.
 1. Narrower since `@leyyo/template` 2.0.18: a missing translation is still mailed as its key,
    `<p>footer</p>` (nvl-t605), and for a language without texts the whole mail is keys,
    `<h1>greeting</h1><p>body</p><p>footer</p>` (nvl-t606), but each is warned about once per text
-   and language in a process (`a template text is missing in the language of the call`, with the
+   and language in a process (`a text is missing in the language of the call`, with the
    key, the language and the file to add it to), also on the row with `@leyyo/i18n-locale`, whose
-   line says `shownIn: en`. Up to 2.0.17 no line was logged on either row. A text read with
+   line says `shownIn: en`. Up to 2.0.17 no line was logged on either row. Since 2.0.19 the line
+   comes from `texts.show` of `@leyyo/common-i18n` 2.0.59 (template-85), so a text shown outside
+   a template can be warned about the same way. A text read with
    `texts.find` outside a template (the subject) is not warned about (read in the source of
    2.0.18; the suite asserts that no line names `subject`).
 2. Fixed in `@leyyo/queue` 2.0.65: the last failed try is logged as `a job failed and is not tried
@@ -418,8 +422,11 @@ here`) ends the tries of its job at the first one (nvl-t610), as every error of 
    (nvl-t612).
 6. With `@leyyo/i18n-locale`, `callLanguage.set('de')` in a worker throws
    `leyyo.core.DeveloperError` (`leyyo.core.language.invalid`, "Not a language the service accepts:
-   de"); the job is tried four times, given up, and the customer gets no mail (nvl-t616). A worker has to call
-   `languagePolicy.negotiate` first; the READMEs of the queue and the template do not say so.
+   de"); the job is tried four times, given up, and the customer gets no mail (nvl-t616). Since
+   `@leyyo/core` 2.0.227 a worker calls `callLanguage.prefer(data.language)`: the accepted tag,
+   else the nearest one, else none, and it never throws for the tag; the sample's worker does
+   (it called `languagePolicy.negotiate` and then `set` before). `set` stays strict for a tag
+   that code has checked, so the worker of the row "language set directly" still fails.
 7. Fixed in the README of `@leyyo/queue` 2.0.65, whose worker sample has `@Output('undefined')`
    (read, not run). The sample up to 2.0.64 (`@OnJob`, `@Input`, a method returning
    `Promise<void>`) did not start: `leyyo.core.handler.untyped-output`, "The output of

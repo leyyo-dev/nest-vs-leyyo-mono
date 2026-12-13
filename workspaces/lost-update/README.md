@@ -168,17 +168,18 @@ builds that statement by hand (10 lines); TypeORM writes it.
 
 The stock is 100; 20 requests sell one bike each.
 
-| Row                                                             | Answers           | Stock afterwards             | Test     |
-| --------------------------------------------------------------- | ----------------- | ---------------------------- | -------- |
-| Leyyo, statements: read, `stock - 1`, write                     | 20 × 201          | above 80: sales lost         | nvl-t713 |
-| NestJS, `findOneBy`, `stock -= 1`, `save`                       | 20 × 200          | above 80: sales lost         | nvl-t713 |
-| NestJS, the same with `@VersionColumn`                          | 20 × 200          | above 80: sales lost         | nvl-t713 |
-| Leyyo, one statement, `SET stock = stock - 1`                   | 20 × 201          | 80                           | nvl-t714 |
-| NestJS, `repository.decrement`                                  | 20 × 200          | 80                           | nvl-t714 |
-| Leyyo, `@Transactional()` and `FOR UPDATE`                      | 20 × 201          | 80                           | nvl-t715 |
-| NestJS, `transaction` and `pessimistic_write`                   | 20 × 200          | 80                           | nvl-t715 |
-| Leyyo, entity, `repo.get` then `repo.update(..., { revision })` | 1 × 201, 19 × 409 | 99: one sale, and 19 told so | nvl-t716 |
-| Leyyo, entity, `repo.get` then `repo.update(...)`, no revision  | 20 × 201          | **99: 19 sales lost**        | nvl-t716 |
+| Row                                                                     | Answers           | Stock afterwards              | Test     |
+| ----------------------------------------------------------------------- | ----------------- | ----------------------------- | -------- |
+| Leyyo, statements: read, `stock - 1`, write                             | 20 × 201          | above 80: sales lost          | nvl-t713 |
+| NestJS, `findOneBy`, `stock -= 1`, `save`                               | 20 × 200          | above 80: sales lost          | nvl-t713 |
+| NestJS, the same with `@VersionColumn`                                  | 20 × 200          | above 80: sales lost          | nvl-t713 |
+| Leyyo, one statement, `SET stock = stock - 1`                           | 20 × 201          | 80                            | nvl-t714 |
+| NestJS, `repository.decrement`                                          | 20 × 200          | 80                            | nvl-t714 |
+| Leyyo, `@Transactional()` and `FOR UPDATE`                              | 20 × 201          | 80                            | nvl-t715 |
+| NestJS, `transaction` and `pessimistic_write`                           | 20 × 200          | 80                            | nvl-t715 |
+| Leyyo, entity, `repo.get` then `repo.update(..., { revision })`         | 1 × 201, 19 × 409 | 99: one sale, and 19 told so  | nvl-t716 |
+| Leyyo, entity, `repo.get` then `repo.update(...)`, no revision          | 20 × 201          | **99: 19 sales lost**         | nvl-t716 |
+| Leyyo, entity, `repo.change(id, (bike) => ({ stock: bike.stock - 1 }))` | 6 × 201, 14 × 409 | 94: six sales, and 14 told so | nvl-t716 |
 
 - **Read, compute, write in the handler loses sales on both sides, and every answer is a
   success** (nvl-t713). In the runs here most of the 20 sales were lost on each row (17 and more).
@@ -191,6 +192,13 @@ The stock is 100; 20 requests sell one bike each.
   stock is right (nvl-t716): of 20 sales that all read stock 100, one is 201, 19 are 409, the
   stock is 99. The handler, or the client, has to try again; a write that names a revision is
   never tried again by the repository.
+- **`repo.change` (`@leyyo/entity` 2.0.98) works the sale out from the record as the store
+  holds it, and tries again itself** (nvl-t716): on a conflict it reads the record again and runs
+  the function again. Two sales that overlap both land (stock 98); six at once, as many as the
+  repository has tries for, all land (stock 94); of 20 at once, each holding its try 400 ms, six
+  were 201 and fourteen 409 in each of three runs, and the stock was 94: no sale is lost, and the
+  ones the tries could not fit are told so. NestJS has no such method; its answers are the
+  database's own (nvl-t714, nvl-t715).
 - **Forgetting `{ revision }` in such a handler loses the sales, and since `@leyyo/entity` 2.0.73
   every one of them is answered 201** (nvl-t716). Two sales that overlap, the second read made
   before the first write and its write after it: with the revision the second is 409 and the
@@ -314,7 +322,7 @@ The suite holds `SELECT ... FOR UPDATE` on the row in a transaction of its own.
 Lines without blank lines and comments. Both applications share their setup among the rows: Leyyo
 `shop/` (28 lines) and `main.ts` (14), the DTOs (44) and the repository of statements (59); NestJS
 the module (40), the DTOs (18), `database.ts` (9) and `main.ts` (3), and the shared `bootstrap` of
-`workspaces/shared` (17 lines, not counted). Totals: Leyyo 21 files, 373 lines; NestJS 16 files,
+`workspaces/shared` (17 lines, not counted). Totals: Leyyo 21 files, 382 lines (373 before the sale with `change`, 9 lines); NestJS 16 files,
 362 lines.
 
 | Row                      | Its own files                                                                                                                                                    | Of that, against a lost update                                                                                                                                                                                                                     |
@@ -391,7 +399,10 @@ only when they are served. With 2.0.41 the start asked for a provider with a sch
    stock 99, where 2.0.72 answered 409 to most. The retry that makes an unconditional `PATCH`
    land writes the stale value the handler computed. Nothing warns that the handler read a
    revision and wrote without it. `requireRevision` (on `@leyyo/entity-http` 2.0.46; 2.0.44 had no such setting) makes the
-   revision required on the routes (428, nvl-t706), not on the repository's methods.
+   revision required on the routes (428, nvl-t706), not on the repository's methods. Since `@leyyo/entity` 2.0.98 the
+   repository has `change(id, (current) => changes)` for such a handler, and its README says that
+   `update` without a revision is last-write-wins; a handler that reads first and calls `update`
+   still loses sales without a word.
 6. **Fixed in `@leyyo/entity-http` 2.0.44: an `EntityController` with five `@Public()` routes
    starts without a security provider.** With 2.0.41 the start failed, first with
    `leyyo.security.provider.none` ("BikeController uses security, but no security provider is

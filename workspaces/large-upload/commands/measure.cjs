@@ -181,7 +181,8 @@ class Workdir {
     this.videos = path.join(root, 'videos');
     this.temp = path.join(root, 'leyyo-temp');
     this.buckets = path.join(root, 'leyyo-buckets');
-    this.chunks = path.join(root, 'leyyo-chunks');
+    this.chunkStores = path.join(root, 'leyyo-chunks');
+    this.chunks = path.join(this.chunkStores, 'main');
     this.tus = path.join(root, 'nest-tus');
   }
 
@@ -203,8 +204,8 @@ class Workdir {
       return [
         ...filesOf(path.join(this.buckets, 'videos')),
         ...filesOf(path.join(this.buckets, '.leyyo-tmp')).filter((f) => f.name.startsWith('mp-') && !f.name.endsWith('.json')),
-        // The chunks that wait for a whole part, in the chunk store of the sample.
-        ...filesOf(this.chunks).filter((f) => f.name.endsWith('.chunk')),
+        // The chunks that wait for a whole part, in the chunk store `main` of `@leyyo/file-chunked-files`.
+        ...filesOf(this.chunks).filter((f) => /\.(chunk|open)$/.test(f.name)),
       ];
     }
     return [...filesOf(this.videos), ...filesOf(this.temp)];
@@ -219,7 +220,7 @@ class Workdir {
           BUCKET_FS_VIDEOS_ROOT: this.buckets,
           BUCKET_FS_VIDEOS_NAME: 'videos',
           BUCKET_FS_VIDEOS_SHOULD_CREATE: 'true',
-          SHOP_CHUNK_DIR: this.chunks,
+          FILE_CHUNKED_FILES_FOLDER: this.chunkStores,
         };
   }
 }

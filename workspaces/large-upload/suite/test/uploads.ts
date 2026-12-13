@@ -194,9 +194,14 @@ export class Workdir {
     return join(this.buckets, '.leyyo-tmp');
   }
 
-  /** The folder of the chunk store of the Leyyo application (`SHOP_CHUNK_DIR`). */
-  get chunks(): string {
+  /** The folder of the chunk stores of the Leyyo application (`FILE_CHUNKED_FILES_FOLDER`). */
+  get chunkStores(): string {
     return join(this.root, 'leyyo-chunks');
+  }
+
+  /** The folder of its chunk store `main`: a folder per upload. */
+  get chunks(): string {
+    return join(this.chunkStores, 'main');
   }
 
   /** The folder of the tus file store of the NestJS application (`SHOP_TUS_DIR`). */
@@ -217,7 +222,7 @@ export class Workdir {
             BUCKET_FS_VIDEOS_NAME: 'videos',
             BUCKET_FS_VIDEOS_SHOULD_CREATE: 'true',
             SERVER_UPLOAD_TEMP_DIR: this.temp,
-            SHOP_CHUNK_DIR: this.chunks,
+            FILE_CHUNKED_FILES_FOLDER: this.chunkStores,
           };
     return apps.start(framework, 'main', {
       NODE_OPTIONS: '--expose-gc',
