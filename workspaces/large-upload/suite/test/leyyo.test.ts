@@ -364,30 +364,29 @@ describe('Leyyo: a large upload', () => {
       // 0.2.13; dropped whole before): the upload stands at the byte of the cut, and the client
       // sends only the rest.
       assert.equal(upload.offset, cutAt);
-      // Of the 28.8 MiB, four parts of 5 MiB are in the bucket's folder; the rest waits in the
-      // chunk store: the third chunk whole (8 MiB, of which the last 4 MiB are in no part yet) and
-      // the cut chunk (4.8 MiB). With `@leyyo/file-chunked-files` the cut chunk arrives as
-      // `<start>.open`, is renamed when it ends, and no part is cut from it: the fifth part, which
-      // the 8.8 MiB would fill, waits for the next chunk (with the sample's own store, before
-      // 2026-12-13, the cut chunk was cut into its part at once and 3.8 MiB waited).
+      // Of the 28.8 MiB, five parts of 5 MiB are in the bucket's folder once the cut chunk was cut
+      // into its part; the rest waits in the chunk store for a whole part: the file of the cut
+      // chunk, 4.8 MiB of which the last 3.8 MiB are not in a part yet. The cut chunk arrives as
+      // `<start>.open` and is renamed when it ends; the fifth part is cut from it at once since
+      // `@leyyo/file-chunked` 0.2.22 (0.2.21 waited for the next chunk), about 100 ms after the
+      // first `HEAD` answered here.
       const waiting = await filesWhen(
         dir.chunks,
         (files) =>
-          files.every((f) => !f.name.endsWith('.open')) &&
-          files.some((f) => f.name.endsWith(`/${String(3 * CHUNK_BYTES)}.chunk`)),
+          files
+            .filter((f) => !f.name.endsWith('upload.json'))
+            .map((f) => f.name.split('/').pop())
+            .join() === `${String(3 * CHUNK_BYTES)}.chunk`,
       );
       assert.deepEqual(
         (await partsNow()).filter((p) => !p.name.endsWith('.json')).map((p) => p.size),
-        [5 * MIB, 5 * MIB, 5 * MIB, 5 * MIB],
+        [5 * MIB, 5 * MIB, 5 * MIB, 5 * MIB, 5 * MIB],
       );
       assert.deepEqual(
         waiting
           .filter((f) => f.name.endsWith('.chunk'))
           .map((f) => ({ name: f.name.split('/').pop(), size: f.size })),
-        [
-          { name: `${String(2 * CHUNK_BYTES)}.chunk`, size: CHUNK_BYTES },
-          { name: `${String(3 * CHUNK_BYTES)}.chunk`, size: cutAt - 3 * CHUNK_BYTES },
-        ],
+        [{ name: `${String(3 * CHUNK_BYTES)}.chunk`, size: cutAt - 3 * CHUNK_BYTES }],
       );
       const last = await upload.sendTo();
       assert.equal(last.status, 200);
