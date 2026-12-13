@@ -441,6 +441,26 @@ minute (coupons, billing, rentals in turn); median (min–max) of five minutes:
   Kubernetes no request meets the warm-up. That moves the cost into the start rather than removing
   it, and the sample has no probe, so no row measures it.
 
+### Again on `@leyyo/core` 2.0.226
+
+`--rows leyyo-eager,leyyo-eager-warm,nest-eager --suffix 226`, 2026-12-13 02:24–03:10,
+`@leyyo/core` 2.0.226 and `@leyyo/server` 2.0.109; every run in
+`results/first-minute-2026-12-12-226.json` (the date of the file is UTC). The load was 0.4 to 1.6
+for most of it, but rose to 12 between 02:31 and 02:39, in the rounds of the waking request, which
+take the rows in turn; the minutes, which hold the first call of an area, came after it at a load
+under 2. First billing call, median (min–max) of five minutes:
+
+| Build             | Leyyo, default      | Leyyo, warmed after listen | NestJS, eager       |
+| ----------------- | ------------------- | -------------------------- | ------------------- |
+| plain `node dist` | 3.91 ms (3.28–4.42) | 1.18 ms (0.60–2.56)        | 1.00 ms (0.57–1.42) |
+| bundled           | 3.23 ms (2.85–3.50) | 0.90 ms (0.72–1.49)        | 0.63 ms (0.58–1.39) |
+
+All three are lower than in the run of 2026-12-12 because the machine was quieter; the order did
+not change. Leyyo's default is still 4 to 5 times NestJS's, with the ranges apart; warmed it is
+equal, the ranges overlap. The waking request: Leyyo ahead as before, 383 to 398 against 461 to
+481 ms plain, 235 to 248 against 271 to 283 ms bundled; admin with the warm-up 421 ms plain and 273
+ms bundled, against 394 and 248 ms without.
+
 ### One vCPU, 512 MB and 1024 MB
 
 Measured on 2026-12-11 with the command of "On a function-shaped machine", once per limit: with

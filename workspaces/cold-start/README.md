@@ -318,6 +318,18 @@ routes 206 and 148 ms. NestJS: 215 and 106 µs on Express, 270 and 148 µs on Fa
 is within the ranges of the rows; the per-route cost stays NestJS's lead, and the figures above
 stand.
 
+### Again on `@leyyo/core` 2.0.226
+
+2026-12-13 01:55, load 3.3 to 3.6, `@leyyo/core` 2.0.226 and `@leyyo/server` 2.0.109; 2.0.225
+reads the default `TZ` without making an `Intl.DateTimeFormat`. Every run in
+`results/cold-start-2026-12-12-226.json` (the date of the file is UTC). Start to the first answer,
+Leyyo: 143 ms (139–168) for 50 routes and 203 ms (197–212) for 200 as `tsc` output, 112 ms
+(110–114) and 143 ms (142–146) bundled, 3 to 6 ms under the run above; NestJS took 211 and 244 ms
+on Express, 151 and 167 ms bundled, so Leyyo's lead at 50 and 200 routes grows a little. The cost
+per route did not move: 398 µs and 210 µs on Leyyo against 220 µs and 109 µs on Express, 272 µs and
+152 µs on Fastify. The RSS at the first answer is 6 to 9 MB lower on Leyyo (105 and 126 MB as
+`tsc` output, 99 and 119 MB bundled), per route still about twice Express's (145 against 66 KB).
+
 ### What the numbers say
 
 A range counts every run, so one slow run of twenty is enough to make two rows overlap, and the

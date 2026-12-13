@@ -380,6 +380,36 @@ requests (NestJS ahead on none, one and three of the eight); and the RSS of the 
 catalog was answered, about 310 MB in eight of Leyyo's twelve runs at 12:15 and 229 to 237 MB in
 all twelve later. Where the side differs between the runs, the verdict is equal.
 
+## Again on `@leyyo/core` 2.0.226
+
+2026-12-13 01:57–02:24, `@leyyo/core` 2.0.226 and `@leyyo/server` 2.0.109, load 1.4 to 5.4 (median
+2.6); every run in `results/slow-client-2026-12-12-226.json` (the date of the file is UTC). The
+cuts and their times are those of the run of record. Leyyo's process starts about 10 MB smaller
+than before (100 to 101 MB against 109 to 112 MB; NestJS 116 to 128 MB), a connection that never
+ends its headers costs 7.6 kB against 10 kB before (NestJS 11 to 13.5 kB), and one client that
+reads nothing of the 11 MB answer costs 12.2 MB against 16.2 MB before (NestJS 10.6 and 10.9 MB).
+The heap kept after two forced collections is 38.1 MB against 42.7 to 42.8 and 46.2 MB on NestJS,
+as before.
+
+Read by hand afterwards, at 03:10 (load 0.4 to 1.1), with the client of "The same catalog with a
+changed field" below; the median, lowest to highest in brackets, of 10 for one request and of 5
+for six at once:
+
+| Read by hand                                              | Leyyo               | NestJS, Express     | NestJS, Fastify     |
+| --------------------------------------------------------- | ------------------- | ------------------- | ------------------- |
+| `GET /parts`: one request holds the event loop            | 30 ms (28.7–31.7)   | 25.4 ms (23.5–27.3) | 23.2 ms (13.1–29.6) |
+| `GET /parts`: the whole request                           | 40.7 ms (39.0–42.3) | 36.1 ms (33.2–38.4) | 33.6 ms (21.5–41.2) |
+| `GET /parts`: six at once, until all are answered         | 198 ms (175–203)    | 150 ms (148–161)    | 134 ms (131–144)    |
+| `GET /parts/labeled`: one request holds the event loop    | 33 ms (31.6–34.7)   | 109 ms (108–112)    | 109 ms (107–113)    |
+| `GET /parts/labeled`: six at once, until all are answered | 215 ms (192–222)    | 658 ms (644–703)    | 656 ms (639–667)    |
+
+- **The plain catalog, one request**: NestJS on Express holds the loop a little less, 25.4
+  against 30 ms with the ranges apart (1.2 times); against Fastify the ranges overlap. It was
+  120 ms on `@leyyo/core` 2.0.175 and 29 ms on 2.0.180, so the last cuts changed nothing here.
+- **The plain catalog, six at once**: NestJS ahead, 150 and 134 against 198 ms (1.3 and 1.5
+  times), the ranges apart, as on 2026-12-10 (234 against 169 and 140 ms).
+- **The catalog with a changed field**: Leyyo ahead, 3.3 times on one request and 3 times on six.
+
 ## Where NestJS is ahead or equal
 
 - **Equal, the limits of slow headers, a silent connection and, on Express, a slow body**: 60 s
