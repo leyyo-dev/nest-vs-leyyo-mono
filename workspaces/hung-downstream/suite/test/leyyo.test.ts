@@ -277,3 +277,35 @@ describe('Leyyo: a downstream service that hangs', () => {
     TEST_MS,
   );
 });
+
+describe('Leyyo on axios: a downstream service that hangs', () => {
+  let warehouse: Warehouse;
+  let app: ShopApp;
+
+  beforeAll(async () => {
+    warehouse = await Warehouse.start();
+    app = await startShop('leyyo', warehouse, 'axios.main');
+  }, TEST_MS);
+
+  afterAll(async () => {
+    await app.stop();
+    await warehouse.stop();
+  });
+
+  test(
+    '[nvl-t991] the same clients on `@leyyo/http-axios` (`node:http`) instead of `fetch`: the time limit is a 504 named GatewayTimeoutError and the request is canceled at the warehouse, as on fetch (nvl-t904)',
+    async () => {
+      await warehouse.clear();
+      const reply = await quote(app, 'timeout');
+      assert.deepEqual(named(reply), GATEWAY_TIMEOUT);
+      const stats = await warehouse.statsWhen((s) => s.canceled === 1);
+      assert.deepEqual(
+        { gets: stats.gets, canceled: stats.canceled, open: stats.open, answered: stats.answered },
+        { gets: 1, canceled: 1, open: 0, answered: 0 },
+      );
+      const output = await app.outputMatching(/did not answer within/);
+      assert.match(output, /"name":"leyyo\.http\.HttpClientTimeoutError"/);
+    },
+    TEST_MS,
+  );
+});

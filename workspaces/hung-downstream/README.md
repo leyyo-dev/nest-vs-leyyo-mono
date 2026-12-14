@@ -280,8 +280,34 @@ Run on 2026-12-10: Node.js 24.22.1, darwin 24.2.0 arm64, Apple M3 Max (16 cores,
   24.22.1, a bare process and a local server that answers, 30 calls, three runs: `fetch` +55 to
   +58 MiB of RSS (+4.5 MiB of heap), the same with `node --liftoff-only` (no optimizing tier for
   WebAssembly) +23 MiB, `node:http` +6 MiB. So the gap is the HTTP stack the sample picked, not
-  Leyyo's client: any process that uses `fetch` pays it, a NestJS service with `fetch` too. A
-  Leyyo row on a `node:http` provider (`@leyyo/http-axios`) is not run here.
+  Leyyo's client: any process that uses `fetch` pays it, a NestJS service with `fetch` too. The
+  rows "Leyyo on axios" below run the same shop on `node:http`.
+
+#### Leyyo on axios (`node:http`), the HTTP stack of the NestJS shop
+
+`leyyo/src/axios.main.ts` is `main.ts` with `AxiosProvider` of `@leyyo/http-axios` 2.0.30 in place
+of `FetchProvider`: the same routes, clients and options, the requests sent through axios on
+`node:http` (axios 1.20.0, pinned by the package; the NestJS shop has 1.22.0). nvl-t991 asserts
+its time limit as nvl-t904 does on fetch. The run of 2026-12-14 12:07–12:38 (load 2.9 to 2.7,
+`results/hung-downstream-2026-12-14-axios.json`) measured every row, the fetch rows and NestJS
+again beside the three new ones; RSS in MiB, the medians, the range in brackets:
+
+| Protection                              | Leyyo on fetch | Leyyo on axios           | NestJS                            |
+| --------------------------------------- | -------------- | ------------------------ | --------------------------------- |
+| before the load, after the warm-up      | 137.2 to 138.5 | 106 to 108               | 123.3 to 130.7                    |
+| highest: time limit                     | 204.1          | **172** (171.6 to 174.9) | 182.2                             |
+| highest: time limit, 2 retries          | 269            | **253** (250 to 256.5)   | 254.2 (rxjs), 255.4 (axios-retry) |
+| highest: time limit, 2 retries, breaker | 171.5          | **145** (145 to 149.7)   | 182.2 (axios-retry and opossum)   |
+
+- On the same HTTP stack Leyyo is lower in every row: 10.2 MiB with a time limit, 1.2 and 2.4 MiB
+  with retries (the ranges overlap: equal), 37.2 MiB with the breaker. Before the load it is
+  15 to 23 MiB below NestJS.
+- The 30 warm-up calls cost Leyyo about 2 MiB on axios (106 to 108 MiB against 103.6 to 105.4
+  MiB for the row that sent nothing), against about 33 MiB on fetch.
+- What the callers get, the requests piling up at the warehouse, the first refusal of the breaker,
+  the recovery and the waits between the tries are those of the fetch rows, within their ranges.
+- So for a service that calls others, Leyyo's default provider (`fetch`) costs it 30 to 40 MiB of
+  RSS, which a NestJS service on `@nestjs/axios` does not pay.
 
 ### Failing fast and coming back
 

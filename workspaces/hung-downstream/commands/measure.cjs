@@ -49,6 +49,9 @@ const ROWS = [
   { id: 'community-retry', side: 'Nest, axios-retry', app: 'nest', entry: 'community.main', route: 'retry', what: 'time limit, 2 retries' },
   { id: 'leyyo-breaker', side: 'Leyyo', app: 'leyyo', entry: 'main', route: 'breaker', what: 'time limit, 2 retries, circuit breaker' },
   { id: 'community-breaker', side: 'Nest, axios-retry and opossum', app: 'nest', entry: 'community.main', route: 'breaker', what: 'time limit, 2 retries, circuit breaker' },
+  { id: 'leyyo-axios-timeout', side: 'Leyyo on axios', app: 'leyyo', entry: 'axios.main', route: 'timeout', what: 'time limit' },
+  { id: 'leyyo-axios-retry', side: 'Leyyo on axios', app: 'leyyo', entry: 'axios.main', route: 'retry', what: 'time limit, 2 retries' },
+  { id: 'leyyo-axios-breaker', side: 'Leyyo on axios', app: 'leyyo', entry: 'axios.main', route: 'breaker', what: 'time limit, 2 retries, circuit breaker' },
 ];
 
 const PACKAGES = [
