@@ -461,6 +461,25 @@ equal, the ranges overlap. The waking request: Leyyo ahead as before, 383 to 398
 481 ms plain, 235 to 248 against 271 to 283 ms bundled; admin with the warm-up 421 ms plain and 273
 ms bundled, against 394 and 248 ms without.
 
+### Again on `@leyyo/core` 2.0.235
+
+`--only minute --rows leyyo-eager,nest-eager --builds plain --suffix 235`, 2026-12-14 14:09–14:23,
+`@leyyo/core` 2.0.235, `@leyyo/server` 2.0.111 and `@leyyo/server-node` 2.0.29 (less garbage per
+request); every run in `results/first-minute-2026-12-14-235.json`. The load was 1.6 to 2.3 (a run
+started at 13:52 under a load of 17 from other programs was thrown away). At 60 s, median (min–max)
+of five minutes:
+
+| Measure                   | Leyyo, eager         | NestJS, eager          |
+| ------------------------- | -------------------- | ---------------------- |
+| time answering            | 1,355 ms (978–1,569) | 1,307 ms (1,259–1,516) |
+| p50 of the later requests | 1.57 ms (0.56–1.70)  | 1.39 ms (1.30–1.66)    |
+| p99                       | 3.09 ms (2.64–3.81)  | 2.69 ms (2.53–3.27)    |
+| heap after `gc()`         | 46.6 MB              | 48.0 MB                |
+| RSS                       | 210 MB (207–212)     | 196 MB (193–199)       |
+
+The time is equal, the ranges overlap (on 2.0.216 the p50 was 1.50 against 1.20 ms, apart); the RSS
+at 60 s is still 7 % above NestJS's, the ranges apart, as on 2.0.216.
+
 ### One vCPU, 512 MB and 1024 MB
 
 Measured on 2026-12-11 with the command of "On a function-shaped machine", once per limit: with

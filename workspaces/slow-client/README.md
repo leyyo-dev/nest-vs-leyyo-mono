@@ -461,6 +461,16 @@ labeled catalog 45.4 against 122 and 119 ms, six at once 223 against 638 and 637
 after the `/parts` run 481 MB (511 on 2.0.231) against 412 and 365 MB. The time is unchanged,
 the RSS 30 MB lower and still above NestJS's.
 
+Again on `@leyyo/core` 2.0.235, `@leyyo/server` 2.0.111 and `@leyyo/server-node` 2.0.29 (less
+garbage per request), 2026-12-14, by hand (13:58–14:08, load 2.3 to 4.0 after a load of 17 from
+other programs, so the times are noisier) and one heap profile at a load of 2. One `GET /parts`
+holds the loop 36.1 ms (31.4–39.8) against 29.0 and 23.6 ms; six at once 171 against 141 and 129
+ms; the labeled catalog 43.8 against 112 and 113 ms. Allocated for one `/parts`: 50.8 MB, against
+39.1 MB on Express (`Object.keys` 7.2 MB, the plan's copies 1.6 MB); the peak of `heapUsed` +31.2
+MB against +35.9 MB, the peak of the RSS +82 MB against +64 MB. The RSS after the `/parts` run was
+416 MB against 468 and 511 MB, the other order than on 2.0.233; one run each, and that value
+differs by up to 100 MB from run to run, so it is not read as a change.
+
 ## Where NestJS is ahead or equal
 
 - **Equal, the limits of slow headers, a silent connection and, on Express, a slow body**: 60 s
