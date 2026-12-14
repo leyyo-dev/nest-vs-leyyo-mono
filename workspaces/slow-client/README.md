@@ -471,6 +471,15 @@ MB against +35.9 MB, the peak of the RSS +82 MB against +64 MB. The RSS after th
 416 MB against 468 and 511 MB, the other order than on 2.0.233; one run each, and that value
 differs by up to 100 MB from run to run, so it is not read as a change.
 
+Again on `@leyyo/core` 2.0.236 (the output plan of a large list skips the date check of scalar
+fields), 2026-12-14 14:45–14:47 by hand, load 3.2 to 3.1. One `GET /parts` holds the loop 34.6 ms
+(32.4–38.5) against 32.1 ms (29.2–35.2) on Express and 28.1 ms (25.2–33.6) on Fastify: equal to
+Express now, the ranges overlap (38.3 against 31.5 ms, apart, on 2.0.233); Fastify is still ahead.
+Six at once 167 ms (159–169) against 153 (146–161) and 138 ms (136–141): NestJS ahead, the ranges
+just apart. The labeled catalog 45.9 against 123 and 121 ms, six at once 208 against 637 and 623
+ms. Allocated for one `/parts` 50.8 MB against 39.9 MB, as on 2.0.235: the change is in the time,
+not the memory. The RSS after the `/parts` run 400 MB against 434 and 527 MB.
+
 ## Where NestJS is ahead or equal
 
 - **Equal, the limits of slow headers, a silent connection and, on Express, a slow body**: 60 s
