@@ -434,6 +434,33 @@ machine, not the version. Six `GET /parts` at once is the one row that moved on 
 The labeled catalog stays Leyyo's lead, about 2.7 and 3 times. Leyyo's RSS after the run is
 about 100 MB above NestJS's.
 
+## What an answer of `/parts` allocates, and `@leyyo/core` 2.0.233
+
+Why Leyyo's RSS after six `GET /parts` at once is about 100 MB above NestJS's: a sampled heap
+profile of one `GET /parts` (11 MB of JSON; V8's sampling heap profiler with the objects collected
+later counted too, 2026-12-14, by hand). Allocated during the request:
+
+| Allocated by                                              | Leyyo 2.0.231 | Leyyo 2.0.233 | NestJS, Express |
+| --------------------------------------------------------- | ------------- | ------------- | --------------- |
+| the JSON text of the answer                               | 18.3 MB       | 18.5 MB       | 17.9–18.5 MB    |
+| the shelf that builds the parts (the same code each side) | 14.2 MB       | 14.7 MB       | 14.1 MB         |
+| the output plan: copies of the objects and of the list    | 7.2 MB        | 1.4 MB        | –               |
+| the output plan: `Object.keys` of every object            | 7.0 MB        | 6.6 MB        | –               |
+| all of it                                                 | 55.8 MB       | 50.6 MB       | 39.2–39.5 MB    |
+| the peak of `heapUsed` above its start                    | +46.5 MB      | +40 MB        | +29.4 to +36 MB |
+
+Up to 2.0.231 the output plan of Leyyo answered every object with a new copy of its fields and
+checked its keys with `Object.keys`; NestJS hands the controller's array to `JSON.stringify` as it
+is. Six answers in flight add the copies up, and V8 keeps the pages it grew into, so the RSS
+stays at that peak; after two forced collections Leyyo keeps the smallest heap ("What the process
+keeps"). Since 2.0.233 an object whose values go out as they are is answered without a copy, and
+a list of them too; the key arrays stay (a count without them was slower). Read by hand on
+2.0.233 (10:47–10:58, load 4.5 to 2.4), as the table above: one `GET /parts` holds the loop
+38.3 ms (35.5–41.3) against 31.5 and 26.8 ms; six at once 177 ms against 149 and 134 ms; the
+labeled catalog 45.4 against 122 and 119 ms, six at once 223 against 638 and 637 ms; the RSS
+after the `/parts` run 481 MB (511 on 2.0.231) against 412 and 365 MB. The time is unchanged,
+the RSS 30 MB lower and still above NestJS's.
+
 ## Where NestJS is ahead or equal
 
 - **Equal, the limits of slow headers, a silent connection and, on Express, a slow body**: 60 s
