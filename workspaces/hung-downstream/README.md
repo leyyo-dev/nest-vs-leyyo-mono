@@ -248,6 +248,34 @@ Run on 2026-12-10: Node.js 24.22.1, darwin 24.2.0 arm64, Apple M3 Max (16 cores,
 - Against the run of 2026-12-06 (`results/hung-downstream-2026-12-06.json`, recorded as run alone). Repeated: the RSS before the load (every row within 6 MiB of its earlier median; Leyyo 18 to 21 MiB above NestJS then, about 20 MiB now), and the order at the highest RSS with a time limit, with the breaker and without a time limit. Not repeated: every highest RSS is higher now, by 4 to 13 MiB on NestJS and by 4 to 38 MiB on Leyyo (198.6 MiB then and 234.2 MiB now with a time limit, 237.4 MiB and 275.4 MiB with retries); with retries the three rows were equal then (237.4, 242.2 and 238.5 MiB, the ranges overlapping) and Leyyo is 22.5 to 24.3 MiB higher now; the difference with a time limit was 23.5 MiB then and is 47.4 MiB now; and then some runs gave memory back after the recovery (down to 149 MiB), where none does now. The earlier run had one Leyyo run of three far above the other two (225.5 MiB with a time limit, 292.9 MiB with retries); now the three runs lie together, around or above that value with a time limit (224.2 to 239.3 MiB) and between the two with retries (274 to 278.5 MiB). Two measurements of three runs each, one of them on a loaded machine, do not say which is the usual value.
 - Log per call: with a time limit Leyyo writes 1010 bytes and NestJS 17716, the whole `AxiosError`; over the 800 calls of a run that is 0.8 MB against 14.2 MB. With retries 1002 bytes against 18944 (rxjs) and 19776 (axios-retry): the tries add no line on either side (finding 1). Without a time limit NestJS writes nothing and Leyyo 2529 bytes for every refused call. With the breaker Leyyo writes 2093 bytes for every call, all of them refused (finding 3); opossum 5567 bytes a call on average, which is the `AxiosError` of the 230 calls that ran out of time and nothing for the 570 refused ones.
 
+#### Again on `@leyyo/core` 2.0.233 and `@leyyo/http` 2.0.55
+
+2026-12-14 11:02–11:26, load 3.5 to 2.5, three runs a row, every run in
+`results/hung-downstream-2026-12-14.json`; the medians, the range in brackets:
+
+| Protection                             | Row                           | RSS before the load (MiB) | Highest RSS (MiB)      | Log written per call (bytes) |
+| -------------------------------------- | ----------------------------- | ------------------------- | ---------------------- | ---------------------------- |
+| no time limit written                  | Leyyo                         | 103.6 (102.2 to 103.8)    | 147 (146.3 to 148.2)   | 2529                         |
+| no time limit written                  | Nest                          | 126.8 (123.4 to 127.2)    | 197 (195.2 to 198.4)   | 0                            |
+| time limit                             | Leyyo                         | 138.1 (135.2 to 139.5)    | 201.3 (200.9 to 203.5) | 1010                         |
+| time limit                             | Nest                          | 124.3 (123.3 to 126)      | 182.2 (179.5 to 183.8) | 17719                        |
+| time limit, 2 retries                  | Leyyo                         | 138.2 (137.9 to 138.3)    | 268.3 (263.9 to 268.9) | 1002                         |
+| time limit, 2 retries                  | Nest, rxjs by hand            | 127.5 (125.3 to 130.8)    | 255.1 (250.4 to 257.9) | 18951                        |
+| time limit, 2 retries                  | Nest, axios-retry             | 123.7 (123.1 to 129)      | 253 (247.5 to 254.7)   | 19789                        |
+| time limit, 2 retries, circuit breaker | Leyyo                         | 138.2 (135.7 to 138.8)    | 172.8 (167.9 to 173.2) | 2014                         |
+| time limit, 2 retries, circuit breaker | Nest, axios-retry and opossum | 124.9 (123.6 to 129.5)    | 182.6 (181.9 to 184.8) | 5591                         |
+
+- Lower on Leyyo under the load in every row: with a time limit 201.3 MiB against 234.2 MiB on
+  2026-12-10 (NestJS 182.2, 19 MiB less, where it was 47); with retries 268.3 against 275.4
+  (NestJS 255.1 and 253); with the breaker 172.8 against 206.5, now **10 MiB below** NestJS's
+  182.6, the ranges apart.
+- Unchanged: the 30 warm-up calls. A Leyyo process that sent them is 138 MiB, one that sent
+  none (the row without a time limit, whose calls are refused) 103.6 MiB: 34.5 MiB more, against
+  36 to 39 MiB on 2026-12-10. NestJS is 124 to 128 MiB either way. The warm-up calls are 200s of
+  a warehouse that answers and log about 1 KB each, so the error lines are not the cause; what
+  that memory is was not measured. Reported to the Leyyo side, which measured 2 MB for 30 calls
+  of the client alone to a server that never answers.
+
 ### Failing fast and coming back
 
 | Protection                             | Row                           | First call refused without being sent (ms after the load began) | First 200 after the warehouse answers again (ms) | Time until the last caller had its answer after the load ended (ms) |
