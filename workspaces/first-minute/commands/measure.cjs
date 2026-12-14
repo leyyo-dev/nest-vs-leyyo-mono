@@ -5,7 +5,7 @@
  * `node dist/<entry>.js` and bundled into one file with esbuild (`dist-bundle/<entry>.mjs`).
  *
  *   node workspaces/first-minute/commands/measure.cjs [--quick] [--no-build]
- *        [--only wake,minute] [--rows leyyo-lazy,nest-lazy] [--builds plain,bundled]
+ *        [--only wake,minute] [--rows leyyo-lazy,nest-lazy] [--builds plain,bundled,split]
  *        [--runs 20] [--memory-runs 5] [--minute-runs 5] [--minute-memory-runs 2]
  *        [--points 1,10,30,60] [--rate 10] [--suffix linux-512m]
  *
@@ -96,6 +96,7 @@ const PAIRS = [
 const BUILDS = [
   { name: 'plain', label: 'plain `node dist`', file: (row) => `dist/${row.entry}.js` },
   { name: 'bundled', label: 'bundled, one file', file: (row) => `dist-bundle/${row.entry}.mjs` },
+  { name: 'split', label: 'bundled, split', file: (row) => `dist-split/${row.entry}.mjs` },
 ];
 /** The first requests of the waking part; `area` is `undefined` for `/ping`. */
 const FIRSTS = [
@@ -563,8 +564,9 @@ async function main() {
     }
     out.push(...table(['Build, first request', ...PAIRS.map((p) => p[2])], lines), '');
     if (builds.length === 2) {
-      out.push('#### Plain against bundled, each row against itself', '');
-      out.push('(plain − bundled) / plain of the medians, positive when the bundle is faster.', '');
+      const [a, b] = builds.map((x) => x.name);
+      out.push(`#### ${a} against ${b}, each row against itself`, '');
+      out.push(`(${a} − ${b}) / ${a} of the medians, positive when ${b} is faster.`, '');
       out.push(
         ...table(
           ['Row', ...FIRSTS.map((f) => f.label)],
@@ -576,7 +578,7 @@ async function main() {
                 of(row, builds[1], first).runs.map((r) => r.wakeMs),
                 0,
               );
-              result.comparisons.push({ part: 'plain-bundled', row: row.name, first: first.name, ...c });
+              result.comparisons.push({ part: `${builds[0].name}-${builds[1].name}`, row: row.name, first: first.name, ...c });
               return `${pctText(c)}: ${f0(c.nest.median)} → ${f0(c.leyyo.median)} ms`;
             }),
           ]),

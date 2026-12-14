@@ -825,12 +825,12 @@ One application on its own, then try it with `curl`:
 ```sh
 npm run build -w @leyyo/nest-vs-leyyo-shared
 npm run build -w @leyyo/nest-vs-leyyo-validation-leyyo
-npm start -w @leyyo/nest-vs-leyyo-validation-leyyo   # http://127.0.0.1:7261 (PRJ_PORT)
+npm start -w @leyyo/nest-vs-leyyo-validation-leyyo   # http://127.0.0.1:8040 (PORT)
 
 npm run build -w @leyyo/nest-vs-leyyo-validation-nest
 npm start -w @leyyo/nest-vs-leyyo-validation-nest    # http://127.0.0.1:7262 (PORT)
 
-curl 'http://127.0.0.1:7261/bikes?inStock=false'
+curl 'http://127.0.0.1:8040/bikes?inStock=false'
 curl 'http://127.0.0.1:7262/bikes?inStock=false'
 ```
 

@@ -206,7 +206,6 @@ export class Journey {
         ...process.env,
         ...env,
         NVL_MIGRATION_SCHEMA: schema,
-        PRJ_PORT: String(port),
         PORT: String(port),
         NO_COLOR: '1',
       },

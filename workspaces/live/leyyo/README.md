@@ -48,7 +48,7 @@ hub over HTTP for log levels and config, the webhook of the text server for text
 
 ```sh
 npm run build -w @leyyo/nest-vs-leyyo-live-leyyo
-npm start -w @leyyo/nest-vs-leyyo-live-leyyo   # dist/main.js; PRJ_PORT, 7261 by default
+npm start -w @leyyo/nest-vs-leyyo-live-leyyo   # dist/main.js; PORT, 8040 by default
 ```
 
 | Entry point (`src/*.main.ts`) | What it is                                                                         |

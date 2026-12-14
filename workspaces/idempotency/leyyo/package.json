@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-idempotency-leyyo",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "private": true,
   "description": "Idempotency: the Leyyo application of the topic",
   "keywords": [
@@ -41,7 +41,7 @@
     "@leyyo/core": "^2.0.160",
     "@leyyo/security": "^2.0.31",
     "@leyyo/security-jwt": "^2.0.19",
-    "@leyyo/server": "^2.0.69",
+    "@leyyo/server": "^2.0.112",
     "@leyyo/server-node": "^2.0.22"
   }
 }

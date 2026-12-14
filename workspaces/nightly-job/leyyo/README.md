@@ -73,7 +73,7 @@ runs claimed in `@leyyo/scheduler-records` (`SchedulerRecords`) and kept apart b
 ```sh
 npm run build -w @leyyo/nest-vs-leyyo-nightly-job-leyyo
 SQL_POSTGRES_HOST=127.0.0.1 SQL_POSTGRES_PORT=35432 SQL_POSTGRES_DATABASE=... SQL_POSTGRES_USER=... \
-  SQL_POSTGRES_PASSWORD=... npm start -w @leyyo/nest-vs-leyyo-nightly-job-leyyo   # PRJ_PORT, 7261 by default
+  SQL_POSTGRES_PASSWORD=... npm start -w @leyyo/nest-vs-leyyo-nightly-job-leyyo   # PORT, 8040 by default
 ```
 
 The suite of the topic, `../suite`, runs it next to the other framework's application; the results

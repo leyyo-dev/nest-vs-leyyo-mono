@@ -56,7 +56,7 @@ Rules (parametric bases): the Leyyo application of the topic: Leyyo on the `node
 
 ```sh
 npm run build -w @leyyo/nest-vs-leyyo-rules-leyyo
-npm start -w @leyyo/nest-vs-leyyo-rules-leyyo   # dist/main.js; PRJ_PORT, 7261 by default
+npm start -w @leyyo/nest-vs-leyyo-rules-leyyo   # dist/main.js; PORT, 8040 by default
 node dist/kept.main.js                          # in this folder: any other variant
 ```
 

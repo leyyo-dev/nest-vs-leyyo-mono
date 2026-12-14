@@ -76,8 +76,8 @@ const startOnce = async (
   const port = await freePort();
   const child = spawn(process.execPath, [`dist/${entry}.js`], {
     cwd: folder,
-    // Leyyo reads PRJ_*, the Nest application PORT; NO_COLOR keeps Nest's log plain.
-    env: { ...process.env, ...env, PRJ_PORT: String(port), PORT: String(port), NO_COLOR: '1' },
+    // Both applications read PORT; NO_COLOR keeps Nest's log plain.
+    env: { ...process.env, ...env, PORT: String(port), NO_COLOR: '1' },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   const app = new ShopApp(child, `http://127.0.0.1:${String(port)}`);

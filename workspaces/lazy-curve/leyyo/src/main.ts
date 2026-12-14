@@ -8,8 +8,6 @@ import { NodeHttpProvider } from '@leyyo/server-node';
 import './leyyo.lazy.gen.ts';
 import './ping.controller.ts';
 
-NodeHttpProvider.create()
-  .http({ port: Number(process.env['PORT'] ?? 7261), host: '127.0.0.1' })
-  .attach();
+NodeHttpProvider.create().http({ host: '127.0.0.1' }).attach();
 
 await lifecycle.start();

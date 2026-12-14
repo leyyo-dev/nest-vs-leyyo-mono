@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-crud-leyyo",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "private": true,
   "description": "A CRUD endpoint from zero, a new field and a renamed one: the Leyyo bike service and the service that calls it",
   "keywords": [
@@ -49,7 +49,7 @@
     "@leyyo/http": "^2.0.49",
     "@leyyo/http-fetch": "^2.0.27",
     "@leyyo/security": "^2.0.31",
-    "@leyyo/server": "^2.0.68",
+    "@leyyo/server": "^2.0.112",
     "@leyyo/server-node": "^2.0.22"
   }
 }

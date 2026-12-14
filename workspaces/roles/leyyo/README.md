@@ -59,7 +59,7 @@ the running call read with `caller.userId` of `@leyyo/caller`, on the `node:http
 
 ```sh
 npm run build -w @leyyo/nest-vs-leyyo-roles-leyyo
-npm start -w @leyyo/nest-vs-leyyo-roles-leyyo   # dist/main.js; PRJ_PORT, 7261 by default
+npm start -w @leyyo/nest-vs-leyyo-roles-leyyo   # dist/main.js; PORT, 8040 by default
 node dist/local.main.js                         # in this folder: the rules on each controller
 ```
 

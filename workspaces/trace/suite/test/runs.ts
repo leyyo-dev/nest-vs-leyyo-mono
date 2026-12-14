@@ -149,13 +149,12 @@ export const runOf = async (
   const stockPort = stock?.port ?? (await freePort());
   const child = spawn(process.execPath, [`dist/${entry}.js`], {
     cwd: apps.folderOf(framework),
-    // Leyyo reads PRJ_PORT, the Nest application PORT; NO_COLOR keeps Nest's log plain.
+    // Both applications read PORT; NO_COLOR keeps Nest's log plain.
     env: {
       ...baseEnv(),
       NODE_ENV: 'production',
       ...options.env,
       STOCK_PORT: String(stockPort),
-      PRJ_PORT: String(port),
       PORT: String(port),
       NO_COLOR: '1',
     },

@@ -64,7 +64,7 @@ scheduler without a store does not start outside development and test without it
 
 ```sh
 npm run build -w @leyyo/nest-vs-leyyo-metrics-leyyo
-npm start -w @leyyo/nest-vs-leyyo-metrics-leyyo   # dist/main.js; PRJ_PORT, 7261 by default
+npm start -w @leyyo/nest-vs-leyyo-metrics-leyyo   # dist/main.js; PORT, 8040 by default
 node dist/bare.main.js                            # in this folder: the other entry point
 ```
 

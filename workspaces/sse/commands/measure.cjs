@@ -181,7 +181,6 @@ class App {
       NODE_ENV: 'production',
       NO_COLOR: '1',
       PORT: String(port),
-      PRJ_PORT: String(port),
       ...side.env,
     };
     if (PARAMS.leyyoStallMs !== 60000) {

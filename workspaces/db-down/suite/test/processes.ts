@@ -54,7 +54,7 @@ export const spawnApp = async (
   const port = await freePort();
   const child = spawn(process.execPath, [`dist/${entry}.js`], {
     cwd: apps.folderOf(framework),
-    env: { ...process.env, ...env, PRJ_PORT: String(port), PORT: String(port), NO_COLOR: '1' },
+    env: { ...process.env, ...env, PORT: String(port), NO_COLOR: '1' },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   return new ShopApp(child, `http://127.0.0.1:${String(port)}`);

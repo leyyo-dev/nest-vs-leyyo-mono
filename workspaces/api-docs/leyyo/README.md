@@ -56,7 +56,7 @@ API documents (two classes of one name): the Leyyo application of the topic: Ley
 
 ```sh
 npm run build -w @leyyo/nest-vs-leyyo-api-docs-leyyo
-npm start -w @leyyo/nest-vs-leyyo-api-docs-leyyo   # dist/main.js; PRJ_PORT, 7261 by default
+npm start -w @leyyo/nest-vs-leyyo-api-docs-leyyo   # dist/main.js; PORT, 8040 by default
 node dist/unnamed.main.js                          # in this folder: any other variant
 ```
 

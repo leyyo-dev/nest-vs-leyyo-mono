@@ -75,7 +75,7 @@ tsconfig.build.json`, the assets, `leyyo-build manifest`. `src/leyyo.lazy.gen.ts
 
 ```sh
 npm run build -w @leyyo/nest-vs-leyyo-build-cost-leyyo
-PRJ_PORT=7261 npm start -w @leyyo/nest-vs-leyyo-build-cost-leyyo
+PORT=8040 npm start -w @leyyo/nest-vs-leyyo-build-cost-leyyo
 ```
 
 The method and the results are in `../README.md`.

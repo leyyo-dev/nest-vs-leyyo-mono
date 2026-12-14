@@ -57,7 +57,7 @@ Circular dependencies: the Leyyo application of the topic: Leyyo on the `node:ht
 
 ```sh
 npm run build -w @leyyo/nest-vs-leyyo-cycles-leyyo
-npm start -w @leyyo/nest-vs-leyyo-cycles-leyyo   # dist/two-services.fixed.main.js; PRJ_PORT, 7261 by default
+npm start -w @leyyo/nest-vs-leyyo-cycles-leyyo   # dist/two-services.fixed.main.js; PORT, 8040 by default
 node dist/eager.naive.main.js                    # in this folder: any other variant
 ```
 

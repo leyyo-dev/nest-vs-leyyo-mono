@@ -234,7 +234,7 @@ export const exitOf = async (
   return new Promise((resolve) => {
     const child = spawn(process.execPath, [`dist/${entry}.js`], {
       cwd: apps.folderOf(framework),
-      env: { ...process.env, ...env, PRJ_PORT: port, PORT: port, NO_COLOR: '1' },
+      env: { ...process.env, ...env, PORT: port, NO_COLOR: '1' },
       stdio: ['ignore', 'pipe', 'pipe'],
     });
     let output = '';

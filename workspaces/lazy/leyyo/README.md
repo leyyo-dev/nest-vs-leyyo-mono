@@ -59,7 +59,7 @@ them.
 
 ```sh
 npm run build -w @leyyo/nest-vs-leyyo-lazy-leyyo
-npm start -w @leyyo/nest-vs-leyyo-lazy-leyyo   # PORT, 7261 by default
+npm start -w @leyyo/nest-vs-leyyo-lazy-leyyo   # PORT, 8040 by default
 ```
 
 The suite of the topic, `../suite`, and `../commands/lazy.cjs` run it next to the NestJS

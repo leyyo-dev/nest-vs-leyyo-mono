@@ -52,7 +52,7 @@ The Leyyo orders service of the Velo bike shop: it calls the inventory service t
 
 ```sh
 npm run build -w @leyyo/nest-vs-leyyo-sdk-leyyo-orders   # after the SDK package
-PRJ_PORT=7263 INVENTORY_REMOTE_BASE_URL=http://127.0.0.1:7261 node dist/main.js   # in this folder
+PORT=7263 INVENTORY_REMOTE_BASE_URL=http://127.0.0.1:8040 node dist/main.js   # in this folder
 ```
 
 | Entry points (`src/*.main.ts`) | What it is                                                                                                                                 |

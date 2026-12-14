@@ -50,8 +50,8 @@ Log fields in Elasticsearch: the two Leyyo services of the topic, on the `node:h
 
 ```sh
 npm run build -w @leyyo/nest-vs-leyyo-logs-leyyo
-npm start -w @leyyo/nest-vs-leyyo-logs-leyyo            # dist/orders.main.js; PRJ_PORT, 7261 by default
-npm run start:stock -w @leyyo/nest-vs-leyyo-logs-leyyo  # dist/stock.main.js; give it another PRJ_PORT
+npm start -w @leyyo/nest-vs-leyyo-logs-leyyo            # dist/orders.main.js; PORT, 8040 by default
+npm run start:stock -w @leyyo/nest-vs-leyyo-logs-leyyo  # dist/stock.main.js; give it another PORT
 npm run template -w @leyyo/nest-vs-leyyo-logs-leyyo     # prints the Elasticsearch component template
 ```
 

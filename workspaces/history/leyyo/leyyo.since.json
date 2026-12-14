@@ -21,9 +21,6 @@
   "velo.shop.NewBike.model": "2.0.0",
   "velo.shop.NewBike.ownerEmail": "2.0.0",
   "velo.shop.NewBike.price": "2.0.0",
-  "velo.shop.PrjConfig": "2.0.0",
-  "velo.shop.PrjConfig.host": "2.0.0",
-  "velo.shop.PrjConfig.port": "2.0.0",
   "velo.shop.Swap": "2.0.0",
   "velo.shop.Swap.first": "2.0.0",
   "velo.shop.Swap.second": "2.0.0"

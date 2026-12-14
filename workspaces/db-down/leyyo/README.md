@@ -57,7 +57,7 @@ on PostgreSQL through `@leyyo/sql-postgres`, the probes of `@leyyo/app-infra`.
 
 ```sh
 npm run build -w @leyyo/nest-vs-leyyo-db-down-leyyo
-npm start -w @leyyo/nest-vs-leyyo-db-down-leyyo   # dist/main.js; PRJ_PORT, 7261 by default
+npm start -w @leyyo/nest-vs-leyyo-db-down-leyyo   # dist/main.js; PORT, 8040 by default
 node dist/optional.main.js                        # in this folder: another entry point
 ```
 

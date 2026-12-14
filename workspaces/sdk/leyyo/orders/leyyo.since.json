@@ -18,9 +18,6 @@
   "velo.orders.OrderResult.reservationId": "2.0.0",
   "velo.orders.OrderResult.result": "2.0.0",
   "velo.orders.OrderResult.sku": "2.0.0",
-  "velo.orders.PrjConfig": "2.0.0",
-  "velo.orders.PrjConfig.host": "2.0.0",
-  "velo.orders.PrjConfig.port": "2.0.0",
   "velo.orders.UpstreamConfig": "2.0.0",
   "velo.orders.UpstreamConfig.baseUrl": "2.0.0"
 }

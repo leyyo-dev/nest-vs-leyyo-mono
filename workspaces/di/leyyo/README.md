@@ -47,7 +47,7 @@ Dependency injection: the Leyyo application of the topic: Leyyo on the `node:htt
 
 ```sh
 npm run build -w @leyyo/nest-vs-leyyo-di-leyyo
-npm start -w @leyyo/nest-vs-leyyo-di-leyyo   # PRJ_PORT, 7261 by default
+npm start -w @leyyo/nest-vs-leyyo-di-leyyo   # PORT, 8040 by default
 ```
 
 `npm start` fails at the start on purpose: nobody provides the mailer.

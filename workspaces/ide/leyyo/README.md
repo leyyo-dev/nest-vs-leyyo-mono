@@ -47,7 +47,7 @@ The IDE experience: the Leyyo application of the topic: Leyyo on the `node:http`
 
 ```sh
 npm run build -w @leyyo/nest-vs-leyyo-ide-leyyo
-npm start -w @leyyo/nest-vs-leyyo-ide-leyyo   # dist/main.js; PRJ_PORT, 7261 by default
+npm start -w @leyyo/nest-vs-leyyo-ide-leyyo   # dist/main.js; PORT, 8040 by default
 ```
 
 | File (`src/`)                                   | What the editor is asked about                                                |

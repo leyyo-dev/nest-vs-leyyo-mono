@@ -54,7 +54,7 @@ The Leyyo inventory service of the Velo bike shop: it serves the contract its SD
 
 ```sh
 npm run build -w @leyyo/nest-vs-leyyo-sdk-leyyo-inventory   # after the SDK package
-npm start -w @leyyo/nest-vs-leyyo-sdk-leyyo-inventory       # dist/server.v1.main.js; PRJ_PORT, 7261 by default
+npm start -w @leyyo/nest-vs-leyyo-sdk-leyyo-inventory       # dist/server.v1.main.js; PORT, 8040 by default
 ```
 
 | Entry points (`src/*.main.ts`)                       | What it is                                  |

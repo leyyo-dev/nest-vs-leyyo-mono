@@ -57,7 +57,7 @@ Hostile input: the Leyyo application of the topic: Leyyo on the `node:http` serv
 
 ```sh
 npm run build -w @leyyo/nest-vs-leyyo-input-leyyo
-npm start -w @leyyo/nest-vs-leyyo-input-leyyo   # dist/naive.main.js; PRJ_PORT, 7261 by default
+npm start -w @leyyo/nest-vs-leyyo-input-leyyo   # dist/naive.main.js; PORT, 8040 by default
 node dist/dos.main.js                           # in this folder: any other entry point
 ```
 

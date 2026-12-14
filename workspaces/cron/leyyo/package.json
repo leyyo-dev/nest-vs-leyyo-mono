@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-cron-leyyo",
-  "version": "1.0.6",
+  "version": "1.0.7",
   "private": true,
   "description": "Cron jobs: the Leyyo application of the topic",
   "keywords": [
@@ -46,7 +46,7 @@
     "@leyyo/scheduler": "^2.0.58",
     "@leyyo/scheduler-croner": "^2.0.22",
     "@leyyo/scheduler-records": "^2.0.13",
-    "@leyyo/server": "^2.0.37",
+    "@leyyo/server": "^2.0.112",
     "@leyyo/server-node": "^2.0.8",
     "@leyyo/sql": "^2.0.24",
     "@leyyo/sql-postgres": "^2.0.14"

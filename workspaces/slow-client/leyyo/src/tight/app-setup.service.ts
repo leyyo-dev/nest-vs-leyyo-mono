@@ -1,6 +1,5 @@
-import { config, Inject, Injectable, OnBootstrap } from '@leyyo/core';
+import { Inject, Injectable, OnBootstrap } from '@leyyo/core';
 import { NodeHttpProvider } from '@leyyo/server-node';
-import { PrjConfig } from '../shop/prj.config.ts';
 import { ServerDesk } from '../shop/server-desk.ts';
 
 /** How long a connection may stand without a byte in either direction, set by hand on Node's server. */
@@ -21,11 +20,9 @@ export class TightAppSetup {
    */
   @OnBootstrap()
   attach(): void {
-    const prj = config.get(PrjConfig);
     const provider = NodeHttpProvider.create()
       .http({
-        port: prj.port,
-        host: prj.host,
+        host: '127.0.0.1',
         headersTimeoutMs: 2_000,
         requestTimeoutMs: 4_000,
         keepAliveTimeoutMs: 1_000,

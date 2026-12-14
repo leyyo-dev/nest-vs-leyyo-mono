@@ -69,7 +69,7 @@ each with one more protection (`timeoutMs`, `retry`, `circuit`).
 
 ```sh
 npm run build -w @leyyo/nest-vs-leyyo-hung-downstream-leyyo
-npm start -w @leyyo/nest-vs-leyyo-hung-downstream-leyyo   # dist/main.js; PRJ_PORT, 7261 by default
+npm start -w @leyyo/nest-vs-leyyo-hung-downstream-leyyo   # dist/main.js; PORT, 8040 by default
 ```
 
 | Route                             | The client                                             |

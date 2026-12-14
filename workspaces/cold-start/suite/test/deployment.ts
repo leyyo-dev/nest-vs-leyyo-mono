@@ -133,7 +133,6 @@ export class Deployment {
         PATH: process.env['PATH'],
         NODE_ENV: 'production',
         PORT: String(port),
-        PRJ_PORT: String(port),
         NO_COLOR: '1',
       },
       stdio: ['ignore', 'pipe', 'pipe', 'ipc'],

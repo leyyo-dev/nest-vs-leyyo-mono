@@ -55,7 +55,7 @@ Everyday mistakes: the Leyyo application of the topic: Leyyo on the `node:http` 
 
 ```sh
 npm run build -w @leyyo/nest-vs-leyyo-mistakes-leyyo
-npm start -w @leyyo/nest-vs-leyyo-mistakes-leyyo   # dist/baseline.main.js; PRJ_PORT, 7261 by default
+npm start -w @leyyo/nest-vs-leyyo-mistakes-leyyo   # dist/baseline.main.js; PORT, 8040 by default
 node dist/duplicate-route.main.js                  # in this folder: any other entry point
 ```
 

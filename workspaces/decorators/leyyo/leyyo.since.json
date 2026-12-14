@@ -9,8 +9,5 @@
   "velo.shop.DecoratorUse.member": "2.0.0",
   "velo.shop.DecoratorUse.roles": "2.0.0",
   "velo.shop.DecoratorUses": "2.0.0",
-  "velo.shop.DecoratorUses.uses": "2.0.0",
-  "velo.shop.PrjConfig": "2.0.0",
-  "velo.shop.PrjConfig.host": "2.0.0",
-  "velo.shop.PrjConfig.port": "2.0.0"
+  "velo.shop.DecoratorUses.uses": "2.0.0"
 }

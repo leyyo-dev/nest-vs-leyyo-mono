@@ -6,7 +6,7 @@ import { FQN } from '../shop/namespace.ts';
 export class InventoryRemoteConfig {
   /** `INVENTORY_REMOTE_BASE_URL`: the address of the inventory service. */
   @Field('leyyo.core.PlainText')
-  baseUrl = 'http://127.0.0.1:7261';
+  baseUrl = 'http://127.0.0.1:8040';
   /** `INVENTORY_REMOTE_TIMEOUT_MS`: the longest wait for an answer. */
   @Field('leyyo.core.Integer')
   timeoutMs = 3000;

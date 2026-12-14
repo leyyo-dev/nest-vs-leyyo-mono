@@ -56,7 +56,7 @@ log that is its default.
 
 ```sh
 npm run build -w @leyyo/nest-vs-leyyo-trace-leyyo
-npm start -w @leyyo/nest-vs-leyyo-trace-leyyo   # dist/main.js; PRJ_PORT, 7261 by default
+npm start -w @leyyo/nest-vs-leyyo-trace-leyyo   # dist/main.js; PORT, 8040 by default
 ```
 
 `OrdersController` hands a checkout to `OrderService`, which reserves the bike in `StockStore`.

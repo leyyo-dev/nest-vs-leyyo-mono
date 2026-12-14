@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-sdk-leyyo-orders",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "private": true,
   "description": "The Leyyo orders service of the Velo bike shop: it calls the inventory service through the SDK package that service publishes",
   "keywords": [
@@ -44,7 +44,7 @@
     "@leyyo/http-fetch": "^2.0.24",
     "@leyyo/nest-vs-leyyo-sdk-leyyo-inventory-sdk": "*",
     "@leyyo/security": "^2.0.19",
-    "@leyyo/server": "^2.0.37",
+    "@leyyo/server": "^2.0.112",
     "@leyyo/server-node": "^2.0.8"
   }
 }

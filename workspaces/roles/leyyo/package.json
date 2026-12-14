@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-roles-leyyo",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "private": true,
   "description": "Roles and the current user: the Leyyo applications of the topic",
   "keywords": [
@@ -46,7 +46,7 @@
     "@leyyo/scheduler-croner": "^2.0.17",
     "@leyyo/security": "^2.0.31",
     "@leyyo/security-jwt": "^2.0.19",
-    "@leyyo/server": "^2.0.37",
+    "@leyyo/server": "^2.0.112",
     "@leyyo/server-node": "^2.0.8"
   }
 }

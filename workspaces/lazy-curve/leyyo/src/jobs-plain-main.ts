@@ -12,9 +12,7 @@ import { PayoutsScheduler } from './jobs-plain/payouts.scheduler.ts';
 import { DailyReportScheduler } from './jobs-plain/daily-report.scheduler.ts';
 import { WeeklyExportScheduler } from './jobs-plain/weekly-export.scheduler.ts';
 
-NodeHttpProvider.create()
-  .http({ port: Number(process.env['PORT'] ?? 7261), host: '127.0.0.1' })
-  .attach();
+NodeHttpProvider.create().http({ host: '127.0.0.1' }).attach();
 ManualSchedulerProvider.create().attach();
 // One process on purpose: the runs stay in its memory, which Leyyo refuses outside development and
 // test unless the reason is stated. A shared store would add its driver to the packages measured.

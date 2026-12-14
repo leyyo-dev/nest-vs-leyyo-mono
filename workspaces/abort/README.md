@@ -115,7 +115,7 @@ Lines without blanks and comments.
 | passed on to step work                       | a `signal` parameter and `signal?.throwIfAborted()` in the loop                                         | the same two                                                                                                                           |
 | a time limit that also stops the work        | 1 line, `@Timeout(300)`                                                                                 | 1 file of 23 lines (`timeout.interceptor.ts`), `@UseInterceptors(...)`, and one `AbortSignal.any([...])` line in each awaiting handler |
 | the caller's deadline, read and sent on      | 0 lines                                                                                                 | not built                                                                                                                              |
-| the application (all files of `src/`)        | 16 files, 266 lines                                                                                     | 12 files, 252 lines (with both decorators and the Fastify entry point)                                                                 |
+| the application (all files of `src/`)        | 15 files, 253 lines                                                                                     | 12 files, 252 lines (with both decorators and the Fastify entry point)                                                                 |
 
 ## What silently keeps running when the developer forgets
 

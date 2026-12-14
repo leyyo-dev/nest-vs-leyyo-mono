@@ -58,7 +58,7 @@ of each call from `Accept-Language` by `@leyyo/caller-language`.
 
 ```sh
 npm run build -w @leyyo/nest-vs-leyyo-texts-leyyo
-npm start -w @leyyo/nest-vs-leyyo-texts-leyyo   # dist/main.js; PRJ_PORT, 7261 by default
+npm start -w @leyyo/nest-vs-leyyo-texts-leyyo   # dist/main.js; PORT, 8040 by default
 ```
 
 | Entry point (`src/*.main.ts`) | What it has                                                                                    |

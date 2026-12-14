@@ -160,7 +160,7 @@ Files and lines without blanks and comments, as `commands/measure.cjs --counts` 
 
 | Side            | One resource (5 routes; `bikes`) | Shared (ping, setup) | Entry, 50 routes  | Entry, 200 routes | The application, 50 routes | The application, 200 routes |
 | --------------- | -------------------------------- | -------------------- | ----------------- | ----------------- | -------------------------- | --------------------------- |
-| Leyyo           | 7 files, 150 lines               | 5 files, 44 lines    | 1 file, 15 lines  | 1 file, 45 lines  | 76 files, 1,559 lines      | 286 files, 6,089 lines      |
+| Leyyo           | 7 files, 150 lines               | 4 files, 31 lines    | 1 file, 15 lines  | 1 file, 45 lines  | 75 files, 1,546 lines      | 285 files, 6,076 lines      |
 | NestJS, Express | 6 files, 94 lines                | 1 file, 8 lines      | 2 files, 34 lines | 2 files, 94 lines | 63 files, 988 lines        | 243 files, 3,928 lines      |
 | NestJS, Fastify | 6 files, 94 lines                | 1 file, 8 lines      | 2 files, 35 lines | 2 files, 95 lines | 63 files, 989 lines        | 243 files, 3,929 lines      |
 
@@ -468,7 +468,7 @@ run.
 ## Where NestJS is ahead or equal
 
 - **Less to write.** A resource is 6 files and 94 lines against 7 files and 150 lines; the
-  200-route application 3,928 lines against 6,089 (nvl-t853).
+  200-route application 3,928 lines against 6,076 (nvl-t853).
 - **Equal: the routes.** Every route answers at both sizes, as built and bundled, on both sides
   (nvl-t839 to nvl-t844).
 - **Equal: what 150 more routes load.** The files of the 30 more resources and not one package

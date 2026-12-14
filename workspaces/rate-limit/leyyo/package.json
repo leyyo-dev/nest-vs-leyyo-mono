@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-rate-limit-leyyo",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "private": true,
   "description": "Rate limit: the Leyyo application of the topic",
   "keywords": [
@@ -46,7 +46,7 @@
     "@leyyo/grpc": "^2.0.44",
     "@leyyo/grpc-grpcjs": "^2.0.19",
     "@leyyo/security": "^2.0.31",
-    "@leyyo/server": "^2.0.68",
+    "@leyyo/server": "^2.0.112",
     "@leyyo/server-node": "^2.0.22",
     "@leyyo/websocket": "^2.0.39",
     "@leyyo/websocket-ws": "^2.0.25",

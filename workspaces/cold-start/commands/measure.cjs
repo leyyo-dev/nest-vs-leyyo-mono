@@ -190,7 +190,6 @@ function start(row, port, isPreloaded) {
         PATH: process.env.PATH,
         NODE_ENV: 'production',
         PORT: String(port),
-        PRJ_PORT: String(port),
         NO_COLOR: '1',
       },
       stdio: isPreloaded ? ['ignore', 'pipe', 'pipe', 'ipc'] : ['ignore', 'ignore', 'ignore'],

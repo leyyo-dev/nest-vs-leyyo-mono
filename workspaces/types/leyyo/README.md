@@ -58,7 +58,7 @@ server, the stock in memory.
 
 ```sh
 npm run build -w @leyyo/nest-vs-leyyo-types-leyyo   # leyyo gen, tsc, the assets, the manifest
-npm start -w @leyyo/nest-vs-leyyo-types-leyyo       # PRJ_PORT, 7285 by default
+npm start -w @leyyo/nest-vs-leyyo-types-leyyo       # PORT, 8040 by default
 ```
 
 | Route                 | What it shows                                                                     |

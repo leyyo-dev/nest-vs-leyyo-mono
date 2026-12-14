@@ -56,7 +56,7 @@ bikes kept in memory on a shelf that cannot grow (200 seeded bikes and the last 
 
 ```sh
 npm run build -w @leyyo/nest-vs-leyyo-soak-leyyo
-npm start -w @leyyo/nest-vs-leyyo-soak-leyyo   # dist/main.js; PRJ_PORT, 7261 by default
+npm start -w @leyyo/nest-vs-leyyo-soak-leyyo   # dist/main.js; PORT, 8040 by default
 ```
 
 | Entry point     | What it is                                                                                          |

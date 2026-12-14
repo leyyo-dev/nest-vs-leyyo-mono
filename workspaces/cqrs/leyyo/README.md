@@ -48,7 +48,7 @@ In-process events: the Leyyo application of the topic: Leyyo on the `node:http` 
 
 ```sh
 npm run build -w @leyyo/nest-vs-leyyo-cqrs-leyyo
-npm start -w @leyyo/nest-vs-leyyo-cqrs-leyyo   # PRJ_PORT, 7261 by default
+npm start -w @leyyo/nest-vs-leyyo-cqrs-leyyo   # PORT, 8040 by default
 ```
 
 The suite of the topic, `../suite`, runs it next to the other framework's application.

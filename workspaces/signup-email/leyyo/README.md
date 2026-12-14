@@ -71,7 +71,7 @@ Mustache template (`@leyyo/template-mustache`).
 
 ```sh
 npm run build -w @leyyo/nest-vs-leyyo-signup-email-leyyo
-npm start -w @leyyo/nest-vs-leyyo-signup-email-leyyo   # PRJ_PORT, 7261 by default
+npm start -w @leyyo/nest-vs-leyyo-signup-email-leyyo   # PORT, 8040 by default
 ```
 
 It reads `SQL_POSTGRES_*`, `QUEUE_PGBOSS_SCHEMA` and `EMAIL_SMTP_HOST`, `EMAIL_SMTP_PORT`,

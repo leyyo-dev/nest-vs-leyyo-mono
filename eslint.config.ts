@@ -46,6 +46,7 @@ export default defineConfig(
     ignores: [
       '**/dist/',
       '**/dist-bundle/',
+      '**/dist-split/',
       '**/coverage/',
       '**/src/assets/',
       '**/node_modules/',

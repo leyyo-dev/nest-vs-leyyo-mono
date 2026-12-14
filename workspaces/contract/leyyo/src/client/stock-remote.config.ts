@@ -6,5 +6,5 @@ import { FQN } from '../shop/namespace.ts';
 export class StockRemoteConfig {
   /** `STOCK_REMOTE_BASE_URL`: the address of the stock service. */
   @Field('leyyo.core.PlainText')
-  baseUrl = 'http://127.0.0.1:7261';
+  baseUrl = 'http://127.0.0.1:8040';
 }

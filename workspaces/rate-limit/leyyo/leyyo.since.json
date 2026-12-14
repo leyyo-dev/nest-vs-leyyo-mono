@@ -1,8 +1,6 @@
 {
   "velo.shop.PrjConfig": "2.0.0",
   "velo.shop.PrjConfig.grpcPort": "2.0.0",
-  "velo.shop.PrjConfig.host": "2.0.0",
-  "velo.shop.PrjConfig.port": "2.0.0",
   "velo.shop.Stock": "2.0.0",
   "velo.shop.Stock.bikeId": "2.0.0",
   "velo.shop.Stock.isInStock": "2.0.0",

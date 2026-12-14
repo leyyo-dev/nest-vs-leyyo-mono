@@ -55,8 +55,8 @@ An HTTP API contract and its client: the Leyyo stock service and the service tha
 
 ```sh
 npm run build -w @leyyo/nest-vs-leyyo-contract-leyyo
-npm start -w @leyyo/nest-vs-leyyo-contract-leyyo   # dist/server.v1.main.js; PRJ_PORT, 7261 by default
-PRJ_PORT=7263 STOCK_REMOTE_BASE_URL=http://127.0.0.1:7261 node dist/client.main.js   # in this folder: the desk
+npm start -w @leyyo/nest-vs-leyyo-contract-leyyo   # dist/server.v1.main.js; PORT, 8040 by default
+PORT=7263 STOCK_REMOTE_BASE_URL=http://127.0.0.1:8040 node dist/client.main.js   # in this folder: the desk
 ```
 
 | Entry points (`src/*.main.ts`)                        | What it is                                                       |

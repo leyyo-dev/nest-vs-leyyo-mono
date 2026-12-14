@@ -10,9 +10,7 @@ import { jobClock, MEMORY_REASON } from './clock.ts';
 import './ping.controller.ts';
 import './jobs-lazy/units.ts';
 
-NodeHttpProvider.create()
-  .http({ port: Number(process.env['PORT'] ?? 7261), host: '127.0.0.1' })
-  .attach();
+NodeHttpProvider.create().http({ host: '127.0.0.1' }).attach();
 ManualSchedulerProvider.create().attach();
 // One process on purpose: the runs stay in its memory, which Leyyo refuses outside development and
 // test unless the reason is stated. A shared store would add its driver to the packages measured.

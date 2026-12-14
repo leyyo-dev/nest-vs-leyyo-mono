@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-graphql-leyyo",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "private": true,
   "description": "GraphQL: the Leyyo application of the topic",
   "keywords": [
@@ -41,7 +41,7 @@
     "@leyyo/graphql-http": "^2.0.16",
     "@leyyo/nest-vs-leyyo-shared": "*",
     "@leyyo/security": "^2.0.19",
-    "@leyyo/server": "^2.0.37",
+    "@leyyo/server": "^2.0.112",
     "@leyyo/server-node": "^2.0.8",
     "graphql": "^17.1.0"
   }

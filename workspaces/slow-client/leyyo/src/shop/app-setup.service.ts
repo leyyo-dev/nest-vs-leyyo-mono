@@ -1,12 +1,11 @@
-import { config, Inject, Injectable, OnBootstrap } from '@leyyo/core';
+import { Inject, Injectable, OnBootstrap } from '@leyyo/core';
 import { NodeHttpProvider } from '@leyyo/server-node';
-import { PrjConfig } from './prj.config.ts';
 import { ServerDesk } from './server-desk.ts';
 
 /** The most connections the server holds at once, when the suite asks for a limit. */
 const MAX_CONNECTIONS = 100;
 
-/** Attaches the HTTP server on `PRJ_HOST` and `PRJ_PORT` once the config is loaded. */
+/** Attaches the HTTP server on 127.0.0.1 and `PORT` once the config is loaded. */
 @Injectable()
 export class ShopAppSetup {
   @Inject(ServerDesk)
@@ -18,11 +17,9 @@ export class ShopAppSetup {
    */
   @OnBootstrap()
   attach(): void {
-    const prj = config.get(PrjConfig);
     const provider = NodeHttpProvider.create()
       .http({
-        port: prj.port,
-        host: prj.host,
+        host: '127.0.0.1',
         ...(process.env['SHOP_MAX_CONNECTIONS'] === 'on'
           ? { maxConnections: MAX_CONNECTIONS }
           : {}),

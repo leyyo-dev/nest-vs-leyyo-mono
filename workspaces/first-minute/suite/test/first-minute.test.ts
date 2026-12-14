@@ -108,6 +108,7 @@ const EAGER_ROWS = ROWS.filter((r) => !r.isLazy);
 
 const plain = (row: Row): string => `dist/${row.entry}.js`;
 const bundled = (row: Row): string => `dist-bundle/${row.entry}.mjs`;
+const split = (row: Row): string => `dist-split/${row.entry}.mjs`;
 
 /** What the preload answers: the module URLs loaded so far and the heap after a collection. */
 interface Sample {
@@ -692,5 +693,29 @@ describe('first minute: the measuring command', () => {
       }
     },
     10 * TEST_TIMEOUT_MS,
+  );
+});
+
+describe('first minute: the split bundle', () => {
+  test(
+    '[nvl-t992] split into chunks (esbuild `splitting`), every row starts and answers rentals, billing, admin and /reports with 200, on both sides; NestJS needs `reflect-metadata` injected into every chunk',
+    async () => {
+      for (const row of ROWS) {
+        const started = await start(row, split(row));
+        try {
+          assert.equal((await wake(started, started.route('rentals'))).status, 200, row.name);
+          for (const area of ['billing', 'admin', 'reports']) {
+            assert.equal(
+              (await ask(started, started.route(area))).status,
+              200,
+              `${row.name} ${area}`,
+            );
+          }
+        } finally {
+          stop(started);
+        }
+      }
+    },
+    TEST_TIMEOUT_MS,
   );
 });

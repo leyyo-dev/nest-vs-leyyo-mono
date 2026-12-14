@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-testing-leyyo",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "private": true,
   "description": "Tests a team writes: the Leyyo application of the topic and its own unit and e2e tests",
   "keywords": [
@@ -42,7 +42,7 @@
     "@leyyo/http": "^2.0.49",
     "@leyyo/security": "^2.0.31",
     "@leyyo/security-jwt": "^2.0.19",
-    "@leyyo/server": "^2.0.68",
+    "@leyyo/server": "^2.0.112",
     "@leyyo/server-node": "^2.0.22"
   },
   "devDependencies": {

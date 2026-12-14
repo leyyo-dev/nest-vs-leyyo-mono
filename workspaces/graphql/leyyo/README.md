@@ -57,7 +57,7 @@ GraphQL: the Leyyo application of the topic: Leyyo on the `node:http` server, me
 
 ```sh
 npm run build -w @leyyo/nest-vs-leyyo-graphql-leyyo
-npm start -w @leyyo/nest-vs-leyyo-graphql-leyyo   # PRJ_PORT, 7261 by default
+npm start -w @leyyo/nest-vs-leyyo-graphql-leyyo   # PORT, 8040 by default
 ```
 
 The suite of the topic, `../suite`, runs it next to the other framework's application.

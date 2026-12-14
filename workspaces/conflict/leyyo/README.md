@@ -57,7 +57,7 @@ A unique conflict: the Leyyo application of the topic: Leyyo on the `node:http` 
 
 ```sh
 npm run build -w @leyyo/nest-vs-leyyo-conflict-leyyo
-npm start -w @leyyo/nest-vs-leyyo-conflict-leyyo   # dist/main.js; PRJ_PORT, 7261 by default; SQL_POSTGRES_*
+npm start -w @leyyo/nest-vs-leyyo-conflict-leyyo   # dist/main.js; PORT, 8040 by default; SQL_POSTGRES_*
 ```
 
 | Entry point (`src/*.main.ts`) | What it has                                                                                                   |

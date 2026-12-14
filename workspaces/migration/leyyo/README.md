@@ -60,7 +60,7 @@ server, `@leyyo/sql` with its PostgreSQL driver and `@leyyo/sql-migrate`.
 ```sh
 npm run build -w @leyyo/nest-vs-leyyo-migration-leyyo
 leyyo migrate -w @leyyo/nest-vs-leyyo-migration-leyyo   # the task sql.migrate; SQL_POSTGRES_*
-npm start -w @leyyo/nest-vs-leyyo-migration-leyyo       # dist/main.js; PRJ_PORT, 7261 by default
+npm start -w @leyyo/nest-vs-leyyo-migration-leyyo       # dist/main.js; PORT, 8040 by default
 ```
 
 | Entry point (`src/*.main.ts`) | What it has                                                                       |

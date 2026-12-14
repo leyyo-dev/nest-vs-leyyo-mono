@@ -55,7 +55,7 @@ Personal data and secrets: the Leyyo application of the topic: Leyyo on the `nod
 
 ```sh
 npm run build -w @leyyo/nest-vs-leyyo-secrets-leyyo
-npm start -w @leyyo/nest-vs-leyyo-secrets-leyyo   # dist/pii.main.js; PRJ_PORT, 7261 by default
+npm start -w @leyyo/nest-vs-leyyo-secrets-leyyo   # dist/pii.main.js; PORT, 8040 by default
 STORE_DB_PASSWORD='Foobar123!!' STORE_API_KEY='Foobar123!!-key' node dist/env.main.js   # in this folder
 ```
 

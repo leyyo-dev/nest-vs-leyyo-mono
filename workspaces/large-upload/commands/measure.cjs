@@ -266,7 +266,6 @@ async function startApp(app, workdir) {
       NODE_ENV: 'production',
       DEPLOY_ENV: 'production',
       NO_COLOR: '1',
-      PRJ_PORT: String(port),
       PORT: String(port),
     },
     stdio: ['ignore', 'pipe', 'pipe'],

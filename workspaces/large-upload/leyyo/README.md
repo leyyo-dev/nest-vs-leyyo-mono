@@ -70,7 +70,7 @@ read from a multipart form by an `@Upload()` field, or taken in chunks by `@Chun
 
 ```sh
 npm run build -w @leyyo/nest-vs-leyyo-large-upload-leyyo
-npm start -w @leyyo/nest-vs-leyyo-large-upload-leyyo   # dist/main.js; PRJ_PORT, 7261 by default
+npm start -w @leyyo/nest-vs-leyyo-large-upload-leyyo   # dist/main.js; PORT, 8040 by default
 ```
 
 | Route                                | Where the file is while the request runs                                                  |

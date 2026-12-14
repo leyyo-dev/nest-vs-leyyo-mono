@@ -24,9 +24,6 @@
   "velo.shop.CheckedBikePut.version": "2.0.0",
   "velo.shop.EntityBikeId": "2.0.0",
   "velo.shop.EntityBikeId.id": "2.0.0",
-  "velo.shop.PrjConfig": "2.0.0",
-  "velo.shop.PrjConfig.host": "2.0.0",
-  "velo.shop.PrjConfig.port": "2.0.0",
   "velo.shop.SaleConfig": "2.0.0",
   "velo.shop.SaleConfig.pauseMs": "2.0.0",
   "velo.shop.StaleBikeError": "2.0.0"

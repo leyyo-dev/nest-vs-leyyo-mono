@@ -312,7 +312,7 @@ At three areas (nvl-t971):
 
 | Build                       | `.js` | `.js.map` | `.d.ts` | Other                                                                          | Next to `dist`               |
 | --------------------------- | ----- | --------- | ------- | ------------------------------------------------------------------------------ | ---------------------------- |
-| Leyyo, `npm run build`      | 34    | 34        | none    | `leyyo.manifest.json`, `llms.md`, `assets/leyyo/types.json`, `assets/.gitkeep` | nothing                      |
+| Leyyo, `npm run build`      | 33    | 33        | none    | `leyyo.manifest.json`, `llms.md`, `assets/leyyo/types.json`, `assets/.gitkeep` | nothing                      |
 | NestJS, `nest build` (tsc)  | 21    | 21        | 21      | nothing                                                                        | `tsconfig.build.tsbuildinfo` |
 | NestJS, `nest build -b swc` | 21    | 21        | none    | nothing                                                                        | nothing                      |
 

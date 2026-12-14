@@ -58,7 +58,7 @@ from a multipart form by an `@Upload()` field and kept with `UploadedFile.moveTo
 
 ```sh
 npm run build -w @leyyo/nest-vs-leyyo-upload-leyyo
-npm start -w @leyyo/nest-vs-leyyo-upload-leyyo   # dist/main.js; PRJ_PORT, 7261 by default
+npm start -w @leyyo/nest-vs-leyyo-upload-leyyo   # dist/main.js; PORT, 8040 by default
 ```
 
 | Route                      | Where the file is while the request runs                                      |

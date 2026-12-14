@@ -167,7 +167,7 @@ Lines without blanks and comments.
 | a source nobody can pause is bounded      | 1 option of `@EventStream`, `source: 'push'`; 1 env key to change the amount                                                                              | 0 lines; 1 option of `@Sse()` to change the amount                                                            |
 | the producer stops when the reader leaves | 1 argument in every wait of the generator, `{ signal: ctx.signal }`, and `ctx: HandlerContext`                                                            | 0 lines with rxjs operators; a teardown function in a hand-made observable                                    |
 | the shared feed route                     | 15 lines in `feed.controller.ts` (`source: 'push'` is on the line of `@EventStream`), 5 in `ticker.ts` (`on(emitter, 'tick', { signal })` in a generator) | 13 lines in `feed.controller.ts`, 3 in `ticker.service.ts` (`asObservable()`)                                 |
-| the application (all files of `src/`)     | 18 files, 309 lines                                                                                                                                       | 12 files, 223 lines (with the Fastify entry point, the `ticks-tight` and `ticks-forgotten` routes)            |
+| the application (all files of `src/`)     | 17 files, 296 lines                                                                                                                                       | 12 files, 223 lines (with the Fastify entry point, the `ticks-tight` and `ticks-forgotten` routes)            |
 
 ## What silently breaks when the developer forgets
 

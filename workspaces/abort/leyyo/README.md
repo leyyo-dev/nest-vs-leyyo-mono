@@ -56,7 +56,7 @@ server, the warehouse called through `HttpClient` of `@leyyo/http` on the fetch 
 
 ```sh
 npm run build -w @leyyo/nest-vs-leyyo-abort-leyyo
-npm start -w @leyyo/nest-vs-leyyo-abort-leyyo   # dist/main.js; PRJ_PORT, 7261 by default
+npm start -w @leyyo/nest-vs-leyyo-abort-leyyo   # dist/main.js; PORT, 8040 by default
 ```
 
 | Route                                  | What it does                                                                           |

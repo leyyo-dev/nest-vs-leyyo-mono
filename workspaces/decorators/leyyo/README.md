@@ -55,9 +55,9 @@ Decorator utilities: the Leyyo application of the topic: Leyyo on the `node:http
 
 ```sh
 npm run build -w @leyyo/nest-vs-leyyo-decorators-leyyo
-npm start -w @leyyo/nest-vs-leyyo-decorators-leyyo   # dist/baseline.main.js; PRJ_PORT, 7261 by default
+npm start -w @leyyo/nest-vs-leyyo-decorators-leyyo   # dist/baseline.main.js; PORT, 8040 by default
 node dist/conflict.main.js                           # in this folder: any other entry point
-curl http://127.0.0.1:7261/decorators/back-office
+curl http://127.0.0.1:8040/decorators/back-office
 ```
 
 | Folder (`src/`) | Holds                                                                                                |

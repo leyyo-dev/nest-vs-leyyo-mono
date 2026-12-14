@@ -66,7 +66,7 @@ by the standard routes of `@leyyo/entity-http`.
 
 ```sh
 npm run build -w @leyyo/nest-vs-leyyo-soft-delete-leyyo
-npm start -w @leyyo/nest-vs-leyyo-soft-delete-leyyo   # dist/main.js; PRJ_PORT, 7261 by default; SQL_POSTGRES_*
+npm start -w @leyyo/nest-vs-leyyo-soft-delete-leyyo   # dist/main.js; PORT, 8040 by default; SQL_POSTGRES_*
 ```
 
 | Entry point (`src/*.main.ts`) | What it has                                                                                                                      |

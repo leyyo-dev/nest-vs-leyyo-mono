@@ -67,7 +67,7 @@ nothing of it is written a second time. This workspace builds three of its entri
 
 ```sh
 npm run build -w @leyyo/nest-vs-leyyo-first-minute-leyyo   # tsc, then commands/bundle.cjs
-npm start -w @leyyo/nest-vs-leyyo-first-minute-leyyo       # dist/main.js; PORT, 7261 by default
+npm start -w @leyyo/nest-vs-leyyo-first-minute-leyyo       # dist/main.js; PORT, 8040 by default
 node dist-bundle/main.mjs                                  # in this folder: the same row from one file
 ```
 

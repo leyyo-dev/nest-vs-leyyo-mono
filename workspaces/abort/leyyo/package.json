@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-abort-leyyo",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "private": true,
   "description": "The client leaves mid-request: the Leyyo application of the topic",
   "keywords": [
@@ -40,7 +40,7 @@
     "@leyyo/http": "^2.0.50",
     "@leyyo/http-fetch": "^2.0.27",
     "@leyyo/security": "^2.0.31",
-    "@leyyo/server": "^2.0.69",
+    "@leyyo/server": "^2.0.112",
     "@leyyo/server-node": "^2.0.22"
   }
 }

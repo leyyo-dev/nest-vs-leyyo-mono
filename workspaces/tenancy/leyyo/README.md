@@ -58,7 +58,7 @@ isolated entity of `@leyyo/entity` on the `node:http` server.
 
 ```sh
 npm run build -w @leyyo/nest-vs-leyyo-tenancy-leyyo
-npm start -w @leyyo/nest-vs-leyyo-tenancy-leyyo   # dist/main.js; PRJ_PORT, 7261 by default
+npm start -w @leyyo/nest-vs-leyyo-tenancy-leyyo   # dist/main.js; PORT, 8040 by default
 ```
 
 | File                                        | What it is                                                                    |

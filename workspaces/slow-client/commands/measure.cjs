@@ -181,7 +181,6 @@ async function startApp(target, entry, env = {}) {
       ...process.env,
       ...env,
       NODE_ENV: 'production',
-      PRJ_PORT: String(port),
       PORT: String(port),
       NO_COLOR: '1',
     },

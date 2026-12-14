@@ -60,7 +60,7 @@ dependencies: `OrderRepository`, `MailSender` and `Clock`.
 ```sh
 npm test -w @leyyo/nest-vs-leyyo-testing-leyyo    # the team's tests: test/*.test.ts
 npm run build -w @leyyo/nest-vs-leyyo-testing-leyyo
-npm start -w @leyyo/nest-vs-leyyo-testing-leyyo   # dist/main.js; PRJ_PORT, SECURITY_JWT_SECRET
+npm start -w @leyyo/nest-vs-leyyo-testing-leyyo   # dist/main.js; PORT, SECURITY_JWT_SECRET
 npx vitest run -c vitest.variants.config.ts       # in this folder: the observations
 ```
 

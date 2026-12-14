@@ -228,7 +228,7 @@ point with the security provider is its own line.
 | ------------------------------------------ | ------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
 | The bikes: entity, DTOs, routes            | 4 files, 41 lines (entity 17, repository 9, API 7, controller 8)                                        | 6 files, 150 lines (entity 14, DTOs 11 and 3, service 52, controller 59, module 11) | 7 files, 69 lines (the same entity and DTOs 28, controller 15, service 11, module 12, entry 3) |
 | The rentals                                | 4 files, 36 lines                                                                                       | 5 files, 67 lines                                                                   | not built                                                                                      |
-| The start: database, server, the caller    | 9 files, 67 lines                                                                                       | 3 files, 25 lines                                                                   | `database.ts`, 12 lines                                                                        |
+| The start: database, server, the caller    | 8 files, 54 lines                                                                                       | 3 files, 25 lines                                                                   | `database.ts`, 12 lines                                                                        |
 | The routes added later                     | 3 files, 63 lines                                                                                       | 3 files, 102 lines                                                                  | –                                                                                              |
 | **All**                                    | **20 files, 207 lines**                                                                                 | **17 files, 344 lines**                                                             | **8 files, 81 lines**, bikes only                                                              |
 | The entry point that serves the trash list | 2 files, 27 lines: the security provider 16, `staff.main.ts` 11 (the lines of `main.ts` and one import) | –                                                                                   | –                                                                                              |
@@ -248,9 +248,10 @@ The lines that are there for the soft delete, read from the sources:
 | Delete for good              | 7: the route                                                                                                                                                                              | 7: `purge` of the service 3, the route 4                       | not there                                        |
 | A SKU free again on delete   | 0                                                                                                                                                                                         | the migration: 2 statements, or 1 line of `@Index` (nvl-t638)  | the same                                         |
 
-The start of the Leyyo row is the larger one, 67 lines against 25: the config class and the
-server setup every Leyyo sample has (22) and the stand-in for the caller's user (17 with its
-context field) are the larger parts. It was 84 lines before `@leyyo/entity-http` 2.0.44: 17 were a
+The start of the Leyyo row is the larger one, 54 lines against 25: the server setup every Leyyo
+sample has (9 since `@leyyo/server` 2.0.112 reads the port itself; 22 with the config class it
+needed before) and the stand-in for the caller's user (17 with its context field) are the larger
+parts. It was 84 lines before `@leyyo/entity-http` 2.0.44: 17 were a
 security provider and its import, which the row no longer needs to start (nvl-t640).
 
 ## Where NestJS is ahead or equal

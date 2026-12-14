@@ -55,7 +55,7 @@ WebSocket: the Leyyo application of the topic: Leyyo on the `node:http` server, 
 
 ```sh
 npm run build -w @leyyo/nest-vs-leyyo-websocket-leyyo
-npm start -w @leyyo/nest-vs-leyyo-websocket-leyyo   # PRJ_PORT, 7261 by default
+npm start -w @leyyo/nest-vs-leyyo-websocket-leyyo   # PORT, 8040 by default
 ```
 
 The suite of the topic, `../suite`, runs it next to the other framework's application.

@@ -57,8 +57,8 @@ the topic, two entry points of one package.
 
 ```sh
 npm run build -w @leyyo/nest-vs-leyyo-context-leyyo
-node dist/stock.main.js    # service B: PRJ_PORT (HTTP), PRJ_GRPC_PORT (gRPC)
-node dist/orders.main.js   # service A: PRJ_PORT; STOCK_REMOTE_BASE_URL, STOCK_REMOTE_GRPC_TARGET
+node dist/stock.main.js    # service B: PORT (HTTP), PRJ_GRPC_PORT (gRPC)
+node dist/orders.main.js   # service A: PORT; STOCK_REMOTE_BASE_URL, STOCK_REMOTE_GRPC_TARGET
 ```
 
 | Entry point (`src/*.main.ts`) | What it serves                                                                                                                                                                             |

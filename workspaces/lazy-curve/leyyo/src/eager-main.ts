@@ -24,8 +24,6 @@ import './eager/ledger.controller.ts';
 import './eager/live.controller.ts';
 import './eager/inventory.controller.ts';
 
-NodeHttpProvider.create()
-  .http({ port: Number(process.env['PORT'] ?? 7261), host: '127.0.0.1' })
-  .attach();
+NodeHttpProvider.create().http({ host: '127.0.0.1' }).attach();
 
 await lifecycle.start();

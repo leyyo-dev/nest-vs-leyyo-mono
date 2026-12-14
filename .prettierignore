@@ -1,5 +1,6 @@
 dist/
 dist-bundle/
+dist-split/
 **/results/
 **/src/leyyo.lazy.gen.ts
 coverage/

@@ -25,9 +25,7 @@
   "velo.shop.PrjConfig": "2.0.0",
   "velo.shop.PrjConfig.hookPollMs": "2.0.0",
   "velo.shop.PrjConfig.hookServerUrl": "2.0.0",
-  "velo.shop.PrjConfig.host": "2.0.0",
   "velo.shop.PrjConfig.pod": "2.0.0",
-  "velo.shop.PrjConfig.port": "2.0.0",
   "velo.shop.TextsConfig": "2.0.0",
   "velo.shop.TextsConfig.serverUrl": "2.0.0",
   "velo.shop.TextsConfig.webhookSecret": "2.0.0"

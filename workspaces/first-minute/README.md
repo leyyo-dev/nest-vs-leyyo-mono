@@ -32,7 +32,10 @@ package; `GET /ping` touches no area.
 | NestJS, `LazyModuleLoader`   | `nest/`, `dist/lazy-main.js`   | the controllers sit in the application module and load their area's module with `LazyModuleLoader`              |
 
 Each row in two builds: **plain** (`node dist/<entry>.js`, the output of `tsc`, ES modules) and
-**bundled** (`node dist-bundle/<entry>.mjs`, one file made by `commands/bundle.cjs` of the side).
+**bundled** (`node dist-bundle/<entry>.mjs`, one file made by `commands/bundle.cjs` of the side);
+the same script also writes a **split** build (`node dist-split/<entry>.mjs`, esbuild's
+`splitting`: a small file per entry and chunks loaded on their first import), measured in "Split
+into chunks" below.
 NestJS runs on Express, its documented default. Both sides run with `NODE_ENV=production` and
 log at the level each has by default there: Leyyo `info` as JSON lines, NestJS every level of its
 console logger; the output is discarded by the measuring command.
@@ -189,6 +192,13 @@ To be bundled, each side writes one script and nothing in the application:
 | ------ | --------------------------- | ----- | --------------------------------------------------------------------------------------------------- |
 | Leyyo  | `leyyo/commands/bundle.cjs` | 26    | `keepNames: true`; the `createRequire` banner; the data files of pdfkit copied                      |
 | NestJS | `nest/commands/bundle.cjs`  | 36    | `external`: eight optional packages of NestJS; the `createRequire` banner; the data files of pdfkit |
+
+The split build adds 19 lines on the Leyyo side (45 in all) and 20 on the NestJS side (56): the
+same options with `splitting`, `outdir` and `chunkNames: '[name]-[hash]'`, which keeps the chunks
+beside the entries, where pdfkit looks for its data files. NestJS needs one option more:
+`inject` of `reflect-metadata`. Split, its decorators run in a chunk before the entry has loaded
+`reflect-metadata`, and the start fails with `Reflect.getOwnMetadata is not a function`; injected,
+every chunk imports it first.
 
 The banner and the data files are the same lines on both sides and belong to the packages
 (Express, exceljs, pdfkit), not to a framework. The bundles of the versions of 2026-12-12: Leyyo 9.4 MB
@@ -440,6 +450,34 @@ minute (coupons, billing, rentals in turn); median (min–max) of five minutes:
   `@leyyo/app-infra` 2.0.34 answers `/infra/startup` and `/infra/ready` with 503 until then, so on
   Kubernetes no request meets the warm-up. That moves the cost into the start rather than removing
   it, and the sample has no probe, so no row measures it.
+
+### Split into chunks
+
+`--only wake --builds bundled,split --suffix split`, 2026-12-14 15:40–15:44, `@leyyo/core` 2.0.236
+and `@leyyo/server` 2.0.111; every run in `results/first-minute-2026-12-14-split.json`. The load
+was 6.2 to 13.5, from other programs: the times are longer than on a quiet machine, but the builds
+and rows take turns run by run, so they share the load. nvl-t992 asserts that every row of the
+split build answers rentals, billing, admin and `/reports`. The waking request, spawn to the
+answer, median of 20, one file → split:
+
+| Row                          | `/ping`   | rentals   | billing   | admin     |
+| ---------------------------- | --------- | --------- | --------- | --------- |
+| Leyyo, `@Lazy()` controllers | 174 → 101 | 188 → 117 | 180 → 109 | 210 → 160 |
+| Leyyo, units (`lazyEntry`)   | 170 → 106 | 184 → 119 | 176 → 111 | 206 → 160 |
+| NestJS, `LazyModuleLoader`   | 185 → 115 | 186 → 121 | 187 → 123 | 213 → 167 |
+| Leyyo, eager controllers     | 233 → 221 | 243 → 233 | 236 → 222 | 244 → 235 |
+| NestJS, eager modules        | 267 → 250 | 269 → 253 | 266 → 251 | 281 → 264 |
+
+- Split, a lazy row wakes 22 to 42 % faster on both sides: the one file is read whole at the
+  start, lazy areas included; split, an area's chunk is read on its first request. An eager row
+  gains about 5 %: it imports every area at the start either way.
+- Leyyo's lazy rows against `LazyModuleLoader` are equal in every cell split, as in one file, the
+  ranges overlapping; Leyyo's medians are 2 to 13 % lower.
+- The RSS after the waking request, split: Leyyo's lazy rows 92 to 118 MB (131 to 146 MB in one
+  file), NestJS's 101 to 121 MB (144 to 155 MB); the eager rows about 20 MB lower, their heap after
+  a collection 5 to 7 MB higher.
+- So the function packages of a lazy application want the split build on either side; one file
+  takes back most of what lazy loading saves at the start.
 
 ### Again on `@leyyo/core` 2.0.226
 

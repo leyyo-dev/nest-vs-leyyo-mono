@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-shared",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "What the topics of nest-vs-leyyo-mono share: the Velo shop data, the NestJS bootstrap and the process helpers of the scenario suites",
   "keywords": [

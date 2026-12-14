@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-tenancy-leyyo",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "private": true,
   "description": "Multi-tenancy: the Leyyo application of the topic",
   "keywords": [
@@ -42,7 +42,7 @@
     "@leyyo/entity": "^2.0.75",
     "@leyyo/record": "^0.1.2",
     "@leyyo/security": "^2.0.19",
-    "@leyyo/server": "^2.0.37",
+    "@leyyo/server": "^2.0.112",
     "@leyyo/server-node": "^2.0.8"
   }
 }

@@ -47,7 +47,7 @@ What the topics share, so it is written once: an internal workspace, never publi
 | Entry                    | What it holds                                                                                                                                 |
 | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
 | `.`                      | the Velo shop data (`ShopData`, `OrderBook`) both applications of a topic extend with their framework's `@Injectable()`                       |
-| `./leyyo`                | the HTTP setup of a Leyyo application: the `node:http` server on `PRJ_HOST` and `PRJ_PORT`                                                    |
+| `./leyyo`                | the HTTP setup of a Leyyo application: the `node:http` server on 127.0.0.1 and `PORT`                                                         |
 | `./leyyo/token-security` | the bearer tokens `customer-token` and `staff-token`, the caller's role is its name                                                           |
 | `./nest`                 | `bootstrap(module)`: the documented NestJS setup, a global `ValidationPipe({ whitelist: true, transform: true })` and `enableShutdownHooks()` |
 | `./testing`              | the process and HTTP helpers of the scenario suites (`ShopApps`, `ShopApp`, `until`, `runName`)                                               |

@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-first-minute-leyyo",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "The first minute of a serverless function: the Leyyo application of the topic, the twenty feature areas of lazy-curve built again here and bundled into one file",
   "keywords": [
@@ -30,8 +30,8 @@
     "node": ">=24"
   },
   "scripts": {
-    "build": "rimraf dist dist-bundle && tsc -p tsconfig.build.json && node commands/bundle.cjs",
-    "clean": "rimraf dist dist-bundle",
+    "build": "rimraf dist dist-bundle dist-split && tsc -p tsconfig.build.json && node commands/bundle.cjs",
+    "clean": "rimraf dist dist-bundle dist-split",
     "start": "node --env-file-if-exists=.env dist/main.js",
     "start:units": "node --env-file-if-exists=.env dist/units-main.js",
     "start:eager": "node --env-file-if-exists=.env dist/eager-main.js",

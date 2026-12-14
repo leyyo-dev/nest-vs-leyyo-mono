@@ -269,11 +269,11 @@ container.provide(PRICE_LIST, { useClass: Date })
 
 ## Code
 
-| What                                                                   | NestJS            | Leyyo                                              | Test     |
-| ---------------------------------------------------------------------- | ----------------- | -------------------------------------------------- | -------- |
-| The shop: controller, service, price list, three DTOs, config          | 93 lines, 8 files | 101 lines, 9 files                                 | nvl-t541 |
-| Its start: module and entry point / guard, setup, entry point, `PRJ_*` | 19 lines, 2 files | 36 lines, 4 files                                  | nvl-t541 |
-| The tsserver plugin                                                    | –                 | 1 line of the tsconfig, 2 development dependencies | –        |
+| What                                                          | NestJS            | Leyyo                                              | Test     |
+| ------------------------------------------------------------- | ----------------- | -------------------------------------------------- | -------- |
+| The shop: controller, service, price list, three DTOs, config | 93 lines, 8 files | 101 lines, 9 files                                 | nvl-t541 |
+| Its start: module and entry point / guard, setup, entry point | 19 lines, 2 files | 23 lines, 3 files                                  | nvl-t541 |
+| The tsserver plugin                                           | –                 | 1 line of the tsconfig, 2 development dependencies | –        |
 
 Lines without blanks and comments. The start of NestJS also uses the `bootstrap` of
 `workspaces/shared`.

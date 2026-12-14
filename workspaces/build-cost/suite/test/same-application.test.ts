@@ -138,7 +138,6 @@ describe('the same application on both sides', () => {
       'namespace.ts',
       'ping.controller.ts',
       'shop/app-setup.service.ts',
-      'shop/prj.config.ts',
     ]);
     assert.deepEqual(fixed('nest'), ['main.ts', 'ping.controller.ts']);
   });
@@ -209,10 +208,10 @@ describe('the same application on both sides', () => {
       assert.equal(leyyoBuild.code, 0, leyyoBuild.output);
       assert.equal(nestBuild.code, 0, nestBuild.output);
 
-      // 3 areas: 33 source files and the lazy records on Leyyo, 21 source files on NestJS.
+      // 3 areas: 32 source files and the lazy records on Leyyo, 21 source files on NestJS.
       const leyyo = copy.files('leyyo', 'dist');
-      assert.equal(ending(leyyo, '.js').length, 34);
-      assert.equal(ending(leyyo, '.js.map').length, 34);
+      assert.equal(ending(leyyo, '.js').length, 33);
+      assert.equal(ending(leyyo, '.js.map').length, 33);
       assert.equal(ending(leyyo, '.d.ts').length, 0);
       assert.deepEqual(
         [...leyyo.keys()].filter((f) => !f.endsWith('.js') && !f.endsWith('.js.map')).sort(),

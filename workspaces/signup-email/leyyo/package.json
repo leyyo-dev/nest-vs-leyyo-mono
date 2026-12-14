@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-signup-email-leyyo",
-  "version": "1.0.6",
+  "version": "1.0.7",
   "private": true,
   "description": "An e-mail after sign-up: the Leyyo application of the topic",
   "keywords": [
@@ -49,7 +49,7 @@
     "@leyyo/queue": "^2.0.70",
     "@leyyo/queue-pgboss": "^2.0.41",
     "@leyyo/security": "^2.0.31",
-    "@leyyo/server": "^2.0.69",
+    "@leyyo/server": "^2.0.112",
     "@leyyo/server-node": "^2.0.22",
     "@leyyo/sql": "^2.0.24",
     "@leyyo/sql-postgres": "^2.0.30",

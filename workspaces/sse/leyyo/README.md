@@ -49,7 +49,7 @@ generator.
 
 ```sh
 npm run build -w @leyyo/nest-vs-leyyo-sse-leyyo
-npm start -w @leyyo/nest-vs-leyyo-sse-leyyo   # dist/main.js; PRJ_PORT, 7261 by default
+npm start -w @leyyo/nest-vs-leyyo-sse-leyyo   # dist/main.js; PORT, 8040 by default
 ```
 
 | Route                                                            | What it is                                                                                                 |

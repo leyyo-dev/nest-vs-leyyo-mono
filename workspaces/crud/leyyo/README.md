@@ -56,7 +56,7 @@ server, the bike service in one folder per state and the sales desk that calls i
 
 ```sh
 npm run build -w @leyyo/nest-vs-leyyo-crud-leyyo
-npm start -w @leyyo/nest-vs-leyyo-crud-leyyo   # dist/server.v1.main.js; PRJ_PORT
+npm start -w @leyyo/nest-vs-leyyo-crud-leyyo   # dist/server.v1.main.js; PORT
 node dist/server.color.main.js                 # in this folder: any other state
 ```
 

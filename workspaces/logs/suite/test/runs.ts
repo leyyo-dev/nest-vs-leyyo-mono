@@ -235,8 +235,8 @@ const start = (
 ): Service => {
   const child = spawn(process.execPath, [...setup.nodeOptions, `dist/${entry}.js`], {
     cwd: apps.folderOf(setup.framework),
-    // Leyyo reads PRJ_PORT, the Nest application PORT; NO_COLOR keeps Nest's log plain.
-    env: { ...baseEnv(), ...env, PRJ_PORT: String(port), PORT: String(port), NO_COLOR: '1' },
+    // Both applications read PORT; NO_COLOR keeps Nest's log plain.
+    env: { ...baseEnv(), ...env, PORT: String(port), NO_COLOR: '1' },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   return new Service(child, port);

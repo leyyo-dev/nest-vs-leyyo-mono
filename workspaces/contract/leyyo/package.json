@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-contract-leyyo",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "private": true,
   "description": "An HTTP API contract and its client: the Leyyo stock service and the service that calls it",
   "keywords": [
@@ -49,7 +49,7 @@
     "@leyyo/http": "^2.0.42",
     "@leyyo/http-fetch": "^2.0.24",
     "@leyyo/security": "^2.0.19",
-    "@leyyo/server": "^2.0.37",
+    "@leyyo/server": "^2.0.112",
     "@leyyo/server-node": "^2.0.8"
   }
 }

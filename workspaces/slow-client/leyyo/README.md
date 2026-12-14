@@ -67,7 +67,7 @@ A slow client: the Leyyo application of the topic: Leyyo on the `node:http` serv
 
 ```sh
 npm run build -w @leyyo/nest-vs-leyyo-slow-client-leyyo
-npm start -w @leyyo/nest-vs-leyyo-slow-client-leyyo   # dist/main.js; PRJ_PORT, 7261 by default
+npm start -w @leyyo/nest-vs-leyyo-slow-client-leyyo   # dist/main.js; PORT, 8040 by default
 ```
 
 | Route                | What it answers                                                             |

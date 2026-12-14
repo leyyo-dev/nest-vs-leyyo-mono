@@ -162,7 +162,6 @@ const startShop = async (row, warehouseUrl) => {
       ...process.env,
       NODE_ENV: 'production',
       NO_COLOR: '1',
-      PRJ_PORT: String(port),
       PORT: String(port),
       WAREHOUSE_BASE_URL: warehouseUrl,
       WAREHOUSE_TIMEOUT_MS: String(params.timeoutMs),

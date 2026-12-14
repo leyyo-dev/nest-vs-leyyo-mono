@@ -72,7 +72,7 @@ Where lazy loading pays: the Leyyo applications of the topic, Leyyo on the `node
 
 ```sh
 npm run build -w @leyyo/nest-vs-leyyo-lazy-curve-leyyo
-npm start -w @leyyo/nest-vs-leyyo-lazy-curve-leyyo              # the areas; PORT, 7261 by default
+npm start -w @leyyo/nest-vs-leyyo-lazy-curve-leyyo              # the areas; PORT, 8040 by default
 npm run start:jobs -w @leyyo/nest-vs-leyyo-lazy-curve-leyyo     # the jobs on units
 npm run start:jobs-plain -w @leyyo/nest-vs-leyyo-lazy-curve-leyyo
 ```

@@ -4,7 +4,7 @@ import { strict as assert } from 'node:assert';
 import { sizeOf } from './code.ts';
 
 describe('code', () => {
-  test('[nvl-t541] the shop the editor is asked about: 101 lines in 9 files on Leyyo, 93 in 8 on NestJS; its start 36 lines in 4 files on Leyyo, 19 in 2 on NestJS', () => {
+  test('[nvl-t541] the shop the editor is asked about: 101 lines in 9 files on Leyyo, 93 in 8 on NestJS; its start 23 lines in 3 files on Leyyo, 19 in 2 on NestJS', () => {
     assert.deepEqual(
       sizeOf('leyyo', [
         'namespace.ts',
@@ -32,10 +32,10 @@ describe('code', () => {
       ]),
       { files: 8, lines: 93 },
     );
-    assert.deepEqual(
-      sizeOf('leyyo', ['guard.ts', 'main.ts', 'app-setup.service.ts', 'prj.config.ts']),
-      { files: 4, lines: 36 },
-    );
+    assert.deepEqual(sizeOf('leyyo', ['guard.ts', 'main.ts', 'app-setup.service.ts']), {
+      files: 3,
+      lines: 23,
+    });
     assert.deepEqual(sizeOf('nest', ['app.module.ts', 'main.ts']), { files: 2, lines: 19 });
   });
 });

@@ -6,5 +6,5 @@ import { FQN } from '../shop/namespace.ts';
 export class UpstreamConfig {
   /** `UPSTREAM_BASE_URL`: the address of the central inventory. */
   @Field('leyyo.core.PlainText')
-  baseUrl = 'http://127.0.0.1:7261';
+  baseUrl = 'http://127.0.0.1:8040';
 }

@@ -55,7 +55,7 @@ Rate limit: the Leyyo application of the topic: the stock of the Velo web shop o
 
 ```sh
 npm run build -w @leyyo/nest-vs-leyyo-rate-limit-leyyo
-npm start -w @leyyo/nest-vs-leyyo-rate-limit-leyyo   # dist/main.js; PRJ_PORT 7261, PRJ_GRPC_PORT 7263 by default
+npm start -w @leyyo/nest-vs-leyyo-rate-limit-leyyo   # dist/main.js; PORT 8040, PRJ_GRPC_PORT 7263 by default
 node dist/routes.main.js                             # in this folder: the other variant
 ```
 

@@ -856,7 +856,7 @@ describe.skipIf(HOST === undefined)('soft delete and restore on PostgreSQL', () 
       assert.deepEqual(sizeOf('leyyo', ['bikes']), { files: 4, lines: 41 });
       assert.deepEqual(sizeOf('leyyo', ['rentals']), { files: 4, lines: 36 });
       // The start: the store, the server and the caller's user; no security provider.
-      assert.deepEqual(sizeOf('leyyo', ['main.ts', 'shop']), { files: 9, lines: 67 });
+      assert.deepEqual(sizeOf('leyyo', ['main.ts', 'shop']), { files: 8, lines: 54 });
       // The routes added later: the permanent delete, the reads, the SQL by hand.
       assert.deepEqual(sizeOf('leyyo', ['later']), { files: 3, lines: 63 });
       // The entry point with a security provider, for the permission of the trash list.

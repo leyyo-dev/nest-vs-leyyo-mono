@@ -60,7 +60,7 @@ The history of a record: the Leyyo application of the topic: Leyyo on the `node:
 ```sh
 npm run build -w @leyyo/nest-vs-leyyo-history-leyyo
 LEYYO_TASK=entity.schema node dist/main.js           # in this folder: the tables of the entity store
-npm start -w @leyyo/nest-vs-leyyo-history-leyyo      # dist/main.js; PRJ_PORT, 7261 by default
+npm start -w @leyyo/nest-vs-leyyo-history-leyyo      # dist/main.js; PORT, 8040 by default
 ```
 
 It needs a PostgreSQL (`SQL_POSTGRES_HOST`, `_PORT`, `_DATABASE`, `_USER`, `SQL_POSTGRES_PASSWORD=...`),

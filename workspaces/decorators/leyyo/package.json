@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-decorators-leyyo",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "private": true,
   "description": "Decorator utilities: the Leyyo application of the topic",
   "keywords": [
@@ -38,7 +38,7 @@
     "@leyyo/common-http": "^2.0.57",
     "@leyyo/core": "^2.0.103",
     "@leyyo/security": "^2.0.19",
-    "@leyyo/server": "^2.0.37",
+    "@leyyo/server": "^2.0.112",
     "@leyyo/server-node": "^2.0.8"
   }
 }

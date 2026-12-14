@@ -266,7 +266,6 @@ const startApp = async (row) => {
       ...process.env,
       NODE_ENV: 'production',
       NO_COLOR: '1',
-      PRJ_PORT: String(port),
       PORT: String(port),
       ...row.env,
     },
