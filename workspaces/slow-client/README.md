@@ -410,6 +410,30 @@ for six at once:
   times), the ranges apart, as on 2026-12-10 (234 against 169 and 140 ms).
 - **The catalog with a changed field**: Leyyo ahead, 3.3 times on one request and 3 times on six.
 
+## Again on `@leyyo/core` 2.0.231
+
+2026-12-14 10:15–10:24, `@leyyo/core` 2.0.231, read by hand with the same client, on a busier
+machine: the load (1 min) was 4.3 to 2.1 at the start of the six runs, against 0.4 to 1.1 for the
+table above. 2.0.231 answers literals, enums, unions of literals and dates from the compiled
+output plan (server-534). The part DTOs of this topic have only texts and integers, so the change
+does not reach them: no line of the output pipeline was logged on either route, before or now.
+
+| Read by hand                                              | Leyyo               | NestJS, Express     | NestJS, Fastify     |
+| --------------------------------------------------------- | ------------------- | ------------------- | ------------------- |
+| `GET /parts`: one request holds the event loop            | 35.2 ms (30.8–39.0) | 30.2 ms (24.4–33.3) | 25.1 ms (20.5–32.0) |
+| `GET /parts`: the whole request                           | 46.2 ms (43.1–49.4) | 41.6 ms (34.2–44.3) | 35.2 ms (30.4–41.4) |
+| `GET /parts`: six at once, until all are answered         | 177 ms (175–194)    | 152 ms (144–154)    | 136 ms (124–138)    |
+| `GET /parts/labeled`: one request holds the event loop    | 44.2 ms (31.0–48.9) | 120 ms (110–127)    | 118 ms (108–123)    |
+| `GET /parts/labeled`: six at once, until all are answered | 208 ms (205–222)    | 632 ms (618–656)    | 613 ms (611–660)    |
+| a small request beside them, p50 and p99                  | 0.17 and 0.31 ms    | 0.14 and 0.29 ms    | 0.14 and 0.28 ms    |
+| RSS after the run (`GET /parts`)                          | 511 MB              | 408 MB              | 428 MB              |
+
+The one-request rows are 4 to 11 ms slower on all three sides than at 03:10, which is the busier
+machine, not the version. Six `GET /parts` at once is the one row that moved on Leyyo alone,
+198 to 177 ms while Express stayed at 150 to 152; NestJS stays ahead there, 1.2 and 1.3 times.
+The labeled catalog stays Leyyo's lead, about 2.7 and 3 times. Leyyo's RSS after the run is
+about 100 MB above NestJS's.
+
 ## Where NestJS is ahead or equal
 
 - **Equal, the limits of slow headers, a silent connection and, on Express, a slow body**: 60 s

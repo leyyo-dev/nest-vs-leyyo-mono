@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-hung-downstream",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "A downstream service that hangs, NestJS next to Leyyo: time limits, retries with jitter, the circuit breaker and the requests that pile up, with a warehouse service that accepts and does not answer",
   "keywords": [

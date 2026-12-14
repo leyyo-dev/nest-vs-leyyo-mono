@@ -37,12 +37,6 @@ const INTERNAL = {
   params: {},
   status: 500,
 };
-const UNAVAILABLE = {
-  name: 'leyyo.core.ServiceUnavailableError',
-  message: 'Service unavailable',
-  params: {},
-  status: 503,
-};
 
 /** How often the text is in the output. */
 const timesIn = (output: string, text: string): number => output.split(text).length - 1;
@@ -167,16 +161,17 @@ describe('Leyyo: a downstream service that hangs', () => {
   );
 
   test(
-    '[nvl-t908] circuit: after four failed tries the circuit opens; the next calls are 503 at once and nothing reaches the warehouse',
+    '[nvl-t908] circuit: after four failed tries the circuit opens; the call whose try opened it answers the 504 it waited for, the next calls are 503 at once and nothing reaches the warehouse',
     async () => {
       await warehouse.clear();
       const first = await quote(app, 'breaker');
       assert.deepEqual(named(first), GATEWAY_TIMEOUT);
       assert.equal((await warehouse.stats()).gets, TRIES);
 
-      // The fourth failed try opens it: this call's first try, and its retries are not sent.
+      // The fourth failed try opens it: this call's first try, and its retries are not sent. The
+      // call answers the time-out it waited for (`@leyyo/http` 2.0.55; 503 of the circuit before).
       const second = await quote(app, 'breaker');
-      assert.deepEqual(named(second), UNAVAILABLE);
+      assert.deepEqual(named(second), GATEWAY_TIMEOUT);
       assert.equal((await warehouse.stats()).gets, TRIES + 1);
 
       const response = await fetch(`${app.url}/quotes/breaker/bike`);
