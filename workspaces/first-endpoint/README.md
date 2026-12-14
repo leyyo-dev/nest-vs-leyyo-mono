@@ -28,6 +28,18 @@ left `src/main.ts` as it was, up to `@leyyo/cli` 2.0.110 the check failed right 
 generator when no `npm run dev` was running, and up to `@leyyo/cli` 2.0.111 (`@leyyo/create`
 2.0.51) the generated controller had no line that says its routes are still closed.
 
+Again on 2026-12-14 with `@leyyo/create` 2.0.65 (`@leyyo/cli` 2.0.125, `@leyyo/cli-runner`
+2.0.78), which installed `@leyyo/core` 2.0.238, `@leyyo/server` 2.0.114 on `@leyyo/server-node`
+2.0.29, `@leyyo/common-http` 2.0.76, `@leyyo/security` 2.0.36, `@leyyo/build` 2.0.63 and
+`@leyyo/test` 2.0.38; the NestJS side as above. Since then the new project has no config class
+of its own: the server reads `PORT` (8040 when it is not set), so the code is one file and 12
+lines smaller. Its `.env` says `IS_LOCAL=true`, so the log is text lines on the developer machine,
+`npm start` included, and the problems only a developer can fix are written to `.TODO.md`. With
+`@leyyo/create` 2.0.64 that file was missing from the project's `.gitignore`: after `npm run dev`
+and the generator wrote it, the project's own `npm run check` failed in Prettier (nvl-t509,
+nvl-t515); 2.0.65 lists it. The counts of installed packages and the wall clock below are those
+of 2026-12-04.
+
 ## The shape of the topic
 
 One workspace, `suite`: this topic has no hand-written application, the two applications are
@@ -48,7 +60,7 @@ The todo item names `npm create leyyo`. It cannot be run for Leyyo 2.x today (nv
 - On the default registry the name `create-leyyo` is version 4.1.53, the scaffolder of the
   earlier generation: it has no dependency on `@leyyo/create`. The suite reads that from the
   registry and does not run it.
-- The 2.x `create-leyyo` (2.0.48, which runs `@leyyo/create` 2.0.52) is only on the registry of
+- The 2.x `create-leyyo` (2.0.61, which runs `@leyyo/create` 2.0.65) is only on the registry of
   the `@leyyo` scope. `npm create leyyo velo-shop --registry <that registry>` stops with `E403`:
   `user … is not allowed to access package figlet`. That registry serves the `@leyyo` packages
   and `create-leyyo` only, and the scaffolder depends on packages of the public registry.
@@ -106,11 +118,11 @@ validation, the document and a client.
 | ------------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------ |
 | Files of the new project  | 24                                                                               | 63, of them 44 agent skills (22 in `.agents/skills`, the same 22 in `.claude/skills`)                        | nvl-t503, nvl-t504 |
 | Without agent files       | 21 (`AGENTS.md`, `CLAUDE.md`, `.cursor/rules/leyyo.mdc` apart)                   | 17 (`AGENTS.md`, `CLAUDE.md` and the skills apart)                                                           | nvl-t503, nvl-t504 |
-| Application code          | 6 files, 47 lines (one is the generated `leyyo.lazy.gen.ts`, 1 line)             | 4 files, 45 lines                                                                                            | nvl-t505           |
+| Application code          | 5 files, 35 lines (one is the generated `leyyo.lazy.gen.ts`, 1 line)             | 4 files, 45 lines                                                                                            | nvl-t505           |
 | Tests                     | 1 file, 13 lines                                                                 | 2 files, 42 lines (a unit test and an e2e test on supertest)                                                 | nvl-t505           |
 | Installs the packages     | no: `npm install` is the next step it prints                                     | yes                                                                                                          | nvl-t503, nvl-t504 |
 | `git init`                | yes, with a commit hook folder (`.githooks`)                                     | yes                                                                                                          | by hand            |
-| Next steps printed        | `cd velo-shop`, `npm install`, `npm run dev`, `curl http://localhost:3000/hello` | `cd velo-shop`, `npm run start`                                                                              | nvl-t503, nvl-t504 |
+| Next steps printed        | `cd velo-shop`, `npm install`, `npm run dev`, `curl http://localhost:8040/hello` | `cd velo-shop`, `npm run start`                                                                              | nvl-t503, nvl-t504 |
 | Wired to a hosted service | nothing                                                                          | `@nestjs/observe` in `AppModule` with placeholder keys; it logs that no telemetry is sent until it is linked | by hand            |
 | Scripts                   | `dev`, `build`, `start`, `test`, `lint`, `format` (a check), `check`, `fix`      | `start`, `start:dev`, `start:prod`, `build`, `deploy`, `test`, `test:e2e`, `lint`, `format` (it writes)      | by hand            |
 
@@ -154,7 +166,7 @@ both folders are between 50 and 500 MB.
 | A generated handler is not written                 | the state right after the generator: 500 `leyyo.core.InternalError`; the log: `veloshop.bike.not-implemented`, `BikeController.list is not written yet`; the generated tests still pass                                                                                                                                                                                                                                                                                                            | cannot happen: every handler answers its placeholder text with 200 or 201                                                                                                                                                   | nvl-t511, nvl-t510 |
 | Who may call the new routes                        | the built application answers 500 on a route that says nothing, and warns at the start: `GET /bikes of BikeController.list has neither security nor @Public`; `npm run dev` only warns, and the generator says so when it writes the controller, in its output and, since `@leyyo/cli` 2.0.112, in the TODO line above the class. `@Public()` and its import (2 lines by hand, as before) open it; the TODO line stays in the file until it is deleted by hand, and `npm run check` passes with it | nothing is said and nothing is asked: `POST /bikes` and `DELETE /bikes/1` answer 201 and 200 to everyone, no line in the log                                                                                                | nvl-t513, nvl-t514 |
 | The generated code against the project's own tools | `npm run check` passes with all of it: generated files, `tsc`, ESLint, Prettier, 4 test files                                                                                                                                                                                                                                                                                                                                                                                                      | 3 test files and the build pass; lint exits 0 with 2 warnings (`no-unused-vars` in `bikes.service.ts`); `prettier --check` would change `bikes.controller.ts`, and the project's `format` script writes instead of checking | nvl-t515           |
-| `PORT=abc`                                         | the start fails: `leyyo.core.ConfigLoadError`, `PRJ_PORT: Expected leyyo.core.Integer at $.port, got string`                                                                                                                                                                                                                                                                                                                                                                                       | `Nest application successfully started`: it listens on a socket file named `abc` in the project folder, on no port                                                                                                          | nvl-t516, nvl-t517 |
+| `PORT=abc`                                         | the start fails: `leyyo.core.ConfigLoadError`, `PORT: Expected leyyo.core.Integer at $.port, got string`                                                                                                                                                                                                                                                                                                                                                                                           | `Nest application successfully started`: it listens on a socket file named `abc` in the project folder, on no port                                                                                                          | nvl-t516, nvl-t517 |
 
 ## The wall clock (indicative)
 
@@ -205,7 +217,7 @@ writing the two lines; the NestJS sum has no hand-written line to wait for.
   needs its CLI installed or `npx`.
 - **The size on disk: equal.** 173 MB and 170 MB; NestJS installs 387 packages, Leyyo 249
   (nvl-t506).
-- **The code of the new project: equal.** 47 lines in 6 files against 45 in 4; NestJS writes
+- **The code of the new project: equal.** 35 lines in 5 files against 45 in 4; NestJS writes
   three times the test code, with an e2e test over HTTP (nvl-t505).
 - **A resource registered nowhere: equal.** Both generators register what they write (nvl-t509,
   nvl-t510). On NestJS `--skip-import` leaves a route that is a 404 while build and tests pass

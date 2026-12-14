@@ -64,7 +64,7 @@ describe.skipIf(!IS_ENABLED)('zero to the first endpoint', () => {
       'cd velo-shop',
       'npm install',
       'npm run dev',
-      'curl http://localhost:3000/hello',
+      'curl http://localhost:8040/hello',
     ]);
     assert.equal(leyyo.scaffold.includes('package-lock.json'), false);
     assert.equal(leyyo.install.code, 0, leyyo.install.output);
@@ -81,7 +81,7 @@ describe.skipIf(!IS_ENABLED)('zero to the first endpoint', () => {
   });
 
   test('[nvl-t505] the code of each new project: files and lines without blanks and comments', () => {
-    assert.deepEqual(leyyo.source, { files: 6, lines: 47 });
+    assert.deepEqual(leyyo.source, { files: 5, lines: 35 });
     assert.deepEqual(leyyo.tests, { files: 1, lines: 13 });
     assert.deepEqual(nest.source, { files: 4, lines: 45 });
     assert.deepEqual(nest.tests, { files: 2, lines: 42 });
@@ -179,8 +179,8 @@ describe.skipIf(!IS_ENABLED)('zero to the first endpoint', () => {
     assert.equal(leyyo.stub.status, 500);
     assert.match(leyyo.stub.body, /"name":"leyyo\.core\.InternalError"/);
     assert.doesNotMatch(leyyo.stub.body, /not written/);
-    assert.match(leyyo.stubLog, /"code":"veloshop\.bike\.not-implemented"/);
-    assert.match(leyyo.stubLog, /"message":"BikeController\.list is not written yet"/);
+    assert.match(leyyo.stubLog, /\[veloshop\.bike\.not-implemented, developer\]/);
+    assert.match(leyyo.stubLog, /: BikeController\.list is not written yet\n/);
   });
 
   test('[nvl-t512] Leyyo: `GET /bikes` answers 200 after 2 lines written by hand in 1 file, the body of `list` and its import', () => {
@@ -200,10 +200,10 @@ describe.skipIf(!IS_ENABLED)('zero to the first endpoint', () => {
     assert.equal(leyyo.builtHello.status, 200);
     assert.equal(leyyo.builtBikes.status, 500);
     assert.match(leyyo.builtBikes.body, /"name":"leyyo\.core\.InternalError"/);
-    assert.match(leyyo.builtLog, /"code":"leyyo\.server\.route\.unsecured"/);
+    assert.match(leyyo.builtLog, /\[leyyo\.server\.route\.unsecured, developer\]/);
     assert.match(
       leyyo.builtLog,
-      /"message":"GET \/bikes of BikeController\.list has neither security nor @Public"/,
+      /: GET \/bikes of BikeController\.list has neither security nor @Public\n/,
     );
     assert.deepEqual(leyyo.publicHandWritten.added, [
       `import { Public } from '@leyyo/security';`,
@@ -239,13 +239,13 @@ describe.skipIf(!IS_ENABLED)('zero to the first endpoint', () => {
     assert.match(nest.format.output, /\[warn\] src\/bikes\/bikes\.controller\.ts/);
   });
 
-  test('[nvl-t516] `PORT=abc`, Leyyo: the start fails and names `PRJ_PORT`', () => {
+  test('[nvl-t516] `PORT=abc`, Leyyo: the start fails and names `PORT`', () => {
     assert.notEqual(leyyo.badPortCode, undefined);
     assert.notEqual(leyyo.badPortCode, 0);
-    assert.match(leyyo.badPortLog, /"name":"leyyo\.core\.ConfigLoadError"/);
+    assert.match(leyyo.badPortLog, /leyyo\.core\.ConfigLoadError \[developer\]/);
     assert.match(
       leyyo.badPortLog,
-      /PRJ_PORT: Expected leyyo\.core\.Integer at \$\.port, got string/,
+      /(?<!SERVER_)PORT: Expected leyyo\.core\.Integer at \$\.port, got string/,
     );
   });
 
@@ -283,7 +283,7 @@ describe.skipIf(!IS_ENABLED)('zero to the first endpoint', () => {
       steps.every((ms) => Number.isInteger(ms) && ms > 0),
       true,
     );
-    assert.equal(LEYYO_CREATE_VERSION, '2.0.52');
+    assert.equal(LEYYO_CREATE_VERSION, '2.0.65');
     assert.equal(NEST_CLI_VERSION, '12.0.15');
   });
 });

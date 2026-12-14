@@ -19,7 +19,7 @@ import {
 } from './shell.ts';
 
 /** The release of `@leyyo/create` the journey runs; the counts of the scenarios belong to it. */
-export const LEYYO_CREATE_VERSION = '2.0.52';
+export const LEYYO_CREATE_VERSION = '2.0.65';
 
 /** What the names `create-leyyo` resolve to, read from the registries without running them. */
 interface CreateName {
