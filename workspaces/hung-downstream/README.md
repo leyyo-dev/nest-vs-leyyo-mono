@@ -287,7 +287,8 @@ Run on 2026-12-10: Node.js 24.22.1, darwin 24.2.0 arm64, Apple M3 Max (16 cores,
 
 `leyyo/src/axios.main.ts` is `main.ts` with `AxiosProvider` of `@leyyo/http-axios` 2.0.30 in place
 of `FetchProvider`: the same routes, clients and options, the requests sent through axios on
-`node:http` (axios 1.20.0, pinned by the package; the NestJS shop has 1.22.0). nvl-t991 asserts
+`node:http` (measured on axios 1.20.0, pinned by that version; since 2.0.31 the package pins 1.22.0, the
+version of the NestJS shop, not measured again). nvl-t991 asserts
 its time limit as nvl-t904 does on fetch. The run of 2026-12-14 12:07–12:38 (load 2.9 to 2.7,
 `results/hung-downstream-2026-12-14-axios.json`) measured every row, the fetch rows and NestJS
 again beside the three new ones; RSS in MiB, the medians, the range in brackets:
