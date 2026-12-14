@@ -273,8 +273,15 @@ Run on 2026-12-10: Node.js 24.22.1, darwin 24.2.0 arm64, Apple M3 Max (16 cores,
   none (the row without a time limit, whose calls are refused) 103.6 MiB: 34.5 MiB more, against
   36 to 39 MiB on 2026-12-10. NestJS is 124 to 128 MiB either way. The warm-up calls are 200s of
   a warehouse that answers and log about 1 KB each, so the error lines are not the cause; what
-  that memory is was not measured. Reported to the Leyyo side, which measured 2 MB for 30 calls
-  of the client alone to a server that never answers.
+  Found by the Leyyo side the same day: the shop of Leyyo calls the warehouse with
+  `FetchProvider`, Node's `fetch`, which is undici; once the calls warm it up, V8 compiles
+  undici's HTTP parser (llhttp, WebAssembly) with its optimizing tier and keeps that code. The
+  NestJS shop calls through axios on `node:http` and never loads it. Checked here on Node.js
+  24.22.1, a bare process and a local server that answers, 30 calls, three runs: `fetch` +55 to
+  +58 MiB of RSS (+4.5 MiB of heap), the same with `node --liftoff-only` (no optimizing tier for
+  WebAssembly) +23 MiB, `node:http` +6 MiB. So the gap is the HTTP stack the sample picked, not
+  Leyyo's client: any process that uses `fetch` pays it, a NestJS service with `fetch` too. A
+  Leyyo row on a `node:http` provider (`@leyyo/http-axios`) is not run here.
 
 ### Failing fast and coming back
 
