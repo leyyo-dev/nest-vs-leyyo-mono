@@ -1,0 +1,40 @@
+{
+  "name": "@leyyo/nest-vs-leyyo-duplicate",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Two framework copies, NestJS next to Leyyo: A3: a package of another team with its own copy of the framework",
+  "keywords": [
+    "leyyo",
+    "velo",
+    "comparison",
+    "duplicate",
+    "typescript",
+    "x-bare-app",
+    "x-mr-child"
+  ],
+  "homepage": "https://github.com/leyyo-dev/nest-vs-leyyo-mono#readme",
+  "bugs": {
+    "url": "https://github.com/leyyo-dev/nest-vs-leyyo-mono/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/leyyo-dev/nest-vs-leyyo-mono.git",
+    "directory": "workspaces/duplicate/suite"
+  },
+  "license": "ISC",
+  "author": {
+    "name": "Mustafa Yelmer"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "x:type": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@leyyo/nest-vs-leyyo-shared": "*"
+  }
+}

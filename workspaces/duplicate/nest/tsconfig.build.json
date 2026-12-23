@@ -1,0 +1,12 @@
+// Builds src into dist/ with tsc, the default compiler of `nest build`; the shared workspace from its dist/.
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "rootDir": "src",
+    "outDir": "dist",
+    "sourceMap": true,
+    "customConditions": []
+  },
+  "include": ["src"]
+}

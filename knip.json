@@ -91,6 +91,15 @@
     "workspaces/webhook/suite": {
       "entry": ["test/**/*.test.ts"]
     },
+    "workspaces/duplicate/leyyo": {
+      "entry": ["src/**/*.ts"]
+    },
+    "workspaces/duplicate/nest": {
+      "entry": ["src/*main.ts"]
+    },
+    "workspaces/duplicate/suite": {
+      "entry": ["test/**/*.test.ts"]
+    },
     "workspaces/messaging/leyyo": {
       "entry": ["src/**/*.ts"]
     },

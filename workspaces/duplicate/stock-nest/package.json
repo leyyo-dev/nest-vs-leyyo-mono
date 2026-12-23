@@ -1,0 +1,47 @@
+{
+  "name": "@leyyo/nest-vs-leyyo-duplicate-stock-nest",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Two framework copies: the stock package of another team on @nestjs/common",
+  "keywords": [
+    "leyyo",
+    "velo",
+    "nestjs",
+    "duplicate",
+    "typescript",
+    "x-nj-component",
+    "x-mr-child"
+  ],
+  "homepage": "https://github.com/leyyo-dev/nest-vs-leyyo-mono#readme",
+  "bugs": {
+    "url": "https://github.com/leyyo-dev/nest-vs-leyyo-mono/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/leyyo-dev/nest-vs-leyyo-mono.git",
+    "directory": "workspaces/duplicate/stock-nest"
+  },
+  "license": "ISC",
+  "author": {
+    "name": "Mustafa Yelmer"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "rimraf dist && tsc -p tsconfig.build.json",
+    "clean": "rimraf dist",
+    "x:type": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@nestjs/common": "^12.6.3"
+  },
+  "exports": {
+    ".": {
+      "@leyyo/nest-vs-leyyo-mono": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  }
+}
