@@ -1,0 +1,40 @@
+{
+  "name": "@leyyo/nest-vs-leyyo-options",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Module options, NestJS next to Leyyo: A19: forRoot and forRootAsync against a package that reads its own config",
+  "keywords": [
+    "leyyo",
+    "velo",
+    "comparison",
+    "options",
+    "typescript",
+    "x-bare-app",
+    "x-mr-child"
+  ],
+  "homepage": "https://github.com/leyyo-dev/nest-vs-leyyo-mono#readme",
+  "bugs": {
+    "url": "https://github.com/leyyo-dev/nest-vs-leyyo-mono/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/leyyo-dev/nest-vs-leyyo-mono.git",
+    "directory": "workspaces/options/suite"
+  },
+  "license": "ISC",
+  "author": {
+    "name": "Mustafa Yelmer"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "x:type": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@leyyo/nest-vs-leyyo-shared": "*"
+  }
+}

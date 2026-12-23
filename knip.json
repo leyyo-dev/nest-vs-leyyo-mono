@@ -100,6 +100,15 @@
     "workspaces/duplicate/suite": {
       "entry": ["test/**/*.test.ts"]
     },
+    "workspaces/options/leyyo": {
+      "entry": ["src/**/*.ts"]
+    },
+    "workspaces/options/nest": {
+      "entry": ["src/*main.ts"]
+    },
+    "workspaces/options/suite": {
+      "entry": ["test/**/*.test.ts"]
+    },
     "workspaces/messaging/leyyo": {
       "entry": ["src/**/*.ts"]
     },

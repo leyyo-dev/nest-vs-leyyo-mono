@@ -1,0 +1,14 @@
+// Builds src into dist/ with its declarations; the shared workspace from its dist/.
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "rootDir": "src",
+    "outDir": "dist",
+    "sourceMap": true,
+    "declaration": true,
+    "customConditions": []
+  },
+  "include": ["src"],
+  "exclude": ["src/assets"]
+}

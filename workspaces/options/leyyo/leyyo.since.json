@@ -1,0 +1,12 @@
+{
+  "velo.shop.Connections": "2.0.0",
+  "velo.shop.Connections.count": "2.0.0",
+  "velo.shop.Price": "2.0.0",
+  "velo.shop.Price.currency": "2.0.0",
+  "velo.shop.Price.model": "2.0.0",
+  "velo.shop.Price.price": "2.0.0",
+  "velo.shop.PricePath": "2.0.0",
+  "velo.shop.PricePath.model": "2.0.0",
+  "velo.shop.Quote": "2.0.0",
+  "velo.shop.Quote.price": "2.0.0"
+}

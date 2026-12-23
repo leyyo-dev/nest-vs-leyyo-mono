@@ -1,0 +1,5 @@
+// For the editor, x:type, ESLint and the scenario suite; the applications have their own.
+{
+  "extends": "../../../tsconfig.base.json",
+  "include": ["test", "vitest.config.ts"]
+}
