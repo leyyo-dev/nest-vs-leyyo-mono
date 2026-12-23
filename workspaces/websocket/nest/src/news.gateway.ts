@@ -7,7 +7,9 @@ import {
   type WsResponse,
 } from '@nestjs/websockets';
 import type { IncomingMessage } from 'node:http';
+import { fromEvent, map, type Observable } from 'rxjs';
 import type { Server, WebSocket } from 'ws';
+import { orderEvents, type OrderEvent } from './order-events.ts';
 import { TokenGuard, type TokenClient } from './token.guard.ts';
 
 /**
@@ -36,5 +38,21 @@ export class NewsGateway implements OnGatewayConnection {
     for (const client of this._server.clients) {
       client.send(JSON.stringify({ event: 'news', data: { text } }));
     }
+  }
+
+  /**
+   * The client asks for the orders as they come: the "asynchronous responses" of the gateways
+   * chapter, an `Observable` returned from the handler, here of the order source.
+   */
+  @SubscribeMessage('orders.feed')
+  feed(): Observable<WsResponse<OrderEvent>> {
+    return fromEvent(orderEvents, 'order').pipe(
+      map((order) => ({ event: 'order', data: order as OrderEvent })),
+    );
+  }
+
+  /** The open connections, for the probe. */
+  get connections(): number {
+    return this._server.clients.size;
   }
 }

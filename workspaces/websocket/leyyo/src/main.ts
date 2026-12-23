@@ -4,6 +4,8 @@ import './guard.ts';
 import './app-setup.service.ts';
 import './token-security.ts';
 import './news.controller.ts';
+import './feed.controller.ts';
+import './feed.service.ts';
 import './news.gateway.ts';
 import './ws-setup.service.ts';
 import { lifecycle } from '@leyyo/core';

@@ -19,20 +19,24 @@ let nest: ShopApp;
 let leyyoLocal: ShopApp;
 let leyyoLocalDev: ShopApp;
 let nestLocal: ShopApp;
+let nestFeature: ShopApp;
 
 beforeAll(async () => {
-  [leyyo, nest, leyyoLocal, leyyoLocalDev, nestLocal] = await Promise.all([
+  [leyyo, nest, leyyoLocal, leyyoLocalDev, nestLocal, nestFeature] = await Promise.all([
     apps.start('leyyo', 'main', KEY_ENV),
     apps.start('nest', 'main', KEY_ENV),
     // Vitest sets NODE_ENV=test, which Leyyo reads as the environment; each run states its own.
     apps.start('leyyo', 'local.main', { ...KEY_ENV, DEPLOY_ENV: 'production' }),
     apps.start('leyyo', 'local.main', { ...KEY_ENV, DEPLOY_ENV: 'development' }),
     apps.start('nest', 'local.main', KEY_ENV),
+    apps.start('nest', 'feature.main', KEY_ENV),
   ]);
 }, SETUP_TIMEOUT_MS);
 
 afterAll(async () => {
-  await Promise.all([leyyo, nest, leyyoLocal, leyyoLocalDev, nestLocal].map((a) => a.stop()));
+  await Promise.all(
+    [leyyo, nest, leyyoLocal, leyyoLocalDev, nestLocal, nestFeature].map((a) => a.stop()),
+  );
 });
 
 /** Compiles a folder of `src/assets/unbuilt` of an application with its own tsconfig. */
@@ -330,6 +334,30 @@ describe('roles: a route by role', () => {
           .filter((line) => line !== '' && !line.includes('StockScheduler'));
         assert.deepEqual(written, []);
       }
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  test(
+    '[nvl-t1000] A20, the guards listed as APP_GUARD in the staff module only: on NestJS they guard the catalogue of another module too, which answers 401 without a token and 200 to any signed-in caller; on Leyyo, which has no modules, the rules on one controller never reach another one: that one keeps no rule, which the start warns of and production answers 500 until it says @Public or a rule (nvl-t408), development 200 (the rules of the whole app are pipeline.use, a call named for the app)',
+    async () => {
+      // NestJS: the staff routes are guarded as meant, and so is the catalogue.
+      assert.deepEqual(
+        await statuses(nestFeature, '/staff/payroll', [undefined, tokens.customer, tokens.admin]),
+        [401, 403, 200],
+      );
+      assert.deepEqual(
+        await statuses(nestFeature, '/catalog', [undefined, tokens.customer, tokens.admin]),
+        [401, 200, 200],
+      );
+      // Leyyo, the rules on each controller: the guarded controller asks for a token, the other
+      // has no rule of its own and none comes from elsewhere.
+      assert.deepEqual(
+        await statuses(leyyoLocal, '/reports/sales', [undefined, tokens.admin]),
+        [401, 200],
+      );
+      assert.deepEqual(await statuses(leyyoLocal, '/later/stock', [undefined]), [500]);
+      assert.deepEqual(await statuses(leyyoLocalDev, '/later/stock', [undefined]), [200]);
     },
     TEST_TIMEOUT_MS,
   );

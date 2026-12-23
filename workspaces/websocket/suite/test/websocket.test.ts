@@ -66,6 +66,11 @@ class NewsClient {
   close(): void {
     this._socket.close();
   }
+
+  /** Drops the connection without a close frame, as a client that lost its network. */
+  terminate(): void {
+    this._socket.terminate();
+  }
 }
 
 let leyyo: ShopApp;
@@ -150,4 +155,149 @@ describe('websocket', () => {
     },
     TEST_TIMEOUT_MS,
   );
+
+  test(
+    '[nvl-t997] NestJS, an Observable returned from the handler (the documented asynchronous response) of an order source: 20 clients add one listener each and get every order; once 10 close and 10 drop without a close frame, the source is back to the listeners it had, the gateway holds none of them, and an order after it is answered with no line in the log',
+    async () => {
+      const round = await feedRound(nest, 1, (c) => {
+        c.send({ event: 'orders.feed', data: {} });
+      });
+      assert.deepEqual(round, feedExpected(round.perClient));
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  test(
+    '[nvl-t998] Leyyo, a room the clients join (the documented way, one listener of the process hands each order to the room): 20 clients add no listener and get every order; once 10 close and 10 drop without a close frame, the source keeps its one listener, the server holds none of them, and an order after it is answered with no line in the log',
+    async () => {
+      const round = await feedRound(leyyo, 0, async (c, index) => {
+        c.send({
+          type: 'auth',
+          id: `a${String(index)}`,
+          data: { authorization: 'Bearer customer-token' },
+        });
+        // The feed is asked once the server answered the `auth` message: a message sent before
+        // that answer is refused with 401 (finding in the README).
+        await c.received((m) => m['replyTo'] === `a${String(index)}`);
+        c.send({ type: 'orders.feed', id: `f${String(index)}` });
+      });
+      assert.deepEqual(round, feedExpected(round.perClient));
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  test(
+    '[nvl-t999] Leyyo: a message sent right behind the `auth` message, before its answer, is refused with 401 `UnauthenticatedConnectionError` while the `auth` succeeds; the client has to wait for the answer (NestJS has no such step: the token travels in the upgrade request)',
+    async () => {
+      const client = clientOf(leyyo);
+      await client.opened;
+      client.send({ type: 'auth', id: 'a', data: { authorization: 'Bearer customer-token' } });
+      client.send({ type: 'orders.feed', id: 'f' });
+      const refused = await client.received((m) => m['replyTo'] === 'f');
+      const signed = await client.received((m) => m['replyTo'] === 'a');
+      assert.deepEqual(
+        { type: refused?.['type'], ...pick(refused?.['data'] as Json | undefined) },
+        { type: 'error', name: 'leyyo.websocket.UnauthenticatedConnectionError', status: 401 },
+      );
+      assert.deepEqual(signed, { type: 'auth', replyTo: 'a', data: true });
+    },
+    TEST_TIMEOUT_MS,
+  );
 });
+
+const pick = (data: Json | undefined): Json => ({ name: data?.['name'], status: data?.['status'] });
+
+/** A round that leaves nothing behind: `perClient` listeners while watching, none after. */
+const feedExpected = (perClient: number): FeedRound => ({
+  watching: { listeners: 20 * perClient, connections: 20 },
+  perClient,
+  ordersReceived: 20,
+  left: { listeners: 0, connections: 0 },
+  isAfterAnswered: true,
+  lines: [],
+});
+
+interface FeedProbe {
+  readonly listeners: number;
+  readonly connections: number;
+}
+
+const probeOf = async (app: ShopApp): Promise<FeedProbe> =>
+  (await app.send({ method: 'GET', path: '/probe/feed' })).body as FeedProbe;
+
+/** Polls the probe until it matches, at most 5 s; the last reading otherwise. */
+const probeUntil = async (app: ShopApp, isIt: (p: FeedProbe) => boolean): Promise<FeedProbe> => {
+  const deadline = Date.now() + 5_000;
+  let probe = await probeOf(app);
+  while (!isIt(probe) && Date.now() < deadline) {
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    probe = await probeOf(app);
+  }
+  return probe;
+};
+
+const isOrder = (m: Json): boolean => m['type'] === 'order' || m['event'] === 'order';
+
+/**
+ * 20 clients ask for the feed, an order reaches each, 10 close and 10 drop; then the source and
+ * the server are read again and one more order is sent. `perClient` is the listeners one client
+ * adds to the source while it watches.
+ */
+const feedRound = async (
+  app: ShopApp,
+  perClient: number,
+  subscribe: (client: NewsClient, index: number) => Promise<void> | void,
+): Promise<FeedRound> => {
+  const before = await probeOf(app);
+  const headers = app === nest ? { authorization: 'Bearer customer-token' } : undefined;
+  const watchers = Array.from({ length: 20 }, () => clientOf(app, headers));
+  await Promise.all(watchers.map((c) => c.opened));
+  await Promise.all(watchers.map(async (c, index) => subscribe(c, index)));
+  const watching = await probeUntil(
+    app,
+    (p) =>
+      p.listeners === before.listeners + 20 * perClient &&
+      p.connections === before.connections + 20,
+  );
+  const sent = await app.send({ method: 'POST', path: '/orders', body: { text: 'city-e x1' } });
+  const orders = await Promise.all(watchers.map((c) => c.received(isOrder)));
+  const logBefore = app.output.length;
+  watchers.forEach((c, index) => {
+    if (index < 10) {
+      c.close();
+    } else {
+      c.terminate();
+    }
+  });
+  const left = await probeUntil(app, (p) => p.connections === before.connections);
+  const after = await app.send({ method: 'POST', path: '/orders', body: { text: 'city-e x2' } });
+  await new Promise((resolve) => setTimeout(resolve, 200));
+  return {
+    watching: {
+      listeners: watching.listeners - before.listeners,
+      connections: watching.connections - before.connections,
+    },
+    perClient,
+    ordersReceived: orders.filter((o) => JSON.stringify(o?.['data']) === '{"text":"city-e x1"}')
+      .length,
+    left: {
+      listeners: left.listeners - before.listeners,
+      connections: left.connections - before.connections,
+    },
+    isAfterAnswered: after.status === sent.status && after.status < 300,
+    lines: app.output
+      .slice(logBefore)
+      .split('\n')
+      .filter((l) => /error|warn/i.test(l)),
+  };
+};
+
+/** What a round saw, relative to the probe before it. */
+interface FeedRound {
+  readonly watching: FeedProbe;
+  readonly perClient: number;
+  readonly ordersReceived: number;
+  readonly left: FeedProbe;
+  readonly isAfterAnswered: boolean;
+  readonly lines: readonly string[];
+}

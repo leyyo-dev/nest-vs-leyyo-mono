@@ -63,8 +63,9 @@ lines, removed). The other stores of the framework: the store of a database
 and `test` unless a reason is given (`FILE_CHUNKED_MEMORY_REASON`; finding 3). `@tus/file-store`
 needs only a folder. With native parts the store holds about one part of an upload at a time, so
 the row is Leyyo's flow with the writes of a file store, not with those of a database: what it
-would cost with them is not measured. **The measured chunked rows below ran on the sample's own
-store** (2026-12-10 to 2026-12-12) and were not run again on `ChunkedFiles`; the suite runs on it.
+would cost with them is not measured. **The chunked rows of "One upload" ran on the sample's own
+store** (2026-12-10 to 2026-12-12); "The chunked rows again, on `ChunkedFiles`" below has them on the
+folder store of the framework (2026-12-23).
 
 ## What each side writes
 
@@ -336,6 +337,30 @@ above the start is 79 MiB on NestJS and 76 to 79 MiB on Leyyo; Leyyo's peak is 6
 higher only because its process starts that much larger. The times are equal. The verdicts of
 "One upload" for the disk rows (equal) stand.
 
+### The chunked rows again, on `ChunkedFiles`
+
+Measured 2026-12-23 on the same machine and Node.js 24.22.1, `--rows nest-tus,leyyo-chunked --only
+upload`, three runs per row and size; the load average was 7.8 when the command started and 6.7
+when it ended (about 6 on 2026-12-10). Leyyo on `@leyyo/core` 2.0.236, `@leyyo/server` 2.0.112,
+`@leyyo/file-chunked` 0.2.22, `@leyyo/file-chunked-files` 0.1.6, `@leyyo/bucket-fs` 2.0.30.
+
+| Row                                                                          | Size    | Kept whole | Time                      | Peak RSS                     | RSS before                   | Peak heap used            | Peak buffers              | Processor time            | Longest wait of a small request | Peak RSS under 512 MiB |
+| ---------------------------------------------------------------------------- | ------- | ---------- | ------------------------- | ---------------------------- | ---------------------------- | ------------------------- | ------------------------- | ------------------------- | ------------------------------- | ---------------------- |
+| NestJS with `@tus/server` and `@tus/file-store`                              | 500 MB  | 3 of 3     | 434 ms (406 ms to 441 ms) | 379 MiB (344 MiB to 381 MiB) | 125 MiB (124 MiB to 125 MiB) | 28 MiB (28 MiB to 29 MiB) | 26 MiB (8 MiB to 34 MiB)  | 868 ms (846 ms to 891 ms) | 1 ms (1 ms to 2 ms)             | yes                    |
+| Leyyo `@ChunkedUpload` (tus), the folder store `ChunkedFiles`, folder bucket | 500 MB  | 3 of 3     | 2.0 s (1.9 s to 2.0 s)    | 349 MiB (343 MiB to 370 MiB) | 124 MiB (124 MiB to 128 MiB) | 31 MiB (29 MiB to 31 MiB) | 31 MiB (31 MiB to 35 MiB) | 3.7 s (3.6 s to 3.7 s)    | 8 ms (2 ms to 9 ms)             | yes                    |
+| NestJS with `@tus/server` and `@tus/file-store`                              | 1000 MB | 3 of 3     | 797 ms (772 ms to 808 ms) | 399 MiB (376 MiB to 405 MiB) | 123 MiB (123 MiB to 126 MiB) | 28 MiB (28 MiB to 29 MiB) | 65 MiB (59 MiB to 71 MiB) | 1.7 s (1.7 s to 1.7 s)    | 2 ms (2 ms to 2 ms)             | yes                    |
+| Leyyo `@ChunkedUpload` (tus), the folder store `ChunkedFiles`, folder bucket | 1000 MB | 3 of 3     | 3.8 s (3.8 s to 3.9 s)    | 379 MiB (375 MiB to 388 MiB) | 126 MiB (125 MiB to 129 MiB) | 29 MiB (29 MiB to 31 MiB) | 46 MiB (35 MiB to 51 MiB) | 7.3 s (7.1 s to 7.3 s)    | 7 ms (7 ms to 8 ms)             | yes                    |
+
+- **NestJS is still ahead, by less.** Leyyo takes 2.0 s and 3.8 s against 434 ms and 797 ms, 4.6
+  and 4.8 times (5.5 and 5.8 times on the sample's store), with 3.7 s and 7.3 s of processor time
+  against 868 ms and 1.7 s, 4.3 times (5.2 times before). Per chunk of 8 MiB that is about 61 ms
+  to 62 ms of processor time against about 14 ms (81 ms to 84 ms against 16 ms before). The
+  ranges do not overlap.
+- **The memory is equal now.** The peak RSS is 349 MiB and 379 MiB on Leyyo, 379 MiB and 399 MiB
+  on tus, with overlapping ranges at 500 MB (343 MiB to 370 MiB against 344 MiB to 381 MiB);
+  on the sample's store Leyyo was 99 MiB and 118 MiB over tus.
+- A small request waits 7 ms to 8 ms on Leyyo and 1 ms to 2 ms on tus, as before.
+
 ### 1000 MB against a limit of 16 MiB
 
 | Row                                                                         | Answer                                                                                        | Refused                                    | The client had sent | Time to the answer | Left on disk 1 s later |
@@ -436,8 +461,12 @@ asserts is of the packages of the "Tested" line.
   every row and size, with overlapping ranges, under 512 MiB. A small request waits 3 ms on
   `diskStorage` and 5 ms on `temp` and `spill` at 1000 MB. Three at once: 1.0 s on
   `diskStorage`, 1.1 s on `temp` and `spill`.
-- **Ahead, what a chunk costs: five to six times, where it was more than a hundred** (nvl-t881
-  against nvl-t873; "One upload"): `@tus/server` writes a chunk to its file as it arrives.
+- **Ahead, what a chunk costs: about four and a half times, where it was more than a hundred**
+  (nvl-t881 against nvl-t873): `@tus/server` writes a chunk to its file as it arrives. On
+  `ChunkedFiles` (2026-12-23, "The chunked rows again"): 434 ms and 797 ms against 2.0 s and
+  3.8 s, about 14 ms and about 61 ms to 62 ms of processor time a chunk, and the peak RSS equal
+  (379 MiB and 399 MiB on tus, 349 MiB and 379 MiB on Leyyo). On the sample's own store, "One
+  upload":
   Measured, `@tus/server` takes 474 ms for 500 MB and 923 ms for 1000 MB with 925 ms and 1.9 s
   of processor time; Leyyo's `@ChunkedUpload` takes 2.6 s and 5.4 s with 4.8 s and 10.0 s: per
   chunk of 8 MiB about 43 ms to 45 ms and about 81 ms to 84 ms of processor time against about
@@ -540,8 +569,8 @@ it (`@leyyo/server` 2.0.86, `@leyyo/file-chunked` 0.2.14).
    `PATCH` is such a value: 8 MiB became an array of 8 388 608 numbers (about 64 MiB of heap), a
    chunk; the six chunks took 876 ms to 972 ms and the process was 253 MiB to 330 MiB larger.
    Since 2.0.170 a typed array, a `Buffer`, an `ArrayBuffer`, a `Blob` and a stream are leaves.
-   What is left: a chunk is still five to six times as dear as on tus, in time and in
-   processor time ("One upload"; the row also writes each chunk to the sample's chunk store
+   What is left: a chunk is still about four and a half times as dear as on tus, in time and in
+   processor time ("The chunked rows again", 2026-12-23; five to six times in "One upload"; the row also writes each chunk to the sample's chunk store
    before the bucket), and with one upload the resident memory grows more than on tus: a peak
    RSS of 433 MiB and 488 MiB against 334 MiB and 370 MiB. With three at once it does not in
    this run (723 MiB against 817 MiB; 771 MiB against 639 MiB in the run before, one run

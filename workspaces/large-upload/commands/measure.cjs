@@ -71,7 +71,7 @@ const ROWS = [
   { id: 'leyyo-memory', app: 'leyyo', kind: 'form', route: '/videos/memory', label: 'Leyyo form, memory storage (the default)' },
   { id: 'leyyo-temp', app: 'leyyo', kind: 'form', route: '/videos/temp', limited: '/videos/clip', label: "Leyyo form, `@UploadStorage('temp')`" },
   { id: 'leyyo-spill', app: 'leyyo', kind: 'form', route: '/videos/spill', label: 'Leyyo form, `@UploadStorage({ spillBytes: 1 MiB })`' },
-  { id: 'leyyo-chunked', app: 'leyyo', kind: 'tus', route: '/videos/chunked', limited: '/videos/clip-chunked', label: 'Leyyo `@ChunkedUpload` (tus), file chunk store of the sample, folder bucket' },
+  { id: 'leyyo-chunked', app: 'leyyo', kind: 'tus', route: '/videos/chunked', limited: '/videos/clip-chunked', label: 'Leyyo `@ChunkedUpload` (tus), the folder store `ChunkedFiles`, folder bucket' },
 ];
 /**
  * The routes the program is sent to, beyond the rows: none since `@leyyo/server` 2.0.79, whose form

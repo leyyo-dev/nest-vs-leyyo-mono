@@ -1,8 +1,8 @@
 {
   "name": "@leyyo/nest-vs-leyyo-websocket",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
-  "description": "WebSocket, NestJS next to Leyyo: A21: authentication on connect",
+  "description": "WebSocket, NestJS next to Leyyo: A21: authentication on connect; A29: the listeners a closed client leaves behind",
   "keywords": [
     "leyyo",
     "velo",

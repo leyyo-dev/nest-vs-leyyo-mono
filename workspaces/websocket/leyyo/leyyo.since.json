@@ -1,1 +1,7 @@
-{}
+{
+  "velo.shop.FeedProbe": "2.0.0",
+  "velo.shop.FeedProbe.connections": "2.0.0",
+  "velo.shop.FeedProbe.listeners": "2.0.0",
+  "velo.shop.OrderInput": "2.0.0",
+  "velo.shop.OrderInput.text": "2.0.0"
+}
