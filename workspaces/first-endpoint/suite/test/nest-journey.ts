@@ -139,7 +139,14 @@ export const runNestJourney = async (work: string): Promise<NestJourney> => {
     try {
       await badPort.outputMatching(/successfully started/, 20_000);
       badPortCode = badPort.code;
-      isBadPortSocket = existsSync(`${project}/abc`) && statSync(`${project}/abc`).isSocket();
+      // The line is written while the server binds; on a busy machine the file follows a moment
+      // later, so it is looked for up to 5 s.
+      const isSocket = (): boolean =>
+        existsSync(`${project}/abc`) && statSync(`${project}/abc`).isSocket();
+      for (let tries = 0; !isSocket() && tries < 50; tries += 1) {
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      }
+      isBadPortSocket = isSocket();
     } finally {
       await badPort.stop();
       await rm(`${project}/abc`, { force: true });

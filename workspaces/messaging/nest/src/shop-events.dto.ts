@@ -7,6 +7,12 @@ export class OrderPlacedDto {
   @IsInt() quantity: number;
 }
 
+/** The event of a counted shelf. */
+export class ShelfCountedDto {
+  @IsString() countId: string;
+  @IsString() shelf: string;
+}
+
 /** The event of a booked repair. */
 export class RepairBookedDto {
   @IsString() repairId: string;

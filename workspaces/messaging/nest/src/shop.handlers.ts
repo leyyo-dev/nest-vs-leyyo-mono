@@ -1,8 +1,8 @@
 import { Controller, Logger, ServiceUnavailableException } from '@nestjs/common';
 import { Ctx, EventPattern, KafkaContext, Payload } from '@nestjs/microservices';
 import { EventLog } from './event-log.ts';
-import { OrderPlacedDto, RepairBookedDto } from './shop-events.dto.ts';
-import { ORDER_PLACED, REPAIR_BOOKED } from './topics.ts';
+import { OrderPlacedDto, RepairBookedDto, ShelfCountedDto } from './shop-events.dto.ts';
+import { ORDER_PLACED, REPAIR_BOOKED, SHELF_COUNTED } from './topics.ts';
 
 /** The event handlers of the shop, as the documentation's Kafka chapter writes them. */
 @Controller()
@@ -31,5 +31,20 @@ export class ShopHandlers {
       throw new ServiceUnavailableException(`planner down for ${data.repairId}`);
     }
     this._log.repairsPlanned.push(data.repairId);
+  }
+
+  /** Books a counted shelf; the stock system is down for the counts `fail-*`. */
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-arguments -- `<string>` picks the untyped overload: Nest 12's typed one refuses the documented `@Ctx()` parameter
+  @EventPattern<string>(SHELF_COUNTED)
+  counted(@Payload() data: ShelfCountedDto, @Ctx() context: KafkaContext): void {
+    (this._log.countAttempts[data.countId] ??= []).push(Date.now());
+    if (data.countId.startsWith('fail-')) {
+      throw new ServiceUnavailableException(`stock system down for ${data.countId}`);
+    }
+    this._log.counts.push({
+      countId: data.countId,
+      partition: context.getPartition(),
+      atMs: Date.now(),
+    });
   }
 }

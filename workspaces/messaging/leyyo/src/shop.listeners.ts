@@ -8,9 +8,10 @@ import {
   type HandlerContext,
 } from '@leyyo/core';
 import { EVENT_MESSAGE, Listener, OnEvent } from '@leyyo/broker';
+import { kafkaCall } from '@leyyo/broker-kafka';
 import { EventLog } from './event-log.ts';
-import { OrderPlacedDto, RepairBookedDto } from './shop-events.dto.ts';
-import { ORDER_PLACED, REPAIR_BOOKED } from './topics.ts';
+import { OrderPlacedDto, RepairBookedDto, ShelfCountedDto } from './shop-events.dto.ts';
+import { ORDER_PLACED, REPAIR_BOOKED, SHELF_COUNTED } from './topics.ts';
 
 const log = logger.named('velo.shop.StockListener');
 
@@ -50,6 +51,29 @@ export class WorkshopListener {
       throw new ServiceUnavailableError({ service: 'planner', repairId: data.repairId });
     }
     this._log.repairsPlanned.push(data.repairId);
+  }
+}
+
+/** Books a counted shelf; the stock system is down for the counts `fail-*`. */
+@Listener({ purpose: 'count', fromBeginning: true })
+export class CountListener {
+  @Inject(EventLog)
+  private accessor _log!: EventLog;
+
+  /** Books the count, or fails. The retries and the partitions at once are Leyyo's defaults. */
+  @OnEvent(SHELF_COUNTED)
+  @Input(ShelfCountedDto)
+  @Output('undefined')
+  counted(data: ShelfCountedDto): void {
+    (this._log.countAttempts[data.countId] ??= []).push(Date.now());
+    if (data.countId.startsWith('fail-')) {
+      throw new ServiceUnavailableError({ service: 'stock', countId: data.countId });
+    }
+    this._log.counts.push({
+      countId: data.countId,
+      partition: kafkaCall.partition,
+      atMs: Date.now(),
+    });
   }
 }
 

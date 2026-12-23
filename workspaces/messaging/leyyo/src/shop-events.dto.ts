@@ -10,6 +10,14 @@ export class OrderPlacedDto {
   quantity!: number;
 }
 
+/** The event of a counted shelf. */
+export class ShelfCountedDto {
+  @Field('leyyo.core.PlainText')
+  countId!: string;
+  @Field('leyyo.core.PlainText')
+  shelf!: string;
+}
+
 /** The event of a booked repair. */
 export class RepairBookedDto {
   @Field('leyyo.core.PlainText')

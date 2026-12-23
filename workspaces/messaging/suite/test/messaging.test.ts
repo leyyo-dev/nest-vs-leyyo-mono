@@ -42,6 +42,58 @@ const publishToBoth = async (
   }
 };
 
+/**
+ * Waits until every partition of the topics has a leader. A topic just created may not be in the
+ * metadata yet (`This server does not host this topic-partition`), so a failed read is read again.
+ */
+const ledTopics = async (from: Admin, topics: string[], partitions: number): Promise<void> => {
+  const led = await until(
+    async () => {
+      try {
+        return (await from.fetchTopicMetadata({ topics })).topics;
+      } catch {
+        return [];
+      }
+    },
+    (found) =>
+      found.length === topics.length &&
+      found.every(
+        (t) => t.partitions.length === partitions && t.partitions.every((p) => p.leader >= 0),
+      ),
+    30_000,
+  );
+  assert.equal(led.length, topics.length, topics.join());
+};
+
+/** The topics of a Nest domain, as its operators would create them; the cluster creates none. */
+const createNestTopics = async (to: Admin, domain: string, partitions: number): Promise<void> => {
+  const topics = ['order-placed', 'repair-booked', 'shelf-counted'].map((e) => `${domain}.${e}`);
+  await to.createTopics({
+    topics: topics.map((topic) => ({ topic, numPartitions: partitions })),
+    // kafkajs's own wait gives up on a topic not yet in the metadata; `ledTopics` reads again.
+    waitForLeaders: false,
+  });
+  await ledTopics(to, topics, partitions);
+};
+
+/** The environment of an application of a domain. */
+const envOf = (domain: string, more: Record<string, string> = {}): Record<string, string> => ({
+  BROKER_KAFKA_BROKERS: BROKERS ?? '',
+  SAMPLE_TOPIC_DOMAIN: domain,
+  KAFKAJS_NO_PARTITIONER_WARNING: '1',
+  ...more,
+});
+
+/** Waits for the six topics Leyyo creates when its listeners subscribe (three and their dead letters). */
+const leyyoTopicsOf = async (from: Admin, domain: string): Promise<void> => {
+  const topics = await until(
+    async () => (await from.listTopics()).filter((t) => t.startsWith(`${domain}.`)),
+    (found) => found.length === 6,
+    30_000,
+  );
+  assert.equal(topics.length, 6, topics.join());
+};
+
 describe.skipIf(BROKERS === undefined)('kafka', () => {
   beforeAll(async () => {
     const kafka = new Kafka({
@@ -51,29 +103,12 @@ describe.skipIf(BROKERS === undefined)('kafka', () => {
     });
     admin = kafka.admin();
     await admin.connect();
-    await admin.createTopics({
-      topics: ['order-placed', 'repair-booked'].map((e) => ({
-        topic: `${DOMAINS.nest}.${e}`,
-        numPartitions: 1,
-      })),
-      waitForLeaders: true,
-    });
-    const env = (domain: string): Record<string, string> => ({
-      BROKER_KAFKA_BROKERS: BROKERS ?? '',
-      SAMPLE_TOPIC_DOMAIN: domain,
-      KAFKAJS_NO_PARTITIONER_WARNING: '1',
-    });
+    await createNestTopics(admin, DOMAINS.nest, 1);
     [leyyo, nest] = await Promise.all([
-      apps.start('leyyo', 'main', env(DOMAINS.leyyo)),
-      apps.start('nest', 'main', env(DOMAINS.nest)),
+      apps.start('leyyo', 'main', envOf(DOMAINS.leyyo)),
+      apps.start('nest', 'main', envOf(DOMAINS.nest)),
     ]);
-    // Leyyo creates its topics when its listeners subscribe.
-    const leyyoTopics = await until(
-      async () => (await admin.listTopics()).filter((t) => t.startsWith(`${DOMAINS.leyyo}.`)),
-      (topics) => topics.length === 4,
-      30_000,
-    );
-    assert.equal(leyyoTopics.length, 4, leyyoTopics.join());
+    await leyyoTopicsOf(admin, DOMAINS.leyyo);
     producer = kafka.producer();
     await producer.connect();
   }, SETUP_TIMEOUT_MS);
@@ -215,5 +250,168 @@ describe.skipIf(BROKERS === undefined)('kafka', () => {
       );
     },
     TEST_TIMEOUT_MS,
+  );
+});
+
+// Two partitions. The same failing handler as A24 on one partition, and good messages on another partition
+// of the same topic: is the other partition handled while the first one still retries, and does
+// each partition keep its order? Three processes, each in a group of its own: Leyyo with its
+// defaults (3 retries, 1 s, 2 s, 4 s; as many partitions at once as a topic it creates has, 3),
+// Nest with the defaults of the docs (kafkajs: one partition at once) and Nest with the documented
+// `run.partitionsConsumedConcurrently: 3`. Topics of 3 partitions on both sides; the suite writes
+// to partitions 0 and 1 by number.
+describe.skipIf(BROKERS === undefined)('kafka, two partitions', () => {
+  const ROWS = {
+    leyyo: `shelf-leyyo-${run}`,
+    nest: `shelf-nest-${run}`,
+    nestAtOnce: `shelf-nest3-${run}`,
+  } as const;
+  const started: Record<keyof typeof ROWS, ShopApp> = {} as Record<keyof typeof ROWS, ShopApp>;
+  let kafkaAdmin: Admin;
+  let kafkaProducer: Producer | undefined;
+  const sentAtMs: Record<string, number> = {};
+
+  beforeAll(async () => {
+    const kafka = new Kafka({
+      clientId: 'samples-suite-partitions',
+      brokers: (BROKERS ?? '').split(';'),
+      logLevel: logLevel.NOTHING,
+    });
+    kafkaAdmin = kafka.admin();
+    await kafkaAdmin.connect();
+    await createNestTopics(kafkaAdmin, ROWS.nest, 3);
+    await createNestTopics(kafkaAdmin, ROWS.nestAtOnce, 3);
+    [started.leyyo, started.nest, started.nestAtOnce] = await Promise.all([
+      apps.start('leyyo', 'main', envOf(ROWS.leyyo)),
+      apps.start('nest', 'main', envOf(ROWS.nest, { NEST_KAFKA_GROUP_ID: `nest-${run}` })),
+      apps.start(
+        'nest',
+        'main',
+        envOf(ROWS.nestAtOnce, {
+          NEST_KAFKA_GROUP_ID: `nest3-${run}`,
+          NEST_KAFKA_PARTITIONS_AT_ONCE: '3',
+        }),
+      ),
+    ]);
+    await leyyoTopicsOf(kafkaAdmin, ROWS.leyyo);
+    // A topic Leyyo has just created may not have the leaders of its partitions yet.
+    await ledTopics(
+      kafkaAdmin,
+      Object.values(ROWS).map((d) => `${d}.shelf-counted`),
+      3,
+    );
+    const rowsProducer = kafka.producer();
+    kafkaProducer = rowsProducer;
+    await rowsProducer.connect();
+    const send = (domain: string, partition: number, countId: string): Promise<unknown> =>
+      rowsProducer.send({
+        topic: `${domain}.shelf-counted`,
+        messages: [
+          { partition, value: JSON.stringify({ countId, shelf: `shelf-${String(partition)}` }) },
+        ],
+      });
+    for (const domain of Object.values(ROWS)) {
+      await send(domain, 0, 'fail-000001');
+    }
+    // The good messages of a row go out as soon as it has tried the failing one once, so they
+    // arrive while it still retries.
+    await Promise.all(
+      (Object.keys(ROWS) as (keyof typeof ROWS)[]).map(async (row) => {
+        await until(
+          () => seenOf(started[row]),
+          (s) => (s['countAttempts'] as Json)['fail-000001'] !== undefined,
+          30_000,
+        );
+        sentAtMs[row] = Date.now();
+        await send(ROWS[row], 0, 'count-p0-1');
+        await send(ROWS[row], 1, 'count-p1-1');
+        await send(ROWS[row], 1, 'count-p1-2');
+      }),
+    );
+  }, SETUP_TIMEOUT_MS);
+
+  afterAll(async () => {
+    await Promise.all(Object.values(started).map((a) => a.stop()));
+    await kafkaProducer?.disconnect();
+    const topics = (await kafkaAdmin.listTopics()).filter(
+      (t) => t.includes(run) && t.startsWith('shelf-'),
+    );
+    await kafkaAdmin.deleteTopics({ topics });
+    await kafkaAdmin.disconnect();
+  });
+
+  /** A row's tries of the failing count and the counts it booked, in milliseconds from the send. */
+  const rowOf = async (
+    row: keyof typeof ROWS,
+  ): Promise<{
+    tries: number[];
+    counts: { countId: string; partition: number; atMs: number }[];
+  }> => {
+    const seen = await seenOf(started[row]);
+    const at = sentAtMs[row] ?? 0;
+    return {
+      tries: ((seen['countAttempts'] as Record<string, number[]>)['fail-000001'] ?? []).map(
+        (t) => t - at,
+      ),
+      counts: (seen['counts'] as { countId: string; partition: number; atMs: number }[]).map(
+        (c) => ({ ...c, atMs: c.atMs - at }),
+      ),
+    };
+  };
+
+  test(
+    '[nvl-t993] two partitions, a handler that always fails on partition 0, good messages on partition 1: every row handles partition 1 in its order while partition 0 still retries; Leyyo then dead-letters the failing one and goes on, Nest never reaches the next message of partition 0',
+    async () => {
+      // Leyyo: 4 tries (1 s, 2 s, 4 s apart), then the dead letters and the next message.
+      const leyyo = await until(
+        () => rowOf('leyyo'),
+        (r) => r.counts.length === 3,
+        20_000,
+      );
+      assert.deepEqual(
+        leyyo.counts.map((c) => [c.countId, c.partition]),
+        [
+          ['count-p1-1', 1],
+          ['count-p1-2', 1],
+          ['count-p0-1', 0],
+        ],
+      );
+      assert.equal(leyyo.tries.length, 4);
+      const lastTry = leyyo.tries[3] ?? 0;
+      for (const c of leyyo.counts.slice(0, 2)) {
+        assert.ok(c.atMs < (leyyo.tries[1] ?? 0), `${c.countId} at ${String(c.atMs)} ms`);
+      }
+      assert.ok((leyyo.counts[2]?.atMs ?? 0) >= lastTry);
+      const letters = await kafkaAdmin.fetchTopicOffsets(`${ROWS.leyyo}.shelf-counted.dlq`);
+      assert.equal(
+        letters.reduce((sum, p) => sum + Number(p.high), 0),
+        1,
+      );
+      // Nest, both rows: kafkajs tries the message 6 times, the consumer crashes and restarts
+      // (about every 4 s), and partition 0 never moves; partition 1 is handled between tries.
+      for (const row of ['nest', 'nestAtOnce'] as const) {
+        const nest = await until(
+          () => rowOf(row),
+          (r) => r.tries.length >= 12,
+          20_000,
+        );
+        assert.ok(nest.tries.length >= 12, `${row}: ${String(nest.tries.length)} tries`);
+        assert.deepEqual(
+          nest.counts.map((c) => [c.countId, c.partition]),
+          [
+            ['count-p1-1', 1],
+            ['count-p1-2', 1],
+          ],
+          row,
+        );
+        for (const c of nest.counts) {
+          assert.ok(
+            nest.tries.some((t) => t > c.atMs),
+            `${row}: ${c.countId} at ${String(c.atMs)} ms, tries ${nest.tries.join()}`,
+          );
+        }
+      }
+    },
+    TEST_TIMEOUT_MS + 20_000,
   );
 });

@@ -46,7 +46,7 @@
 
 # @leyyo/nest-vs-leyyo-messaging
 
-Messaging on Kafka, NestJS next to Leyyo: A22, A23 and A24: event payloads checked, the call context in consumers, retries and dead letters.
+Messaging on Kafka, NestJS next to Leyyo: A22, A23 and A24: event payloads checked, the call context in consumers, retries and dead letters; and a failing message on one partition next to good ones on another (nvl-822).
 
 The scenarios of the topic: they build `../leyyo` and `../nest` (and the shared workspace), start
 each from its build in a process of its own on a free port, and send both the same requests.

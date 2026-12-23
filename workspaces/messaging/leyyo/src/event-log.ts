@@ -15,6 +15,13 @@ export interface DeadLetter {
   readonly attempts: string | undefined;
 }
 
+/** A shelf count as the count listener booked it: its partition and when (epoch milliseconds). */
+export interface SeenCount {
+  readonly countId: string;
+  readonly partition: number | undefined;
+  readonly atMs: number;
+}
+
 /** What the listeners of the shop saw; `GET /events/seen` answers it. */
 @Injectable()
 export class EventLog {
@@ -26,4 +33,8 @@ export class EventLog {
   readonly repairsPlanned: string[] = [];
   /** The dead letters of both topics. */
   readonly deadLetters: DeadLetter[] = [];
+  /** The shelf counts the count listener booked, in the order it booked them. */
+  readonly counts: SeenCount[] = [];
+  /** When the count listener was called, per count id (epoch milliseconds). */
+  readonly countAttempts: Record<string, number[]> = {};
 }

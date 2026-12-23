@@ -1,8 +1,8 @@
 {
   "name": "@leyyo/nest-vs-leyyo-messaging",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "private": true,
-  "description": "Messaging on Kafka, NestJS next to Leyyo: A22, A23 and A24: event payloads checked, the call context in consumers, retries and dead letters",
+  "description": "Messaging on Kafka, NestJS next to Leyyo: A22, A23 and A24: event payloads checked, the call context in consumers, retries and dead letters; and a failing message on one partition next to good ones on another (nvl-822)",
   "keywords": [
     "leyyo",
     "velo",
