@@ -1,0 +1,9 @@
+{
+  "velo.shop.HooksConfig": "2.0.0",
+  "velo.shop.HooksConfig.githubSecret": "2.0.0",
+  "velo.shop.PushCount": "2.0.0",
+  "velo.shop.PushCount.count": "2.0.0",
+  "velo.shop.PushEvent": "2.0.0",
+  "velo.shop.PushEvent.after": "2.0.0",
+  "velo.shop.PushEvent.ref": "2.0.0"
+}

@@ -82,6 +82,15 @@
     "workspaces/websocket/suite": {
       "entry": ["test/**/*.test.ts"]
     },
+    "workspaces/webhook/leyyo": {
+      "entry": ["src/**/*.ts"]
+    },
+    "workspaces/webhook/nest": {
+      "entry": ["src/*main.ts"]
+    },
+    "workspaces/webhook/suite": {
+      "entry": ["test/**/*.test.ts"]
+    },
     "workspaces/messaging/leyyo": {
       "entry": ["src/**/*.ts"]
     },
