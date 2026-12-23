@@ -27,6 +27,7 @@ import {
   Workdir,
   type Answer,
   type Kept,
+  stopWithin,
 } from './uploads.ts';
 
 const TEST_TIMEOUT_MS = 120_000;
@@ -697,6 +698,66 @@ describe('Leyyo: a large upload', () => {
       assert.equal(await hashOfFile(join(dir.objects, objects[0]?.name ?? '')), ride.hash());
       assert.deepEqual(await partsNow(), []);
       assert.deepEqual(await stateOf(), ['upload.json']);
+      assert.deepEqual(logLines(app.output, 'error'), []);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  test(
+    '[nvl-t994] Leyyo: stopped (SIGTERM) in the middle of a chunk, the process waits for the open chunk until the drain time of its server (9 s of the 10 s default), exits with 0 and keeps the 4.8 MiB that arrived; the upload goes on from that byte',
+    async () => {
+      // The same 48 MiB and the same byte as the kill of nvl-t984: 60 % are 28.8 MiB.
+      const ride = new Video(48 * MIB);
+      const cutAt = Math.floor(ride.size * 0.6);
+      const known = await filesOf(dir.objects);
+      const upload = tus(ride);
+      await upload.create();
+      await upload.sendTo(3 * CHUNK_BYTES);
+      const id = upload.location.split('/').pop() ?? '';
+      // 24 MiB are in; the fourth chunk stands at 4.8 MiB with its connection open when the
+      // process is told to stop, and the client sends nothing more.
+      await upload.stallAfter(cutAt - 3 * CHUNK_BYTES);
+      const stopping = app;
+      const stop = await stopWithin(stopping, 30_000);
+      upload.leave();
+      // The drain of the server ends a tenth of `drainTimeoutMs` before it; the open chunk is cut
+      // there and the stop hooks run.
+      assert.deepEqual(stop.ended, { code: 0, signal: null });
+      assert.ok(
+        stop.tookMs > 8_000 && stop.tookMs < 12_000,
+        `stopped in ${String(stop.tookMs)} ms`,
+      );
+      const lines = logLines(stopping.output, 'info');
+      assert.ok(
+        lines.some(
+          (l) => l.includes('"message":"application stopped"') && l.includes('"failed":0'),
+        ),
+        stopping.output.slice(-600),
+      );
+      // The bytes of the open chunk are a chunk of their own now, as after a cut (nvl-t876).
+      assert.deepEqual(
+        (await filesOf(join(dir.chunks, id))).map((f) =>
+          f.name === 'upload.json' ? { name: f.name } : f,
+        ),
+        [
+          { name: `${String(3 * CHUNK_BYTES)}.chunk`, size: cutAt - 3 * CHUNK_BYTES },
+          { name: 'upload.json' },
+        ],
+      );
+      app = await dir.start('leyyo');
+      upload.moveTo(app);
+      const head = await upload.resume();
+      assert.equal(head.status, 200);
+      assert.equal(upload.offset, cutAt);
+      const last = await upload.sendTo();
+      assert.equal(last.status, 200);
+      assert.equal((last.body as Receipt).size, ride.size);
+      const objects = await newObjects(known);
+      assert.deepEqual(
+        objects.map((o) => o.size),
+        [ride.size],
+      );
+      assert.equal(await hashOfFile(join(dir.objects, objects[0]?.name ?? '')), ride.hash());
       assert.deepEqual(logLines(app.output, 'error'), []);
     },
     TEST_TIMEOUT_MS,

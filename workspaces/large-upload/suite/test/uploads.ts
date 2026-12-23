@@ -211,9 +211,9 @@ export class Workdir {
 
   /**
    * Starts an application of the topic with its folders, and with `--expose-gc` so its memory
-   * probe can collect first.
+   * probe can collect first; `more` adds keys of the environment.
    */
-  start(framework: Framework): Promise<ShopApp> {
+  start(framework: Framework, more: Record<string, string> = {}): Promise<ShopApp> {
     const folders =
       framework === 'nest'
         ? { SHOP_TUS_DIR: this.tus }
@@ -228,6 +228,7 @@ export class Workdir {
       NODE_OPTIONS: '--expose-gc',
       SHOP_VIDEO_DIR: this.videos,
       ...folders,
+      ...more,
     });
   }
 
@@ -711,6 +712,36 @@ export const peakGrowthDuring = async (
     await watch;
   }
   return peak;
+};
+
+/** How a process ended after a `SIGTERM`, or `'still running'` when it had not after `waitMs`. */
+export interface Stop {
+  readonly ended:
+    { readonly code: number | null; readonly signal: string | null } | 'still running';
+  readonly tookMs: number;
+}
+
+/**
+ * Sends `SIGTERM` and waits up to `waitMs` for the process to end; one that is still running then
+ * is killed (`SIGKILL`), as Kubernetes does at the end of a pod's grace period.
+ */
+export const stopWithin = async (app: ShopApp, waitMs: number): Promise<Stop> => {
+  const startedMs = Date.now();
+  app.signal('SIGTERM');
+  const ended = await Promise.race([
+    app.exited(),
+    new Promise<'still running'>((resolve) => {
+      setTimeout(() => {
+        resolve('still running');
+      }, waitMs);
+    }),
+  ]);
+  const tookMs = Date.now() - startedMs;
+  if (ended === 'still running') {
+    app.signal('SIGKILL');
+    await app.exited();
+  }
+  return { ended, tookMs };
 };
 
 /** The JSON lines of a piece of Leyyo's log at a level. */

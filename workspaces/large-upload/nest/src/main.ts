@@ -4,4 +4,8 @@
 import { bootstrap } from '@leyyo/nest-vs-leyyo-shared/nest';
 import { AppModule } from './app.module.ts';
 
-await bootstrap(AppModule);
+// The suite stops one process with the documented `forceCloseConnections` (nvl-t996), which
+// closes the open connections on a stop instead of waiting for them.
+const forceClose = process.env['NEST_FORCE_CLOSE_CONNECTIONS'] === 'true';
+// eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- NestJS declares its options as a class and documents them as an object literal
+await bootstrap(AppModule, undefined, { forceCloseConnections: forceClose });

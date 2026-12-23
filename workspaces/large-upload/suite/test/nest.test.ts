@@ -23,6 +23,7 @@ import {
   VIDEO_BYTES,
   Workdir,
   type Kept,
+  stopWithin,
 } from './uploads.ts';
 
 const TEST_TIMEOUT_MS = 120_000;
@@ -435,6 +436,78 @@ describe('NestJS: a large upload', () => {
       assert.equal(head.headers?.['upload-length'], String(ride.size));
       // The offset is the size of the file: the client sends only what the file misses.
       assert.equal(upload.offset, written);
+      const last = await upload.sendTo();
+      assert.equal(last.status, 200);
+      assert.equal((last.body as Receipt).size, ride.size);
+      assert.deepEqual(await tusFiles(), [{ name: id, size: ride.size }]);
+      assert.equal(await hashOfFile(join(dir.tus, id)), ride.hash());
+      assert.doesNotMatch(app.output, /ERROR/);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  test(
+    '[nvl-t995] NestJS: stopped (SIGTERM) in the middle of a chunk, the process waits for the open request and is still running after 30 s, the default grace period of a Kubernetes pod; killed then, its file holds the 4.8 MiB and the upload goes on from that byte',
+    async () => {
+      // The same 48 MiB and the same byte as the kill of nvl-t986: 60 % are 28.8 MiB.
+      const ride = new Video(48 * MIB);
+      const cutAt = Math.floor(ride.size * 0.6);
+      const upload = tus(ride);
+      await upload.create();
+      await upload.sendTo(3 * CHUNK_BYTES);
+      const id = upload.location.split('/').pop() ?? '';
+      // 24 MiB are in; the fourth chunk stands at 4.8 MiB with its connection open when the
+      // process is told to stop, and the client sends nothing more.
+      await upload.stallAfter(cutAt - 3 * CHUNK_BYTES);
+      const stopping = app;
+      const stop = await stopWithin(stopping, 30_000);
+      upload.leave();
+      // `enableShutdownHooks()` closes the HTTP server, which waits for the open request.
+      assert.equal(stop.ended, 'still running');
+      assert.match(stopping.output, /Nest application successfully started/);
+      assert.deepEqual(await tusFiles(), [{ name: id, size: cutAt }]);
+      app = await dir.start('nest');
+      upload.moveTo(app);
+      const head = await upload.resume();
+      assert.equal(head.status, 200);
+      assert.equal(upload.offset, cutAt);
+      const last = await upload.sendTo();
+      assert.equal(last.status, 200);
+      assert.equal((last.body as Receipt).size, ride.size);
+      assert.deepEqual(await tusFiles(), [{ name: id, size: ride.size }]);
+      assert.equal(await hashOfFile(join(dir.tus, id)), ride.hash());
+      assert.doesNotMatch(app.output, /ERROR/);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  test(
+    '[nvl-t996] NestJS with the documented `forceCloseConnections: true`: stopped (SIGTERM) in the middle of a chunk, the open connection is closed at once and the process ends by the signal within a second; its file holds the 4.8 MiB and the upload goes on from that byte',
+    async () => {
+      app = await dir.start('nest', { NEST_FORCE_CLOSE_CONNECTIONS: 'true' });
+      // The same 48 MiB and the same byte as the kill of nvl-t986: 60 % are 28.8 MiB.
+      const ride = new Video(48 * MIB);
+      const cutAt = Math.floor(ride.size * 0.6);
+      const upload = tus(ride);
+      await upload.create();
+      await upload.sendTo(3 * CHUNK_BYTES);
+      const id = upload.location.split('/').pop() ?? '';
+      // 24 MiB are in; the fourth chunk stands at 4.8 MiB with its connection open when the
+      // process is told to stop, and the client sends nothing more.
+      await upload.stallAfter(cutAt - 3 * CHUNK_BYTES);
+      const stopping = app;
+      const stop = await stopWithin(stopping, 30_000);
+      upload.leave();
+      // The server destroys the open connection instead of waiting for it; the shutdown hooks run
+      // and NestJS sends itself the signal again, as in nvl-t985.
+      assert.deepEqual(stop.ended, { code: null, signal: 'SIGTERM' });
+      assert.ok(stop.tookMs < 1_000, `stopped in ${String(stop.tookMs)} ms`);
+      assert.deepEqual(await tusFiles(), [{ name: id, size: cutAt }]);
+      app = await dir.start('nest');
+      upload.moveTo(app);
+      const head = await upload.resume();
+      assert.equal(head.status, 200);
+      assert.equal(upload.offset, cutAt);
       const last = await upload.sendTo();
       assert.equal(last.status, 200);
       assert.equal((last.body as Receipt).size, ride.size);
