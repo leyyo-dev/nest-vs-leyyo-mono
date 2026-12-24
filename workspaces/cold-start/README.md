@@ -343,6 +343,30 @@ route stays NestJS's lead, about 1.7 times Express's. The whole start: Leyyo 133
 for 50 and 200 routes as `tsc` output, 104 ms and 135 ms bundled; NestJS on Express 202 ms and
 233 ms, 143 ms and 161 ms bundled.
 
+### Again on `@leyyo/core` 2.0.279
+
+2026-12-24, 11:05 to 11:07, load 4.9 to 4.1, `@leyyo/core` 2.0.279, `@leyyo/server` 2.0.145 and
+`@leyyo/server-node` 2.0.41 (server-533). The leyyo-refactor session paused its work during the run.
+Every run is in `results/cold-start-2026-12-24.json`.
+
+- **Start to the first answer, per route.** Leyyo: 397 µs as `tsc` output and 212 µs bundled. NestJS
+  on Express: 239 µs and 103 µs; on Fastify: 271 µs and 186 µs. The cost per route stays NestJS's
+  lead, at 1.7 times Express's built and 2.1 times bundled. Leyyo started at 654 µs and 434 µs a
+  route.
+- **The whole start.** Leyyo answers first at 200 routes as well. With 50 and 200 routes, Leyyo
+  needs 151 ms and 210 ms as `tsc` output and 116 ms and 148 ms bundled. NestJS on Express needs
+  220 ms and 256 ms, and 158 ms and 173 ms bundled. Going by the cost per route, Express catches up
+  at about 490 routes built and about 430 bundled.
+- **Memory per route is still about twice NestJS's.** RSS at the first answer grows 171 KB a route
+  built and 152 KB bundled; on Express it grows 69 KB and 82 KB. The heap after the start grows
+  48.8 KB a route built and 37.4 KB bundled, against 23.5 KB and 17.9 KB. At 200 routes the RSS is
+  131 MB against 124 MB built and 121 MB against 122 MB bundled.
+- **The first `GET` of every list is close now.** For forty lists: 18.4 ms built and 18.8 ms bundled,
+  against 15.2 ms and 14.6 ms on Express and 11.4 ms on Fastify. It was 27.7 ms and 29.0 ms on
+  2026-12-10.
+- **A later request does not grow with the routes.** The first `POST /bikes` takes 1.9 ms at 50 and
+  at 200 routes, against 3.8 to 4.9 ms on Express and 2.5 to 2.7 ms on Fastify.
+
 ### What the numbers say
 
 A range counts every run, so one slow run of twenty is enough to make two rows overlap, and the

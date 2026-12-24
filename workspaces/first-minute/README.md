@@ -1169,6 +1169,74 @@ linux arm64). The results files are `results/first-minute-2026-12-23-linux-1cpu-
   at 30 s is 7 % longer on the eager row (641 ms against 599 ms) and 8 % on the `@Lazy()` row (492 ms
   against 454 ms).
 
+### One vCPU, 512 MB, on core 2.0.279
+
+The 512 MB container run again on the next versions: `@leyyo/core` 2.0.279, `@leyyo/server`
+2.0.145 and `@leyyo/server-node` 2.0.41; NestJS 12.6.3 on Express; Node.js 24.22.1 (`node:24.22.1`,
+linux arm64). From 11:07 to 13:03 local time on 2026-12-24 (6,942 s). The results file is
+`results/first-minute-2026-12-24-linux-1cpu-512m.json`.
+
+- **The machine was less quiet than in the run before.** The load average was 4.1 at the start and
+  rose near the end, to 12.2 a minute before the run ended. Nothing else was measured on the machine.
+- **The single runs lie further apart.** Leyyo's plain eager `/ping` lies at 811 to 1,216 ms, where
+  the run on 2.0.277 had 1,103 to 1,273 ms. More of the cells below are "equal" for that reason
+  alone.
+- **Both sides are about a quarter faster than on 2.0.277** (plain eager `/ping`: Leyyo 857 ms
+  against 1,138 ms, NestJS 1,021 ms against 1,394 ms). This is the machine, not the versions; read the
+  ratios, not the times.
+
+#### 512 MB: the waking request, like with like
+
+| Build, first request                 | Eager: Leyyo / NestJS                    | Eager: Leyyo warmed after listen / NestJS | Lazy: `@Lazy()` / `LazyModuleLoader`   | Lazy: units / `LazyModuleLoader`       |
+| ------------------------------------ | ---------------------------------------- | ----------------------------------------- | -------------------------------------- | -------------------------------------- |
+| plain `node dist`, `/ping` (no area) | equal (+16%, −26 to +30): 857 / 1,021 ms | equal (+17%, −2 to +31): 850 / 1,021 ms   | +52% (+23 to +63): 209 / 430 ms        | +51% (+23 to +58): 213 / 430 ms        |
+| plain `node dist`, rentals (luxon)   | +17% (+3 to +34): 836 / 1,005 ms         | equal (+16%, −6 to +33): 841 / 1,005 ms   | +45% (+29 to +60): 217 / 397 ms        | +37% (+26 to +58): 251 / 397 ms        |
+| plain `node dist`, billing (stripe)  | equal (+17%, −4 to +36): 825 / 997 ms    | equal (+17%, −6 to +36): 825 / 997 ms     | +42% (+31 to +60): 259 / 444 ms        | +37% (+28 to +58): 280 / 444 ms        |
+| plain `node dist`, admin (exceljs)   | equal (+18%, −4 to +33): 846 / 1,028 ms  | equal (+15%, −10 to +29): 877 / 1,028 ms  | +29% (+13 to +47): 461 / 647 ms        | equal (+26%, −0 to +43): 478 / 647 ms  |
+| bundled, one file, `/ping` (no area) | equal (+11%, −11 to +38): 355 / 398 ms   | equal (+4%, −23 to +36): 381 / 398 ms     | equal (−4%, −30 to +36): 239 / 229 ms  | equal (−1%, −29 to +33): 230 / 229 ms  |
+| bundled, one file, rentals (luxon)   | equal (−0%, −30 to +47): 377 / 376 ms    | equal (−1%, −19 to +47): 381 / 376 ms     | equal (−0%, −57 to +28): 233 / 232 ms  | equal (−15%, −33 to +27): 267 / 232 ms |
+| bundled, one file, billing (stripe)  | equal (+3%, −43 to +42): 367 / 377 ms    | equal (+2%, −21 to +41): 368 / 377 ms     | equal (−10%, −26 to +25): 255 / 231 ms | equal (+1%, −44 to +28): 229 / 231 ms  |
+| bundled, one file, admin (exceljs)   | equal (+4%, −17 to +42): 386 / 400 ms    | equal (−4%, −44 to +31): 416 / 400 ms     | equal (−2%, −37 to +30): 288 / 283 ms  | equal (−5%, −58 to +22): 296 / 283 ms  |
+
+#### 512 MB: the first minute, like with like
+
+| Build, measure (Leyyo / NestJS; ms, MB)         | Eager: Leyyo / NestJS                 | Eager: Leyyo warmed after listen / NestJS | Lazy: `@Lazy()` / `LazyModuleLoader`   | Lazy: units / `LazyModuleLoader`       |
+| ----------------------------------------------- | ------------------------------------- | ----------------------------------------- | -------------------------------------- | -------------------------------------- |
+| plain `node dist`, the waking request (rentals) | equal (−1%, −23 to +27): 1081 / 1074  | +20% (+4 to +28): 865 / 1074              | +54% (+48 to +56): 205 / 449           | +45% (+39 to +52): 249 / 449           |
+| plain `node dist`, time answering at 1 s        | equal (−1%, −23 to +27): 1081 / 1074  | +19% (+4 to +28): 866 / 1074              | +46% (+40 to +50): 276 / 514           | +38% (+32 to +48): 317 / 514           |
+| plain `node dist`, time answering at 10 s       | equal (−1%, −24 to +26): 1140 / 1124  | +19% (+4 to +28): 906 / 1124              | +44% (+39 to +46): 318 / 563           | +37% (+28 to +46): 355 / 563           |
+| plain `node dist`, time answering at 30 s       | equal (−4%, −25 to +25): 1244 / 1198  | +18% (+3 to +26): 986 / 1198              | +39% (+34 to +44): 399 / 649           | +33% (+18 to +42): 434 / 649           |
+| plain `node dist`, time answering at 60 s       | equal (−5%, −26 to +22): 1360 / 1295  | +14% (+1 to +24): 1117 / 1295             | +34% (+26 to +41): 520 / 794           | +28% (+9 to +38): 575 / 794            |
+| plain `node dist`, p50 at 60 s                  | equal (−28%, −51 to +15): 0.41 / 0.32 | equal (−9%, −28 to +17): 0.35 / 0.32      | equal (+7%, −18 to +40): 0.35 / 0.38   | equal (+4%, −63 to +38): 0.36 / 0.38   |
+| plain `node dist`, p99 at 60 s                  | −15% (−77 to −1): 1.24 / 1.08         | equal (−18%, −42 to +5): 1.27 / 1.08      | equal (+21%, −143 to +57): 1.15 / 1.45 | equal (+12%, −34 to +47): 1.27 / 1.45  |
+| plain `node dist`, heap at 60 s                 | equal (+0%): 45.1 / 45.1              | −3%: 46.5 / 45.1                          | +1%: 23.7 / 23.9                       | −2%: 24.3 / 23.9                       |
+| plain `node dist`, RSS at 1 s                   | equal (+3%, −0 to +4): 122 / 125      | equal (−2%, −3 to −0): 128 / 125          | equal (+1%, −1 to +2): 93 / 94         | equal (−1%, −3 to +1): 95 / 94         |
+| plain `node dist`, RSS at 60 s                  | −3% (−6 to −0): 137 / 133             | −5% (−9 to −3): 140 / 133                 | −5% (−8 to −3): 108 / 103              | −6% (−14 to −5): 109 / 103             |
+| bundled, one file, the waking request (rentals) | equal (+2%, −13 to +28): 358 / 365    | equal (+1%, −32 to +30): 361 / 365        | equal (−5%, −21 to +17): 231 / 221     | equal (−3%, −14 to +17): 227 / 221     |
+| bundled, one file, time answering at 1 s        | equal (+1%, −14 to +27): 364 / 368    | equal (+1%, −33 to +30): 365 / 368        | equal (−5%, −24 to +15): 244 / 231     | equal (−4%, −15 to +16): 241 / 231     |
+| bundled, one file, time answering at 10 s       | equal (+2%, −6 to +32): 415 / 422     | equal (+5%, −29 to +35): 402 / 422        | equal (−8%, −38 to +15): 294 / 273     | equal (−6%, −19 to +16): 291 / 273     |
+| bundled, one file, time answering at 30 s       | equal (+2%, −11 to +33): 500 / 510    | equal (+5%, −39 to +35): 484 / 510        | equal (−10%, −53 to +13): 385 / 351    | equal (−6%, −77 to +14): 373 / 351     |
+| bundled, one file, time answering at 60 s       | equal (+1%, −16 to +30): 638 / 647    | equal (+4%, −51 to +30): 618 / 647        | equal (−0%, −65 to +19): 484 / 484     | equal (−3%, −109 to +20): 498 / 484    |
+| bundled, one file, p50 at 60 s                  | equal (−11%, −78 to +34): 0.38 / 0.35 | equal (−3%, −155 to +36): 0.36 / 0.35     | equal (+15%, −135 to +36): 0.33 / 0.39 | equal (+11%, −209 to +37): 0.35 / 0.39 |
+| bundled, one file, p99 at 60 s                  | equal (+29%, −6 to +46): 1.16 / 1.64  | equal (+26%, −10 to +36): 1.22 / 1.64     | equal (−5%, −56 to +25): 1.18 / 1.12   | equal (−16%, −229 to +17): 1.29 / 1.12 |
+| bundled, one file, heap at 60 s                 | −3%: 33.2 / 32.3                      | −7%: 34.6 / 32.3                          | equal (−0%): 21.7 / 21.7               | −1%: 21.8 / 21.7                       |
+| bundled, one file, RSS at 1 s                   | equal (−0%, −1 to +0): 145 / 144      | −3% (−4 to −2): 148 / 144                 | equal (+1%, −3 to +2): 121 / 122       | −1% (−5 to −1): 123 / 122              |
+| bundled, one file, RSS at 60 s                  | −7% (−8 to −2): 161 / 151             | −4% (−5 to −2): 157 / 151                 | equal (−1%, −2 to +0): 134 / 132       | −5% (−5 to −4): 138 / 132              |
+
+- **The waking request.** Plain `node dist`, `@Lazy()` answers first 29 % to 52 % sooner than
+  `LazyModuleLoader` on all four, units 37 % to 51 % on three (admin equal, +26 %). Eager Leyyo's
+  medians are 16 % to 18 % lower than NestJS's in all four, but only rentals has ranges apart
+  (+17 %). Bundled, the two sides are equal, as before.
+- **Over the minute, plain.** The lazy rows keep their lead (time answering at 60 s 520 ms against
+  794 ms, +34 %); Leyyo warmed after listen +14 %; eager Leyyo is equal (1,360 ms against 1,295 ms).
+  Bundled, every time row is equal.
+- **Where NestJS is ahead.** RSS at 60 s, plain: 3 % to 6 % more on Leyyo on all four rows (137 MB
+  against 133 MB eager, 108 MB against 103 MB lazy). Bundled: 4 % to 7 % more on three rows, equal
+  on `@Lazy()`. The p99 at 60 s of the plain eager row is 15 % slower on Leyyo (1.24 ms against
+  1.08 ms), as in the run before (1.24 against 1.05); every other p99 is equal. The heap after
+  `gc()` is equal or within 3 % (45.1 MB both, eager plain), so the extra RSS lies outside the JS
+  heap (server-562).
+
 ### What the numbers say
 
 Each sentence is a row of the tables of "On the developer machine"; the two runs on one vCPU are
