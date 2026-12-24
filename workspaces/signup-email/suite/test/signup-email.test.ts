@@ -114,9 +114,9 @@ const envOf = (row: Row, schema: string, smtpPort: number): Record<string, strin
       };
 
 /**
- * Waits until a Leyyo row has made the outbox table. In `test` the start makes it, a few
- * milliseconds after the server listens; a sign-up in between fails with 500 (see the README,
- * finding 11), so no scenario signs up before the table is there.
+ * Waits until a Leyyo row has made the outbox table. In `test` the start makes it, before the
+ * server listens since `@leyyo/outbox` 2.0.6; up to 2.0.5 a sign-up in between failed with 500 (see
+ * the README, finding 11), so the wait is kept for an older lock.
  */
 const outboxTable = async (schema: string): Promise<void> => {
   await until(

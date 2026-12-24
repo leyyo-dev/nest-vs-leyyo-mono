@@ -358,9 +358,8 @@ topic therefore depends on class-validator `^0.14.4`, a copy of its own.
   then pg-boss), and a relay that dies between its add and its delete adds the job a second time
   a minute later; a third table of the queue (`leyyo_event`) is what lets the worker drop that
   copy (nvl-t619, see "Equal").
-- Ahead: the outbox table exists before the server listens; on Leyyo the first sign-up of an empty
-  database in `development` or `test` can answer 500 while the start makes the table (finding 11:
-  17 of 48 starts by hand, not in the suite).
+- Equal since `@leyyo/outbox` 2.0.6: the outbox table exists before the server listens (finding
+  11; 48 of 48 starts by hand answered 201 on 2026-12-24).
 - Equal: the request does not wait for the mail (nvl-t602); the English and the Turkish mail
   (nvl-t603, nvl-t604); the name escaped in the body (nvl-t607); two failures retried, the mail sent
   on the third try (nvl-t608); four tries and a list of the failed mails over a few lines of code,
@@ -446,14 +445,13 @@ here`) ends the tries of its job at the first one (nvl-t610), as every error of 
     object literal is used where an instance of class `WelcomeMailInput` is expected"); the
     controller builds the instance field by field.
 
-11. Narrower since `@leyyo/queue` 2.0.69, not gone: the first sign-up of a database that has no
-    outbox table yet can fail in `development` and `test`. The start makes `leyyo_outbox`, but the
-    server listens first: the log has `http server listening` about 20 ms before `outbox started`.
-    A sign-up in between answers 500 `leyyo.core.InternalError` and the customer is not saved.
-    Seen by hand, not in the suite: with one sign-up sent the moment the server listened, 7, 6 and
-    4 of 16 starts on an empty schema answered 500 (17 of 48). With the queue's own table (2.0.67)
-    it was 12 of 16, as 409 `leyyo.sql.SqlDuplicateError` or 500. The suite waits for the table.
-    A database that has the table is not affected.
+11. Fixed since `@leyyo/outbox` 2.0.6, where the stores open with the checks of the start
+    (`@OnVerify`), before any port is opened: the start makes `leyyo_outbox` before the server
+    listens. Measured again on 2026-12-24 (`@leyyo/outbox` 2.0.15 with `@leyyo/outbox-sql`, the
+    lock of this repository): one sign-up sent the moment the server listened, on an empty schema,
+    answered 201 in 48 of 48 starts (by hand, not in the suite). Up to 2.0.5 the server listened
+    about 20 ms before `outbox started`, and 17 of 48 such starts answered 500. The suite still
+    waits for the table before it signs up.
 12. Narrower since `@leyyo/outbox-sql` 0.1.5: the outbox table has no schema, and one name for
     every application (`leyyo_outbox`; another by `configure({ sql, table })` or, new,
     `OUTBOX_SQL_TABLE`, and the name takes no dot). Its rows are told apart by the name of the
