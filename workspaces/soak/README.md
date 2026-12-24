@@ -235,6 +235,56 @@ The per-request garbage cut in `@leyyo/core` 2.0.212 to 2.0.214, as Leyyo's deve
 
 The NestJS rows were not run again, so a comparison across the two days mixes two states of the same machine: another load average, the power source (this run started on the battery and its switch to power is not recorded), and whatever else ran meanwhile. Differences of a few MiB or a few MiB an hour between the two days are within that. The idle time after the load is 60 s; V8 gives the memory of a loaded heap back on its own between 60 and 120 s of idle (seen by Leyyo's developer on three core versions), so whether the RSS after the idle time has fallen yet (303 MiB on 2026-12-11, 460 MiB on 2026-12-12 on the equipped row) is timing, not a finding.
 
+## All rows again, 2026-12-24 (core 2.0.277)
+
+Measured 2026-12-24, 05:02 to 08:07 local time, `results/soak-2026-12-24.json`, with
+`node workspaces/soak/commands/measure.cjs`: the three rows, one run of 60 minutes each, the same
+machine and Node.js 24.22.1; the load average 3.3 at the start and 2.6 at the end. `@leyyo/core`
+2.0.277, `@leyyo/server` 2.0.143, `@leyyo/server-node` 2.0.41; NestJS 12.6.3.
+
+#### Does the RSS grow?
+
+| Row                             | RSS at the start | at half time | at the end | highest   | Slope, first half | Slope, second half | After the idle time |
+| ------------------------------- | ---------------- | ------------ | ---------- | --------- | ----------------- | ------------------ | ------------------- |
+| Leyyo                           | 131.6 MiB        | 229.7 MiB    | 215.2 MiB  | 231 MiB   | +85.76 MiB/h      | -36.39 MiB/h       | 215.2 MiB           |
+| NestJS, as documented (Express) | 139.1 MiB        | 136.7 MiB    | 152 MiB    | 152 MiB   | +22.56 MiB/h      | +44.01 MiB/h       | 152 MiB             |
+| NestJS on Fastify               | 146.3 MiB        | 138 MiB      | 139.3 MiB  | 151.8 MiB | +19.81 MiB/h      | +6.74 MiB/h        | 139.3 MiB           |
+
+#### The heap
+
+| Row                             | `heapUsed` at the start | at the end | Floor, first window | Floor, last window | Floor slope, first half | Floor slope, second half | `heapTotal` start, highest, end | `external` start to end | RSS less `heapTotal` and `external`, start to end |
+| ------------------------------- | ----------------------- | ---------- | ------------------- | ------------------ | ----------------------- | ------------------------ | ------------------------------- | ----------------------- | ------------------------------------------------- |
+| Leyyo                           | 30.3 MiB                | 36.8 MiB   | 23.8 MiB            | 25.1 MiB           | -2.72 MiB/h             | -0.98 MiB/h              | 59.5, 162.8, 158.8 MiB          | 4.2 to 4.4 MiB          | 67.8 to 52 MiB                                    |
+| NestJS, as documented (Express) | 26.3 MiB                | 30.9 MiB   | 26 MiB              | 27.7 MiB           | +1.07 MiB/h             | +0.22 MiB/h              | 60.6, 62.1, 61.8 MiB            | 4.2 to 4.3 MiB          | 74.2 to 85.9 MiB                                  |
+| NestJS on Fastify               | 35 MiB                  | 33.4 MiB   | 29.2 MiB            | 33 MiB             | -1.17 MiB/h             | -1.45 MiB/h              | 64.1, 65.1, 64.6 MiB            | 4.3 to 6.3 MiB          | 77.9 to 68.4 MiB                                  |
+
+#### The load each row took
+
+| Row                             | Sent   | Answered | Failed | Not sent | Unexpected status | p50 / p99, first tenth | p50 / p99, last tenth | Lines logged, start to end of load |
+| ------------------------------- | ------ | -------- | ------ | -------- | ----------------- | ---------------------- | --------------------- | ---------------------------------- |
+| Leyyo                           | 900000 | 900000   | 0      | 0        | none              | 0.8 / 2 ms             | 0.8 / 1.8 ms          | 4                                  |
+| NestJS, as documented (Express) | 900000 | 900000   | 0      | 0        | none              | 0.7 / 1.2 ms           | 0.7 / 1.1 ms          | 10                                 |
+| NestJS on Fastify               | 900000 | 900000   | 0      | 0        | none              | 0.5 / 1 ms             | 0.6 / 1 ms            | 10                                 |
+
+The statuses of the first run, per kind of request:
+
+| Row                             | list          | read          | write        | unknown bike | no route     | refused write |
+| ------------------------------- | ------------- | ------------- | ------------ | ------------ | ------------ | ------------- |
+| Leyyo                           | 200 × 450,000 | 200 × 225,000 | 201 × 90,000 | 404 × 45,000 | 404 × 45,000 | 422 × 45,000  |
+| NestJS, as documented (Express) | 200 × 450,000 | 200 × 225,000 | 201 × 90,000 | 404 × 45,000 | 404 × 45,000 | 400 × 45,000  |
+| NestJS on Fastify               | 200 × 450,000 | 200 × 225,000 | 201 × 90,000 | 404 × 45,000 | 404 × 45,000 | 400 × 45,000  |
+
+Against 2026-12-11 (core 2.0.196):
+
+- **Leyyo holds much less, and still more than NestJS.** It starts at 131.6 MiB (208.1 MiB) and ends
+  at 215.2 MiB (306.9 MiB); NestJS ends at 152 MiB on Express and 139.3 MiB on Fastify. The highest
+  `heapTotal` is 162.8 MiB (200.2 MiB) against 62 MiB and 65 MiB.
+- **No leak on either side.** Leyyo's heap floor stays at 23.8 MiB to 25.1 MiB in the hour, its slope
+  below zero in both halves; what grows is the heap V8 keeps reserved, not what stays alive.
+- **Leyyo answers faster than on 2026-12-11, NestJS is still ahead.** The p99 is 2 ms and 1.8 ms
+  (3.3 ms and 2.9 ms) against 1.2 ms and 1.1 ms on Express and 1 ms on Fastify; every one of the
+  900,000 requests was answered on every row.
+
 ## What each side keeps per request, and where it shows
 
 | What                                 | Leyyo                                                                                                                                                                                   | NestJS                                                                                                                              | Where it shows                                            | Tests                        |

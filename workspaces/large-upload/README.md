@@ -361,6 +361,31 @@ when it ended (about 6 on 2026-12-10). Leyyo on `@leyyo/core` 2.0.236, `@leyyo/s
   on the sample's store Leyyo was 99 MiB and 118 MiB over tus.
 - A small request waits 7 ms to 8 ms on Leyyo and 1 ms to 2 ms on tus, as before.
 
+### The chunked rows on the versions of 2026-12-24
+
+Measured 2026-12-24 from 01:38, the same command (`--rows nest-tus,leyyo-chunked --only upload`,
+three runs per row and size), `results/large-upload-2026-12-24.json`; the load average was 3.1 when
+it started and 4.3 when it ended. Leyyo on `@leyyo/core` 2.0.277, `@leyyo/server` 2.0.143,
+`@leyyo/file-chunked` 0.2.30, `@leyyo/file-chunked-files` 0.1.9, `@leyyo/bucket` 2.0.50,
+`@leyyo/bucket-fs` 2.0.34 (a part checked without a synchronous MD5, the part buffer reused).
+
+| Row                                                                          | Size    | Kept whole | Time                      | Peak RSS                     | RSS before                   | Peak heap used            | Peak buffers              | Processor time            | Longest wait of a small request | Peak RSS under 512 MiB |
+| ---------------------------------------------------------------------------- | ------- | ---------- | ------------------------- | ---------------------------- | ---------------------------- | ------------------------- | ------------------------- | ------------------------- | ------------------------------- | ---------------------- |
+| NestJS with `@tus/server` and `@tus/file-store`                              | 500 MB  | 3 of 3     | 387 ms (377 ms to 403 ms) | 368 MiB (327 MiB to 396 MiB) | 125 MiB (123 MiB to 125 MiB) | 28 MiB (28 MiB to 28 MiB) | 34 MiB (31 MiB to 36 MiB) | 791 ms (772 ms to 800 ms) | 2 ms (1 ms to 2 ms)             | yes                    |
+| Leyyo `@ChunkedUpload` (tus), the folder store `ChunkedFiles`, folder bucket | 500 MB  | 3 of 3     | 1.1 s (1.1 s to 1.2 s)    | 261 MiB (261 MiB to 318 MiB) | 131 MiB (129 MiB to 132 MiB) | 31 MiB (30 MiB to 33 MiB) | 33 MiB (22 MiB to 70 MiB) | 1.7 s (1.7 s to 1.8 s)    | 1 ms (1 ms to 1 ms)             | yes                    |
+| NestJS with `@tus/server` and `@tus/file-store`                              | 1000 MB | 3 of 3     | 769 ms (751 ms to 772 ms) | 412 MiB (403 MiB to 446 MiB) | 125 MiB (124 MiB to 125 MiB) | 28 MiB (28 MiB to 29 MiB) | 36 MiB (34 MiB to 51 MiB) | 1.6 s (1.6 s to 1.7 s)    | 2 ms (1 ms to 2 ms)             | yes                    |
+| Leyyo `@ChunkedUpload` (tus), the folder store `ChunkedFiles`, folder bucket | 1000 MB | 3 of 3     | 2.3 s (2.3 s to 2.3 s)    | 325 MiB (311 MiB to 338 MiB) | 129 MiB (127 MiB to 131 MiB) | 41 MiB (40 MiB to 41 MiB) | 56 MiB (24 MiB to 71 MiB) | 3.7 s (3.7 s to 3.7 s)    | 1 ms (1 ms to 3 ms)             | yes                    |
+
+- **NestJS is still ahead in time and processor time, by less again.** Leyyo takes 1.1 s and
+  2.3 s against 387 ms and 769 ms, 2.9 and 3.0 times (4.6 and 4.8 times on 2026-12-23), with
+  1.7 s and 3.7 s of processor time against 791 ms and 1.6 s, 2.2 and 2.3 times (4.3 times).
+  Per chunk of 8 MiB that is about 29 ms of processor time against about 13 ms. What is left is
+  how the store writes: each byte goes to a chunk file, a part file and the object.
+- **Leyyo is ahead in memory now.** The peak RSS is 261 MiB and 325 MiB on Leyyo, 368 MiB and
+  412 MiB on tus.
+- **A small request no longer waits on Leyyo.** 1 ms (1 ms to 3 ms) against 2 ms on tus; it was
+  7 ms to 8 ms on 2026-12-23.
+
 ### 1000 MB against a limit of 16 MiB
 
 | Row                                                                         | Answer                                                                                        | Refused                                    | The client had sent | Time to the answer | Left on disk 1 s later |
