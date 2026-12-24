@@ -47,6 +47,16 @@ export class PhotosController {
     return this.shelf.receiptOf(photo, form);
   }
 
+  /** The same disk storage with the one-line `new ParseFilePipe()` of the docs: the file is required. */
+  @Post('disk-required')
+  @UseInterceptors(FileInterceptor('photo', ON_DISK))
+  diskRequired(
+    @UploadedFile(new ParseFilePipe()) photo: Express.Multer.File,
+    @Body() form: PhotoFormDto,
+  ): PhotoReceipt {
+    return this.shelf.receiptOf(photo, form);
+  }
+
   /** The developer keeps the file under the name the client sent. */
   @Post('client-name')
   @UseInterceptors(FileInterceptor('photo', ON_DISK_CLIENT_NAME))

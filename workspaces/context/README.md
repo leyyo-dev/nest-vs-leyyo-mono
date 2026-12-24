@@ -51,8 +51,10 @@ changed with them is said where it is measured.
 - **NestJS, `Scope.REQUEST`** (`nest/src/scoped/`): the same middleware, and a `RequestContext`
   with `@Inject(REQUEST)` as the Injection scopes chapter shows. Three hops only: the service of
   the handler, the HTTP call to B and the Kafka event back. It is the row that counts instances
-  per request; nothing of it is timed.
-- **NestJS, nestjs-cls** (`nest/src/cls/`): the community row. Its middleware for HTTP and
+  per request; nothing of it is timed. First written, it does not score: the documentation
+  discourages the scope for this (below, "Instances per request").
+- **NestJS, nestjs-cls** (`nest/src/cls/`): the third-party package that the documentation's
+  async-local-storage recipe names (`recipes/async-local-storage.md:17, 232`). Its middleware for HTTP and
   GraphQL, `ClsInterceptor` on the Kafka handler, the gRPC controller and the WebSocket gateway,
   `@UseCls()` on the job of the queue.
 
@@ -302,6 +304,16 @@ second (context, trail, handler): the scope bubbles up to every class that injec
 the guards run, so it reads `request.user` on each use, not in its constructor; read in the
 constructor, the caller is `undefined`. Latency was not measured.
 
+**Which row scores (nvl-1066).** Leyyo constructs nothing for a request (0), and so do the two
+NestJS rows a team following the documentation would write here: the documented row that hands
+`contextOf(request)` down and the `nestjs-cls` row, 0 in A and in B after four orders (nvl-t759).
+The result is therefore **equal**. The `Scope.REQUEST` row is kept as "first written", to count
+what that scope costs; it does not score, because the Injection scopes chapter of the
+documentation itself steers away from it for this: "we strongly recommend using the default
+singleton scope" and, for a value of the current request, an `AsyncLocalStorage` store that
+"keeps every provider a singleton" (`fundamentals/provider-scopes.md:154, 158` of
+docs.nestjs.com).
+
 ## Code
 
 Lines without blank lines and comments, both services of a side.
@@ -350,6 +362,9 @@ reader.
   failed start on NestJS; nothing tells its reader that every pod runs its own timers.
 - **The id at every hop, the made id, the header of the answer and the id in an error body are
   there on both sides** (nvl-t728 to nvl-t747); on NestJS as code of the application.
+- **No object is constructed per request on the documented and the `nestjs-cls` rows**, as on
+  Leyyo (nvl-t759); only the `Scope.REQUEST` row, which the documentation discourages, constructs
+  7 in A and 4 in B (nvl-t758).
 - **`REQUEST` in a Kafka handler holds the message on NestJS 12**, so the request-scoped row
   reads the id of an event with no extra code in the handler (nvl-t733).
 - **The caller stops at service A on both sides** (nvl-t752, nvl-t753).

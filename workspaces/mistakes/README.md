@@ -141,7 +141,16 @@ DeveloperError: @leyyo.http.Get cannot be used on a class (BikesController); all
   where: 'src/wrong-target/bikes.controller.ts:12'
 ```
 
-NestJS is ahead on the moment: compile time against import. Both name the file and the line of
+The lint config a `leyyo new` project gets (`leyyo.configs.recommended` of `@leyyo/cli-eslint`)
+finds it before the build: `@Get of @leyyo/common-http is for: method; here it is on the class`,
+on line 10 of the file, in the editor too (nvl-t1098, 2026-12-25). This repository turns Leyyo's
+lint rules on for every Leyyo application (nvl-1071); only the layout and naming rules stay off, so
+the apps keep the layout their line counts were measured on, and this one file, wrong on purpose.
+
+Without the lint, NestJS is ahead on the moment: compile time against import; with it, both find
+it before anything runs, NestJS in `tsc`, Leyyo in ESLint. Since `@leyyo/core` 2.0.290 a Leyyo
+decorator is typed by its targets too, so `tsc` refuses it as well; this repository moves to that
+core with the next update of its lock, and the row is measured again then. Both name the file and the line of
 the source: since `@leyyo/core` 2.0.202 Leyyo's `where` is read through the source map, the line
 of the class the decorator was put on (`export class BikesController`, line 12); before, it was
 a line of the emitted file in `dist/`.

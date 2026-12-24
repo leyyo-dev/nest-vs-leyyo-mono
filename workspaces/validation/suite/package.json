@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-validation",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Input validation, NestJS next to Leyyo: A6, A7, A8, A9 and C1: nested DTOs, query booleans, null, unknown fields, bodies that are no object",
   "keywords": [

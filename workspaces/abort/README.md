@@ -60,6 +60,16 @@ so the mistake shows only on the first route with a body. Leyyo's server watches
 (`ClientGoneError` when the connection closes before the answer was written whole), so its
 `ctx.signal` is the same for both (nvl-t546).
 
+**The row that scores is `@GoneSignal()`**, the form on the response's `close` (nvl-t556): the
+client that stays gets 201 after its 12 steps and the one that leaves stops the work, **the same
+as Leyyo** (nvl-t546). The `@ClientSignal()` row (`nest/src/quotes/client-signal.decorator.ts:13`,
+the request's `close`) is the first-written form, kept as the trap it shows and not as the result
+of NestJS: it is a hand-written decorator, NestJS 12.7.6 has none for a plain route (its
+`@SseSignal()` is for `@Sse()` handlers, and `@Signal()` of `@nestjs/resilience` 1.0.0 aborts on
+its time limit only, `dist/decorators/signal.decorator.d.ts:1-12`), and the correct form is in
+the same application. What is left of the row is the code: 0 lines on Leyyo, 15 lines of a
+decorator the team must write correctly on NestJS (see "Code").
+
 ## A time limit of 300 ms on the handler
 
 | The handler                                              | Leyyo: `@Timeout(300)`                                                                                                                                  | Nest: `@UseInterceptors(new TimeoutInterceptor(300))`                                         |

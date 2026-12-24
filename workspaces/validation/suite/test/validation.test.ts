@@ -230,3 +230,71 @@ describe('input', () => {
     TEST_TIMEOUT_MS,
   );
 });
+
+// A7 written as documented (nvl-1066): the validation chapter converts a query boolean either by
+// the primitive conversion of the global `ValidationPipe` with `transform: true`, for a parameter
+// typed `boolean`, or with `ParseBoolPipe` (`application/validation.md`, "Auto-transformation"
+// and "Explicit conversion"). `@Type(() => Boolean)` of samples-t3 is not in the documentation;
+// that row is kept as "first written".
+describe('A7, NestJS as documented', () => {
+  let documented: ShopApp;
+
+  beforeAll(async () => {
+    documented = await apps.start('nest', 'documented.main');
+  }, SETUP_TIMEOUT_MS);
+
+  afterAll(async () => {
+    await documented.stop();
+  });
+
+  test(
+    '[nvl-t1099] A7 ?inStock=false by the primitive conversion of the ValidationPipe: Nest filters for false, as Leyyo does',
+    async () => {
+      const reply = await documented.send({ method: 'GET', path: '/bikes?inStock=false' });
+      assert.equal(reply.status, 200);
+      assert.deepEqual(
+        listOf(reply).map((b) => b['inStock']),
+        [false, false],
+      );
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  test(
+    '[nvl-t1100] A7 ?isElectric=false with ParseBoolPipe: Nest filters for false, as Leyyo does',
+    async () => {
+      const reply = await documented.send({ method: 'GET', path: '/bikes?isElectric=false' });
+      assert.equal(reply.status, 200);
+      assert.deepEqual(
+        listOf(reply).map((b) => b['isElectric']),
+        [false, false],
+      );
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // The global `ValidationPipe` runs before the pipe of the parameter, and with `transform: true`
+  // its primitive conversion has already made `false` of any text but "true" by the time
+  // `ParseBoolPipe` sees the value; the chapter offers `ParseBoolPipe` for a setup without
+  // auto-transformation.
+  test(
+    '[nvl-t1101] A7 a text that is no boolean (?inStock=maybe, ?isElectric=maybe): both documented ways read it as false next to the global transform, Leyyo answers 422',
+    async () => {
+      for (const [field, path] of [
+        ['inStock', '/bikes?inStock=maybe'],
+        ['isElectric', '/bikes?isElectric=maybe'],
+      ] as const) {
+        const reply = await documented.send({ method: 'GET', path });
+        assert.equal(reply.status, 200, path);
+        assert.deepEqual(
+          listOf(reply).map((b) => b[field]),
+          [false, false],
+          path,
+        );
+        const fromLeyyo = await leyyo.send({ method: 'GET', path });
+        assert.equal(fromLeyyo.status, 422, path);
+      }
+    },
+    TEST_TIMEOUT_MS,
+  );
+});

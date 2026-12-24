@@ -30,12 +30,12 @@ The suite ran again on 2026-12-11 with `@leyyo/core` 2.0.194, `@leyyo/server` 2.
 
 ## The rows
 
-| Row                    | The page                                                                                                                                                            | The listing                                                                                              | Process                    |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | -------------------------- |
-| Leyyo                  | a generic DTO, `@Dto({ params: ['T'] })` with `@Field('T[]')`; a use names its argument: `@Output('velo.shop.Page<velo.shop.Bike>')` or `generic(PageDto, BikeDto)` | an exported interface with the format types of `@leyyo/rule-types`; `leyyo gen` records it and the route | `leyyo`, `dist/main.js`    |
-| NestJS, documented     | the mixin factory `PaginatedDto(ItemDto)` with `@ValidateNested({ each: true })` and `@Type(() => ItemDto)`, a named class per item type; `@nestjs/swagger`         | a class with class-validator decorators                                                                  | `nest`, `dist/main.js`     |
-| NestJS, generic class  | `GenericPageDto<T>` used as `GenericPageDto<BikeDto>`; in Swagger the documentation's recipe (`@ApiExtraModels`, `getSchemaPath`, `allOf`)                          | the interface as the type of `@Body()`                                                                   | the same process           |
-| NestJS, typia / nestia | `interface Page<T>`; `@TypedBody()` and `@TypedRoute` of nestia; `NestiaSwaggerComposer`                                                                            | `interface CreateBike` with typia's tags                                                                 | `nest`, `dist/ttsc/typia…` |
+| Row                    | The page                                                                                                                                                            | The listing                                                                                                  | Process                    |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | -------------------------- |
+| Leyyo                  | a generic DTO, `@Dto({ params: ['T'] })` with `@Field('T[]')`; a use names its argument: `@Output('velo.shop.Page<velo.shop.Bike>')` or `generic(PageDto, BikeDto)` | an exported interface with the format types of `@leyyo/rule-types`; `leyyo gen` records it and the route     | `leyyo`, `dist/main.js`    |
+| NestJS, documented     | the mixin factory `PaginatedDto(ItemDto)` with `@ValidateNested({ each: true })` and `@Type(() => ItemDto)`, a named class per item type; `@nestjs/swagger`         | a class with class-validator decorators                                                                      | `nest`, `dist/main.js`     |
+| NestJS, generic class  | `GenericPageDto<T>` used as `GenericPageDto<BikeDto>`; in Swagger the documentation's recipe (`@ApiExtraModels`, `getSchemaPath`, `allOf`)                          | the interface as the type of `@Body()`; first written, the form `pipes.md:200` warns against, does not score | the same process           |
+| NestJS, typia / nestia | `interface Page<T>`; `@TypedBody()` and `@TypedRoute` of nestia; `NestiaSwaggerComposer`                                                                            | `interface CreateBike` with typia's tags                                                                     | `nest`, `dist/ttsc/typia…` |
 
 The NestJS rows share the global `ValidationPipe({ whitelist: true, transform: true })` of the
 other topics.
@@ -239,6 +239,18 @@ NestJS with `@Body() input: CreateBike`, the interface (nvl-t199), 201:
 The metadata of the parameter is `Object`, so the `ValidationPipe` has no class to check or to
 whitelist by; nothing at the build or at the start says so.
 
+**Which row scores (nvl-1066).** `@Body() input: CreateBike` is the form the documentation warns
+against: "If a method parameter's type is declared as an interface instead of a class, the
+`metatype` value is `Object`" (`pipes.md:200` of docs.nestjs.com), and its validation chapter
+writes every body as a class. It is kept here as "first written", to show what the warned form
+does, and does not score. The documented NestJS answer to "the body of `POST /listings`" is the
+class row, and against it the result is **equal on validation**: five bad values are a 400 with
+five messages on NestJS and a 422 with five problems on Leyyo (nvl-t198), and an undeclared
+`isAdmin` is dropped on both (nvl-t197). What stays for Leyyo is narrower: the rule is the
+interface itself (7 lines, no decorator, against a class of 19 lines and 16 decorators), at the
+price of `leyyo gen` and a generated file (nvl-t202); and on NestJS the interface form, which
+compiles and starts without a word, validates nothing (nvl-t199), a risk, not a result.
+
 ### The generation step of Leyyo
 
 `leyyo gen` reads the exported interfaces and the signature of the route
@@ -317,6 +329,10 @@ newer is required.`
   input keys, and needs no generation step that writes a file: the interface is validated as
   written, the answer is cut per item, the document is right (nvl-t186, nvl-t189, nvl-t195,
   nvl-t198). It writes the fewest lines of all rows.
+- **An interface as the body, against the documented class: equal on validation.** The class
+  refuses the five bad values (400, five messages) as Leyyo does (422, five problems) and drops
+  `isAdmin` (nvl-t197, nvl-t198). The NestJS interface row is the form `pipes.md:200` warns
+  against; it is "first written" and does not score.
 - **Leyyo needs a generated, committed file for the interface row** and an `@Fqn` on the
   controller; the class row of NestJS needs neither (nvl-t202).
 

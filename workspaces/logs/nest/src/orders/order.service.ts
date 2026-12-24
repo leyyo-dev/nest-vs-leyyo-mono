@@ -12,6 +12,7 @@ import { firstValueFrom } from 'rxjs';
 import { ORDER_PLACED } from '../shop/topics.ts';
 import type { CheckoutDto, Placed } from './checkout.dto.ts';
 import { CheckoutFailedError } from './checkout-failed.error.ts';
+import { fieldLog } from '../shop/field-log.ts';
 
 /** The orders of the shop: a checkout reserves the bikes in the stock service and tells the shop. */
 @Injectable()
@@ -34,7 +35,7 @@ export class OrderService implements OnModuleInit {
    */
   async place(orderId: string, order: CheckoutDto, correlationId: string): Promise<Placed> {
     const placed = { orderId, sku: order.sku, quantity: order.quantity, email: order.email };
-    this.logger.log({ message: 'reserving stock', correlationId, order: placed });
+    fieldLog.write(this.logger, 'reserving stock', { correlationId, order: placed });
     const reservationId = await this.reserve(orderId, order, correlationId);
     this.client.emit(ORDER_PLACED, {
       key: orderId,

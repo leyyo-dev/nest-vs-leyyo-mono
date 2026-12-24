@@ -463,4 +463,38 @@ describe('NestJS: a file upload', () => {
     },
     TEST_TIMEOUT_MS,
   );
+
+  test(
+    '[nvl-t1107] Nest, the one-line `new ParseFilePipe()` of the docs on the disk route: a form with no file is a 400 `File is required` instead of a 500; with no file and bad fields only the file is named, the fields come in a second 400',
+    async () => {
+      const known = await photoNames();
+      const badRequest = (message: unknown): object => ({
+        status: 400,
+        body: { message, error: 'Bad Request', statusCode: 400 },
+      });
+      const logged = app.output.length;
+      assert.deepEqual(
+        await post(app, '/photos/disk-required', formOf(FIELDS)),
+        badRequest('File is required'),
+      );
+      // The file and the fields are checked by two pipes: the first that fails answers.
+      assert.deepEqual(
+        await post(app, '/photos/disk-required', formOf([])),
+        badRequest('File is required'),
+      );
+      const fieldsRefused = await post(
+        app,
+        '/photos/disk-required',
+        formOf([png('photo', pngOf(50_000))]),
+      );
+      assert.equal(fieldsRefused.status, 400);
+      assert.deepEqual((fieldsRefused.body as { message: string[] }).message.length > 0, true);
+      assert.equal(app.output.slice(logged).includes('ERROR'), false);
+      assert.deepEqual(await newLeft(known), []);
+      const kept = await post(app, '/photos/disk-required', photoForm(pngOf(50_000)));
+      assert.equal(kept.status, 201);
+      assert.equal((kept.body as Receipt).isOnDisk, true);
+    },
+    TEST_TIMEOUT_MS,
+  );
 });

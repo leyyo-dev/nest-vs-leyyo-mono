@@ -7,7 +7,8 @@ import { ShopStore } from './shop-store.ts';
 export class BikesController {
   constructor(private readonly _store: ShopStore) {}
 
-  // Declared before `featured` (A14): Express takes the first route that matches.
+  // Declared before `featured` (A14): Express takes the first route that matches, unless
+  // `routeResolutionStrategy: 'specificity'` is set (documented.main.ts).
   /** One bike; 404 when there is none. */
   @Get(':id')
   one(@Param('id') id: string): BikeRecord {

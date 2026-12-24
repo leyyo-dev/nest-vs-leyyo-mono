@@ -4,6 +4,7 @@ import type { BookOrder } from '@leyyo/nest-vs-leyyo-shared';
 import { Order } from './order.models.ts';
 import { OrderStore } from './order-store.ts';
 import { StaffGuard } from './staff.guard.ts';
+import { WarehouseDownError } from './warehouse-down.error.ts';
 
 /** The orders of the shop over GraphQL; the queries are open, the note is for the staff. */
 @Resolver(() => Order)
@@ -30,6 +31,16 @@ export class OrdersResolver {
   @Query(() => String)
   stockReport(): string {
     throw new ServiceUnavailableException('warehouse down');
+  }
+
+  /**
+   * The same outage as the client of the warehouse throws it: an error that is no
+   * `HttpException`, which the external exception filter logs (`ServiceUnavailableException` is
+   * an `IntrinsicException`, which it does not).
+   */
+  @Query(() => String)
+  stockReportDown(): string {
+    throw new WarehouseDownError();
   }
 
   /** The note of an order, guarded per field as the documentation guards a resolver. */

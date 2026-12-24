@@ -2,17 +2,22 @@ import { spawn } from 'node:child_process';
 import { createServer } from 'node:net';
 import pg from 'pg';
 import { runName, type Framework, type ShopApp } from '@leyyo/nest-vs-leyyo-shared/testing';
-import { apps } from './apps.ts';
+import { apps, official } from './apps.ts';
 
 /** A row a run of the report wrote: who ran which night, and whether it ended. */
 export interface ReportRow {
-  readonly framework: Framework;
+  readonly framework: Row;
   readonly pid: number;
   readonly night: Date;
   readonly trigger: string;
   readonly startedAt: Date;
   readonly endedAt: Date | null;
+  /** The fencing token the run held; only the row on `@nestjs/locks` writes it. */
+  readonly fence: string | null;
 }
+
+/** Who wrote a row: an application of the topic, or the NestJS row on `@nestjs/locks`. */
+export type Row = Framework | 'nest-locks';
 
 /** A run as the scheduler of Leyyo keeps it in its store. */
 export interface RunRecord {
@@ -102,7 +107,12 @@ export class Stage {
     await this._pool.query(
       `CREATE TABLE ${this._prefix}runs (framework text NOT NULL, pid integer NOT NULL,
         night timestamptz NOT NULL, trigger text NOT NULL,
-        started_at timestamptz NOT NULL DEFAULT now(), ended_at timestamptz)`,
+        started_at timestamptz NOT NULL DEFAULT now(), ended_at timestamptz, fence bigint)`,
+    );
+    // The table of the lock store of the row on @nestjs/locks (its migration).
+    await this._pool.query(
+      `CREATE TABLE ${this._prefix}locks (key text PRIMARY KEY, owner text NOT NULL,
+        token bigint NOT NULL, expires_at timestamptz NOT NULL)`,
     );
     await this._pool.query(
       `CREATE TABLE ${this._prefix}claims (job text NOT NULL, night timestamptz NOT NULL,
@@ -116,6 +126,7 @@ export class Stage {
       SAMPLE_PATTERN: pattern,
       SAMPLE_TABLE: `${this._prefix}runs`,
       CLAIMS_TABLE: `${this._prefix}claims`,
+      LOCKS_TABLE: `${this._prefix}locks`,
       BOSS_SCHEMA: `${this._prefix}boss`,
       RECORD_TABLE_PREFIX: this._prefix,
       ...extra,
@@ -153,6 +164,19 @@ export class Stage {
     return started;
   }
 
+  /** Starts `count` pods of an entry of the row on `@nestjs/locks`; they are stopped by `stop()`. */
+  async officialPods(
+    entry: string,
+    count: number,
+    env: Readonly<Record<string, string>>,
+  ): Promise<ShopApp[]> {
+    const started = await Promise.all(
+      Array.from({ length: count }, () => official.start('nest', entry, env)),
+    );
+    this._apps.push(...started);
+    return started;
+  }
+
   /** Stops every pod of the stage that still runs. */
   async stop(): Promise<void> {
     await Promise.all(this._apps.map((a) => a.stop()));
@@ -165,9 +189,10 @@ export class Stage {
   }
 
   /** The rows of a framework, oldest first. */
-  async rows(framework: Framework): Promise<ReportRow[]> {
+  async rows(framework: Row): Promise<ReportRow[]> {
     const { rows } = await this._pool.query<ReportRow>(
-      `SELECT framework, pid, night, trigger, started_at AS "startedAt", ended_at AS "endedAt"
+      `SELECT framework, pid, night, trigger, started_at AS "startedAt", ended_at AS "endedAt",
+              fence
          FROM ${this._prefix}runs WHERE framework = $1 ORDER BY started_at, pid`,
       [framework],
     );
@@ -226,21 +251,22 @@ const freePort = (): Promise<number> =>
 
 /** Runs `dist/{entry}.js` of an application until it exits (at most 20 s); its code and output. */
 export const exitOf = async (
-  framework: Framework,
+  framework: Framework | 'official',
   entry: string,
   env: Readonly<Record<string, string>> = {},
+  timeoutMs = 20_000,
 ): Promise<{ code: number | null; output: string }> => {
   const port = String(await freePort());
   return new Promise((resolve) => {
     const child = spawn(process.execPath, [`dist/${entry}.js`], {
-      cwd: apps.folderOf(framework),
+      cwd: framework === 'official' ? official.folderOf('nest') : apps.folderOf(framework),
       env: { ...process.env, ...env, PORT: port, NO_COLOR: '1' },
       stdio: ['ignore', 'pipe', 'pipe'],
     });
     let output = '';
     child.stdout.on('data', (chunk: Buffer) => (output += chunk.toString('utf8')));
     child.stderr.on('data', (chunk: Buffer) => (output += chunk.toString('utf8')));
-    const timer = setTimeout(() => child.kill('SIGKILL'), 20_000);
+    const timer = setTimeout(() => child.kill('SIGKILL'), timeoutMs);
     child.once('exit', (code) => {
       clearTimeout(timer);
       resolve({ code, output });

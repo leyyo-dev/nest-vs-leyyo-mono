@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-logs-nest",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "private": true,
   "description": "Log fields in Elasticsearch: the two NestJS services of the topic",
   "keywords": [

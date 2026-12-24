@@ -12,6 +12,10 @@ const TOKENS: Readonly<Record<string, string>> = {
   'staff-token': 'staff',
 };
 
+/** Who a bearer `Authorization` header is; `undefined` without a known token. */
+export const subOf = (header: string | undefined): string | undefined =>
+  TOKENS[/^Bearer (.+)$/.exec(header ?? '')?.[1] ?? ''];
+
 /** A WebSocket client with the `Authorization` header of its upgrade request, kept on connect. */
 export interface TokenClient {
   authorization?: string | undefined;
@@ -35,7 +39,7 @@ export class TokenGuard implements CanActivate {
       context.getType() === 'ws'
         ? context.switchToWs().getClient<TokenClient>().authorization
         : context.switchToHttp().getRequest<TokenRequest>().headers.authorization;
-    const sub = TOKENS[/^Bearer (.+)$/.exec(header ?? '')?.[1] ?? ''];
+    const sub = subOf(header);
     if (sub === undefined) {
       throw new UnauthorizedException();
     }

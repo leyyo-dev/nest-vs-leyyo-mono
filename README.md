@@ -3012,6 +3012,34 @@ from a private registry that GitHub's runners cannot reach. Once a reachable reg
 set the variable `LEYYO_REGISTRY_URL` and the secret `LEYYO_REGISTRY_TOKEN` and turn on the
 weekly schedule and the push trigger written in the workflow.
 
+## How a timing is measured (nvl-1068)
+
+A row whose figure is a time, a rate or a size taken while the process runs follows this protocol
+from 2026-12-25 on; a table measured before names its own conditions and is re-measured on it
+when its topic is next run.
+
+1. **One machine, quiet.** Nothing else of this repository or another one runs (no other test
+   run, build, soak or agent); the 1-minute load average before the start is below 2 on the
+   developer machine, and the run states it. The published figures are taken on Linux x64; a
+   figure of the developer machine (darwin arm64) says so next to it.
+2. **One Node.js and one lock for both sides.** The run names the Node.js version and the
+   versions of the packages it measured, from the lock of the commit it ran on.
+3. **The same log level on both sides.** NestJS with `logger: ['error', 'warn']` or the level the
+   row names, Leyyo with the same level (`LOG_LEVEL`); a row that measures the log itself says
+   so. A side never logs a line per request where the other does not, unless that is the row.
+4. **Production settings.** `NODE_ENV=production` and a built `dist/` on both sides; Leyyo with
+   `types.json` of `leyyo gen`, as it ships; the production scheduler (no watch, no source maps
+   unless the row is about them).
+5. **At least 10 runs per cell, in ABAB order** (Leyyo, NestJS, Leyyo, NestJS, ...), never all of
+   one side first; the first run of each side is a warm-up and is dropped. The figure is the
+   median with min and max; a gap inside the spread of the two is `equal`.
+6. **One result file per run**, kept under the topic's `results/` with the date, the commit, the
+   machine, the load and the raw numbers, so a figure can be checked and redone.
+7. **What the run is told.** A timing run sends START and END to the other sessions of the
+   project, so nothing else runs in between.
+
+A row measured while other work ran is marked "to measure alone" until it is run like this.
+
 ## A result looks wrong?
 
 Open an issue with the scenario's id and what you expected. If NestJS or Leyyo is set up in a way

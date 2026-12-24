@@ -35,6 +35,8 @@ const BROKERS = process.env['BROKER_KAFKA_BROKERS'];
 /** `LOGS_KEEP=true` leaves the indices and the data views of the run for a look in Kibana. */
 const IS_KEPT = process.env['LOGS_KEEP'] === 'true';
 const ROWS: readonly Row[] = ['leyyo', 'nest-json', 'nest-pino'];
+/** The rows run here: the three of the tables and the JSON logger called as its docs call it. */
+const RUN_ROWS: readonly Row[] = [...ROWS, 'nest-json-documented'];
 /** The index and the index template of a row in this file. */
 const nameOf = (row: Row): string => `nvl-logs-${row}-fields`;
 /** The data view of a row in Kibana, on the index of this file. */
@@ -45,6 +47,7 @@ const LEYYO_COMPONENT = `${nameOf('leyyo')}@leyyo`;
 const TIME_FIELD: Readonly<Record<Row, string | undefined>> = {
   leyyo: '@timestamp',
   'nest-json': undefined,
+  'nest-json-documented': undefined,
   'nest-pino': '@timestamp',
 };
 
@@ -85,6 +88,7 @@ describe.skipIf(ELASTIC === undefined || BROKERS === undefined || KIBANA === und
       await admin.createTopics({
         topics: [
           { topic: `${domainOf('nest-json', run)}.order-placed` },
+          { topic: `${domainOf('nest-json-documented', run)}.order-placed` },
           { topic: `${domainOf('nest-pino', run)}.order-placed` },
         ],
       });
@@ -93,7 +97,7 @@ describe.skipIf(ELASTIC === undefined || BROKERS === undefined || KIBANA === und
       });
       template = JSON.parse(built.stdout) as typeof template;
       await elastic('PUT', `/_component_template/${LEYYO_COMPONENT}`, template);
-      for (const row of ROWS) {
+      for (const row of RUN_ROWS) {
         await elastic('DELETE', `/${nameOf(row)}`);
         await kibana('DELETE', `/api/data_views/data_view/${viewOf(row)}`);
         // What a `logs-*-*` data stream gets from Elasticsearch itself, `ecs@mappings`, and for
@@ -104,7 +108,7 @@ describe.skipIf(ELASTIC === undefined || BROKERS === undefined || KIBANA === und
           composed_of: row === 'leyyo' ? ['ecs@mappings', LEYYO_COMPONENT] : ['ecs@mappings'],
         });
       }
-      for (const row of ROWS) {
+      for (const row of RUN_ROWS) {
         runs[row] = await runOf(row, run);
         shipped[row] = await ship(nameOf(row), written(row));
         fields[row] = await fieldsOf(nameOf(row));
@@ -129,7 +133,7 @@ describe.skipIf(ELASTIC === undefined || BROKERS === undefined || KIBANA === und
         .filter((g) => g.startsWith(`nvl-logs-${run}-`));
       await admin.deleteGroups([...groups, 'stock-service.shelf']).catch(() => undefined);
       await admin.disconnect();
-      for (const row of ROWS) {
+      for (const row of RUN_ROWS) {
         await elastic('DELETE', `/_index_template/${nameOf(row)}`);
         if (!IS_KEPT) {
           await elastic('DELETE', `/${nameOf(row)}`);
@@ -657,6 +661,38 @@ describe.skipIf(ELASTIC === undefined || BROKERS === undefined || KIBANA === und
       assert.ok(pino.every((l) => l['trace_id'] === undefined && l['correlationId'] === undefined));
       // The JSON row: the lines were written with a field (`bikes`), so none is in the index.
       assert.deepEqual(await termOf(nameOf('nest-json'), 'context', 'StockCountService'), []);
+    });
+
+    test('[nvl-t1094] the JSON logger of NestJS called as its "Logger" page calls it, the message first and the fields after it: Elasticsearch takes every JSON line', () => {
+      const row = 'nest-json-documented';
+      assert.equal(shipped[row].rejected.length, 0);
+      assert.equal(shipped[row].indexed, written(row).length);
+      // The message is a text on every line; the fields of a call are an object of their own.
+      assert.ok(written(row).every((l) => typeof l['message'] === 'string'));
+      const withFields = written(row).filter((l) => typeof l['params'] === 'object');
+      assert.ok(withFields.length >= 9, String(withFields.length));
+      assert.deepEqual([...new Set(withFields.map((l) => String(l['message'])))].sort(), [
+        'holding bikes back',
+        'reserving stock',
+        'stock counted',
+        'taking bikes off the shelf',
+      ]);
+      // What the documented call does not change: no date for Kibana, no ids of the trace.
+      assert.equal(typeOf(row, 'timestamp'), 'long');
+      assert.deepEqual(named(row, /trace|span|route|service|^user/), []);
+    });
+
+    test('[nvl-t1095] the JSON logger of NestJS called as documented: the correlation id the application writes is a keyword of the index, on the three lines it wrote, over HTTP and Kafka; the lines of NestJS itself have none', async () => {
+      const row = 'nest-json-documented';
+      assert.equal(typeOf(row, 'params.correlationId'), 'keyword');
+      const id = runs[row].ids.ok;
+      const found = await termOf(nameOf(row), 'params.correlationId', id);
+      assert.deepEqual(told(found, 'context'), [
+        'OrderPlacedHandler: taking bikes off the shelf',
+        'OrderService: reserving stock',
+        'StockController: holding bikes back',
+      ]);
+      assert.equal(found.length, written(row).filter((l) => text(l).includes(id)).length);
     });
 
     test('[nvl-t798] Kibana: a data view per row; the rows with `@timestamp` get a time field, the JSON row has none to give', async () => {

@@ -5,6 +5,7 @@ import { promisify } from 'node:util';
 import {
   until,
   type Framework,
+  type ShopApps,
   type ShopApp,
   type ShopReply,
 } from '@leyyo/nest-vs-leyyo-shared/testing';
@@ -111,9 +112,10 @@ export const startShop = async (
   framework: Framework,
   warehouse: Warehouse,
   entry = 'main',
+  shops: ShopApps = apps,
 ): Promise<ShopApp> => {
   await warehouse.answer();
-  const app = await apps.start(framework, entry, {
+  const app = await shops.start(framework, entry, {
     WAREHOUSE_BASE_URL: warehouse.url,
     WAREHOUSE_TIMEOUT_MS: String(TIMEOUT_MS),
     WAREHOUSE_RETRY_DELAY_MS: '100',

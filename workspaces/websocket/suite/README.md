@@ -56,3 +56,26 @@ npm test -w @leyyo/nest-vs-leyyo-websocket
 It needs no container.
 
 The table of what each framework answers is in the README of the repository.
+
+## A21: the rows of a client without a token
+
+| Row                                                     | A client without a token                                                          | Test        |
+| ------------------------------------------------------- | --------------------------------------------------------------------------------- | ----------- |
+| Leyyo, the `auth` message with `isAuthRequired`         | connects, receives nothing, closed with 1008 `authentication timeout` after 1 s   | samples-t14 |
+| `nest-verifyClient`, as documented (scores)             | its upgrade request is answered 401: it never connects and receives nothing       | nvl-t1096   |
+| NestJS, first written: `@UseGuards` on the gateway only | stays connected and receives the broadcast; only its guarded messages are refused | samples-t14 |
+
+The first NestJS row reads the header in `handleConnection` and leaves the check to a guard,
+which runs for messages, not for the connection (nest#882). That is not what NestJS documents
+for a client that must be refused: `OnGatewayConnection` of `@nestjs/websockets` 12.7.6
+(`interfaces/hooks/on-gateway-connection.interface.d.ts:5-10`) names connection-level checks,
+with `WsAdapter` a `verifyClient` function in the `@WebSocketGateway()` options, and the adapter
+waits for it and refuses the client when it throws (`@nestjs/platform-ws`,
+`adapters/ws-adapter.js:203-240`). With it (`nest/src/verified-news.gateway.ts`, one option of
+3 lines) **NestJS is ahead here**: the client is refused before it has a socket, where Leyyo lets
+it connect and closes it after its second to sign in (receiving nothing in between). The first
+row stays only as the trap of the guard that does not cover the connection.
+
+What the rows do not settle: a browser's `WebSocket` sends no `Authorization` header, so a
+`verifyClient` there reads a cookie or a query parameter (a token in the address lands in access
+logs); Leyyo's `auth` message works the same from a browser.

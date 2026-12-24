@@ -2,6 +2,7 @@ import { join } from 'node:path';
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { AcceptLanguageResolver, I18nModule } from 'nestjs-i18n';
+import { ConfigChangesController } from '../limits/config-changes.controller.ts';
 import { LimitsController } from '../limits/limits.controller.ts';
 import { LogsController } from '../logs/logs.controller.ts';
 import { OrdersController } from '../orders/orders.controller.ts';
@@ -22,6 +23,6 @@ import { OrdersController } from '../orders/orders.controller.ts';
       resolvers: [AcceptLanguageResolver],
     }),
   ],
-  controllers: [LogsController, LimitsController, OrdersController],
+  controllers: [LogsController, LimitsController, ConfigChangesController, OrdersController],
 })
 export class ShopModule {}

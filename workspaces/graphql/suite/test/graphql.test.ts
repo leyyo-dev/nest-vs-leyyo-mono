@@ -242,4 +242,22 @@ describe('errors in the log', () => {
     },
     TEST_TIMEOUT_MS,
   );
+
+  // The outage of nvl-t5 is a `ServiceUnavailableException`, an `IntrinsicException` that the
+  // external exception filter of NestJS does not log (core/exceptions/external-exception-filter.js).
+  // The client of a service that is down throws an error of its own; that one is logged.
+  test(
+    '[nvl-t1108] A27 the outage as the client of the warehouse throws it, an error that is no HttpException: Nest logs it at error with its stack and answers INTERNAL_SERVER_ERROR (the 503 by name of Leyyo is nvl-t5)',
+    async () => {
+      const before = nest.output.length;
+      const reply = await query(nest, '{ stockReportDown }');
+      const error = errorsOf(reply)[0] ?? {};
+      assert.equal(error['message'], 'warehouse down');
+      assert.equal((error['extensions'] as Json)['code'], 'INTERNAL_SERVER_ERROR');
+      const logged =
+        /ERROR \[ExceptionsHandler\] WarehouseDownError: warehouse down\n {4}at OrdersResolver\.stockReportDown/;
+      assert.match((await nest.outputMatching(logged)).slice(before), logged);
+    },
+    TEST_TIMEOUT_MS,
+  );
 });

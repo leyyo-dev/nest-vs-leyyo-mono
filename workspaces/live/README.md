@@ -16,7 +16,7 @@ Leyyo it is a fake central application that speaks the HTTP form of the hub
 the row has: a route of the team, a file on the disk, the env file.
 
 Tested (2026-12-11): Node.js 24.22.1, TypeScript 6.0.3; `@nestjs/core` and `@nestjs/common` 12.6.3
-on Express, `@nestjs/config` 12.1.1, nestjs-i18n 10.8.5, class-validator 0.15.1, nestjs-pino 5.3.2
+on Express, `@nestjs/config` 12.1.1 (nvl-t1097: 12.1.2 with `@nestjs/core` 12.7.6, 2026-12-25), nestjs-i18n 10.8.5, class-validator 0.15.1, nestjs-pino 5.3.2
 on pino 10.4.0 and pino-http 11.0.0; `@leyyo/core` 2.0.195, `@leyyo/app-hub` 2.0.23,
 `@leyyo/app-config` 2.0.22, `@leyyo/log-levels` 2.0.16, `@leyyo/http` 2.0.52 on
 `@leyyo/http-fetch` 2.0.27, `@leyyo/i18n-client` 2.0.19, `@leyyo/i18n-http` 2.0.14,
@@ -133,9 +133,10 @@ listener of `maxParcels` does not end, `region` is `@Sealed()`.
 | `maxParcels: 5`, the listener hangs    | back to 3                      | ran; stopped waiting for after 400 ms | `rolled-back`, the same message; the next change of the section applies               | nvl-t299 |
 | `region: 'us'`, a sealed key           | stays `eu`                     | none                                  | `unchanged`; the key is declared `isSealed: true, isOpen: false` on `config.declared` | nvl-t300 |
 
-| Row                          | Value after the change                                                              | Test     |
-| ---------------------------- | ----------------------------------------------------------------------------------- | -------- |
-| NestJS with `@nestjs/config` | the env file is rewritten, `ConfigService` keeps 10; a process started again has 20 | nvl-t301 |
+| Row                                                                                         | Value after the change                                                                                                               | Test      |
+| ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | --------- |
+| NestJS as documented (scores): `ConfigService#set` behind a route, a listener on `changes$` | 20 on the process that was called, its listener heard `LIMITS_MAX_ITEMS 10 -> 20`; the other process keeps 10; `500` is set as it is | nvl-t1097 |
+| NestJS, first written: the env file rewritten                                               | `ConfigService` keeps 10; a process started again has 20                                                                             | nvl-t301  |
 
 Notes on the Leyyo rows:
 
@@ -149,25 +150,33 @@ Notes on the Leyyo rows:
   machine; the suite tells the processes apart by giving each its own base path on the fake
   central application.
 
-NestJS: `ConfigModule.forRoot` reads the env file and `process.env` when the module is made;
-`ConfigService.get` answers from that copy. A reload is the team's to write: a holder service
-with the values, a route or a subscription that fills it, the validation called again by hand,
-a list of listeners with their own rollback, and a way to reach every pod. That is a framework of
-its own and was not built here.
+NestJS: the first row rewrote the env file and read `ConfigService`, which answers from what
+`ConfigModule.forRoot` read when the module was made. That is not the runtime path `@nestjs/config`
+12.1.2 documents: `ConfigService#set` changes a value of the running process and `changes$`
+delivers `{ path, oldValue, newValue }` to its listeners (`config.service.d.ts:42-46, 109-114`,
+`config.service.js:122-145`). The scoring row uses it, behind a route of the team
+(`nest/src/limits/config-changes.controller.ts`, 24 lines), as part A does for
+`Logger.overrideLogger`. With it **the value does change while running and the listener runs**,
+so "NestJS keeps the value of the start" is no longer the result. What is still Leyyo's, on the
+receiving side (nvl-t296 to t300 against nvl-t1097): the change reaches every process with one
+command (NestJS: the process the route reached), the key's rule is checked (NestJS set `500`),
+a listener that throws or hangs rolls the value back, a sealed key is refused, the command is
+signed and audited, and each process reports its outcome. On NestJS each of these is the team's
+to write; none was built here.
 
 ## Code written
 
 Lines without blanks and comments. Both applications share the same probe routes (`/logs/:run`,
 `/limits`, `PATCH /orders/:orderId`); the table counts what the changes while running need.
 
-| Row                                   | Leyyo                                                                                                                       | NestJS                                                                                                                       |
-| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| The hub transport (parts A and C)     | 1 file, 19 lines (`hub/hub-setup.service.ts`), 2 fields of `PrjConfig`                                                      | –                                                                                                                            |
-| A: levels                             | 2 lines of `main.ts` (`logLevels.install()`, `hubAreas.logger(logLevels)`), 2 env values                                    | global: 1 file, 9 lines. Per context, hand-written: 4 files, 58 lines. nestjs-pino: 3 files, 25 lines. All reach one process |
-| B: texts                              | 3 files, 38 lines (`texts/`), 2 env values; the texts live on the text server                                               | 9 lines of `shop.module.ts`, 2 lines of `start.ts`, 1 option on the DTO's rule; 4 JSON files                                 |
-| C: config                             | 1 line of `main.ts`, 1 env value; the section 18 lines, the service with its three listeners 33 lines (`limits.service.ts`) | nothing to write for what it does (the read at start); a reload was not written                                              |
-| The whole application                 | 20 files, 281 lines, 2 JSON files                                                                                           | 16 files, 182 lines over three entry points, 4 JSON files                                                                    |
-| The sender (suite, not an app's code) | `hook-server.ts` 118 lines, `text-server.ts` 78 lines                                                                       | none: the tests call the routes and write the files                                                                          |
+| Row                                   | Leyyo                                                                                                                       | NestJS                                                                                                                         |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| The hub transport (parts A and C)     | 1 file, 19 lines (`hub/hub-setup.service.ts`), 2 fields of `PrjConfig`                                                      | –                                                                                                                              |
+| A: levels                             | 2 lines of `main.ts` (`logLevels.install()`, `hubAreas.logger(logLevels)`), 2 env values                                    | global: 1 file, 9 lines. Per context, hand-written: 4 files, 58 lines. nestjs-pino: 3 files, 25 lines. All reach one process   |
+| B: texts                              | 3 files, 38 lines (`texts/`), 2 env values; the texts live on the text server                                               | 9 lines of `shop.module.ts`, 2 lines of `start.ts`, 1 option on the DTO's rule; 4 JSON files                                   |
+| C: config                             | 1 line of `main.ts`, 1 env value; the section 18 lines, the service with its three listeners 33 lines (`limits.service.ts`) | `ConfigService#set` behind a route and one `changes$` listener: 1 file, 24 lines (`config-changes.controller.ts`); one process |
+| The whole application                 | 20 files, 281 lines, 2 JSON files                                                                                           | 17 files, 206 lines over three entry points, 4 JSON files                                                                      |
+| The sender (suite, not an app's code) | `hook-server.ts` 118 lines, `text-server.ts` 78 lines                                                                       | none: the tests call the routes and write the files                                                                            |
 
 ## Where NestJS is ahead or equal
 
@@ -184,6 +193,9 @@ Lines without blanks and comments. Both applications share the same probe routes
   reached (nvl-t290, nvl-t294).
 - **The security finding is Leyyo's alone** (nvl-t291): the NestJS application has nothing like
   it.
+- **A config value changes while running on NestJS too**, with `ConfigService#set` and
+  `changes$` (nvl-t1097): equal for one process; the difference is what happens around the change
+  (part C).
 - **Fewer lines for the application as a whole**, since it has no hub to attach.
 - NestJS has no row where a level per logger, a fan-out to every process, an audit line, a signed
   command or a config change with rollback comes with the framework or the packages measured.
@@ -202,6 +214,6 @@ instance of class `OrderDto` is expected"). The handlers of this application ret
   READMEs reach every process with a text change.
 - The rotation of the Ed25519 key, the gate that asks for a key in production, settings changes
   (`settingsChanges`).
-- On NestJS: any hand-written fan-out, audit, signature or config reload; `@nestjs/config` with a
-  custom loader.
+- On NestJS: any hand-written fan-out, audit, signature, rule check or rollback around
+  `ConfigService#set`; `@nestjs/config` with a custom loader.
 - Timings.

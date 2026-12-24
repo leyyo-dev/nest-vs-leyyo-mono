@@ -582,6 +582,18 @@
     },
     "workspaces/first-minute/suite": {
       "entry": ["test/**/*.test.ts"]
+    },
+    "workspaces/hung-downstream/official/nest": {
+      "entry": ["src/*main.ts"]
+    },
+    "workspaces/nightly-job/official/nest": {
+      "entry": ["src/*main.ts"]
+    },
+    "workspaces/webhook/official/nest": {
+      "entry": ["src/*main.ts"]
+    },
+    "workspaces/roles/official/nest": {
+      "entry": ["src/*main.ts", "src/assets/unbuilt/*/*.ts"]
     }
   }
 }

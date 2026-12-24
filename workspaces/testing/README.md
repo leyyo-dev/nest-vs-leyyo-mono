@@ -127,6 +127,11 @@ The application and the service are changed; the tests are not.
 | Suites              | `Property 'send' does not exist on type 'Mocked<MailSender>'.`         | velo-t2 fails; velo-t4 passes (its mock answers any member name)                                             |
 | Leyyo               | `Property 'send' does not exist on type 'Mocked<MailSender>'.` (twice) | velo-t2 and t4 fail with the same two `TypeError`s as `useMocker`                                            |
 
+The row that scores is `useMocker`: it is NestJS's own, on the same "Testing" page, and it gives
+the same TS2339 as Leyyo and, run without the type check, the same two failures (nvl-t465,
+nvl-t466); equal. The `useValue` row is the form written first, kept as a record of what a plain
+object mock lets through.
+
 The test that lies is velo-t4, "a mail that fails does not undo the confirmation", in the
 documented `useValue` form: the hand-written mock still has `send`, the test tells it to reject,
 the service calls `sendMail`, which the mock lacks, the service's own `catch` takes that
@@ -229,10 +234,11 @@ application made in `beforeAll` keeps its state like Leyyo's (velo-t27).
   test; the application of a file keeping its state; the e2e tests passing unchanged after both
   changes; no compile error on either side when the fourth dependency comes.
 
-Where Leyyo is ahead: its documented mock is made from the class and typed by it, so the renamed
-method is a compile error and no method name is written in the mock, while the documented NestJS
-`useValue` mock compiles and lets a test pass that no longer tests what it says (nvl-t465,
-nvl-t466); `useMocker` and Suites close that gap on the NestJS side. The Leyyo e2e test repeats
+Where Leyyo is ahead: its documented mock is made from the class and typed by it, so no method
+name is written in the mock. A renamed method is a compile error on Leyyo and on NestJS's
+documented `useMocker` alike (equal, nvl-t465, nvl-t466); only the `useValue` form, a plain
+object, compiles and lets a test pass that no longer tests what it says, and Suites lets velo-t4
+pass at run time. The Leyyo e2e test repeats
 nothing of the entry point, so it cannot run with less validation than the application (nvl-t473);
 it opens no port; and a handler called without HTTP goes through the same checks (nvl-t472).
 

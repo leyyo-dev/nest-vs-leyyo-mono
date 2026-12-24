@@ -13,7 +13,7 @@ export class BranchesController {
     return this._branchOf(id);
   }
 
-  /** The same branch; Nest has no answer type, so both routes answer alike. */
+  /** The same branch; as first written no route has an answer type, so both routes answer alike. */
   @Get(':id/raw')
   raw(@Param('id') id: string): BranchRecord {
     return this._branchOf(id);

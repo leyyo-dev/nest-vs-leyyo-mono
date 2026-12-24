@@ -2,9 +2,30 @@
 // member that cannot hold together.
 import { describe, test } from 'vitest';
 import { strict as assert } from 'node:assert';
+import { fileURLToPath } from 'node:url';
+import { ESLint } from 'eslint';
 import { get, post, runOf, TEST_TIMEOUT_MS, toolOf } from './runs.ts';
 
 describe('decorators', () => {
+  // The lint config a `leyyo new` project gets finds mistake 2 before anything runs; the root
+  // config turns the rule off for this one file, which is wrong on purpose (nvl-1071).
+  test('[nvl-t1098] mistake 2: the lint config of a Leyyo project names @Get on a class before the build, with the file and the line', async () => {
+    const root = fileURLToPath(new URL('../../../../', import.meta.url));
+    const file = fileURLToPath(
+      new URL('../../leyyo/src/wrong-target/bikes.controller.ts', import.meta.url),
+    );
+    const eslint = new ESLint({
+      cwd: root,
+      overrideConfig: { rules: { 'leyyo/decorator-target': 'error' } },
+    });
+    const [result] = await eslint.lintFiles([file]);
+    const found = result?.messages.filter((m) => m.ruleId === 'leyyo/decorator-target') ?? [];
+    assert.deepEqual(
+      found.map((m) => [m.line, m.message]),
+      [[10, '@Get of @leyyo/common-http is for: method; here it is on the class']],
+    );
+  });
+
   // `@Get` above the class, where `@Controller` was meant. TypeScript's legacy decorators are
   // typed by target, so NestJS's does not compile (the file is in src/assets/unbuilt, out of the
   // build); the standard decorators of Leyyo are typed alike for every target, so it compiles and

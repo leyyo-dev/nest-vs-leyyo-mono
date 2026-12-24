@@ -23,15 +23,23 @@ on Express, `@nestjs/jwt` 12.0.5 (jsonwebtoken 9.0.3), `@nestjs/event-emitter` 1
 `@leyyo/scheduler` 2.0.42 with `@leyyo/scheduler-croner` 2.0.17, `@leyyo/server` 2.0.75 on
 `@leyyo/server-node` 2.0.22.
 
+The row of the official packages (2026-12-25, nvl-1065): Node.js 24.22.1; `@nestjs/core` and
+`@nestjs/common` 12.7.6 on Express, `@nestjs/authentication` 1.1.0, `@nestjs/authorization`
+1.0.0, `@nestjs/event-emitter` 12.0.4, `@nestjs/schedule` 12.0.5; the other rows of the topic ran
+again on the same NestJS and held. `npm test -w @leyyo/nest-vs-leyyo-roles`: 31 tests, 31 passed.
+
 ## The rows
 
-| Row                    | The route rules                                                                                                                                                         | The current user below the handler                                                               | Entry point               |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ | ------------------------- |
-| Leyyo                  | `JwtSecurityProvider` extended with `loadPermissions`; `pipeline.use(registry.get(Authenticate))` and `LoadPermissions` for the app; `@HasRole(...)`, `@Public()`       | `caller.userId` of `@leyyo/caller`, written by the `jwt` scheme                                  | `leyyo/src/main.ts`       |
-| NestJS as documented   | the `AuthGuard` of the authentication chapter (`@nestjs/jwt`) and the `RolesGuard` of the authorization chapter, both as `APP_GUARD`; `@Roles(Role.Admin)`, `@Public()` | a `Scope.REQUEST` provider with `@Inject(REQUEST)`; or `request.user` passed down as a parameter | `nest/src/main.ts`        |
-| NestJS with nestjs-cls | the same guards; the `AuthGuard` also does `cls.set('user', payload)`                                                                                                   | `cls.get('user')` of `nestjs-cls` (the community row); `ClsModule.forRoot` mounts its middleware | `nest/src/cls.main.ts`    |
-| Per controller, Leyyo  | nothing for the app; `@Authenticate()` and `@LoadPermissions()` on the controller                                                                                       | not read                                                                                         | `leyyo/src/local.main.ts` |
-| Per controller, NestJS | no `APP_GUARD`; `@UseGuards(AuthGuard, RolesGuard)` on the controller, as the guards chapter first binds them                                                           | not read                                                                                         | `nest/src/local.main.ts`  |
+| Row                                     | The route rules                                                                                                                                                                                                                                                                                  | The current user below the handler                                                                                                                           | Entry point                             |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------- |
+| Leyyo                                   | `JwtSecurityProvider` extended with `loadPermissions`; `pipeline.use(registry.get(Authenticate))` and `LoadPermissions` for the app; `@HasRole(...)`, `@Public()`                                                                                                                                | `caller.userId` of `@leyyo/caller`, written by the `jwt` scheme                                                                                              | `leyyo/src/main.ts`                     |
+| NestJS as documented                    | the `AuthGuard` of the authentication chapter (`@nestjs/jwt`) and the `RolesGuard` of the authorization chapter, both as `APP_GUARD`; `@Roles(Role.Admin)`, `@Public()`                                                                                                                          | a `Scope.REQUEST` provider with `@Inject(REQUEST)` (first written; the scopes chapter discourages it); or `request.user` passed down as a parameter          | `nest/src/main.ts`                      |
+| NestJS with nestjs-cls                  | the same guards; the `AuthGuard` also does `cls.set('user', payload)`                                                                                                                                                                                                                            | `cls.get('user')` of `nestjs-cls`, the package the documentation's async-local-storage recipe names (third-party); `ClsModule.forRoot` mounts its middleware | `nest/src/cls.main.ts`                  |
+| Per controller, Leyyo                   | nothing for the app; `@Authenticate()` and `@LoadPermissions()` on the controller                                                                                                                                                                                                                | not read                                                                                                                                                     | `leyyo/src/local.main.ts`               |
+| Per controller, NestJS                  | no `APP_GUARD`; `@UseGuards(AuthGuard, RolesGuard)` on the controller, as the guards chapter first binds them                                                                                                                                                                                    | not read                                                                                                                                                     | `nest/src/local.main.ts`                |
+| NestJS with the official packages       | `AuthenticationModule.forRoot({ accessToken: { key, issuer, audience, type }, refreshToken: false })` with a `JwtBearerProvider`, and `AuthorizationModule.forRoot()` with a `@Policy()` class, both with their own global guards; `@Can(ShopPolicy, 'viewSales')`, `@Can.Anyone()`, `@Public()` | `AuthenticationContext` of `@nestjs/authentication` (`context.user`), a singleton                                                                            | `official/nest/src/main.ts`             |
+| Per controller, the official packages   | both global guards off (`globalGuard: false`); `@UseGuards(AuthenticationGuard, AuthorizationGuard)` on the controller                                                                                                                                                                           | not read                                                                                                                                                     | `official/nest/src/local.main.ts`       |
+| The authentication quick start as it is | the module's own global guard and the chapter's `RolesGuard` as `APP_GUARD`, without `@nestjs/authorization`                                                                                                                                                                                     | not read                                                                                                                                                     | `official/nest/src/quick-start.main.ts` |
 
 The tokens are HS256 access tokens (`typ: at+jwt`, `iss`, `aud`, `sub`, `roles`, five minutes),
 signed in the suite with a key made for the run; the applications read it from their environment
@@ -88,6 +96,49 @@ Read by step, "what is checked for you and what silently breaks if forgotten":
   rule can open a class to a role the class did not name, and close it to the one it did
   (nvl-t412).
 
+## Results: the row of the official packages
+
+`@nestjs/authentication` (1.1.0) verifies the token and gives the current user; `@nestjs/authorization`
+(1.0.0) asks a `@Policy()` class through `@Can()`. The roles of the shop are abilities of
+`ShopPolicy` (`viewSales`, `viewJobs`, `manageStaff`, `editRota`), each reading the `roles` claim.
+Both modules run with their own global guards, as their docs set them up; in that setup the two
+run in the right order (the authorization package checks it at start).
+
+| Scenario                                                                                                                                | NestJS with the official packages                                                                                                                                                                                                                                  | Against NestJS as documented                                                  | Against Leyyo                                                                                                                                                                                                              |
+| --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| No token (nvl-t1078)                                                                                                                    | 401 `{"message":"Unauthorized","statusCode":401,"errorCode":"missing_credentials"}`, `WWW-Authenticate: Bearer realm="api"`                                                                                                                                        | ahead: the challenge is sent                                                  | equal on the challenge; the body carries a code where Leyyo names the error class and the middleware                                                                                                                       |
+| A wrong role, the right role, one of two (nvl-t1079)                                                                                    | 403 `{"message":"Forbidden","statusCode":403}`, 200, 200                                                                                                                                                                                                           | the same statuses                                                             | equal on the statuses; the 403 names neither the policy nor the ability, where Leyyo names the middleware                                                                                                                  |
+| An expired token (nvl-t1080)                                                                                                            | 401 `token expired`, and `error="invalid_token", error_description="token expired"` in the challenge (RFC 6750)                                                                                                                                                    | ahead: it says why                                                            | equal: Leyyo says `leyyo.security.TokenExpiredError`; the package says it in the challenge too, Leyyo does not                                                                                                             |
+| A tampered token: payload rewritten, another key, `alg: none` (nvl-t1081)                                                               | 401 for each                                                                                                                                                                                                                                                       | the same                                                                      | the same                                                                                                                                                                                                                   |
+| An admin token of another issuer and audience, the same key (nvl-t1082)                                                                 | **401 `unexpected issuer`**: the module checks the `issuer`, `audience` and `type` it is given                                                                                                                                                                     | ahead: the chapter's `JwtModule.register({ secret })` answered 200 (nvl-t406) | equal                                                                                                                                                                                                                      |
+| A new route with no decorator (nvl-t1083)                                                                                               | **denied**: 401 without a token, 403 for every signed-in user; at start `ERROR [Authorization] AuthorizationGuard denies every call to LaterController.stock: it declares no check. Add @Can(), or @Can.Anyone() …`                                                | ahead: the documented row lets every signed-in user in                        | **ahead**: Leyyo with the rules for the app lets every signed-in user in (nvl-t407); with the rules per controller it warns and answers 500 in production (nvl-t408), where this row answers 401/403 and says why at start |
+| A route both public and with an ability (nvl-t1083)                                                                                     | starts; 401 for every caller, the admin too; nothing at start                                                                                                                                                                                                      | ahead: closed with a 401 instead of a 500                                     | behind: Leyyo does not start (nvl-t410)                                                                                                                                                                                    |
+| An ability on the class, another on a method (nvl-t1084)                                                                                | both are asked: the admin alone and the mechanic alone 403 on the rota                                                                                                                                                                                             | differs: the documented row takes the method's                                | **equal**: rules add up, as on Leyyo (nvl-t412)                                                                                                                                                                            |
+| A typo in an ability name (nvl-t1110)                                                                                                   | `@Can(ShopPolicy, 'viewSalse')` does not compile: `TS2345 … not assignable to parameter of type '"viewSales" \| "viewJobs" \| "manageStaff" \| "editRota"'`                                                                                                        | equal: the chapter's enum does not compile either (TS2551)                    | ahead of the Leyyo row of this topic, where `@HasRole('admn')` starts and refuses everyone (nvl-t411)                                                                                                                      |
+| What is logged for a 401 or a 403 (nvl-t1085)                                                                                           | nothing                                                                                                                                                                                                                                                            | the same                                                                      | the same                                                                                                                                                                                                                   |
+| The current user two levels deep, after a timer, two callers at once, in an event handler, in a timer after the answer (nvl-t1086)      | the caller in every place                                                                                                                                                                                                                                          | ahead: the request-scoped row has no user in the event handler                | equal                                                                                                                                                                                                                      |
+| A scheduled job; instances per request (nvl-t1087)                                                                                      | the job runs and reads no user, without an error; 0 instances for 5 calls, every class a singleton                                                                                                                                                                 | ahead: the request-scoped job never runs, 15 instances                        | equal                                                                                                                                                                                                                      |
+| Rules per controller, a controller added later with no guard (nvl-t1111)                                                                | the guarded controller 401, 403, 200; **the new one open to everyone**, 200 without a token, nothing at start                                                                                                                                                      | the same trap (nvl-t408)                                                      | behind: Leyyo warns at start and closes it outside development (nvl-t408)                                                                                                                                                  |
+| The authentication quick start as it is, next to the chapter's `RolesGuard` as `APP_GUARD`, without `@nestjs/authorization` (nvl-t1088) | **every route with a role answers 500**, no token, a wrong role and the admin alike: the module's global guard runs after the application's `APP_GUARD`, so the `RolesGuard` finds no user; nothing at start says so. A route without a role keeps its 401 and 200 | a new trap: the documented row answers 401, 403 and 200                       | behind: Leyyo has one chain, checked at start                                                                                                                                                                              |
+
+- **With both packages, NestJS is ahead of Leyyo on a forgotten rule under the global guards**:
+  a route without a check is denied, and the start names it and its fix (nvl-t1083). Leyyo's
+  rules for the app let every signed-in user in (nvl-t407). It is also ahead on the typo of
+  this topic's Leyyo row, since an ability name is typed (nvl-t1110).
+- **Equal to Leyyo** on the plain cases, the issuer and audience check, the expired and tampered
+  tokens, class and method rules adding up (nvl-t1084), and the current user in every place
+  measured (nvl-t1086, nvl-t1087).
+- **Behind Leyyo** on what is checked at start: a public route with an ability starts and answers
+  401 to everyone (Leyyo refuses to start, nvl-t410); with the rules per controller a new
+  controller is open with no word (nvl-t1111); and the authentication package alone, next to the
+  chapter's `RolesGuard`, breaks every role route with a 500 (nvl-t1088). The answers of a 403
+  name neither the policy nor the ability.
+- **Written**: `JwtAuth` (17 lines), `ShopPolicy` (21), `role.enum.ts` (5), `shop-user.ts` (9) and
+  about 15 in the module (the two `forRoot` with their settings, the policy as a provider, the
+  imports): about 67 lines against the 89 of the documented row, which also wrote its own guards;
+  per route `@Can(ShopPolicy, 'viewSales')`, and `@Can.Anyone()` on a route any signed-in user may
+  call. Counted without blank and comment lines.
+
 ## Results: the current user below the handler
 
 | Where it is read                                           | Leyyo, `caller.userId`     | NestJS as documented, `Scope.REQUEST`                                                                                                           | NestJS with nestjs-cls     | NestJS, passed down                |
@@ -102,7 +153,8 @@ Read by step, "what is checked for you and what silently breaks if forgotten":
 - **Leyyo and nestjs-cls are equal here.** Both keep the user in an `AsyncLocalStorage` of the
   call, both answer the four places the same, both read `undefined` in a job without an error,
   and neither constructs anything per request.
-- **`Scope.REQUEST` is the documented way, and it has the two holes its documentation warns of.**
+- **`Scope.REQUEST` is a documented way the documentation itself discourages here, and it has
+  the two holes the documentation warns of.**
   The scope bubbles up: one request-scoped service made the service above it and the controller
   request-scoped, three constructions per call (nvl-t417). A job that injects such a service is
   not registered; NestJS says so in one warning at start and the job stays silent after that
@@ -110,6 +162,21 @@ Read by step, "what is checked for you and what silently breaks if forgotten":
 - **Passing the user down** named the caller two levels deep (nvl-t414) and needs no package: one
   parameter per method on the way. For an event handler the user then travels in the payload,
   which was not run here.
+
+**Which row scores for the current user (nvl-1066).** `Scope.REQUEST` was written first, but the
+documentation itself steers away from it for this: the scopes chapter says that cron
+controllers "should not use request-scoped providers" (`fundamentals/provider-scopes.md:55` of
+docs.nestjs.com), that it "strongly recommend[s]" the singleton scope (`:154`), and that reading the
+user is the case for an `AsyncLocalStorage` store (`:158`); the recipe offers that store "as an
+alternative to REQUEST-scoped providers" and names `nestjs-cls` (`recipes/async-local-storage.md:7,
+17`). The rows that score are therefore the `nestjs-cls` row and the `@nestjs/authentication` row
+(`AuthenticationContext`, also a store of the call): **equal to Leyyo** in the event handler, in the
+scheduled job (it runs and reads no user) and in instances per request (0 for 5 calls) (nvl-t415
+to nvl-t417, nvl-t1086, nvl-t1087). The `Scope.REQUEST` column stays as "first written": it shows
+what the discouraged way costs (no user in the listener, a job that never runs, 15 instances),
+not where NestJS stands. The guard of the routes is not a strawman: `RolesGuard` reads
+`user.roles` as the authorization chapter writes it (`nest/src/shop/roles.guard.ts:22-23`), and its
+500 on a public route with a role is the chapter's code, not this sample's.
 
 ## What each row wrote
 
@@ -190,7 +257,9 @@ error TS2551: Property 'Admn' does not exist on type 'typeof Role'. Did you mean
   user on both (nvl-t407). Neither framework asks a new route for a role.
 - **Neither logs a refused call** (nvl-t413).
 - **nestjs-cls equals Leyyo for the current user** in every place measured, with no instance per
-  request (nvl-t414 to nvl-t417). It is a community package, and its setup is 32 lines.
+  request (nvl-t414 to nvl-t417). It is the third-party package the documentation's
+  async-local-storage recipe names, and its setup is 32 lines; `@nestjs/authentication` gives the
+  same with no package of its own (nvl-t1086, nvl-t1087).
 - **NestJS warns about the job it cannot register** (nvl-t416); the job is lost, but not without
   a word.
 - **`getAllAndOverride` lets a method replace the rule of its class**, which is what a team
@@ -217,6 +286,11 @@ error TS2551: Property 'Admn' does not exist on type 'typeof Role'. Did you mean
    refused calls is invisible without an access log; the same on NestJS.
 
 ## Not measured
+
+- The official row in a feature module (A20): both packages register global guards, so it was
+  not run; a `@Policy()` not registered as a provider, which the package says it finds at start.
+- The record checks of `AuthorizationService` and the `before()` hook of a policy.
+- Timings of the official row (to measure alone).
 
 - `@nestjs/passport` with `passport-jwt` (the recipe the authentication chapter links to at its
   end): the chapter's own guard on `@nestjs/jwt` is the documented default measured here.

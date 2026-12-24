@@ -8,6 +8,7 @@ import {
 } from '@nestjs/common';
 import { ReserveDto } from './reserve.dto.ts';
 import { ShelfStore } from './shelf.store.ts';
+import { fieldLog } from '../shop/field-log.ts';
 
 /** How many of every bike the shop has. */
 const AVAILABLE = 5;
@@ -25,7 +26,7 @@ export class StockController {
     @Body() input: ReserveDto,
     @Headers('correlation-id') correlationId?: string,
   ): Promise<{ reservationId: string }> {
-    this.logger.log({ message: 'holding bikes back', correlationId, reserve: input });
+    fieldLog.write(this.logger, 'holding bikes back', { correlationId, reserve: input });
     if (input.sku === 'bike-broken') {
       await this.shelf.lookUp(input.sku);
     }

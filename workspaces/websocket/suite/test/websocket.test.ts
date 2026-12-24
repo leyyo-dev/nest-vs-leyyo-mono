@@ -78,8 +78,12 @@ let nest: ShopApp;
 const clients: NewsClient[] = [];
 
 /** A client of an application, closed after the suite. */
-const clientOf = (app: ShopApp, headers?: Readonly<Record<string, string>>): NewsClient => {
-  const client = new NewsClient(`${app.url.replace('http', 'ws')}/ws`, headers);
+const clientOf = (
+  app: ShopApp,
+  headers?: Readonly<Record<string, string>>,
+  path = '/ws',
+): NewsClient => {
+  const client = new NewsClient(`${app.url.replace('http', 'ws')}${path}`, headers);
   clients.push(client);
   return client;
 };
@@ -152,6 +156,41 @@ describe('websocket', () => {
       assert.equal(leyyoSigned.isOpen, true);
       // Nest: the client without a token is still connected.
       assert.equal(nestAnonymous.isOpen, true);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  test(
+    '[nvl-t1096] A21 NestJS as documented, `verifyClient` in the gateway options: the upgrade of a client without a token is answered 401 and it never connects; the client with the token gets the news',
+    async () => {
+      // A client without a token: `ws` refuses its upgrade request, so no socket is opened.
+      const refused = new WebSocket(`${nest.url.replace('http', 'ws')}/ws-verified`);
+      const status = await new Promise<number | undefined>((resolve) => {
+        refused.once('unexpected-response', (_request, response) => {
+          resolve(response.statusCode);
+          response.resume();
+        });
+        refused.once('open', () => {
+          resolve(undefined);
+        });
+      });
+      assert.equal(status, 401);
+      // Ending a socket that never opened reports an error of its own; it is not the finding.
+      refused.on('error', () => undefined);
+      refused.terminate();
+
+      const signed = clientOf(nest, { authorization: 'Bearer customer-token' }, '/ws-verified');
+      await signed.opened;
+      const sent = await nest.send({
+        method: 'POST',
+        path: '/news',
+        body: { text: 'Cargo bikes' },
+      });
+      assert.equal(sent.status, 201);
+      assert.deepEqual(await signed.received(isNews), {
+        event: 'news',
+        data: { text: 'Cargo bikes' },
+      });
     },
     TEST_TIMEOUT_MS,
   );

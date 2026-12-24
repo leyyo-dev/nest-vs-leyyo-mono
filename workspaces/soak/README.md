@@ -34,7 +34,7 @@ class-validator 0.15.1, class-transformer 0.5.1, `@nestjs/throttler` 6.8.0,
 | NestJS on Fastify                                            | `nest` `fastify.main`   | the same module on `FastifyAdapter`, the other adapter of the documentation                                                                                                                             | by default      |
 | Leyyo, with the rate limit and the metrics                   | `leyyo` `equipped.main` | plus `pipeline.use(registry.get(RateLimit))` of `@leyyo/caller-limit` (100 calls in 60 s per caller) and `import '@leyyo/app-infra'`                                                                    | `--rows all`    |
 | NestJS (Express), with the throttler and the written metrics | `nest` `equipped.main`  | plus `@nestjs/throttler` as the `APP_GUARD` (100 calls in 60 s) and `/metrics` of `@willsoto/nestjs-prometheus` (community) filled by the team's interceptor, the "written" row of `workspaces/metrics` | `--rows all`    |
-| NestJS (Express), the address as the metrics label           | `nest` `raw-label.main` | the same interceptor with one word changed, `request.path` for the route template: a mistake, not a way to run NestJS                                                                                   | by name only    |
+| NestJS (Express), the address as the metrics label           | `nest` `raw-label.main` | the same interceptor with one word changed, `request.path` for the route template: a mistake, not a way to run NestJS; first written, does not score                                                    | by name only    |
 
 The plain rows are what each framework is without anything that counts or remembers. The equipped
 rows add the two things of a production service that keep something per caller or per route: a
@@ -175,6 +175,16 @@ No row slows down as it ages: the answer times of the last tenth are those of th
 | NestJS (Express), the address as the metrics label (a mistake) | 242     | 6538                 | 681553              | 6421                          | 681436 | 606558                   | 63731328 |
 
 With the route template both equipped rows add 15 series over the hour, the first scrapes' new status codes. With the address as the label, NestJS grows from 6,538 to 681,553 series and a scrape from 0.6 MB to 64 MB.
+
+**Which row scores (nvl-1066).** The bounded-series comparison is Leyyo's equipped row against
+NestJS's equipped row, both with the route template: 209 against 194 series at the last scrape,
+15 more over the hour on each, so **equal** (nvl-t961, nvl-t964). The row with the address as the
+label is a mistake this sample made on purpose (`nest/src/raw-label/raw-label.interceptor.ts:13-14,
+29`, one word changed); it is kept only as "first written", to show what that mistake costs, and
+does not score: no NestJS document or package writes `request.path` as a metrics label. What is
+left for Leyyo is narrower and is a risk, not a result: on Leyyo the label is the server's and
+cannot be written wrong; on NestJS it is the team's interceptor, and the wrong word grows without
+a warning (nvl-t966).
 
 ## The Leyyo rows again, 2026-12-12 (core 2.0.216)
 
@@ -361,7 +371,9 @@ The measurement is `commands/measure.cjs` (712 lines, no dependency); the suite'
 - **Equal: the counters of the limit end with their window** (nvl-t962, nvl-t965), and neither
   limit counts a path no route takes.
 - **Equal: with the route template as the label the series stay as they are** (nvl-t961,
-  nvl-t964). On NestJS that is the team's code; on Leyyo it is the server's.
+  nvl-t964). On NestJS that is the team's code; on Leyyo it is the server's. This is the row
+  that scores for bounded series; the row with the address as the label is a mistake of this
+  sample and does not.
 - The rows of the hour, the level of the RSS among them, are in "Results" (2026-12-11) and, for
   the two Leyyo rows, in "The Leyyo rows again, 2026-12-12 (core 2.0.216)".
 

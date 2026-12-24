@@ -8,8 +8,12 @@ import { apps } from './apps.ts';
 /** The time limit of the runs a file starts first. */
 export const RUNS_TIMEOUT_MS = 400_000;
 
-/** A column of the tables: Leyyo, NestJS with its JSON logger, NestJS with nestjs-pino and ECS. */
-export type Row = 'leyyo' | 'nest-json' | 'nest-pino';
+/**
+ * A column of the tables: Leyyo, NestJS with its JSON logger (`nest-json` as first written, the
+ * fields inside the message; `nest-json-documented` with the call of the "Logger" page, the fields
+ * after the message), NestJS with nestjs-pino and ECS.
+ */
+export type Row = 'leyyo' | 'nest-json' | 'nest-json-documented' | 'nest-pino';
 
 /** A parsed JSON line of a process. */
 export type Line = Record<string, unknown>;
@@ -66,6 +70,12 @@ const ROWS: Readonly<Record<Row, RowSetup>> = {
     nodeOptions: NEST_OPTIONS,
     ordersEntry: 'orders.main',
     stockEntry: 'stock.main',
+  },
+  'nest-json-documented': {
+    framework: 'nest',
+    nodeOptions: NEST_OPTIONS,
+    ordersEntry: 'orders.documented.main',
+    stockEntry: 'stock.documented.main',
   },
   'nest-pino': {
     framework: 'nest',

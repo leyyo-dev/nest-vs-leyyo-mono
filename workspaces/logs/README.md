@@ -35,8 +35,19 @@ changed with them is said where it is measured.
 
 ## The rows
 
-- **NestJS, `json: true`**: `ConsoleLogger({ json: true })`, which the "Logger" page of the docs
-  shows for production. The application logs as the docs do, `logger.log({ message, ...fields })`.
+- **NestJS, `json: true`, as documented** (`nest-json-documented`, the row that scores):
+  `ConsoleLogger({ json: true })`, which the "Logger" page of the docs shows for production, and
+  the log calls as that page writes them: the message first, the fields as the next argument,
+  `logger.log('reserving stock', { correlationId, order })`. `ConsoleLogger` of `@nestjs/common`
+  12.7.6 takes a plain object after the message as the line's `params`
+  (`services/console-logger.service.js:580-607`, `structuredParams`, on by default; `flattenParams`
+  puts them at the top instead, `console-logger.service.d.ts:95-105`). Run on 2026-12-25 with
+  `@nestjs/core` and `@nestjs/common` 12.7.6.
+- **NestJS, `json: true`, first written** (`nest-json`): the same logger, with the fields and the
+  message in one object, `logger.log({ message, ...fields })`, the call of nestjs-pino. It is kept
+  as the trap it shows (the object becomes the `message`), not as the result of NestJS.
+  `nest/src/shop/field-log.ts` writes each call in the place of the row's logger; the entry points
+  `*.documented.main.ts` switch it.
 - **nestjs-pino and ECS** (a community row): nestjs-pino with `ecsFormat({ convertReqRes: true,
 serviceName })` of `@elastic/ecs-pino-format`, `genReqId` reading the caller's `Correlation-Id`,
   `customProps` for the user and three `redact` paths (`nest/src/pino/pino-params.ts`). The README
@@ -93,6 +104,25 @@ developer warning `leyyo.scheduler.memory.exception` of the stock service, new w
 are keywords, `aggregatable` in `_field_caps`; `http.response.status_code` is a `long`, and
 `ctx.fields`, `ctx.params` and `ctx.causes` are texts (nvl-t784).
 
+### The JSON logger called as documented
+
+| What                     | NestJS, `json: true`, as documented                                                              | Test      |
+| ------------------------ | ------------------------------------------------------------------------------------------------ | --------- |
+| Lines Elasticsearch took | all JSON lines (25 of 25 in the run quoted): `message` is a text, the fields are `params.*`      | nvl-t1094 |
+| Correlation id           | `params.correlationId`, a keyword, on the three lines the application wrote, over HTTP and Kafka | nvl-t1095 |
+| A time field for Kibana  | still none: `timestamp` is a number                                                              | nvl-t1094 |
+| Trace, route, service    | still none                                                                                       | nvl-t1094 |
+
+**With the documented call the two scored gaps close**: every line is in the index, and one term
+query on `params.correlationId` finds the request's lines in both services, the Kafka handler's
+too (the id is still passed on and written by hand, 12 lines, as on the pino row). What stays
+Leyyo's on this row is the rest of the table above: no `@timestamp`, no trace or span id, no
+route, no service name, nothing of the request on NestJS's own lines, and no line for the Kafka
+message or the cron run beyond what the handler writes. One more effect of the documented call:
+the customer's address, clear in the application's lines, is now in the index (7 lines), where
+the refused lines of the first row kept it out; the `redact` option of `ConsoleLogger` is the
+one-option answer and is not measured here.
+
 ## One request across two services
 
 The placed checkout, by the `Correlation-Id` the suite sent (nvl-t785):
@@ -107,13 +137,15 @@ The placed checkout, by the `Correlation-Id` the suite sent (nvl-t785):
   fields together find the five lines: `req.id : "nvl-…-ok" or correlationId : "nvl-…-ok"`.
   `trace_id` alone finds the same five lines (nvl-t786), for a reader who has the trace id of
   one of them.
-- **NestJS, `json: true`**: the id is in three lines the application wrote, each with fields, and
-  Elasticsearch refused all three (nvl-t783). The lines of the row that are in the index have no
+- **NestJS, `json: true`, first written**: the id is in three lines the application wrote, each
+  with fields, and Elasticsearch refused all three (nvl-t783). Called as documented, the term
+  query `params.correlationId` finds the same three lines (nvl-t1095). The lines of the row that are in the index have no
   id, no path and no service.
 
 ## What the rows show
 
-- **The JSON logger of NestJS and an index do not fit.** `logger.log({ message: 'reserving
+- **First written only: the JSON logger of NestJS and an index do not fit when the fields go into
+  the message.** `logger.log({ message: 'reserving
 stock', correlationId, order })` writes the object as the value of `message`:
   `{"level":"log","pid":…,"timestamp":…,"message":{"message":"reserving stock","correlationId":"…","order":{…}},"context":"OrderService"}`.
   Every other line has a text there. Elasticsearch answers 400 for 9 of the 25 lines of the run quoted here, every line
@@ -297,6 +329,10 @@ Lines without blank lines and comments, of `src/`:
 | Lines that pass or log the id by hand | 12                   | 12                  | 0     |
 | Lines that mask personal data         | 0                    | 2 (`redact`)        | 3     |
 
+The NestJS counts are of the first run; `shop/field-log.ts` and the two `*.documented.main.ts`
+entries came later to run both call forms from one code and are not counted: an application with
+one logger writes its call directly, the same number of lines in either form.
+
 Leyyo's 18 lines are `log-setup.ts` (11) and `template.main.ts` (7), the entry that prints the
 template. Its file count is higher because a config, an error, a remote and a setup service are
 a file each. Four of Leyyo's 362 lines are new with `@leyyo/scheduler` 2.0.62: the entry of the
@@ -309,6 +345,9 @@ and nothing that tells the reader that every pod runs the job.
 
 ## Where NestJS is ahead or equal
 
+- **Equal, with the documented call: every line in the index, and the hand-written correlation id
+  a filter of its own** (nvl-t1094, nvl-t1095). Leyyo's is on every line without code; NestJS's on
+  the lines the application wrote, with 12 lines that pass and log it.
 - **The status is a filterable number on a line of every request** on the pino row; Leyyo has no
   status field and no line for a 201 or a 422 (nvl-t788, nvl-t791).
 - **Equal, the user is a clear value**, so a filter by one customer works: on the pino row on

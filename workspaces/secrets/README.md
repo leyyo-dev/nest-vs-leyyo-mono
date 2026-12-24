@@ -20,7 +20,9 @@ rows of their own nestjs-pino 5.3.2 (pino 10.4.0, pino-http 11.0.0); `@leyyo/cor
 `@leyyo/server` 2.0.69 on `@leyyo/server-node` 2.0.22.
 
 The NestJS side is written as its documentation tells: the default logger and the default
-exception filter, exceptions of `@nestjs/common` with a body, `@nestjs/config` with a namespace
+exception filter, and as the row that scores, the same default logger with its `redact` option
+(`new ConsoleLogger({ redact: [...] })`, the "Logger" page; `@nestjs/common` 12.7.6, nvl-t1102,
+nvl-t1103); the rows without `redact` are the setup written first and stay as a record, exceptions of `@nestjs/common` with a body, `@nestjs/config` with a namespace
 (`registerAs`) and the `validate` function of the "Configuration" page. nestjs-pino, a community
 package, is a row of its own, set up as its README tells (`app.useLogger`,
 `LoggerErrorInterceptor`), with pino's `redact` and three lists of paths. The Leyyo side marks the
@@ -47,7 +49,9 @@ What each side writes for it:
 @Pii()
 email!: string;
 
-// NestJS: nothing in the framework; with nestjs-pino, a list of paths in the logger's options
+// NestJS: the names in the options of its default logger, matched at any depth
+new ConsoleLogger({ redact: ['email', 'phone', 'taxNo'] });
+// with nestjs-pino, a list of paths in the logger's options
 LoggerModule.forRoot({ pinoHttp: { redact: ['email', 'phone', 'taxNo'] } });
 ```
 
@@ -58,7 +62,46 @@ The lists of the nestjs-pino rows (`nest/src/pii-pino/redact-paths.ts`):
   `*.phone`, `*.taxNo`; `customers[*].` and each name; `err.response.email`; `err.response.customer.`
   and each name; `err.params.customer.` and each name.
 
-### In the log
+### NestJS's `redact` option: the row that scores (nvl-t1102, nvl-t1103)
+
+The "Logger" page of NestJS 12 documents a `redact` option of `ConsoleLogger`: key names (or
+dotted paths), compared case-insensitively at any depth, through objects, lists, class instances
+and errors with their `cause` chain; the message and the stack of an error and a string message
+are printed as they are (`@nestjs/common/services/console-logger.service.d.ts:106-121`,
+`services/utils/redact.util.js`). `nest/src/pii-redact.main.ts` and `nest/src/env-redact.main.ts`
+start the same applications with it, one option and the names Leyyo marks: the three `@Pii`
+fields, the two `@Secret` fields.
+
+| Place (Part A, the log)                                      | NestJS, `redact` (3 names)                                                                                                  | Leyyo                                     |
+| ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| the record as the line, inside an object, in a list          | masked (`[REDACTED]`)                                                                                                       | masked                                    |
+| the values copied out, under `email`, `contact`, `reference` | `contact`, `reference` clear                                                                                                | masked                                    |
+| a plain row of the store, no DTO                             | masked                                                                                                                      | email, phone masked; the tax number clear |
+| the values written into the text of the line                 | clear                                                                                                                       | clear                                     |
+| a 409 (any)                                                  | not logged                                                                                                                  | not logged                                |
+| a 500 with the record and `reference` in its params          | the record masked, `reference` clear                                                                                        | masked                                    |
+| the chain of three errors                                    | the params of every cause masked; the email clear in the message, the stack and the body's `message` of the innermost cause | masked at every level, in the stack too   |
+| **what the caller of a 409 gets**                            | **the values in clear** (`redact` is the log only)                                                                          | **masked**                                |
+
+| Place (Part B)                                                                | NestJS, `redact` (2 names)                | Leyyo, `@Secret` |
+| ----------------------------------------------------------------------------- | ----------------------------------------- | ---------------- |
+| the line at the start, a config dump through the logger                       | masked                                    | masked           |
+| the params of a 500: the namespace                                            | masked                                    | masked           |
+| the params of a 500: the values under `password`, `credential`, in an address | clear                                     | masked           |
+| the params of a 409, as the caller gets them                                  | clear                                     | masked           |
+| `process.env`, a child process, the diagnostic report                         | unchanged: both secrets (a logger option) | neither          |
+| a text, `JSON.stringify`, an uncaught error                                   | clear                                     | clear            |
+
+So the sentence "NestJS has nothing in the framework" of the first rows does not hold for the log:
+one documented option masks by name at every depth, the causes included, and on a plain row of
+the store it masks the tax number that Leyyo leaves in clear until `LOG_PII_KEYS` names it. What
+stays Leyyo's: a value is masked by what it is, not by the key it sits under (`contact`,
+`reference`, `credential`, the address), the answer of a 409 is masked too, the texts of the
+causes are masked in the stack, and `@Secret` takes the values out of `process.env`, the children
+and the reports, which no logger option can. The list of names is the team's to keep: a name not
+in it (`password` here) stays in clear.
+
+### In the log, as first written (no `redact`)
 
 "clear" is the value as it came; "masked" is `[Redacted]` on pino and, on Leyyo,
 `a***@velo.example` for the email and `***` for the two others. The cells name the fields when
@@ -158,7 +201,7 @@ causes  [ { name: velo.shop.StoreWriteError, params: { customer: { …, email: a
 
 ### What the rows show
 
-- **The default logger and filter of NestJS have no masking.** Every place that is logged is in
+- **The default logger and filter of NestJS, without `redact`, mask nothing.** Every place that is logged is in
   clear (nvl-t222 to nvl-t228), and a 409 carries what the exception was given to the caller
   (nvl-t226).
 - **A path names a place, not a value.** The three names mask the record only where it is the line
@@ -334,11 +377,13 @@ StoreDownError: The store is down
   which prints the environment, has neither (nvl-t233, nvl-t234, nvl-t240). The logger writes
   `[Redacted]` for the fields of the section and for their values under other names, in a log
   line and in the params of an error, also in the answer of a 409 (nvl-t235, nvl-t236).
-- **NestJS has no feature for either.** `@nestjs/config` reads `process.env` and leaves it as it
+- **NestJS has no feature for the environment; its logger masks by name.** With `redact` the two
+  names are masked in the log, also in the params of a 500, but not under other names or in the
+  answer of a 409 (nvl-t1103). `@nestjs/config` reads `process.env` and leaves it as it
   is, so the keys stay for the life of the process, for every child and in every report
   (nvl-t233, nvl-t234, nvl-t240); the default logger and filter write what they are given
-  (nvl-t235, nvl-t236). Removing the keys would be a `delete process.env[...]` per key after the
-  config was read, and masking a logger with `redact` paths as in Part A; neither was built here.
+  without `redact` (nvl-t235, nvl-t236). Removing the keys would be a `delete process.env[...]`
+  per key after the config was read; it was not built here.
 - **Removed from `process.env` is not removed from the process.** The operating system still
   lists both secrets for the Leyyo process, as for the NestJS one (nvl-t241): the environment a
   process was started with stays readable for its user and for root (`ps eww`,
@@ -368,6 +413,10 @@ The Leyyo applications are longer as a whole: an error class per kind, a DTO for
 the files of `shop/` (the namespace, the server's place, its start).
 
 ## Where NestJS is ahead or equal
+
+- **Masking by name in the log**: equal with `redact` (nvl-t1102, nvl-t1103): at every depth, in
+  a list, in the params of an error and of its causes. On a plain row that is no DTO NestJS is
+  ahead: the tax number is masked by its name, which Leyyo leaves in clear (nvl-t1102).
 
 - **A value inside a text**: equal. No row masks it, in a log line, in the message of an error or
   in the answer (nvl-t225, nvl-t237).

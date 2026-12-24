@@ -184,5 +184,28 @@ export default defineConfig(
     plugins: { leyyo },
     rules: { 'leyyo/decorator-own-line': 'error' },
   },
+  // Leyyo's own lint rules on the Leyyo applications, as `leyyo new` sets them up (nvl-1071). The
+  // layout and naming rules are off: the scenario apps keep the layout their line counts were
+  // measured on; the rules about behaviour stay on.
+  ...[leyyo.configs.recommended].flat().map((c) => ({
+    ...c,
+    files: ['workspaces/**/leyyo/**/*.ts'],
+  })),
+  {
+    files: ['workspaces/**/leyyo/**/*.ts'],
+    rules: {
+      'leyyo/file-name': 'off',
+      'leyyo/one-namespace': 'off',
+      'leyyo/config-folder': 'off',
+      'leyyo/fqn-short-form': 'off',
+      'leyyo/prefer-fqn-of': 'off',
+      'leyyo/max-endpoints': 'off',
+    },
+  },
+  {
+    // Mistake 2 of workspaces/mistakes on purpose; its test reads this finding (nvl-t107).
+    files: ['workspaces/mistakes/leyyo/src/wrong-target/*.ts'],
+    rules: { 'leyyo/decorator-target': 'off' },
+  },
   prettier,
 );
