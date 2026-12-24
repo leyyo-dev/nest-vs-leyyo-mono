@@ -217,9 +217,12 @@ describe('a 500 in production, the documented defaults', () => {
     assert.equal(leyyo.run.output.includes(NOTIFY), false);
   });
 
-  test("[nvl-t487] the handler and the route in the log: Leyyo's line names the handler, the method, the route as its template and the path without its query; NestJS's record has the handler as a frame of the stack and no method, path or route", () => {
+  test("[nvl-t487] the handler and the route in the log: Leyyo's line names the handler, the method, the route as its template and the path without its query; NestJS's record names no handler since 12.7 (the router's frame is anonymous) and no method, path or route", () => {
     const n = nest.step('given').log;
-    assert.match(n, / {4}at async OrdersController\.checkout \(.*router-proxy\.js/);
+    // NestJS 12.6 named the handler in the last frame (`at async OrdersController.checkout (…router-proxy.js)`);
+    // the proxy of 12.7 is an anonymous function, so the frame names only the file of NestJS.
+    assert.match(n, / {4}at async file:\/\/\/.*@nestjs\/core\/router\/router-proxy\.js/);
+    assert.equal(n.includes('OrdersController.checkout'), false);
     assert.equal(n.includes('POST'), false);
     assert.equal(n.includes('o-1001/checkout'), false);
     assert.equal(n.includes(':orderId'), false);

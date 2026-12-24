@@ -163,13 +163,20 @@ describe.skipIf(HOST === undefined)('db-down: at start', () => {
         const exit = await app.exited();
         assert.deepEqual(exit, { code: 1, signal: null });
         await app.outputMatching(/ERROR \[ExceptionHandler\]/);
+        // One error line per try; since @nestjs/typeorm 12.0.4 the last one no longer says
+        // `Retrying`, as no try follows it.
+        assert.equal(
+          countOf(app.output, /ERROR \[TypeOrmModule\] Unable to connect to the database\./g),
+          10,
+        );
         assert.equal(
           countOf(
             app.output,
             /ERROR \[TypeOrmModule\] Unable to connect to the database\. Retrying \(\d+\)\.\.\./g,
           ),
-          10,
+          9,
         );
+        assert.doesNotMatch(app.output, /Retrying \(10\)/);
         assert.match(
           app.output,
           /ERROR \[ExceptionHandler\] Error: connect ECONNREFUSED 127\.0\.0\.1:\d+/,
@@ -196,7 +203,9 @@ describe.skipIf(HOST === undefined)('db-down: at start', () => {
       const exit = await app.exited();
       assert.deepEqual(exit, { code: 1, signal: null });
       await app.outputMatching(/ERROR \[ExceptionHandler\]/);
-      assert.equal(countOf(app.output, /Unable to connect to the database\. Retrying/g), 3);
+      assert.equal(countOf(app.output, /Unable to connect to the database\./g), 3);
+      // The third try says no `Retrying` (@nestjs/typeorm 12.0.4).
+      assert.equal(countOf(app.output, /Unable to connect to the database\. Retrying/g), 2);
     },
     TEST_MS,
   );

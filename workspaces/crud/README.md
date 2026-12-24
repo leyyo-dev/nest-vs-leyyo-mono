@@ -20,6 +20,8 @@ class-transformer 0.5.1; `@leyyo/core` 2.0.163, `@leyyo/server` 2.0.73 on `@leyy
 `@leyyo/doc-openapi` 2.0.30, `@leyyo/security` 2.0.31, `@leyyo/cli` 2.0.111; `@hey-api/openapi-ts`
 0.99.0 for the front-end types.
 
+Re-tested 2026-12-25 on the NestJS side: `@nestjs/core` and `@nestjs/common` 12.7.6, `@nestjs/swagger` 12.2.0, `@nestjs/cli` 12.1.0, `@nestjs/schematics` 12.1.0. `nest g resource` writes the same nine files with the same lines (98) as on 12.0. npm now installs `@nestjs/cli` below `crud/nest` and not at the root, so the suite looks the command up as `npm exec` does: in the application's `node_modules/.bin` first, then in the repository's.
+
 ## The rows
 
 | Row            | What it is                                                                                                                                                 |

@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process';
-import { readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { ShopApps, type Framework } from '@leyyo/nest-vs-leyyo-shared/testing';
@@ -71,9 +71,17 @@ export class Copy {
     return this._run('npm', ['run', script], side);
   }
 
-  /** A command of the repository's `node_modules/.bin` in an application of the copy. */
+  /**
+   * A command of `node_modules/.bin` in an application of the copy, looked up as `npm exec` does
+   * from the application: its own folder first, then the repository's. npm may keep a tool in
+   * the workspace that declares it (`@nestjs/cli` 12.1 is installed below `build-cost/nest`, not
+   * at the root).
+   */
   tool(side: Framework, command: string, args: readonly string[]): Promise<CommandResult> {
-    return this._run(join(BIN, command), args, side);
+    const bin = [join(generator.TOPIC, side, 'node_modules/.bin'), BIN]
+      .map((folder) => join(folder, command))
+      .find((path) => existsSync(path));
+    return this._run(bin ?? command, args, side);
   }
 
   /** The files below a folder of an application, by their path in it, with the time of their last write. */

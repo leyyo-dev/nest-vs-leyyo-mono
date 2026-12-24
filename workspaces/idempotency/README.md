@@ -47,6 +47,10 @@ for both stores lists the two refusals as causes of their own, each with its cod
 (since `@leyyo/core` 2.0.211), and every fix leads with the one line for a single pod (since
 `@leyyo/lock` 2.0.5 and `@leyyo/caller-idempotency` 0.1.18). nvl-t575 was rewritten for it.
 
+Run again on the NestJS side (2026-12-25, nvl-1065): `@nestjs/core`, `@nestjs/common` and
+`@nestjs/platform-express` 12.7.6, `@nestjs/idempotency` 1.0.1 (its first stable version),
+`@nestjs/jwt` 12.0.6.
+
 ## Who has the feature
 
 Both frameworks have it as a package of their own, for any route, and both packages are below
@@ -307,8 +311,8 @@ downloads in that week, one maintainer, with its peer `@nathapp/nestjs-common` 5
 
 1. **`@Idempotent` has no option to keep a 5xx** (nvl-t566): after a 500 that came after the side
    effect the retry charges again. Since 0.1.12 the README says so and points to an outbox.
-2. The package is `0.1.18` and marked experimental; `@nestjs/idempotency` is `0.0.4`. Both are
-   below 1.0.
+2. The package is `0.1.23` and marked experimental, while `@nestjs/idempotency` is stable since
+   1.0.1 (2026-12-25; it was `0.0.4` when the rows were first measured). Here NestJS is ahead.
 
 Fixed in `@leyyo/core` 2.0.211, measured before on 2.0.196 with `@leyyo/caller-idempotency`
 0.1.17: the start refused for both memory stores printed neither code nor fix. Its log line had

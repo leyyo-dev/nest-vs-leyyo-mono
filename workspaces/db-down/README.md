@@ -27,6 +27,9 @@ Tested (2026-12-11, macOS): Node.js 24.22.1, TypeScript 6.0.3, PostgreSQL 16.15,
 `@nestjs/terminus` 12.2.0, Prisma 7.10.1 (`prisma`, `@prisma/client`, `@prisma/adapter-pg`);
 `@leyyo/core` 2.0.196, `@leyyo/server` 2.0.98 on `@leyyo/server-node` 2.0.27, `@leyyo/sql` 2.0.42
 with `@leyyo/sql-postgres` 2.0.33, `@leyyo/app-infra` 2.0.33.
+Run again on the NestJS side (2026-12-25, nvl-1065): `@nestjs/core` and `@nestjs/common` 12.7.6,
+`@nestjs/typeorm` 12.0.4 with TypeORM 1.1.4, `@nestjs/terminus` 12.2.1; all 19 tests hold, the
+tries and waits unchanged; only the text of TypeORM's last error line changed (below).
 
 ## The rows
 
@@ -68,13 +71,21 @@ except the shutdown scenario (nvl-t698), which runs on the default of 5 s.
 
 The messages:
 
-- **NestJS, TypeORM.** Ten lines `ERROR [TypeOrmModule] Unable to connect to the database.
-Retrying (1)...` to `(10)`, each with `Error: connect ECONNREFUSED 127.0.0.1:{port}`, then
+- **NestJS, TypeORM.** Ten lines `ERROR [TypeOrmModule] Unable to connect to the database.`, one
+  per try, each with `Error: connect ECONNREFUSED 127.0.0.1:{port}`: the first nine end with
+  `Retrying (1)...` to `(9)...`, the tenth with nothing, as no try follows it (since
+  `@nestjs/typeorm` 12.0.4; up to 12.0.3 the tenth line said `Retrying (10)...` too, while no
+  tenth retry came). Then
   `ERROR [ExceptionHandler] Error: connect ECONNREFUSED 127.0.0.1:{port}` and exit code 1
   (nvl-t682). `retryAttempts` is 10 and `retryDelay` 3000 ms by default
   (`handleRetry(retryAttempts = 10, retryDelay = 3000, …)` of `@nestjs/typeorm`); the tenth failure
   ends the start, so the full wait is nine delays, 27 s, and the test ran it with the defaults.
-  With `retryAttempts: 3` and `retryDelay: 200` it is three tries and exit code 1 (nvl-t683).
+  `retryAttempts` counts the tries, the first included, not the retries after it: the start ends
+  when `errorCount + 1 >= retryAttempts` (`handleRetry`, `dist/common/typeorm.utils.js`), the same
+  in 12.0.3 and 12.0.4, so 12.0.4 changed only the text of the last line. With `retryAttempts: 3`
+  and `retryDelay: 200` it is three tries, two of them saying `Retrying`, and exit code 1
+  (nvl-t683). 12.0.4 also gives a limit that is not a number (the `NaN` of `Number()` on an unset
+  variable) its default instead of retrying for ever.
   `app.listen()` comes after the module, so there is no port for a probe during the wait: a
   Kubernetes `livenessProbe` or `startupProbe` gets a refused connection for those 27 s.
 - **NestJS, SIGTERM during the wait.** The process ends by the signal at once, with the signal

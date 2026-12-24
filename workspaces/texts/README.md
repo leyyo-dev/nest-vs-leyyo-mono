@@ -24,6 +24,10 @@ Tested (2026-12-04): Node.js 26.12.1, TypeScript 6.0.3; `@nestjs/core`, `@nestjs
 2.0.18, `@leyyo/common-http` 2.0.65, `@leyyo/security` 2.0.31, `@leyyo/server` 2.0.69 on
 `@leyyo/server-node` 2.0.22.
 
+Run again on the NestJS side (2026-12-25, nvl-1065): `@nestjs/core`, `@nestjs/common` and
+`@nestjs/platform-express` 12.7.6, `@nestjs/i18n` 1.0.1; the workspace `official/nest` now uses
+class-validator 0.15.1 like the others, since 1.0.1 takes `^0.14.0 || ^0.15.0` (below).
+
 ## The rows
 
 | Row                             | Entry point                 | How it is set up                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
@@ -222,7 +226,11 @@ classes are four lines each and hold no text key; the key is the class.
 
 ## The official package and class-validator
 
-- `@nestjs/i18n` 0.0.3 declares class-validator `^0.14.0` as an optional peer. Added to
+- Since `@nestjs/i18n` 1.0.1 the optional peer is `^0.14.0 || ^0.15.0` (and `@standard-schema/spec`
+  beside it), so the workspace `official/nest` has class-validator 0.15.1, one copy with the
+  rest of the repository. The two points below are the state up to 0.0.3, kept for the rows
+  measured then.
+- `@nestjs/i18n` 0.0.3 declared class-validator `^0.14.0` as an optional peer. Added to
   `nest/package.json` next to class-validator 0.15.1, `npm install` stopped:
   `npm error Could not resolve dependency: npm error peerOptional class-validator@"^0.14.0" from @nestjs/i18n@0.0.3`.
   It was not forced. The row is the workspace `official/nest` with class-validator 0.14.4, the
@@ -245,7 +253,7 @@ classes are four lines each and hold no text key; the key is the class.
   answers the message of the error class (nvl-t430). The warning line and the typed `t()` are
   what the package has against it.
 - **Next to nestjs-i18n**: the validation answer is the flat list of NestJS, not nestjs-i18n's
-  `{ property, constraints }` per field (nvl-t828, nvl-t427); the package is at 0.0.3 (published on 2026-11-06, its first version on 2026-09-29) and does not take class-validator 0.15 yet.
+  `{ property, constraints }` per field (nvl-t828, nvl-t427); the package was at 0.0.3 when these rows were written; 1.0.1 takes class-validator 0.15.
 
 ## Findings on the Leyyo side
 

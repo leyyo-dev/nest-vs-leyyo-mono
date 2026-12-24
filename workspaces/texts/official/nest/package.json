@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-texts-official-nest",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Texts in the caller's language: the NestJS application on @nestjs/i18n, the official package",
   "keywords": [
@@ -37,12 +37,12 @@
     "x:type": "tsc --noEmit"
   },
   "dependencies": {
-    "@nestjs/common": "^12.6.3",
-    "@nestjs/core": "^12.6.3",
-    "@nestjs/i18n": "^0.0.3",
-    "@nestjs/platform-express": "^12.6.3",
+    "@nestjs/common": "^12.7.6",
+    "@nestjs/core": "^12.7.6",
+    "@nestjs/i18n": "^1.0.1",
+    "@nestjs/platform-express": "^12.7.6",
     "class-transformer": "^0.5.1",
-    "class-validator": "^0.14.4",
+    "class-validator": "^0.15.1",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2"
   }

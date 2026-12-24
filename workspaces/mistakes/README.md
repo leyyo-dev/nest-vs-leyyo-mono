@@ -313,8 +313,9 @@ ERROR [ExceptionsHandler] TypeError: Converting circular structure to JSON
     --- index 0 closes the circle
 ```
 
-The handler shows as the last frame of the stack, `at async BikesController.one`, in a file of
-NestJS. Under the `ClassSerializerInterceptor` the same answer is logged as `RangeError: Maximum
+Up to NestJS 12.6 the handler showed as the last frame of the stack, `at async
+BikesController.one`, in a file of NestJS; the router proxy of 12.7 is an anonymous function, so
+the log of 12.7.6 names no handler at all (nvl-t118, measured 2026-12-25). Under the `ClassSerializerInterceptor` the same answer is logged as `RangeError: Maximum
 call stack size exceeded` in class-transformer, with no word of a circle or of the handler.
 
 Leyyo with `@Output(BikeWithSetDto)`: `handler failed`, target `BikesController.one`, the code

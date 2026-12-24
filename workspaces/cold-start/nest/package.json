@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-cold-start-nest",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Cold start: the NestJS application of the topic, at 50 and at 200 routes, on Express and on Fastify",
   "keywords": [
@@ -39,11 +39,11 @@
     "x:type": "tsc --noEmit"
   },
   "dependencies": {
-    "@nestjs/common": "^12.6.3",
-    "@nestjs/core": "^12.6.3",
+    "@nestjs/common": "^12.7.6",
+    "@nestjs/core": "^12.7.6",
     "@nestjs/mapped-types": "^12.0.1",
-    "@nestjs/platform-express": "^12.6.3",
-    "@nestjs/platform-fastify": "^12.6.3",
+    "@nestjs/platform-express": "^12.7.6",
+    "@nestjs/platform-fastify": "^12.7.6",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.15.1",
     "reflect-metadata": "^0.2.2",

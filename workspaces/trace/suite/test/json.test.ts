@@ -72,8 +72,10 @@ describe('a 500 in production, the JSON logger of NestJS', () => {
     assert.equal(line.includes(':orderId'), false);
     assert.match(
       String((failure['error'] as Record<string, unknown>)['stack']),
-      /at async OrdersController\.checkout \(/,
+      /at async file:\/\/\/.*@nestjs\/core\/router\/router-proxy\.js/,
     );
+    // Since NestJS 12.7 the stack names no handler (an anonymous router frame).
+    assert.equal(line.includes('OrdersController.checkout'), false);
     assert.equal(nest.step('given').reply.headers['correlation-id'], undefined);
     assert.equal(nest.step('broken').log, '');
     assert.equal(nest.step('paused').log, '');

@@ -21,8 +21,17 @@ export const ROWS: readonly Row[] = ['leyyo', 'nest', 'plugin'];
 /** The time limit of a scenario: it starts several processes, compiles or generates. */
 export const TEST_TIMEOUT_MS = 120_000;
 
-/** The folder of the repository, where the tools of `node_modules/.bin` are. */
+/** The folder of the repository, where most tools of `node_modules/.bin` are. */
 const ROOT = fileURLToPath(new URL('../../../..', import.meta.url));
+/**
+ * Where a tool is looked up, as `npm exec` does from the NestJS application: its own
+ * `node_modules/.bin` first, then the repository's. npm may keep a tool in the workspace that
+ * declares it (`@nestjs/cli` 12.1 is installed below `crud/nest`, not at the root).
+ */
+const BINS = [
+  fileURLToPath(new URL('../../nest/node_modules/.bin', import.meta.url)),
+  join(ROOT, 'node_modules/.bin'),
+];
 const run = promisify(execFile);
 
 /** The application folder of a row. */
@@ -149,7 +158,8 @@ export interface ToolRun {
 
 const tool = async (name: string, args: readonly string[], cwd: string): Promise<ToolRun> => {
   try {
-    const done = await run(join(ROOT, 'node_modules/.bin', name), [...args], {
+    const bin = BINS.map((folder) => join(folder, name)).find((path) => existsSync(path));
+    const done = await run(bin ?? name, [...args], {
       cwd,
       env: { ...process.env, NO_COLOR: '1' },
     });

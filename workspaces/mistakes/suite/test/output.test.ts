@@ -59,11 +59,10 @@ describe('the answer of a handler', () => {
         nest.output,
         /ERROR \[ExceptionsHandler\] TypeError: Converting circular structure to JSON\n {4}--> starting at object with constructor 'Object'\n {4}\| {5}property 'set' -> object with constructor 'Object'\n {4}\| {5}property 'bikes' -> object with constructor 'Array'\n {4}--- index 0 closes the circle/,
       );
-      // The handler shows only as the last frame of the stack, in a file of NestJS.
-      assert.match(
-        nest.output,
-        /at async BikesController\.one \(.*@nestjs\/core\/router\/router-proxy\.js/,
-      );
+      // NestJS 12.6 named the handler in the last frame of the stack; the router's frame of 12.7
+      // is anonymous, so the log names no handler at all.
+      assert.match(nest.output, /at async file:\/\/\/.*@nestjs\/core\/router\/router-proxy\.js/);
+      assert.doesNotMatch(nest.output, /BikesController\.one/);
       assert.doesNotMatch(nest.output, /dist\/circular\/bikes\.controller\.js/);
 
       assert.equal(leyyo.replies[0]?.status, 500);

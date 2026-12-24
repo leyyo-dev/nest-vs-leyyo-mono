@@ -64,24 +64,24 @@ The service also logs a line of its own, `reserving stock`, before it calls the 
 
 ## What the log has
 
-| What the reader of the 500 needs                 | NestJS, default             | NestJS, `json: true`   | nestjs-pino                                          | nestjs-pino, tuned              | nestjs-cls and a filter              | Leyyo                                  | Test                       |
-| ------------------------------------------------ | --------------------------- | ---------------------- | ---------------------------------------------------- | ------------------------------- | ------------------------------------ | -------------------------------------- | -------------------------- |
-| The failure is                                   | one record of 34 text lines | one JSON line          | two JSON lines, level 50 and `request errored` at 30 | the same                        | one JSON line                        | one JSON line                          | nvl-t484, t493, t495       |
-| The names and messages of the three errors       | yes                         | yes, nested as `cause` | the messages joined into one, the names in the stack | the same                        | yes, inside one inspected text       | yes, `error` and `causes`              | nvl-t485, t493, t496, t501 |
-| The frames of the store and the service          | yes                         | yes, a stack per error | yes, one stack                                       | the same                        | yes, in the text                     | yes, one stack                         | nvl-t485, t493, t496       |
-| `code`, `errno`, `syscall` of the root error     | yes                         | yes                    | no, the message only                                 | the same                        | yes, in the text                     | yes, `fields` of its `causes` entry    | nvl-t485, t493, t496, t501 |
-| The params of the service's error (the order id) | yes                         | no                     | yes                                                  | yes                             | yes, in the text                     | yes                                    | nvl-t486, t493, t496       |
-| The params of the store's error                  | yes                         | no                     | no                                                   | no                              | yes, in the text                     | yes                                    | nvl-t486, t493, t496, t501 |
-| The handler                                      | a frame of the stack        | a frame of the stack   | no                                                   | no                              | `handler`                            | `fields.target`, `code.function.name`  | nvl-t487, t494, t495, t501 |
-| The method and the path                          | no                          | no                     | yes, the URL with its query                          | the method; the URL is redacted | the method                           | the method, the path without its query | nvl-t487, t494, t495, t499 |
-| The route as its template                        | no                          | no                     | no                                                   | no                              | `/orders/:orderId/checkout`          | `/orders/:orderId/checkout`            | nvl-t487, t495, t501       |
-| The caller's `Correlation-Id`                    | no                          | no                     | among the logged headers; `req.id` is a counter      | `req.id`                        | `correlation`                        | `context.correlationId`                | nvl-t488, t494, t495, t499 |
-| An id when the caller sent none                  | no                          | no                     | the counter: 1, 2, … from the start of the process   | a UUID                          | a UUID                               | a UUID                                 | nvl-t489, t495, t499, t501 |
-| The id on the service's own line                 | no                          | no                     | the counter                                          | yes                             | no                                   | yes                                    | nvl-t482, t488, t493, t499 |
-| An id of 2,000 characters, or with `"` and `<`   | no id                       | no id                  | no id                                                | taken as it is                  | taken as it is                       | replaced by a new UUID                 | nvl-t500, t501             |
-| The two emails                                   | clear, in the params        | not logged (no params) | clear: URL, query and params, in all three lines     | `[Redacted]` at the four paths  | clear, inside a text no path reaches | masked: `a***@velo.example`            | nvl-t486, t493, t497, t499 |
-| The cause forgotten in the service               | the service's error only    | the same               | the same                                             | the same                        | the same                             | the service's error only               | nvl-t491, t494, t498, t501 |
-| The failure thrown as an HTTP error of 500, 503  | **not logged**              | **not logged**         | one line at level 30 (`info`), none at 50            | the same                        | logged                               | logged at `error`, with the chain      | nvl-t492, t494, t498, t501 |
+| What the reader of the 500 needs                 | NestJS, default             | NestJS, `json: true`     | nestjs-pino                                          | nestjs-pino, tuned              | nestjs-cls and a filter              | Leyyo                                  | Test                       |
+| ------------------------------------------------ | --------------------------- | ------------------------ | ---------------------------------------------------- | ------------------------------- | ------------------------------------ | -------------------------------------- | -------------------------- |
+| The failure is                                   | one record of 34 text lines | one JSON line            | two JSON lines, level 50 and `request errored` at 30 | the same                        | one JSON line                        | one JSON line                          | nvl-t484, t493, t495       |
+| The names and messages of the three errors       | yes                         | yes, nested as `cause`   | the messages joined into one, the names in the stack | the same                        | yes, inside one inspected text       | yes, `error` and `causes`              | nvl-t485, t493, t496, t501 |
+| The frames of the store and the service          | yes                         | yes, a stack per error   | yes, one stack                                       | the same                        | yes, in the text                     | yes, one stack                         | nvl-t485, t493, t496       |
+| `code`, `errno`, `syscall` of the root error     | yes                         | yes                      | no, the message only                                 | the same                        | yes, in the text                     | yes, `fields` of its `causes` entry    | nvl-t485, t493, t496, t501 |
+| The params of the service's error (the order id) | yes                         | no                       | yes                                                  | yes                             | yes, in the text                     | yes                                    | nvl-t486, t493, t496       |
+| The params of the store's error                  | yes                         | no                       | no                                                   | no                              | yes, in the text                     | yes                                    | nvl-t486, t493, t496, t501 |
+| The handler                                      | no (12.7; 12.6: a frame)    | no (12.7; 12.6: a frame) | no                                                   | no                              | `handler`                            | `fields.target`, `code.function.name`  | nvl-t487, t494, t495, t501 |
+| The method and the path                          | no                          | no                       | yes, the URL with its query                          | the method; the URL is redacted | the method                           | the method, the path without its query | nvl-t487, t494, t495, t499 |
+| The route as its template                        | no                          | no                       | no                                                   | no                              | `/orders/:orderId/checkout`          | `/orders/:orderId/checkout`            | nvl-t487, t495, t501       |
+| The caller's `Correlation-Id`                    | no                          | no                       | among the logged headers; `req.id` is a counter      | `req.id`                        | `correlation`                        | `context.correlationId`                | nvl-t488, t494, t495, t499 |
+| An id when the caller sent none                  | no                          | no                       | the counter: 1, 2, … from the start of the process   | a UUID                          | a UUID                               | a UUID                                 | nvl-t489, t495, t499, t501 |
+| The id on the service's own line                 | no                          | no                       | the counter                                          | yes                             | no                                   | yes                                    | nvl-t482, t488, t493, t499 |
+| An id of 2,000 characters, or with `"` and `<`   | no id                       | no id                    | no id                                                | taken as it is                  | taken as it is                       | replaced by a new UUID                 | nvl-t500, t501             |
+| The two emails                                   | clear, in the params        | not logged (no params)   | clear: URL, query and params, in all three lines     | `[Redacted]` at the four paths  | clear, inside a text no path reaches | masked: `a***@velo.example`            | nvl-t486, t493, t497, t499 |
+| The cause forgotten in the service               | the service's error only    | the same                 | the same                                             | the same                        | the same                             | the service's error only               | nvl-t491, t494, t498, t501 |
+| The failure thrown as an HTTP error of 500, 503  | **not logged**              | **not logged**           | one line at level 30 (`info`), none at 50            | the same                        | logged                               | logged at `error`, with the chain      | nvl-t492, t494, t498, t501 |
 
 ## What the caller gets
 
@@ -110,7 +110,8 @@ NestJS, default: one call of the logger, 34 lines (shortened here), as Node.js i
 ```text
 [Nest] 54175  - 12/03/2026, 8:57:56 PM   ERROR [ExceptionsHandler] CheckoutFailedError: Checkout failed
     at OrderService.place (…/dist/orders/order.service.js:28:19)
-    at async OrdersController.checkout (…/@nestjs/core/router/router-proxy.js:6:17) {
+    at async file:///…/@nestjs/core/router/router-execution-context.js:135:66
+    at async file:///…/@nestjs/core/router/router-proxy.js:6:17 {
   params: {
     orderId: 'o-1001',
     notify: 'grace@velo.example',
@@ -203,8 +204,10 @@ Correlation-Id: nvl-corr-482
   included (nvl-t485, nvl-t486).
 - **Which request it was is another matter.** The record of the default logger and the line of
   `json: true` have no method, no path, no route and no id: two failing checkouts differ only in
-  their time (nvl-t487, nvl-t490, nvl-t494). The handler is there as the last frame of the stack,
-  `at async OrdersController.checkout (…router-proxy.js)`. Leyyo's line names the handler, the
+  their time (nvl-t487, nvl-t490, nvl-t494). Up to NestJS 12.6 the handler was there as the last
+  frame of the stack, `at async OrdersController.checkout (…router-proxy.js)`; the router proxy of
+  12.7 is an anonymous function, so the stack names no handler at all, only the service that threw
+  and two files of NestJS (measured 2026-12-25 on 12.7.6). Leyyo's line names the handler, the
   method, the route as its template, the path without its query, and the id of the call
   (nvl-t487, nvl-t488).
 - **The correlation id costs nothing on Leyyo and is not there on NestJS.** Leyyo reads

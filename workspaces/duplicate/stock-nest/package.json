@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-duplicate-stock-nest",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Two framework copies: the stock package of another team on @nestjs/common",
   "keywords": [
@@ -35,7 +35,7 @@
     "x:type": "tsc --noEmit"
   },
   "dependencies": {
-    "@nestjs/common": "^12.6.3"
+    "@nestjs/common": "^12.7.6"
   },
   "exports": {
     ".": {

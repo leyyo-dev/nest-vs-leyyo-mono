@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-history-nest",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "The history of a record: the NestJS applications of the topic",
   "keywords": [
@@ -42,11 +42,11 @@
   "dependencies": {
     "@leyyo/nest-vs-leyyo-shared": "*",
     "@nest-toolbox/typeorm-audit-log": "^1.8.3",
-    "@nestjs/common": "^12.6.3",
-    "@nestjs/core": "^12.6.3",
-    "@nestjs/jwt": "^12.0.5",
-    "@nestjs/platform-express": "^12.6.3",
-    "@nestjs/typeorm": "^12.0.3",
+    "@nestjs/common": "^12.7.6",
+    "@nestjs/core": "^12.7.6",
+    "@nestjs/jwt": "^12.0.6",
+    "@nestjs/platform-express": "^12.7.6",
+    "@nestjs/typeorm": "^12.0.4",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.15.1",
     "nestjs-cls": "^7.1.0",

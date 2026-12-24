@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-messaging-nest",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "private": true,
   "description": "Messaging on Kafka: the NestJS application of the topic",
   "keywords": [
@@ -38,10 +38,10 @@
   },
   "dependencies": {
     "@leyyo/nest-vs-leyyo-shared": "*",
-    "@nestjs/common": "^12.6.3",
-    "@nestjs/core": "^12.6.3",
-    "@nestjs/microservices": "^12.6.3",
-    "@nestjs/platform-express": "^12.6.3",
+    "@nestjs/common": "^12.7.6",
+    "@nestjs/core": "^12.7.6",
+    "@nestjs/microservices": "^12.7.6",
+    "@nestjs/platform-express": "^12.7.6",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.15.1",
     "kafkajs": "^2.2.4",

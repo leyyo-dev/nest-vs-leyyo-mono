@@ -26,6 +26,8 @@ names): Node.js 24.22.1, TypeScript 6.0.3; `@leyyo/core` 2.0.216, `@leyyo/server
 `@nestjs/cli` 12.0.15, `@nestjs/mapped-types` 12.0.1, class-validator 0.15.1, class-transformer
 0.5.1, `@swc/core` 1.16.22, `@swc/cli` 0.8.2.
 
+Re-tested 2026-12-25 on the NestJS side: `@nestjs/common`, `@nestjs/core` and `@nestjs/platform-express` 12.7.6, `@nestjs/cli` 12.1.0. With `deleteOutDir: false` the second `nest build` writes the same files again as on 12.0. npm now installs `@nestjs/cli` below `build-cost/nest` and not at the root, so the suite looks a command up as `npm exec` does: in the application's `node_modules/.bin` first, then in the repository's. The measured tables below are still those of 2026-12-04.
+
 ## The application
 
 N feature areas of the Velo shop (bikes, rentals, riders, ... twenty nouns, then `bike2`,

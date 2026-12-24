@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-shared",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "private": true,
   "description": "What the topics of nest-vs-leyyo-mono share: the Velo shop data, the NestJS bootstrap and the process helpers of the scenario suites",
   "keywords": [
@@ -52,8 +52,8 @@
     "x:type": "tsc --noEmit"
   },
   "peerDependencies": {
-    "@nestjs/common": "^12.6.3",
-    "@nestjs/core": "^12.6.3"
+    "@nestjs/common": "^12.7.6",
+    "@nestjs/core": "^12.7.6"
   },
   "peerDependenciesMeta": {
     "@nestjs/common": {
@@ -64,7 +64,7 @@
     }
   },
   "devDependencies": {
-    "@nestjs/common": "^12.6.3",
-    "@nestjs/core": "^12.6.3"
+    "@nestjs/common": "^12.7.6",
+    "@nestjs/core": "^12.7.6"
   }
 }

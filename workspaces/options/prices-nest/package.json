@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-options-prices-nest",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Module options: the price list of another team on @nestjs/common, a ConfigurableModuleBuilder module",
   "keywords": [
@@ -35,7 +35,7 @@
     "x:type": "tsc --noEmit"
   },
   "dependencies": {
-    "@nestjs/common": "^12.6.3"
+    "@nestjs/common": "^12.7.6"
   },
   "exports": {
     ".": {

@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-hung-downstream-nest",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "A downstream service that hangs: the NestJS application of the topic",
   "keywords": [
@@ -37,10 +37,10 @@
   },
   "dependencies": {
     "@leyyo/nest-vs-leyyo-shared": "*",
-    "@nestjs/axios": "^12.0.2",
-    "@nestjs/common": "^12.6.3",
-    "@nestjs/core": "^12.6.3",
-    "@nestjs/platform-express": "^12.6.3",
+    "@nestjs/axios": "^12.0.3",
+    "@nestjs/common": "^12.7.6",
+    "@nestjs/core": "^12.7.6",
+    "@nestjs/platform-express": "^12.7.6",
     "axios": "^1.22.0",
     "axios-retry": "^4.5.0",
     "class-transformer": "^0.5.1",

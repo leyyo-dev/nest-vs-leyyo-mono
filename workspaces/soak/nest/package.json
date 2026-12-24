@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-soak-nest",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "A soak test: the NestJS application of the topic",
   "keywords": [
@@ -37,10 +37,10 @@
   },
   "dependencies": {
     "@leyyo/nest-vs-leyyo-shared": "*",
-    "@nestjs/common": "^12.6.3",
-    "@nestjs/core": "^12.6.3",
-    "@nestjs/platform-express": "^12.6.3",
-    "@nestjs/platform-fastify": "^12.6.3",
+    "@nestjs/common": "^12.7.6",
+    "@nestjs/core": "^12.7.6",
+    "@nestjs/platform-express": "^12.7.6",
+    "@nestjs/platform-fastify": "^12.7.6",
     "@nestjs/throttler": "^6.8.0",
     "@prometheus-io/client": "^0.16.1",
     "@willsoto/nestjs-prometheus": "^7.0.0",

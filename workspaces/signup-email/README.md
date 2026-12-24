@@ -37,6 +37,10 @@ class-validator 0.14.4 (see "Installing"); `@leyyo/core` 2.0.194, `@leyyo/server
 `@leyyo/i18n-locale` 2.0.18, `@leyyo/sql` 2.0.41 with `@leyyo/sql-postgres` 2.0.33; the schema step
 of nvl-t620 runs on `@leyyo/cli` 2.0.120.
 
+Run again on the NestJS side (2026-12-25, nvl-1065): `@nestjs/core` and `@nestjs/common` 12.7.6,
+`@nestjs/outbox`, `@nestjs/mail` and `@nestjs/i18n` 1.0.1 (the first stable versions),
+`@nestjs/typeorm` 12.0.4, class-validator 0.15.1.
+
 Three answers of the Leyyo rows changed with the packages of 2026-12-10, after the first run of
 that day (`@leyyo/queue` 2.0.70, `@leyyo/outbox` 2.0.2, `@leyyo/template` 2.0.17): a missing text
 is warned about since `@leyyo/template` 2.0.18 (nvl-t605, nvl-t606), a refused address ends its
@@ -336,9 +340,11 @@ classes, which are rows of their own.
 
 ## Installing
 
-`@nestjs/i18n` 0.0.3 has the optional peer `class-validator ^0.14.0`; the repository uses
+Since `@nestjs/i18n` 1.0.1 (peer `^0.14.0 || ^0.15.0`) the NestJS application uses
+class-validator 0.15.1 like the rest of the repository (2026-12-25). Up to 0.0.3:
+`@nestjs/i18n` 0.0.3 had the optional peer `class-validator ^0.14.0`; the repository uses
 class-validator 0.15.1, and `npm install` stopped with `ERESOLVE`. The NestJS application of this
-topic therefore depends on class-validator `^0.14.4`, a copy of its own.
+topic therefore depended on class-validator `^0.14.4`, a copy of its own.
 
 ## Where NestJS is ahead or equal
 
