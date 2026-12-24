@@ -300,6 +300,8 @@ describe.skipIf(BROKERS === undefined || HOST === undefined)('context', () => {
         'orders.kafka': 'event',
         // Since `@leyyo/queue` 2.0.74 a queue job runs in a context of its own kind.
         'orders.queue': 'queue',
+        // Since `@leyyo/scheduler` of 2026-12-16 `trigger` keeps the context of its call.
+        'orders.scheduled': 'cron',
         'orders.scheduled-with-id': 'cron',
         'orders.scheduled-command': 'cron',
       });
@@ -368,22 +370,11 @@ describe.skipIf(BROKERS === undefined || HOST === undefined)('context', () => {
       }
     });
 
-    test('[nvl-t736] Leyyo: a run started with `scheduler.trigger` has an id of its own; with `{ correlationId }` or `scheduler.commands.trigger` it has the id of the call', () => {
-      const { order: step, ordersOutput } = of('leyyo');
-      const own = at(step, 'orders.scheduled').correlationId ?? '';
-      assert.match(own, UUID);
-      assert.notEqual(own, 'nvl-corr-leyyo');
+    test('[nvl-t736] Leyyo: a run started with `scheduler.trigger`, with `{ correlationId }` or with `scheduler.commands.trigger` has the id of the call (`trigger` alone since `@leyyo/scheduler` of 2026-12-16)', () => {
+      const { order: step } = of('leyyo');
+      assert.equal(at(step, 'orders.scheduled').correlationId, 'nvl-corr-leyyo');
       assert.equal(at(step, 'orders.scheduled-with-id').correlationId, 'nvl-corr-leyyo');
       assert.equal(at(step, 'orders.scheduled-command').correlationId, 'nvl-corr-leyyo');
-      // The id of the run is its run id, and the `run finished` line of the call names it.
-      const finished = ordersOutput
-        .split('\n')
-        .filter((line) => line.includes('"message":"run finished"') && line.includes(own))
-        .map((line) => JSON.parse(line) as { context: { correlationId: string } });
-      assert.deepEqual(
-        finished.map((line) => line.context.correlationId),
-        ['nvl-corr-leyyo'],
-      );
     });
 
     test('[nvl-t737] NestJS: the timeout the call plans has the id, the caller and the language, by its closure as documented and from the store with nestjs-cls', () => {
@@ -643,7 +634,7 @@ describe.skipIf(BROKERS === undefined || HOST === undefined)('context', () => {
       assert.deepEqual(callers('cls'), ['orders.scheduled', 'orders.service']);
     });
 
-    test('[nvl-t754] Leyyo as started: the language of the caller stops at service A; every later hop runs in `en`', () => {
+    test('[nvl-t754] Leyyo as started: the language of the caller stops at service A, and its scheduled runs keep it; every hop to another service runs in `en`', () => {
       const step = of('leyyo').order;
       const languages = Object.fromEntries(
         [...step.orders, ...step.stock].map((s) => [s.hop, s.language]),
@@ -654,13 +645,13 @@ describe.skipIf(BROKERS === undefined || HOST === undefined)('context', () => {
         'stock.grpc': 'en',
         'orders.kafka': 'en',
         'orders.queue': 'en',
-        'orders.scheduled': 'en',
-        'orders.scheduled-with-id': 'en',
-        'orders.scheduled-command': 'en',
+        'orders.scheduled': 'tr',
+        'orders.scheduled-with-id': 'tr',
+        'orders.scheduled-command': 'tr',
       });
     });
 
-    test('[nvl-t755] Leyyo with two settings: the language reaches HTTP, gRPC, Kafka and the queue; the scheduled runs stay `en`', () => {
+    test('[nvl-t755] Leyyo with two settings: the language reaches HTTP, gRPC, Kafka, the queue and the scheduled runs', () => {
       assert.ok(trusted, 'the trusted pair did not run');
       const languages = Object.fromEntries(
         [...trusted.orders, ...trusted.stock].map((s) => [s.hop, s.language]),
@@ -671,9 +662,9 @@ describe.skipIf(BROKERS === undefined || HOST === undefined)('context', () => {
         'stock.grpc': 'tr',
         'orders.kafka': 'tr',
         'orders.queue': 'tr',
-        'orders.scheduled': 'en',
-        'orders.scheduled-with-id': 'en',
-        'orders.scheduled-command': 'en',
+        'orders.scheduled': 'tr',
+        'orders.scheduled-with-id': 'tr',
+        'orders.scheduled-command': 'tr',
       });
       assert.deepEqual(
         [...trusted.orders, ...trusted.stock].filter((s) => s.caller !== undefined).length,

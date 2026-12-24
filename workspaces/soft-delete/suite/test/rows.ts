@@ -54,6 +54,7 @@ const leyyoRow = (app: ShopApp): Row => ({
     ),
   patch: (id, body) => app.send({ method: 'PATCH', path: `/bikes/${id}`, body }),
   remove: (id, user) => app.send({ method: 'DELETE', path: `/bikes/${id}`, headers: userOf(user) }),
+  // The route of the restore until `@leyyo/entity` 2.0.136; gone since (prd.11.5).
   restore: (id, user) =>
     app.send({ method: 'POST', path: `/bikes/${id}/recover`, headers: userOf(user) }),
 });

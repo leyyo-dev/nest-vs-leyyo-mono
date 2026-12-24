@@ -162,16 +162,18 @@ const fieldsOf = (reply: Reply): Json => {
 const A_PUT = { model: 'Corvelli', stock: 4, price: 900 };
 const B_PUT = { model: 'Corvelli', stock: 5, price: 950 };
 
-const revisionPrecondition = (id: string): Json => ({
+/** `revision` is the one the record is at (in the params since `@leyyo/entity` of 2026-12-24). */
+const revisionPrecondition = (id: string, revision: number): Json => ({
   name: 'leyyo.entity.http.RevisionPreconditionError',
   message: `velo.shop.Bike ${id} is not at the revision If-Match names`,
-  params: { entity: 'velo.shop.Bike', id },
+  params: { entity: 'velo.shop.Bike', id, revision },
   status: 412,
 });
-const revisionConflict = (id: string): Json => ({
+/** `revision` is left out where the write named none (a conflict of the store's own retry). */
+const revisionConflict = (id: string, revision?: number): Json => ({
   name: 'leyyo.entity.RevisionConflictError',
   message: `velo.shop.Bike ${id} changed since it was read`,
-  params: { entity: 'velo.shop.Bike', id },
+  params: { entity: 'velo.shop.Bike', id, ...(revision === undefined ? {} : { revision }) },
   status: 409,
 });
 const revisionRequired = (id: string): Json => ({
@@ -304,7 +306,7 @@ describe.skipIf(HOST === undefined)('a lost update on PostgreSQL', () => {
     );
 
     test(
-      '[nvl-t706] Leyyo entity routes without If-Match and without ?revision: both PUTs answer 200 and the first change is gone; a _revision in the body is dropped, not compared. On routes of EntityApi(Bike, { requireRevision: true }) the same PUT, a PATCH, a DELETE and an If-Match: * are 428 RevisionRequiredError and write nothing; a stale revision is 409 or 412 and the one that was read passes',
+      '[nvl-t706] Leyyo entity routes without If-Match and without ?revision: both PUTs answer 200 and the first change is gone; a stale _revision in the body is a 409 RevisionConflictError since `@leyyo/entity-http` of 2026-12-24 (it was dropped, not compared, before) and the current one passes. On routes of EntityApi(Bike, { requireRevision: true }) the same PUT, a PATCH, a DELETE and an If-Match: * are 428 RevisionRequiredError and write nothing; a stale revision is 409 or 412 and the one that was read passes',
       async () => {
         const { id } = await seedEntity();
         const path = `/entity/bikes/${id}`;
@@ -312,8 +314,12 @@ describe.skipIf(HOST === undefined)('a lost update on PostgreSQL', () => {
         const second = await call(leyyo, 'PUT', path, B_PUT);
         assert.deepEqual([first.status, second.status], [200, 200]);
         assert.deepEqual(fieldsOf(await entityOf(id)), { stock: 5, price: 950, revision: 3 });
-        // The client sends back the record it read at revision 1: written at revision 3.
-        const third = await call(leyyo, 'PUT', path, { ...A_PUT, _revision: 1 });
+        // The client sends back the record it read at revision 1: refused, the bike stays at 3.
+        const stale = await call(leyyo, 'PUT', path, { ...A_PUT, _revision: 1 });
+        assert.deepEqual(stable(stale), revisionConflict(id, 3));
+        assert.deepEqual(fieldsOf(await entityOf(id)), { stock: 5, price: 950, revision: 3 });
+        // With the revision it is at, the same body is written at revision 4.
+        const third = await call(leyyo, 'PUT', path, { ...A_PUT, _revision: 3 });
         assert.equal(third.status, 200);
         assert.deepEqual(fieldsOf(third), { stock: 4, price: 900, revision: 4 });
 
@@ -321,7 +327,6 @@ describe.skipIf(HOST === undefined)('a lost update on PostgreSQL', () => {
         const strict = `/strict/bikes/${id}`;
         for (const [method, body, headers] of [
           ['PUT', B_PUT, {}],
-          ['PUT', { ...B_PUT, _revision: 4 }, {}],
           ['PATCH', { price: 950 }, {}],
           ['PATCH', { price: 950 }, { 'If-Match': '*' }],
           ['DELETE', undefined, {}],
@@ -332,9 +337,13 @@ describe.skipIf(HOST === undefined)('a lost update on PostgreSQL', () => {
           assert.equal(refused.etag, null);
         }
         const staleQuery = await call(leyyo, 'PATCH', `${strict}?revision=1`, { price: 950 });
-        assert.deepEqual(stable(staleQuery), revisionConflict(id));
+        assert.deepEqual(stable(staleQuery), revisionConflict(id, 4));
         const staleTag = await call(leyyo, 'PUT', strict, B_PUT, { 'If-Match': '"rev-1"' });
-        assert.deepEqual(stable(staleTag), revisionPrecondition(id));
+        assert.deepEqual(stable(staleTag), revisionPrecondition(id, 4));
+        // A stale `_revision` in the body is a condition like `?revision` (it was taken for no
+        // revision, a 428, before `@leyyo/entity-http` of 2026-12-24).
+        const staleBody = await call(leyyo, 'PUT', strict, { ...B_PUT, _revision: 1 });
+        assert.deepEqual(stable(staleBody), revisionConflict(id, 4));
         assert.deepEqual(fieldsOf(await entityOf(id)), { stock: 4, price: 900, revision: 4 });
         const named = await call(leyyo, 'PATCH', `${strict}?revision=4`, { price: 950 });
         assert.equal(named.status, 200);
@@ -346,7 +355,7 @@ describe.skipIf(HOST === undefined)('a lost update on PostgreSQL', () => {
     );
 
     test(
-      '[nvl-t707] Leyyo entity routes with the revision of the client: a stale If-Match is 412 RevisionPreconditionError, a stale ?revision is 409 RevisionConflictError (PUT and PATCH), nothing is written, and neither answer names the current revision',
+      '[nvl-t707] Leyyo entity routes with the revision of the client: a stale If-Match is 412 RevisionPreconditionError, a stale ?revision is 409 RevisionConflictError (PUT and PATCH), nothing is written, and both answers name the current revision (in the params, the 412 also as its ETag; neither did before `@leyyo/entity-http` of 2026-12-24)',
       async () => {
         const { id, etag } = await seedEntity();
         const path = `/entity/bikes/${id}`;
@@ -359,24 +368,21 @@ describe.skipIf(HOST === undefined)('a lost update on PostgreSQL', () => {
 
         const stale = await call(leyyo, 'PUT', path, B_PUT, { 'If-Match': etag });
         assert.equal(stale.status, 412);
-        assert.deepEqual(stable(stale), revisionPrecondition(id));
-        assert.equal(stale.etag, null);
+        assert.deepEqual(stable(stale), revisionPrecondition(id, 2));
+        // The answer names the revision the record is at, in its params and as its ETag.
+        assert.equal(stale.etag, '"rev-2"');
 
         const byQuery = await call(leyyo, 'PUT', `${path}?revision=1`, B_PUT);
         assert.equal(byQuery.status, 409);
-        assert.deepEqual(stable(byQuery), revisionConflict(id));
+        assert.deepEqual(stable(byQuery), revisionConflict(id, 2));
         const patch = await call(leyyo, 'PATCH', `${path}?revision=1`, { price: 950 });
         assert.equal(patch.status, 409);
-        assert.deepEqual(stable(patch), revisionConflict(id));
+        assert.deepEqual(stable(patch), revisionConflict(id, 2));
         // A weak tag of the current revision is refused too: If-Match compares strongly.
         const weak = await call(leyyo, 'PUT', path, B_PUT, { 'If-Match': 'W/"rev-2"' });
         assert.equal(weak.status, 412);
 
         assert.deepEqual(fieldsOf(await entityOf(id)), { stock: 4, price: 900, revision: 2 });
-        assert.doesNotMatch(
-          JSON.stringify([stale.body, byQuery.body]),
-          /rev-2|"revision"|"current"/,
-        );
         // With the revision read again the write of the second client passes.
         const again = await call(
           leyyo,
@@ -459,7 +465,7 @@ describe.skipIf(HOST === undefined)('a lost update on PostgreSQL', () => {
           'If-Match': entity.etag,
         });
         assert.equal(refused.status, 412);
-        assert.deepEqual(stable(refused), revisionPrecondition(entity.id));
+        assert.deepEqual(stable(refused), revisionPrecondition(entity.id, 2));
         assert.equal((await entityOf(entity.id)).status, 200);
         const removed = await call(leyyo, 'DELETE', `/entity/bikes/${entity.id}`, undefined, {
           'If-Match': '"rev-2"',
@@ -510,7 +516,7 @@ describe.skipIf(HOST === undefined)('a lost update on PostgreSQL', () => {
         const from = leyyo.output.length;
         const stale = await call(leyyo, 'DELETE', `/entity/bikes/${id}?revision=1`);
         assert.equal(stale.status, 409);
-        assert.deepEqual(stable(stale), revisionConflict(id));
+        assert.deepEqual(stable(stale), revisionConflict(id, 2));
         assert.deepEqual(fieldsOf(await entityOf(id)), { stock: 5, price: 950, revision: 2 });
         assert.doesNotMatch(leyyo.output.slice(from), /undeclared input fields were dropped/);
 
@@ -635,7 +641,7 @@ describe.skipIf(HOST === undefined)('a lost update on PostgreSQL', () => {
           const second = call(leyyo, 'POST', `/entity/bikes/${id}/${route}`);
           const replies = await Promise.all([first, second]);
           if (replies[1].status === 409) {
-            assert.deepEqual(stable(replies[1]), revisionConflict(id));
+            assert.deepEqual(stable(replies[1]), revisionConflict(id, 2));
           }
           return {
             statuses: replies.map((r) => r.status),

@@ -1,6 +1,5 @@
 // Part B on Leyyo: the text server tells a process what changed through its webhook, and the
 // process reads those texts again.
-import { spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, test } from 'vitest';
 import { strict as assert } from 'node:assert';
@@ -198,27 +197,28 @@ describe('texts changed through the webhook of the text server: Leyyo', () => {
 });
 
 describe('the text webhook next to @leyyo/security: Leyyo', () => {
-  // The entry point stops before it listens, so it is run to its end here.
   test(
-    '[nvl-t291] Leyyo: with @leyyo/security loaded for one @Public() route, the webhook of the README stops the start: its @VerifyWebhook is taken for a rule that needs @Authenticate',
-    () => {
-      const exit = spawnSync(process.execPath, ['dist/with-security.main.js'], {
-        cwd: apps.folderOf('leyyo'),
-        env: {
-          ...process.env,
-          DEPLOY_ENV: 'staging',
-          TEXTS_WEBHOOK_SECRET: webhookSignature.createSecret(),
-        },
-        encoding: 'utf8',
-        timeout: 20_000,
+    '[nvl-t291] Leyyo: with @leyyo/security loaded for one @Public() route, the webhook of the README starts (since @leyyo/security 2.0.49; before, its @VerifyWebhook was taken for a rule that needs @Authenticate and stopped the start)',
+    async () => {
+      const hook = await HookServer.start();
+      const text = await TextServer.start();
+      const app = await apps.start('leyyo', 'with-security.main', {
+        DEPLOY_ENV: 'staging',
+        PRJ_POD: 'pod-c',
+        PRJ_HOOK_SERVER_URL: hook.urlOf('pod-c'),
+        PRJ_HOOK_POLL_MS: '150',
+        HUB_VERIFY_KEY: hook.verifyKey,
+        TEXTS_SERVER_URL: text.url,
+        TEXTS_WEBHOOK_SECRET: text.secret,
       });
-      const output = `${exit.stdout}${exit.stderr}`;
-      assert.equal(exit.status, 1);
-      assert.match(output, /"message":"application start failed"/);
-      assert.match(
-        output,
-        /"code":"leyyo\.security\.auth\.no-authentication","where":"TextChangeController".*"message":"TextChangeController checks the caller but does not authenticate the caller","params":\{"where":"TextChangeController","rule":"leyyo\.webhook\.receiver\.VerifyWebhook"/,
-      );
+      try {
+        const output = await app.outputMatching(/"message":"application started"/);
+        assert.doesNotMatch(output, /leyyo\.security\.auth\.no-authentication/);
+      } finally {
+        await app.stop();
+        await text.stop();
+        await hook.stop();
+      }
     },
     TEST_TIMEOUT_MS,
   );

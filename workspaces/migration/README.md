@@ -40,8 +40,10 @@ every test passed as before.
 | The shortcut            | `synchronize: true`, which the documentation shows in its first example and warns not to use in production                      | none                                                                                                                        |
 
 What exists on the Leyyo side and what does not, plainly: there is the engine with its history,
-checksums, lock and transactions, the task and the setting for the start. There is no generator
-(no kind of `leyyo generate` writes a migration, nvl-t666), no `down` and no task that goes back
+checksums, lock and transactions, the task and the setting for the start. There is no generator of
+the statements (since `@leyyo/cli` 2.0.167 `leyyo generate migration` names the next file of a
+connection, `src/assets/migrations/{tech}/{connection}/V{n}__{name}.sql`, and its statements are
+still written by hand; nvl-t666), no `down` and no task that goes back
 (nvl-t671), no command that lists what is pending or checks a schema against the code, and nothing
 like `synchronize`. The READMEs of leyyo/orm-mono (`@leyyo/orm-typeorm` and its siblings) say
 nothing about migrations; a team on one of those ORMs uses the ORM's own tool.
@@ -170,8 +172,10 @@ database main could not run the statement (transaction)` and the cause, and the 
    `--check`, `migration:show` and `migration:revert`.
 3. **`leyyo migrate` in the application's own folder of a monorepo** (nvl-t679) stops with
    `leyyo.cli.start.which-app`: `Several applications; pick one with -w: leyyo, nest, suite,
-leyyo, nest, suite, ...`, and its fix reads `Name one with -w: leyyo run -w leyyo.`, a short
-   name that many workspaces of this repository share; the full package name works.
+leyyo, nest, suite, ...`. Up to `@leyyo/cli` 2.0.166 its fix read `Name one with -w: leyyo run
+-w leyyo.`, a short name that many workspaces of this repository share; since 2.0.167 it names
+   a full package name (`leyyo run -w @leyyo/nest-vs-leyyo-validation-leyyo.`), the first of the
+   list, not the application of the folder it was typed in.
 4. **Fixed in the README of `@leyyo/sql-migrate` 2.0.18: it says that the application imports
    the package** ("The tasks and the start switches exist once the application imports the
    package", with `import '@leyyo/sql-migrate';` in `src/main.ts` for an application whose steps

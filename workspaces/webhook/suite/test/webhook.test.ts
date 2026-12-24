@@ -160,15 +160,18 @@ describe('webhook signatures', () => {
   );
 
   test(
-    '[nvl-t1005] Leyyo with @leyyo/security loaded and @Public() next to @VerifyWebhook, as the README of @leyyo/webhook-receiver says: the application does not start (leyyo.security.auth.no-authentication, the rule leyyo.webhook.receiver.VerifyWebhook), as nvl-t291 found for the text webhook; NestJS has no such check',
+    '[nvl-t1005] Leyyo with @leyyo/security loaded and @Public() next to @VerifyWebhook, as the README of @leyyo/webhook-receiver says: the application starts and a signed push is a 204, a forged one a 401 (since @leyyo/security 2.0.49; before, the start failed with leyyo.security.auth.no-authentication, as nvl-t291 found for the text webhook); NestJS has no such check',
     async () => {
-      // `exit` passes the environment of the suite; the secret is read before the check.
-      process.env['HOOKS_GITHUB_SECRET'] = SECRET;
-      const exit = await apps.exit('leyyo', 'with-security.main');
-      assert.notEqual(exit.code, 0);
-      assert.match(exit.output, /"message":"application start failed"/);
-      assert.match(exit.output, /"code":"leyyo\.security\.auth\.no-authentication"/);
-      assert.match(exit.output, /"rule":"leyyo\.webhook\.receiver\.VerifyWebhook"/);
+      const secured = await apps.start('leyyo', 'with-security.main', ENV);
+      try {
+        assert.doesNotMatch(secured.output, /leyyo\.security\.auth\.no-authentication/);
+        const signed = await deliver(secured, '/hooks/github', PRETTY, signatureOf(PRETTY));
+        assert.equal(signed.status, 204);
+        const forged = await deliver(secured, '/hooks/github', PRETTY, signatureOf(PRETTY, 'x'));
+        assert.equal(forged.status, 401);
+      } finally {
+        await secured.stop();
+      }
     },
     TEST_TIMEOUT_MS,
   );

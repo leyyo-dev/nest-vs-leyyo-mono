@@ -224,14 +224,14 @@ Inside a string nothing is completed on either side, and a misspelled string is 
 Leyyo ships a tsserver plugin, `@leyyo/cli-ts`: one line in `compilerOptions.plugins`, loaded by
 tsserver itself, so it is measured here (nvl-t538):
 
-| With the plugin                                               | Answer                                                                                   |
-| ------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `@Config(FQN, { prefix: '…' })`                               | `SHOP`                                                                                   |
-| `@Fqn('…')` on `Extra`                                        | `velo.shop.Extra`                                                                        |
-| `FQN.of('…')` of the token                                    | `PRICE_LIST`, the name of the constant                                                   |
-| `@Fqn(FQN.of('AddOn'))` on `Extra`                            | warning 97000: `the FQN 'AddOn' does not end with the class name Extra (leyyo.fqn.name)` |
-| `@Field('…')`                                                 | nothing completed                                                                        |
-| `@Field('leyyo.core.Intger')`, `@Field('velo.shop.Extras[]')` | nothing underlined                                                                       |
+| With the plugin                                               | Answer                                                                                                                                                             |
+| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `@Config(FQN, { prefix: '…' })`                               | `SHOP`                                                                                                                                                             |
+| `@Fqn('…')` on `Extra`                                        | `velo.shop.Extra`                                                                                                                                                  |
+| `FQN.of('…')` of the token                                    | `PriceList` and `PRICE_LIST`, the names of the interface and of the constant (`PRICE_LIST` only before 2026-12-24)                                                 |
+| `@Fqn(FQN.of('AddOn'))` on `Extra`                            | warning 97000: `the FQN 'AddOn' does not end with the class name Extra (leyyo.fqn.name)`                                                                           |
+| `@Field('…')`                                                 | the built-in types, the core's and the application's FQNs (since `@leyyo/cli-ts` of 2026-12-24; nothing before)                                                    |
+| `@Field('leyyo.core.Intger')`, `@Field('velo.shop.Extras[]')` | error 97000: `the type 'leyyo.core.Intger' is not defined in leyyo.core (leyyo.type.name)`, the same for `velo.shop.Extras` (nothing underlined before 2026-12-24) |
 
 The documentation of NestJS names no tsserver plugin; its `@nestjs/swagger` plugin is one of the
 compiler (the `nest` CLI), not of the editor.
@@ -310,8 +310,8 @@ Lines without blanks and comments. The start of NestJS also uses the `bootstrap`
 2. `import type` of a class that a `@Field('…')` names compiles and builds; the start is refused
    with the same error (nvl-t535). The repository's lint rule asks for exactly this import: `All imports
 in the declaration are only used as types. Use \`import type\`` (`consistent-type-imports`).
-3. The type names of `@Field('…')` are neither completed nor checked in the editor, with or
-   without `@leyyo/cli-ts` (nvl-t537, nvl-t538).
+3. The type names of `@Field('…')` are neither completed nor checked in the editor without
+   `@leyyo/cli-ts` (nvl-t537); with it they are both since 2026-12-24 (nvl-t538).
 4. A renamed `@Path()` field leaves the route string behind; the start goes on with the warning
    `leyyo.server.route.param.unknown` and the route answers 500 (nvl-t533).
 5. A renamed config field moves the key of the environment (`SHOP_CURRENCY` to
@@ -320,7 +320,7 @@ in the declaration are only used as types. Use \`import type\`` (`consistent-typ
 6. Only `@Inject` is typed by target; the other decorators on a wrong target are not underlined
    (nvl-t539; the run is nvl-t107).
 7. In `FQN.of('…')` of `const PRICE_LIST = token<PriceList>(FQN.of(''))` the plugin offers
-   `PRICE_LIST` (nvl-t538).
+   `PriceList` and `PRICE_LIST` (`PRICE_LIST` only before 2026-12-24; nvl-t538).
 8. Lint: `container.provide(PRICE_LIST, { useClass: StaticPriceList })` fails
    `@typescript-eslint/no-unsafe-class-instance-assignment` (`This value is used where an instance
 of class \`StaticPriceList\` is expected, but was not created by its constructor`); the

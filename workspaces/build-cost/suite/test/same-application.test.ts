@@ -156,13 +156,10 @@ describe('the same application on both sides', () => {
         types: Record<string, unknown>;
         handlers: Record<string, unknown>;
       };
-      // The record interfaces the controllers answer with, and the handlers whose input or
-      // output the runtime has to know: five per area and the ping.
-      assert.deepEqual(Object.keys(records.types), [
-        'velo.shop.BikeRecord',
-        'velo.shop.RentalRecord',
-        'velo.shop.RiderRecord',
-      ]);
+      // The handlers whose input or output the runtime has to know: five per area and the ping.
+      // The record interfaces the services answer with are no longer kept (since `@leyyo/cli` of
+      // 2026-12-24); the contract of each route names its DTOs.
+      assert.deepEqual(Object.keys(records.types), []);
       assert.equal(Object.keys(records.handlers).length, 16);
       // No class is @Lazy(), so the lazy records stay the empty module of the scaffold.
       assert.equal(copy.text('leyyo', 'src/leyyo.lazy.gen.ts'), before);
@@ -199,7 +196,7 @@ describe('the same application on both sides', () => {
   );
 
   test(
-    '[nvl-t971] the output: Leyyo emits no declarations and adds its manifest, nest build on tsc emits declarations and leaves an incremental cache next to dist, SWC emits neither; the SWC build serves the same answers',
+    '[nvl-t971] the output: Leyyo emits no declarations and adds its manifest and its summary, nest build on tsc emits declarations and leaves an incremental cache next to dist, SWC emits neither; the SWC build serves the same answers',
     async () => {
       const [leyyoBuild, nestBuild] = await Promise.all([
         copy.npm('leyyo', 'build'),
@@ -215,7 +212,13 @@ describe('the same application on both sides', () => {
       assert.equal(ending(leyyo, '.d.ts').length, 0);
       assert.deepEqual(
         [...leyyo.keys()].filter((f) => !f.endsWith('.js') && !f.endsWith('.js.map')).sort(),
-        ['assets/.gitkeep', 'assets/leyyo/types.json', 'leyyo.manifest.json', 'llms.md'],
+        [
+          'assets/.gitkeep',
+          'assets/leyyo/types.json',
+          'leyyo.manifest.json',
+          'leyyo.summary.json',
+          'llms.md',
+        ],
       );
 
       const tsc = copy.files('nest', 'dist');

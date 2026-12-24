@@ -60,7 +60,7 @@ describe('completion', { timeout: TEST_TIMEOUT_MS }, () => {
       '{ useClass: StaticPriceList }',
       '{ | }',
     );
-    assert.deepEqual([...leyyoController].sort(), ['isCaseInsensitive', 'path']);
+    assert.deepEqual([...leyyoController].sort(), ['isCaseInsensitive', 'isInternal', 'path']);
     assert.deepEqual([...leyyoConfig].sort(), [
       'fallback',
       'keyCase',
@@ -169,7 +169,7 @@ describe('completion', { timeout: TEST_TIMEOUT_MS }, () => {
   // The plugin is set up as the README of @leyyo/cli-ts tells: its name in
   // `compilerOptions.plugins` of the tsconfig; tsserver loads it from node_modules. NestJS
   // documents no tsserver plugin.
-  test("[nvl-t538] Leyyo with its tsserver plugin (@leyyo/cli-ts): the prefix of a config section and the FQN of @Fqn('…') are completed and an FQN that leaves the class name is a warning; the type of @Field('…') is still neither completed nor checked", async () => {
+  test("[nvl-t538] Leyyo with its tsserver plugin (@leyyo/cli-ts): the prefix of a config section and the FQN of @Fqn('…') are completed and an FQN that leaves the class name is a warning; the type of @Field('…') is completed and a type that is not defined is an error", async () => {
     const copy = new AppCopy('leyyo', 'plugin', ['@leyyo/cli-ts']);
     const plugin = new TsServer(copy.folder);
     try {
@@ -181,10 +181,11 @@ describe('completion', { timeout: TEST_TIMEOUT_MS }, () => {
       assert.deepEqual(await completionsAt(plugin, 'src/extra.ts', '@Fqn(FQN)', "@Fqn('|')"), [
         'velo.shop.Extra',
       ]);
-      // In `FQN.of('…')` of the token the plugin offers the name of the constant, not `PriceList`.
+      // In `FQN.of('…')` of the token the plugin offers the name of the interface and of the
+      // constant (only the constant before `@leyyo/cli-ts` of 2026-12-24).
       assert.deepEqual(
         await completionsAt(plugin, 'src/price-list.ts', "FQN.of('PriceList')", "FQN.of('|')"),
-        ['PRICE_LIST'],
+        ['PriceList', 'PRICE_LIST'],
       );
       const warnings = await plugin.edited(
         'src/extra.ts',
@@ -213,19 +214,23 @@ describe('completion', { timeout: TEST_TIMEOUT_MS }, () => {
         [],
       );
 
-      // What the plugin does not cover: the type names of the fields.
-      assert.deepEqual(
-        await completionsAt(
-          plugin,
-          'src/extra.ts',
-          "@Field('leyyo.core.PlainText')",
-          "@Field('|')",
-        ),
-        [],
+      // The type names of the fields are completed too since `@leyyo/cli-ts` of 2026-12-24: the
+      // built-in types, the core's and the application's own FQNs.
+      const fieldTypes = await completionsAt(
+        plugin,
+        'src/extra.ts',
+        "@Field('leyyo.core.PlainText')",
+        "@Field('|')",
       );
+      for (const name of ['leyyo.core.PlainText', 'leyyo.core.Integer', 'velo.shop.Extra']) {
+        assert.ok(fieldTypes.includes(name), `${name} in ${fieldTypes.join(', ')}`);
+      }
+      // ... and a type name the core does not define is an error.
       assert.deepEqual(
         await errorsAfter(plugin, 'src/extra.ts', "'leyyo.core.Integer'", "'leyyo.core.Intger'"),
-        [],
+        [
+          "TS97000: @Field of Extra.priceCents: the type 'leyyo.core.Intger' is not defined in leyyo.core (leyyo.type.name)",
+        ],
       );
       assert.deepEqual(
         await errorsAfter(
@@ -234,7 +239,9 @@ describe('completion', { timeout: TEST_TIMEOUT_MS }, () => {
           "'velo.shop.Extra[]'",
           "'velo.shop.Extras[]'",
         ),
-        [],
+        [
+          "TS97000: @Field of ReserveBike.extras: the type 'velo.shop.Extras' is not defined in velo.shop (leyyo.type.name)",
+        ],
       );
     } finally {
       await plugin.stop();

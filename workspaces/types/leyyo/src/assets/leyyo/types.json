@@ -54,67 +54,6 @@
           "type": "boolean | undefined"
         }
       }
-    },
-    "velo.shop.StockBike": {
-      "fields": {
-        "id": {
-          "type": "string"
-        },
-        "name": {
-          "type": "string"
-        },
-        "gears": {
-          "type": "number"
-        },
-        "priceCents": {
-          "type": "number"
-        },
-        "costCents": {
-          "type": "number"
-        }
-      }
-    },
-    "velo.shop.StockCustomer": {
-      "fields": {
-        "id": {
-          "type": "string"
-        },
-        "name": {
-          "type": "string"
-        },
-        "email": {
-          "type": "string"
-        },
-        "passwordHash": {
-          "type": "string"
-        }
-      }
-    },
-    "velo.shop.StockPage": {
-      "params": [
-        "T"
-      ],
-      "fields": {
-        "items": {
-          "type": "T[]"
-        },
-        "pagination": {
-          "type": "velo.shop.StockPage.pagination"
-        }
-      }
-    },
-    "velo.shop.StockPage.pagination": {
-      "fields": {
-        "limit": {
-          "type": "number"
-        },
-        "offset": {
-          "type": "number"
-        },
-        "total": {
-          "type": "number"
-        }
-      }
     }
   },
   "handlers": {

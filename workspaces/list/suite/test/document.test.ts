@@ -294,7 +294,7 @@ describe('the OpenAPI document of a list', () => {
       }
       assert.deepEqual(
         Object.keys(objectOf(at(schemas, 'leyyo.http.HttpPagination', 'properties'))),
-        ['limit', 'offset', 'total', 'more'],
+        ['limit', 'offset', 'total', 'more', 'nextPageToken'],
       );
       assert.deepEqual(at(answers, '400', 'content', 'application/json', 'schema'), {
         $ref: '#/components/schemas/leyyo.core.BadRequestError',

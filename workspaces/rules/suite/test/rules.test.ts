@@ -697,22 +697,65 @@ describe('the routes as each side lists them', () => {
   );
 
   test(
-    '[nvl-t135] the route list at start: Nest logs a line per route of the mixin, 15 in all; Leyyo logs none, and its build manifest lists the three controllers on the rule with no route',
+    "[nvl-t135] the route list at start: Nest logs a line per route of the mixin, 15 in all; Leyyo logs none (only the advice of a plain-array list, once per list route), and its build manifest lists the five routes of the rule for each of the three controllers, typed with the rule's own expressions",
     async () => {
       const mapped = [...nest.output.matchAll(/Mapped \{(\S+), (\w+)\} route/g)].map(
         (m) => `${String(m[2])} ${String(m[1]).replace(':id', '{id}')}`,
       );
       assert.deepEqual(mapped.sort(), EXPECTED);
-      assert.doesNotMatch(leyyo.output, /\/rentals|\/bikes|\/customers/);
+      // Since `@leyyo/server` of 2026-12-24 a list route that answers a plain array is named once at
+      // the start, as advice to answer `{ items, pagination }`; the rows answer plain arrays, as
+      // NestJS does. No other line names a route.
+      const lines = leyyo.output.split('\n');
+      const isListAdvice = (l: string): boolean =>
+        l.includes('"code":"leyyo.server.route.output.list"');
+      assert.deepEqual(
+        lines
+          .filter(isListAdvice)
+          .map(
+            (l) => (JSON.parse(l) as { error: { params: { route: string } } }).error.params.route,
+          )
+          .sort(),
+        ['GET /bikes', 'GET /customers', 'GET /rentals'],
+      );
+      assert.doesNotMatch(
+        lines.filter((l) => !isListAdvice(l)).join('\n'),
+        /\/rentals|\/bikes|\/customers/,
+      );
 
       const manifest = JSON.parse(
         await readFile(`${apps.folderOf('leyyo')}/dist/leyyo.manifest.json`, 'utf8'),
-      ) as { entries: { kind: string; name: string; file: string; routes?: unknown[] }[] };
-      const routesOf = (file: string): number | undefined =>
-        manifest.entries.find((e) => e.kind === 'controller' && e.file === file)?.routes?.length;
-      assert.equal(routesOf('src/bikes/bikes.controller.ts'), 0);
-      assert.equal(routesOf('src/customers/customers.controller.ts'), 0);
-      assert.equal(routesOf('src/rentals/rentals.controller.ts'), 0);
+      ) as {
+        entries: {
+          kind: string;
+          name: string;
+          file: string;
+          routes?: { verb: string; path: string; output?: string }[];
+        }[];
+      };
+      const controllerOf = (file: string) =>
+        manifest.entries.find((e) => e.kind === 'controller' && e.file === file);
+      const routesOf = (file: string): number | undefined => controllerOf(file)?.routes?.length;
+      // Since `@leyyo/cli-manifest` of 2026-12-24 the routes of the rule are listed for each
+      // controller on it; their types are the rule's own expressions, not the DTOs of the area.
+      for (const area of ['bikes', 'customers', 'rentals']) {
+        assert.deepEqual(
+          controllerOf(`src/${area}/${area}.controller.ts`)?.routes?.map(
+            (r) => `${r.verb} ${r.path}`,
+          ),
+          [
+            `GET /${area}`,
+            `GET /${area}/:id`,
+            `POST /${area}`,
+            `PATCH /${area}/:id`,
+            `DELETE /${area}/:id`,
+          ],
+        );
+      }
+      assert.equal(
+        controllerOf('src/bikes/bikes.controller.ts')?.routes?.[0]?.output,
+        'arrayType(toNode(o.dto))',
+      );
       // A controller written by hand in the same build has its routes there.
       assert.equal(routesOf('src/patch-keys/patch-keys.controller.ts'), 2);
       assert.ok(manifest.entries.some((e) => e.kind === 'rule' && e.name === 'Crud'));

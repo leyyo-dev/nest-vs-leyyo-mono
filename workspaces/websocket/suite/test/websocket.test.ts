@@ -187,25 +187,20 @@ describe('websocket', () => {
   );
 
   test(
-    '[nvl-t999] Leyyo: a message sent right behind the `auth` message, before its answer, is refused with 401 `UnauthenticatedConnectionError` while the `auth` succeeds; the client has to wait for the answer (NestJS has no such step: the token travels in the upgrade request)',
+    '[nvl-t999] Leyyo: a message sent right behind the `auth` message, before its answer, waits for it and is answered as signed in (since @leyyo/websocket 2.0.53; before, it was refused with 401 `UnauthenticatedConnectionError`); NestJS has no such step: the token travels in the upgrade request',
     async () => {
       const client = clientOf(leyyo);
       await client.opened;
       client.send({ type: 'auth', id: 'a', data: { authorization: 'Bearer customer-token' } });
       client.send({ type: 'orders.feed', id: 'f' });
-      const refused = await client.received((m) => m['replyTo'] === 'f');
+      const feed = await client.received((m) => m['replyTo'] === 'f');
       const signed = await client.received((m) => m['replyTo'] === 'a');
-      assert.deepEqual(
-        { type: refused?.['type'], ...pick(refused?.['data'] as Json | undefined) },
-        { type: 'error', name: 'leyyo.websocket.UnauthenticatedConnectionError', status: 401 },
-      );
+      assert.equal(feed?.['type'], 'orders.feed');
       assert.deepEqual(signed, { type: 'auth', replyTo: 'a', data: true });
     },
     TEST_TIMEOUT_MS,
   );
 });
-
-const pick = (data: Json | undefined): Json => ({ name: data?.['name'], status: data?.['status'] });
 
 /** A round that leaves nothing behind: `perClient` listeners while watching, none after. */
 const feedExpected = (perClient: number): FeedRound => ({

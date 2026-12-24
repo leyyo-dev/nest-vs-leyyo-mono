@@ -1,7 +1,6 @@
 // Soft delete and restore (nvl-54) on a real PostgreSQL (`ly-postgres`, `SQL_POSTGRES_*`; every
 // test is skipped without it). Three rows, each a built application in a process of its own:
-// Leyyo with the standard routes of `@leyyo/entity-http` over the entity store (and the same
-// application once more with a security provider, for the trash list), NestJS with
+// Leyyo with the standard routes of `@leyyo/entity-http` over the entity store, NestJS with
 // TypeORM's `@DeleteDateColumn`, `softDelete` and `restore` written into a service, and NestJS on
 // `@dataui/crud` with `query.softDelete`. The suite creates the schemas `nvl_soft_delete_leyyo`
 // and `nvl_soft_delete_nest` and drops them; each application makes its own tables at its start.
@@ -9,7 +8,7 @@ import { afterAll, beforeAll, describe, test } from 'vitest';
 import { strict as assert } from 'node:assert';
 import { spawn } from 'node:child_process';
 import pg from 'pg';
-import type { ShopApp, ShopExit, ShopReply } from '@leyyo/nest-vs-leyyo-shared/testing';
+import type { ShopExit, ShopReply } from '@leyyo/nest-vs-leyyo-shared/testing';
 import { apps } from './apps.ts';
 import {
   itemsOf,
@@ -36,8 +35,6 @@ const CLOCK_SLACK_MS = 120_000;
 
 let pool: pg.Pool;
 let rows = {} as Record<RowName, Row>;
-/** The Leyyo application with a security provider (`staff.main.ts`), on the schema of the Leyyo row. */
-let staffApp: ShopApp;
 let sequence = 0;
 /** The entry point with a repository that is `@Injectable()` without `eager` (nvl-t641). */
 let lazyTask: ShopExit = { code: null, output: '' };
@@ -103,21 +100,6 @@ const deleted = async (row: Row, bike: NewBike = fresh()): Promise<string> => {
 
 const skusOf = (items: readonly Json[]): unknown[] => items.map((i) => i['sku']);
 const get = (row: Row, path: string): Promise<ShopReply> => row.app.send({ method: 'GET', path });
-/** `GET /bikes/trash` of `@leyyo/entity-http`, as the caller the `User-Id` header names. */
-const trashOf = (app: ShopApp, user?: string, query = ''): Promise<ShopReply> =>
-  app.send({
-    method: 'GET',
-    path: `/bikes/trash${query}`,
-    headers: user === undefined ? {} : { 'User-Id': user },
-  });
-/** Leyyo's answer to a caller without the permission of the trash list. */
-const TRASH_DENIED: Json = {
-  name: 'leyyo.entity.TrashDeniedError',
-  message: 'Listing the trash of velo.shop.Bike needs the permission velo.shop.Bike:trash',
-  params: { entity: 'velo.shop.Bike', permission: 'velo.shop.Bike:trash' },
-  status: 403,
-};
-
 /**
  * Leyyo's answer for a bike that is not there, in the trash or never stored. Since `@leyyo/core`
  * 2.0.165 an error body has no `services` for a plain HTTP caller; the deep comparisons say so.
@@ -184,11 +166,10 @@ describe.skipIf(HOST === undefined)('soft delete and restore on PostgreSQL', () 
     const nest = await startRow('nest');
     const dataui = await startRow('dataui');
     rows = { leyyo, nest, dataui };
-    staffApp = await apps.start('leyyo', 'staff.main', { DEPLOY_ENV: 'development' });
   }, SETUP_TIMEOUT_MS);
 
   afterAll(async () => {
-    await Promise.all([...Object.values(rows).map((r) => r.app), staffApp].map((a) => a.stop()));
+    await Promise.all(Object.values(rows).map((r) => r.app.stop()));
     for (const schema of [LEYYO_SCHEMA, NEST_SCHEMA]) {
       await pool.query(`DROP SCHEMA IF EXISTS ${schema} CASCADE`);
     }
@@ -340,10 +321,12 @@ describe.skipIf(HOST === undefined)('soft delete and restore on PostgreSQL', () 
 
   describe('restore', () => {
     test(
-      '[nvl-t627] restore brings the bike back to the read and the list: POST /bikes/:id/recover 204 on Leyyo, POST /bikes/:id/restore 201 on NestJS, PATCH /bikes/:id/recover 200 with the bike on @dataui/crud',
+      '[nvl-t627] restore brings the bike back to the read and the list on NestJS: POST /bikes/:id/restore 201, PATCH /bikes/:id/recover 200 with the bike on @dataui/crud; Leyyo serves no restore since `@leyyo/entity` 2.0.136 (prd.11.5): the route is 404 and the bike stays deleted',
       async () => {
-        const expected = { leyyo: { status: 204, body: '' }, nest: { status: 201, body: '' } };
-        for (const name of ['leyyo', 'nest', 'dataui'] as const) {
+        const leyyo = await deleted(rows.leyyo);
+        assert.equal((await rows.leyyo.restore(leyyo)).status, 404);
+        assert.equal((await rows.leyyo.one(leyyo)).status, 404);
+        for (const name of ['nest', 'dataui'] as const) {
           const row = rows[name];
           const bike = fresh();
           const id = await deleted(row, bike);
@@ -352,7 +335,7 @@ describe.skipIf(HOST === undefined)('soft delete and restore on PostgreSQL', () 
             reply,
             name === 'dataui'
               ? { status: 200, body: { id: Number(id), ...bike, deletedAt: null } }
-              : expected[name],
+              : { status: 201, body: '' },
             name,
           );
           const read = await row.one(id);
@@ -384,14 +367,8 @@ describe.skipIf(HOST === undefined)('soft delete and restore on PostgreSQL', () 
     );
 
     test(
-      '[nvl-t629] restoring a bike that is not deleted, and one that never was: 404 both on Leyyo; 201 both on NestJS, as its delete of a missing id is 200; 200 with the bike and 404 on @dataui/crud',
+      '[nvl-t629] restoring a bike that is not deleted, and one that never was: 201 both on NestJS, as its delete of a missing id is 200; 200 with the bike and 404 on @dataui/crud; on Leyyo the delete of a missing id is 404',
       async () => {
-        const leyyo = await stored(rows.leyyo, fresh());
-        for (const id of [leyyo, '00000000-0000-7000-8000-000000000000']) {
-          const reply = await rows.leyyo.restore(id);
-          assert.equal(reply.status, 404);
-          assert.deepEqual(stable(reply), notFound(id));
-        }
         const missing = await rows.leyyo.remove('00000000-0000-7000-8000-000000000000');
         assert.equal(missing.status, 404);
 
@@ -452,94 +429,15 @@ describe.skipIf(HOST === undefined)('soft delete and restore on PostgreSQL', () 
       },
       TEST_TIMEOUT_MS,
     );
-
-    test(
-      '[nvl-t631] restoring a bike whose SKU was taken meanwhile, Leyyo: 409 leyyo.entity.UniqueConflictError naming `sku`, nothing comes back and the newer bike stays',
-      async () => {
-        const bike = fresh();
-        const first = await deleted(rows.leyyo, bike);
-        const second = await stored(rows.leyyo, { ...bike, model: 'Corvelli II' });
-        const reply = await rows.leyyo.restore(first);
-        assert.equal(reply.status, 409);
-        assert.deepEqual(stable(reply), {
-          name: 'leyyo.entity.UniqueConflictError',
-          message: 'Another velo.shop.Bike has the same sku',
-          params: { entity: 'velo.shop.Bike', field: 'sku' },
-          status: 409,
-        });
-        assert.equal((await rows.leyyo.one(first)).status, 404);
-        assert.equal((await rows.leyyo.one(second)).status, 200);
-        // Once the SKU is free again, the same call brings the first bike back.
-        await rows.leyyo.remove(second);
-        assert.equal((await rows.leyyo.restore(first)).status, 204);
-        assert.equal((await rows.leyyo.one(first)).status, 200);
-      },
-      TEST_TIMEOUT_MS,
-    );
   });
 
   describe('the trash', () => {
     test(
-      '[nvl-t632] listing the deleted bikes: `GET /bikes/trash` of `@leyyo/entity-http` 2.0.46 lists them, the last deleted first, paged and cut by `fields`, without the live ones, to a caller with the permission `velo.shop.Bike:trash`; it is 403 TrashDeniedError without a security provider, without a caller and for a caller without the permission, and a filter on `_trashId` is still 422; TypeORM lists them with `withDeleted` and `Not(IsNull())`; @dataui/crud with `include_deleted=1`, live ones included',
+      '[nvl-t632] listing the deleted bikes: TypeORM lists them with `withDeleted` and `Not(IsNull())`; @dataui/crud with `include_deleted=1`, live ones included; Leyyo lists none since `@leyyo/entity` 2.0.136 (prd.11.5): `GET /bikes/trash` is no route, and a filter on `_trashId` is still 422',
       async () => {
         const bike = fresh();
-        const kept = fresh();
-        await stored(rows.leyyo, kept);
-        const leyyo = await deleted(rows.leyyo, bike);
-        const later = fresh();
-        const leyyoLater = await deleted(rows.leyyo, later);
-
-        // The row without a security provider: nobody holds the permission, whatever the header.
-        for (const user of [undefined, 'staff']) {
-          const denied = await trashOf(rows.leyyo.app, user);
-          assert.equal(denied.status, 403);
-          assert.deepEqual(stable(denied), TRASH_DENIED);
-        }
-        // With the provider of `staff.main.ts`: no caller and a caller without the permission are 403.
-        for (const user of [undefined, 'bob']) {
-          const denied = await trashOf(staffApp, user);
-          assert.equal(denied.status, 403);
-          assert.deepEqual(stable(denied), TRASH_DENIED);
-        }
-        const page = await trashOf(staffApp, 'staff', '?limit=100');
-        assert.equal(page.status, 200);
-        const items = itemsOf(page.body);
-        const records = items.map((i) => i['record'] as Json);
-        const ids = records.map((r) => r['id']);
-        // The last deleted first, and no live bike.
-        assert.ok(ids.includes(leyyo) && ids.indexOf(leyyoLater) < ids.indexOf(leyyo));
-        assert.ok(!skusOf(records).includes(kept.sku));
-        const item = items[ids.indexOf(leyyo)];
-        assert.deepEqual(Object.keys(item ?? {}).sort(), [
-          'deletedAt',
-          'deletedBy',
-          'isCascaded',
-          'record',
-          'trashId',
-        ]);
-        assert.equal(item?.['isCascaded'], false);
-        assert.equal(item['trashId'], (await leyyoStored(leyyo))?.['_trashId']);
-        const record = item['record'] as Json;
-        assert.deepEqual([record['sku'], record['_revision']], [bike.sku, 2]);
-        const pagination = (page.body as Json)['pagination'] as Json;
-        assert.deepEqual([pagination['limit'], pagination['offset']], [100, 0]);
-        assert.equal(pagination['total'], items.length);
-        // A page of one, cut to the SKU: the newest of the trash, `id` and `sku` only.
-        const cut = await trashOf(staffApp, 'staff', '?limit=1&offset=0&fields=sku');
-        assert.deepEqual(
-          itemsOf(cut.body).map((i) => i['record']),
-          [{ id: leyyoLater, sku: later.sku }],
-        );
-        assert.deepEqual((cut.body as Json)['pagination'], {
-          limit: 1,
-          offset: 0,
-          total: items.length,
-        });
-        // A recovered bike leaves the list.
-        assert.equal((await rows.leyyo.restore(leyyoLater)).status, 204);
-        const after = itemsOf((await trashOf(staffApp, 'staff', '?limit=100')).body);
-        assert.ok(!after.some((i) => (i['record'] as Json)['id'] === leyyoLater));
-
+        await deleted(rows.leyyo, bike);
+        assert.equal((await get(rows.leyyo, '/bikes/trash')).status, 404);
         // The filter of the live list still refuses the field of the trash.
         const refused = await rows.leyyo.app.send({
           method: 'POST',
@@ -572,26 +470,8 @@ describe.skipIf(HOST === undefined)('soft delete and restore on PostgreSQL', () 
     );
 
     test(
-      '[nvl-t633] who deleted and when: an item of `GET /bikes/trash` of Leyyo names the user, the route and the time; TypeORM holds the time only, and its default column reads it back shifted by the offset of the machine from UTC',
+      '[nvl-t633] who deleted and when: TypeORM holds the time only, and its default column reads it back shifted by the offset of the machine from UTC; Leyyo serves no deleted record since `@leyyo/entity` 2.0.136 (prd.11.5)',
       async () => {
-        const leyyo = await stored(rows.leyyo, fresh());
-        const at = Date.now();
-        await rows.leyyo.remove(leyyo, 'bob');
-        const item = itemsOf((await trashOf(staffApp, 'staff', '?limit=100')).body).find(
-          (i) => (i['record'] as Json)['id'] === leyyo,
-        );
-        assert.deepEqual(item?.['deletedBy'], {
-          kind: 'http',
-          user: { id: 'bob', name: 'bob' },
-          source: 'DELETE /bikes/:id',
-        });
-        assert.ok(Math.abs(Date.parse(String(item['deletedAt'])) - at) < CLOCK_SLACK_MS);
-        // The record itself says who brought it back, as its last change.
-        await rows.leyyo.restore(leyyo, 'cy');
-        const back = (await rows.leyyo.one(leyyo)).body as Json;
-        assert.deepEqual((back['updatedBy'] as Json)['user'], { id: 'cy', name: 'cy' });
-        assert.equal((back['updatedBy'] as Json)['source'], 'POST /bikes/:id/recover');
-
         const nest = await stored(rows.nest, fresh());
         const nestAt = Date.now();
         await rows.nest.remove(nest);
@@ -631,7 +511,6 @@ describe.skipIf(HOST === undefined)('soft delete and restore on PostgreSQL', () 
         });
         assert.deepEqual(purged, { status: 204, body: '' });
         assert.equal(await leyyoStored(leyyo), undefined);
-        assert.equal((await rows.leyyo.restore(leyyo)).status, 404);
 
         const nest = await deleted(rows.nest);
         const gone = await rows.nest.app.send({ method: 'DELETE', path: `/bikes/${nest}/purge` });
@@ -808,7 +687,6 @@ describe.skipIf(HOST === undefined)('soft delete and restore on PostgreSQL', () 
         const id = await stored(rows.leyyo, fresh());
         assert.equal((await rows.leyyo.one(id)).status, 200);
         assert.deepEqual(await rows.leyyo.remove(id), { status: 204, body: '' });
-        assert.deepEqual(await rows.leyyo.restore(id), { status: 204, body: '' });
       },
       TEST_TIMEOUT_MS,
     );
@@ -819,7 +697,7 @@ describe.skipIf(HOST === undefined)('soft delete and restore on PostgreSQL', () 
         // The deploy step as production, on the empty schema: the table of the bikes is made.
         assert.equal(lazyTask.code, 0, lazyTask.output);
         assert.match(lazyTask.output, /entity\.schema: ensured/);
-        assert.deepEqual(lazyTables, ['bikes', 'outbox', 'trashes']);
+        assert.deepEqual(lazyTables, ['bikes']);
         assert.doesNotMatch(lazyTask.output, /leyyo\.entity\.no-repository/);
 
         // The start as production plans no table, and still makes the declared repository before
@@ -859,10 +737,8 @@ describe.skipIf(HOST === undefined)('soft delete and restore on PostgreSQL', () 
       assert.deepEqual(sizeOf('leyyo', ['main.ts', 'shop']), { files: 8, lines: 54 });
       // The routes added later: the permanent delete, the reads, the SQL by hand.
       assert.deepEqual(sizeOf('leyyo', ['later']), { files: 3, lines: 63 });
-      // The entry point with a security provider, for the permission of the trash list.
-      assert.deepEqual(sizeOf('leyyo', ['staff', 'staff.main.ts']), { files: 2, lines: 27 });
-      // The lines that are there for the soft delete: the three route names of `bike.api.ts`.
-      assert.equal(linesMatching('leyyo', 'bikes/bike.api.ts', /'trash'.*'remove', 'recover'/), 1);
+      // No line is there for the soft delete: an entity has it by default.
+      assert.equal(linesMatching('leyyo', 'bikes/bike.api.ts', /'trash'|'recover'/), 0);
 
       assert.deepEqual(sizeOf('nest', ['bikes']), { files: 6, lines: 150 });
       assert.deepEqual(sizeOf('nest', ['rentals']), { files: 5, lines: 67 });

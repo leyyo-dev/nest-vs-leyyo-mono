@@ -7,37 +7,10 @@
     "leyyo.http": "@leyyo/common-http"
   },
   "versions": {
-    "@leyyo/common-http": "2.0.67"
+    "@leyyo/common-http": "2.0.87"
   },
   "merged": true,
-  "types": {
-    "velo.shop.BikeRecord": {
-      "fields": {
-        "id": {
-          "type": "string"
-        },
-        "name": {
-          "type": "string"
-        },
-        "price": {
-          "type": "number"
-        }
-      }
-    },
-    "velo.shop.RentalRecord": {
-      "fields": {
-        "id": {
-          "type": "string"
-        },
-        "name": {
-          "type": "string"
-        },
-        "price": {
-          "type": "number"
-        }
-      }
-    }
-  },
+  "types": {},
   "handlers": {
     "velo.shop.BikeApi.create": {
       "input": "velo.shop.NewBikeDto",

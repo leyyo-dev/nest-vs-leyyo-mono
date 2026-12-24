@@ -676,7 +676,7 @@ describe.skipIf(ELASTIC === undefined || BROKERS === undefined || KIBANA === und
       );
     });
 
-    test('[nvl-t799] the template of `@leyyo/log-ecs` has no name and types the fields of the packages loaded; two fields of the Kafka line are not in it', () => {
+    test('[nvl-t799] the template of `@leyyo/log-ecs` has no name and types the fields of the packages loaded, the two fields of the Kafka line too (not before `@leyyo/log-ecs` of 2026-12-24)', () => {
       assert.deepEqual(Object.keys(template).sort(), ['_meta', 'template']);
       const properties = template.template.mappings.properties;
       assert.equal(at(properties, 'ctx.dynamic'), false);
@@ -686,12 +686,13 @@ describe.skipIf(ELASTIC === undefined || BROKERS === undefined || KIBANA === und
         at(properties, 'messaging.properties.destination.properties.name.type'),
         'keyword',
       );
-      // The listener's line carries the partition and the offset; the index maps them on its own.
+      // The listener's line carries the partition and the offset; the template types them since
+      // `@leyyo/log-ecs` of 2026-12-24 (the index mapped them on its own before).
       assert.equal(
-        at(properties, 'messaging.properties.destination.properties.partition'),
-        undefined,
+        at(properties, 'messaging.properties.destination.properties.partition.properties.id.type'),
+        'long',
       );
-      assert.equal(at(properties, 'messaging.properties.kafka'), undefined);
+      assert.equal(at(properties, 'messaging.properties.kafka.properties.offset.type'), 'keyword');
       assert.equal(typeOf('leyyo', 'messaging.destination.partition.id'), 'long');
       assert.equal(typeOf('leyyo', 'messaging.kafka.offset'), 'keyword');
       // `ctx` takes no field the template does not name.

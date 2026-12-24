@@ -255,9 +255,10 @@ and the two lines of the orders service on the pino row (`req` and the stack sho
 no index pattern: the deployment names it and puts it into an index template (nvl-t799). The
 suite installs it as `nvl-logs-leyyo-fields@leyyo` and deletes it at its end. It types the ECS
 fields of the packages the process loaded and the `ctx` object, which is `dynamic: false`: a key
-the template does not name is kept in the document and is no field. Two fields of the listener's
-line are not in it, `messaging.destination.partition.id` and `messaging.kafka.offset`; the index
-maps them on its own (`long` and, from `ecs@mappings`, `keyword`).
+the template does not name is kept in the document and is no field. Since `@leyyo/log-ecs` of
+2026-12-24 it also types the two fields of the listener's line, `messaging.destination.partition.id`
+(`long`) and `messaging.kafka.offset` (`keyword`); before, they were not in it and the index mapped
+them on its own, to the same types.
 
 ## Kibana
 
@@ -345,8 +346,8 @@ and nothing that tells the reader that every pod runs the job.
   (nvl-t788), and a 422 leaves no line (nvl-t791).
 - Fixed in `@leyyo/core` 2.0.176: `user.id` mapped from `caller.tokens.userId` arrived as
   `[Redacted]` and could not be asked for clear (nvl-t793).
-- `buildTemplate()` has no name, and lacks `messaging.destination.partition.id` and
-  `messaging.kafka.offset`, which the listener's line carries (nvl-t799).
+- `buildTemplate()` has no name (nvl-t799). It lacked `messaging.destination.partition.id` and
+  `messaging.kafka.offset` up to `@leyyo/log-ecs` 2.0.11; fixed on 2026-12-24.
 - The consumer group of a listener is `{service}.{purpose}` (`stock-service.shelf`); the suite
   could not put its `nvl-logs` prefix on it and deletes the group by that name.
 - Seen by hand, not asserted: at its stop each service warns `traces not flushed: the collector

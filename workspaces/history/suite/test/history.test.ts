@@ -709,7 +709,7 @@ describe.skipIf(HOST === undefined)('history', () => {
       );
       assert.match(schemaTask.output, /collection bikes {2}\[velo\.shop\.Bike\]/);
       assert.match(schemaTask.output, /collection outbox/);
-      assert.deepEqual(tablesAfterTask, ['bikes', 'outbox', 'protection_keys', 'trashes']);
+      assert.deepEqual(tablesAfterTask, ['bikes', 'outbox', 'protection_keys']);
       assert.equal(schemaAgain.code, 0, schemaAgain.output);
       assert.match(schemaAgain.output, /^entity\.schema: ensured$/m);
       // The dry run of the same step, on the schema still empty: the plan of the first deploy,
@@ -720,7 +720,7 @@ describe.skipIf(HOST === undefined)('history', () => {
       const plan = planOf(schemaDryRun.output);
       assert.deepEqual(
         plan.filter((l) => /^ {2}collection /.test(l)).map((l) => l.trim().split(' ')[1]),
-        ['protection_keys', 'outbox', 'bikes', 'trashes'],
+        ['protection_keys', 'outbox', 'bikes'],
       );
       assert.ok(plan.includes('  collection protection_keys  [leyyo.protect.ProtectionKey]'));
       assert.ok(plan.includes('  collection bikes  [velo.shop.Bike]'));

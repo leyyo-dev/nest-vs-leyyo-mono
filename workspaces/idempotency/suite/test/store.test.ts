@@ -323,13 +323,13 @@ describe('idempotency: the store', () => {
         assert.match(held, /"code":"leyyo\.lock\.memory\.exception"/);
         assert.match(
           held,
-          /"message":"The locks of main are held in memory in production","params":\{"locks":"main","environment":"production","reason":"one pod, a demo shop"\}/,
+          /"message":"The locks of main are held in memory in production","params":\{"locks":"main","environment":"production","reason":"one pod, a demo shop","hint":"The reason is taken as given and cannot be checked\. A memory store holds the locks of one process, so two pods take the same key at once\."\}/,
         );
         assert.match(keys, /"level":"warn","logger":"leyyo\.core\.DeveloperWarning"/);
         assert.match(keys, /"code":"leyyo\.caller\.idempotency\.memory\.exception"/);
         assert.match(
           keys,
-          /"message":"The idempotency store main keeps its keys in memory in production","params":\{"name":"main","environment":"production","reason":"one pod, a demo shop"\}/,
+          /"message":"The idempotency store main keeps its keys in memory in production","params":\{"name":"main","environment":"production","reason":"one pod, a demo shop","hint":"The reason is taken as given and cannot be checked\. A memory store is lost on a restart and not shared by the pods, so a retry that reaches another pod runs again\."\}/,
         );
         const lines = shop.output.split('\n');
         const listening = lines.findIndex((l) => l.includes('"message":"http server listening"'));

@@ -532,7 +532,7 @@ describe('an interface as the DTO of a route', () => {
       assert.equal(replies.leyyo.status, 422);
       assert.deepEqual(jsonOf(replies.leyyo)['params'], { type: 'velo.shop.CreateBike' });
       assert.deepEqual(problemsOf(replies.leyyo), [
-        'Expected boolean | undefined at $.isElectric, got string',
+        'Expected boolean at $.isElectric, got string',
         'Expected leyyo.core.Integer at $.gears, got number (not an integer)',
         'Expected leyyo.core.PlainText at $.name, got string (empty)',
         'Must be an email address',
@@ -601,17 +601,13 @@ describe('an interface as the DTO of a route', () => {
       // before, "yes" was cast to true and "22" to 22 (a 201).
       const yes = await all(post('/listings', { ...TRIMMED_LISTING, isElectric: 'yes' }));
       assert.equal(yes.leyyo.status, 422);
-      assert.deepEqual(problemsOf(yes.leyyo), [
-        'Expected boolean | undefined at $.isElectric, got string',
-      ]);
+      assert.deepEqual(problemsOf(yes.leyyo), ['Expected boolean at $.isElectric, got string']);
       assert.equal(yes.nest.status, 400);
       assert.deepEqual(messagesOf(yes.nest), ['isElectric must be a boolean value']);
       assert.equal(yes.typia.status, 400);
       const one = await all(post('/listings', { ...TRIMMED_LISTING, isElectric: 1 }));
       assert.equal(one.leyyo.status, 422);
-      assert.deepEqual(problemsOf(one.leyyo), [
-        'Expected boolean | undefined at $.isElectric, got number',
-      ]);
+      assert.deepEqual(problemsOf(one.leyyo), ['Expected boolean at $.isElectric, got number']);
       assert.equal(one.nest.status, 400);
       assert.equal(one.typia.status, 400);
       const texts = await all(

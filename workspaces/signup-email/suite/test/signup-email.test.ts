@@ -1084,8 +1084,17 @@ describe.skipIf(HOST === undefined)('signup-email', () => {
           ],
         ],
       );
+      // Besides the advice of a plain-array list at the start (`leyyo.server.route.output.list`,
+      // since `@leyyo/server` of 2026-12-24), the second process logs nothing above info.
       assert.deepEqual(
-        second.filter((l) => l['level'] !== 'info').map((l) => l['message']),
+        second
+          .filter((l) => l['level'] !== 'info')
+          .filter(
+            (l) =>
+              (l['error'] as { code?: string } | undefined)?.code !==
+              'leyyo.server.route.output.list',
+          )
+          .map((l) => l['message']),
         [],
         secondOutput,
       );

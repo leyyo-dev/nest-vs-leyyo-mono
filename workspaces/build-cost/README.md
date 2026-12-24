@@ -294,9 +294,10 @@ seven runs of a row are at most 0.25 s apart, so the rows are told apart well be
 
 ## What `leyyo gen` writes
 
-For this application one file, `src/assets/leyyo/types.json`: the record interfaces the
-controllers answer with and the input and output of each handler that the runtime has to know
-(three types and sixteen handler signatures at three areas, nvl-t970). `src/leyyo.lazy.gen.ts`
+For this application one file, `src/assets/leyyo/types.json`: the input and output of each
+handler that the runtime has to know (sixteen handler signatures at three areas, nvl-t970). Up to
+`@leyyo/cli` 2.0.166 it also held the record interfaces the services answer with (three types);
+since 2.0.167 the contract's DTOs are enough and the types are `{}`. `src/leyyo.lazy.gen.ts`
 stays the empty module of the scaffold while no class is `@Lazy()`; `src/leyyo.models.gen.ts` is
 not written (no entity, literal or enum). A second run with nothing changed writes nothing and
 prints nothing, and `leyyo gen --check` exits 0 (nvl-t970). The files are committed, as
@@ -310,11 +311,11 @@ the results.
 
 At three areas (nvl-t971):
 
-| Build                       | `.js` | `.js.map` | `.d.ts` | Other                                                                          | Next to `dist`               |
-| --------------------------- | ----- | --------- | ------- | ------------------------------------------------------------------------------ | ---------------------------- |
-| Leyyo, `npm run build`      | 33    | 33        | none    | `leyyo.manifest.json`, `llms.md`, `assets/leyyo/types.json`, `assets/.gitkeep` | nothing                      |
-| NestJS, `nest build` (tsc)  | 21    | 21        | 21      | nothing                                                                        | `tsconfig.build.tsbuildinfo` |
-| NestJS, `nest build -b swc` | 21    | 21        | none    | nothing                                                                        | nothing                      |
+| Build                       | `.js` | `.js.map` | `.d.ts` | Other                                                                                                                              | Next to `dist`               |
+| --------------------------- | ----- | --------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| Leyyo, `npm run build`      | 33    | 33        | none    | `leyyo.manifest.json`, `leyyo.summary.json` (since `@leyyo/build` 2.0.68), `llms.md`, `assets/leyyo/types.json`, `assets/.gitkeep` | nothing                      |
+| NestJS, `nest build` (tsc)  | 21    | 21        | 21      | nothing                                                                                                                            | `tsconfig.build.tsbuildinfo` |
+| NestJS, `nest build -b swc` | 21    | 21        | none    | nothing                                                                                                                            | nothing                      |
 
 The emitted JavaScript of the Leyyo application is more than three times the bytes of the NestJS
 one for the same routes (nvl-t971; 4.6 times at 20 and at 200 areas in the measured run): tsc writes the standard decorators out in full, since no

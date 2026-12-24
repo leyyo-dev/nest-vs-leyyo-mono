@@ -252,10 +252,14 @@ describe('mistake 3, a write whose body names the other shop', () => {
       assert.equal(shopOf(text.body), 'north');
 
       assert.deepEqual(await models(leyyo, '/bikes', 'south'), SOUTH);
-      assert.deepEqual((await models(leyyo, '/bikes', 'north')).slice(2), [
+      // The list order is the store's (records of the same time in no fixed order), so the names
+      // are compared as a set.
+      assert.deepEqual((await models(leyyo, '/bikes', 'north')).sort(), [
         'Forged One',
-        'Forged Two',
         'Forged Three',
+        'Forged Two',
+        'North Gravel',
+        'North Sprint',
       ]);
     },
     TEST_TIMEOUT_MS,

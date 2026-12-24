@@ -183,10 +183,13 @@ Leyyo, 422, `params: { "type": "velo.shop.CreateBike" }`, the `items`:
 ```text
 leyyo.core.TypeMismatchError   Expected leyyo.core.PlainText at $.name, got string (empty)               reason: empty
 leyyo.core.TypeMismatchError   Expected leyyo.core.Integer at $.gears, got number (not an integer)       reason: not an integer
-leyyo.core.TypeMismatchError   Expected boolean | undefined at $.isElectric, got string
+leyyo.core.TypeMismatchError   Expected boolean at $.isElectric, got string
 leyyo.core.RuleViolationError  Must be an email address                                                  path: $.email, rule: leyyo.core.Email
 leyyo.core.RuleViolationError  Must be an integer of at least 0                                          path: $.priceCents, rule: leyyo.core.Integer
 ```
+
+Since `@leyyo/core` 2.0.278 the message of an optional field names its type without
+`| undefined` (`Expected boolean at $.isElectric`; nvl-t198, nvl-t200).
 
 The reason of a type problem is in its message since the batch of 2026-12-11 (`@leyyo/core`
 2.0.194 here); before, only `params.reason` carried it and both messages ended at `got string` /

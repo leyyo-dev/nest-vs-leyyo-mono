@@ -75,21 +75,21 @@ jobs in `workspaces/cron`, the caller handed on, request-scoped and from nestjs-
 `Correlation-Id: nvl-corr-{row}` enters A. "present" is that id at the hop; "by hand" names the
 code of the application that carried it there.
 
-| Hop                                                           | Leyyo                                            | NestJS, as documented                                         | NestJS, `Scope.REQUEST`                         | NestJS, nestjs-cls                                                | Test               |
-| ------------------------------------------------------------- | ------------------------------------------------ | ------------------------------------------------------------- | ----------------------------------------------- | ----------------------------------------------------------------- | ------------------ |
-| the service below A's handler                                 | present, nothing handed to it                    | present, handed down from `@Req()`                            | present, from the injected request              | present, from the store                                           | nvl-t722 to t725   |
-| A's log line                                                  | present, in `context.correlationId` of the line  | present where the log call writes it                          | the same                                        | the same                                                          | nvl-t726, nvl-t727 |
-| HTTP call to B, B's handler and log                           | present                                          | present, a header by hand; B's middleware reads it            | present, a header by hand                       | present, an Axios interceptor of the application                  | nvl-t728, nvl-t729 |
-| gRPC call to B                                                | present                                          | present, a `Metadata` by hand; B's handler reads it           | not built                                       | present, a `Metadata` by hand; `ClsInterceptor` with an id reader | nvl-t730, nvl-t731 |
-| Kafka event from B, its consumer in A                         | present                                          | present, a header by hand; the handler reads `KafkaContext`   | present, the injected request holds the message | present, a header by hand; `ClsInterceptor` with an id reader     | nvl-t732, nvl-t733 |
-| the queue job                                                 | present                                          | present, a header of the outbox message by hand               | not built                                       | present, a header by hand; `@UseCls()` with an id reader          | nvl-t734, nvl-t735 |
-| the scheduled job, triggered in code                          | **changed**: the run has its own id (its run id) | present, by the closure of the timeout                        | not built                                       | present, the timeout inherits the store                           | nvl-t736, nvl-t737 |
-| the scheduled job, triggered in code with `{ correlationId }` | present, one argument                            | –                                                             | –                                               | –                                                                 | nvl-t736           |
-| the scheduled job, triggered as the command                   | present                                          | –                                                             | –                                               | –                                                                 | nvl-t736           |
-| a WebSocket message                                           | present (the id of the upgrade request)          | present, the gateway keeps the upgrade request per client     | not built                                       | present, the gateway keeps it; `ClsInterceptor` reads the client  | nvl-t738, nvl-t739 |
-| a GraphQL resolver                                            | present                                          | present, handed down from the GraphQL context                 | not built                                       | present, the middleware                                           | nvl-t740, nvl-t741 |
-| the answer's `Correlation-Id` header                          | present                                          | present, the middleware                                       | present, the middleware                         | present, `setup` of the middleware                                | nvl-t742, nvl-t743 |
-| the error body, an error of B answered by A                   | present, `correlation`                           | present, an exception filter and a mapping of the Axios error | not built                                       | present, the same two                                             | nvl-t744, nvl-t745 |
+| Hop                                                           | Leyyo                                                                  | NestJS, as documented                                         | NestJS, `Scope.REQUEST`                         | NestJS, nestjs-cls                                                | Test               |
+| ------------------------------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------- | ----------------------------------------------- | ----------------------------------------------------------------- | ------------------ |
+| the service below A's handler                                 | present, nothing handed to it                                          | present, handed down from `@Req()`                            | present, from the injected request              | present, from the store                                           | nvl-t722 to t725   |
+| A's log line                                                  | present, in `context.correlationId` of the line                        | present where the log call writes it                          | the same                                        | the same                                                          | nvl-t726, nvl-t727 |
+| HTTP call to B, B's handler and log                           | present                                                                | present, a header by hand; B's middleware reads it            | present, a header by hand                       | present, an Axios interceptor of the application                  | nvl-t728, nvl-t729 |
+| gRPC call to B                                                | present                                                                | present, a `Metadata` by hand; B's handler reads it           | not built                                       | present, a `Metadata` by hand; `ClsInterceptor` with an id reader | nvl-t730, nvl-t731 |
+| Kafka event from B, its consumer in A                         | present                                                                | present, a header by hand; the handler reads `KafkaContext`   | present, the injected request holds the message | present, a header by hand; `ClsInterceptor` with an id reader     | nvl-t732, nvl-t733 |
+| the queue job                                                 | present                                                                | present, a header of the outbox message by hand               | not built                                       | present, a header by hand; `@UseCls()` with an id reader          | nvl-t734, nvl-t735 |
+| the scheduled job, triggered in code                          | present since `@leyyo/scheduler` of 2026-12-16 (its own run id before) | present, by the closure of the timeout                        | not built                                       | present, the timeout inherits the store                           | nvl-t736, nvl-t737 |
+| the scheduled job, triggered in code with `{ correlationId }` | present, one argument                                                  | –                                                             | –                                               | –                                                                 | nvl-t736           |
+| the scheduled job, triggered as the command                   | present                                                                | –                                                             | –                                               | –                                                                 | nvl-t736           |
+| a WebSocket message                                           | present (the id of the upgrade request)                                | present, the gateway keeps the upgrade request per client     | not built                                       | present, the gateway keeps it; `ClsInterceptor` reads the client  | nvl-t738, nvl-t739 |
+| a GraphQL resolver                                            | present                                                                | present, handed down from the GraphQL context                 | not built                                       | present, the middleware                                           | nvl-t740, nvl-t741 |
+| the answer's `Correlation-Id` header                          | present                                                                | present, the middleware                                       | present, the middleware                         | present, `setup` of the middleware                                | nvl-t742, nvl-t743 |
+| the error body, an error of B answered by A                   | present, `correlation`                                                 | present, an exception filter and a mapping of the Axios error | not built                                       | present, the same two                                             | nvl-t744, nvl-t745 |
 
 One order, the notes of both services, Leyyo:
 
@@ -178,8 +178,10 @@ what `workspaces/trace` measured (nestjs-pino with `genReqId`, nestjs-cls with a
 
 ### The scheduled job on Leyyo
 
-A run started with `scheduler.trigger(RestockScheduler)` does not run under the id of the call
-that started it: its correlation id is its run id, and the `run finished` line, written in the
+Since `@leyyo/scheduler` of 2026-12-16 (scheduler-317) a run started with
+`scheduler.trigger(RestockScheduler)` takes the context of the call: its id and its language
+(nvl-t736, nvl-t754). Before, it did not run under the id of the call that started it: its
+correlation id was its run id, and the `run finished` line, written in the
 context of the call, names both (nvl-t736). The README of `@leyyo/scheduler` says so: "A run's
 correlation id is its run id, except for a trigger from a call".
 
@@ -255,28 +257,30 @@ the application. The line the stock service of the documented row wrote:
 
 The customer `ada-customer` signs the request to A with a JWT; `Accept-Language: tr`.
 
-| What the hop knows                              | Leyyo, as started | Leyyo, two settings | NestJS, as documented  | NestJS, `Scope.REQUEST` | NestJS, nestjs-cls     | Test                         |
-| ----------------------------------------------- | ----------------- | ------------------- | ---------------------- | ----------------------- | ---------------------- | ---------------------------- |
-| the caller, in A's service                      | yes               | yes                 | yes, handed down       | yes                     | yes, a guard stores it | nvl-t722 to t725             |
-| the caller, in the job the call scheduled       | no                | no                  | yes, the closure       | not built               | yes, the store         | nvl-t752, nvl-t753           |
-| the caller, in B, the Kafka consumer, the queue | no                | no                  | no                     | no                      | no                     | nvl-t752, nvl-t753, nvl-t755 |
-| the language, in A's service                    | `tr`              | `tr`                | `tr`                   | `tr`                    | `tr`                   | nvl-t722 to t725             |
-| the language, in B over HTTP                    | `en`              | `tr`                | `tr`, a header by hand | `tr`, a header by hand  | `tr`, the interceptor  | nvl-t754 to t756             |
-| the language, in B over gRPC                    | `en`              | `tr`                | `tr`, metadata by hand | not built               | `tr`, metadata by hand | nvl-t754 to t756             |
-| the language, in the Kafka consumer             | `en`              | `tr`                | `tr`, a header by hand | `tr`, a header by hand  | `tr`, a header by hand | nvl-t754 to t756             |
-| the language, in the queue job                  | `en`              | `tr`                | `tr`, a header by hand | not built               | `tr`, a header by hand | nvl-t754 to t756             |
-| the language, in the scheduled job              | `en`              | `en`                | `tr`, the closure      | not built               | `tr`, the store        | nvl-t754 to t756             |
-| the language of a WebSocket message             | `tr`              | not run             | `tr`, kept per client  | not built               | `tr`, kept per client  | nvl-t738, nvl-t739           |
-| the language of a GraphQL resolver              | `tr`              | not run             | not asserted           | not built               | not asserted           | nvl-t757                     |
+| What the hop knows                              | Leyyo, as started       | Leyyo, two settings     | NestJS, as documented  | NestJS, `Scope.REQUEST` | NestJS, nestjs-cls     | Test                         |
+| ----------------------------------------------- | ----------------------- | ----------------------- | ---------------------- | ----------------------- | ---------------------- | ---------------------------- |
+| the caller, in A's service                      | yes                     | yes                     | yes, handed down       | yes                     | yes, a guard stores it | nvl-t722 to t725             |
+| the caller, in the job the call scheduled       | no                      | no                      | yes, the closure       | not built               | yes, the store         | nvl-t752, nvl-t753           |
+| the caller, in B, the Kafka consumer, the queue | no                      | no                      | no                     | no                      | no                     | nvl-t752, nvl-t753, nvl-t755 |
+| the language, in A's service                    | `tr`                    | `tr`                    | `tr`                   | `tr`                    | `tr`                   | nvl-t722 to t725             |
+| the language, in B over HTTP                    | `en`                    | `tr`                    | `tr`, a header by hand | `tr`, a header by hand  | `tr`, the interceptor  | nvl-t754 to t756             |
+| the language, in B over gRPC                    | `en`                    | `tr`                    | `tr`, metadata by hand | not built               | `tr`, metadata by hand | nvl-t754 to t756             |
+| the language, in the Kafka consumer             | `en`                    | `tr`                    | `tr`, a header by hand | `tr`, a header by hand  | `tr`, a header by hand | nvl-t754 to t756             |
+| the language, in the queue job                  | `en`                    | `tr`                    | `tr`, a header by hand | not built               | `tr`, a header by hand | nvl-t754 to t756             |
+| the language, in the scheduled job              | `tr` (since 2026-12-16) | `tr` (since 2026-12-16) | `tr`, the closure      | not built               | `tr`, the store        | nvl-t754 to t756             |
+| the language of a WebSocket message             | `tr`                    | not run                 | `tr`, kept per client  | not built               | `tr`, kept per client  | nvl-t738, nvl-t739           |
+| the language of a GraphQL resolver              | `tr`                    | not run                 | not asserted           | not built               | not asserted           | nvl-t757                     |
 
 No side sends the caller to B: neither forwards the token, and the suite did not ask them to.
 What differs is inside A: a timeout planned by the call keeps the caller on both full NestJS
-rows, and a scheduled run of Leyyo has none.
+rows, and a scheduled run of Leyyo has none (it has the id and the language since
+`@leyyo/scheduler` of 2026-12-16).
 
 "Two settings" is `SERVER_IS_BAGGAGE_TRUSTED=true` and
 `PROPAGATION_TRUSTED_KINDS=event;grpc;queue` on both Leyyo services: as started, a Leyyo service sends the language on and the receiving service
 does not take it from a caller it was not told to trust. With them the language reaches HTTP,
-gRPC, the Kafka listener and the queue worker; the three scheduled runs stay `en` (nvl-t755).
+gRPC, the Kafka listener and the queue worker; the three scheduled runs keep the language of A,
+`tr`, also without them since `@leyyo/scheduler` of 2026-12-16 (`en` before; nvl-t754, nvl-t755).
 Since `@leyyo/core` 2.0.211 trusting `event` no longer covers queue jobs, so a list written as
 `event;grpc` before leaves the queue worker in `en` (seen when the packages moved on 2026-12-12). The
 Leyyo answer also says which language it was written in, `Content-Language: tr` and

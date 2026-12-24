@@ -200,6 +200,9 @@ NestJS, signed-in callers without `scope` (nvl-t576; the chapter says it is logg
 WARN [IdempotencyModule] SecuredChargesController.charge was called by a signed-in user (req.user is set), but no `scope` applies to http calls, so all users share one key namespace: a request that reuses another user's key gets that user's stored response. Set `scope`, for example `scope: (req) => req.user.id`, or `scope: false` if keys are unique across users on purpose.
 ```
 
+Since `@leyyo/core` 2.0.278 both carry a `hint` in their params as well: the reason is taken as
+given and cannot be checked, and what a memory store loses (a restart, a second pod; nvl-t575).
+
 ## What is checked for you, and what breaks silently when forgotten
 
 | Step                                       | Leyyo                                                                                                                                                                                                                                                                                                                                                                                                                                                | NestJS, as documented                                                                                                                                |

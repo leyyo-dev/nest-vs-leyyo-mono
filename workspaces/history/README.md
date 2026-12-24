@@ -52,7 +52,12 @@ that consumes the record events from a broker (Kafka, NATS or RabbitMQ); only it
 types are packages. With PostgreSQL alone there is nothing to install that keeps or answers a
 history, so the Leyyo row writes those two parts itself (`history-keeper.ts`,
 `history.controller.ts`, and the table `histories`). What the framework gives is the event: who,
-when, which fields, their values.
+when, which fields, their values. Since `@leyyo/entity` of 2026-12-23 (prd.11) a write leaves an
+event only for a declared reader, so the entry point names the history as one:
+`entities.hook({ lifecycle: { hasValues: true } }, { models: [Bike] })` (and an import); without
+that line every write of the row leaves no event and the history stays empty. This is the design: Leyyo keeps no history itself;
+the history is a reader a product attaches through the entity hooks, and the framework writes
+events only for an attached reader.
 
 ## Results
 
@@ -137,14 +142,14 @@ function`. Every package result of the table is of that patched entry point.
 ## Code counted
 
 Lines without blanks and comments. The shop every NestJS row shares (`nest/src/shop/`) is 12
-files and 259 lines; the Leyyo application is 13 files and 321 lines in all.
+files and 259 lines; the Leyyo application is 13 files and 323 lines in all (321 before the reader of 2026-12-24).
 
-| Row                | What a team writes for the history                                                                                                                                                                          | Files | Lines |
-| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- | ----- |
-| NestJS, documented | three decorated columns on the entity                                                                                                                                                                       | 0     | 6     |
-| NestJS, subscriber | the history entity (24), the subscriber (72), the CLS store type (5), a guard that fills it (23), the route (15), `ClsModule` and the providers in the module (10 more than the documented module)          | 5     | 149   |
-| NestJS, package    | `@Auditable()` and `@AuditMask()` on the entity (3), a guard that sets the user (15), the route (10), the module set-up (19 more than the documented module), the token module the build needs (8)          | 3     | 55    |
-| Leyyo              | `@InHistory` on three fields and `@Pii` on one (4), `entityContext.use`, the key ring and the outbox in `main.ts` (5), the outbox handler (36), the route (31), and the table `histories` (12 lines of SQL) | 2     | 88    |
+| Row                | What a team writes for the history                                                                                                                                                                                      | Files | Lines |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- | ----- |
+| NestJS, documented | three decorated columns on the entity                                                                                                                                                                                   | 0     | 6     |
+| NestJS, subscriber | the history entity (24), the subscriber (72), the CLS store type (5), a guard that fills it (23), the route (15), `ClsModule` and the providers in the module (10 more than the documented module)                      | 5     | 149   |
+| NestJS, package    | `@Auditable()` and `@AuditMask()` on the entity (3), a guard that sets the user (15), the route (10), the module set-up (19 more than the documented module), the token module the build needs (8)                      | 3     | 55    |
+| Leyyo              | `@InHistory` on three fields and `@Pii` on one (4), `entityContext.use`, the key ring, the reader and the outbox in `main.ts` (7), the outbox handler (36), the route (31), and the table `histories` (12 lines of SQL) | 2     | 90    |
 
 The package row of this repository has more files than that (`audited-bike.entity.ts`,
 `audited-bikes.service.ts`, two modules): the audited entity is a copy, so that the other rows run
@@ -186,11 +191,11 @@ without the package.
    (nvl-t657). With `ProtectEntity.create().configure({ store: 'main' }).attach()`,
    `LEYYO_TASK=entity.schema` on an empty schema exits 0, prints `collection protection_keys
 [leyyo.protect.ProtectionKey]` next to `bikes` and `outbox`, and leaves the tables `bikes`,
-   `outbox`, `protection_keys` and `trashes`; a second run exits 0 too. Before, it ended with
+   `outbox` and `protection_keys` (`trashes` too up to `@leyyo/entity` 2.0.135); a second run exits 0 too. Before, it ended with
    `"message":"task failed"` until the table was made by hand. **Fixed in `@leyyo/protect` 2.0.21
    with `@leyyo/protect-entity` 2.0.12: the dry run** (nvl-t657). `LEYYO_TASK_ARGS='["--dry-run"]'`
    on the empty schema exits 0, prints `entity.schema --dry-run: nothing changed` and the same
-   plan as the step itself (`protection_keys`, `outbox`, `bikes`, `trashes` with their indexes),
+   plan as the step itself (`protection_keys`, `outbox`, `bikes` with their indexes; `trashes` too up to 2.0.135),
    and makes no table. With 2.0.20 and 2.0.11 it exited 1 with `bootstrap hook ProtectionHost.load
 failed … relation "nvl_history.protection_keys" does not exist`, so the plan of a first deploy
    could not be read before the deploy. The task also warned `a plain text field ends with Id; is

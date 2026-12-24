@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-build-cost-leyyo",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "private": true,
   "description": "The cost of building: the Leyyo application of the topic, feature areas written by a generator at any size, built with leyyo gen and tsc",
   "keywords": [

@@ -107,8 +107,9 @@ Findings on the Leyyo side:
   `@leyyo/i18n-webhook` 2.0.17 the ids were kept by default and the start was refused in `staging`
   (`leyyo.webhook.receiver.memory-refused`) without a database or
   `WEBHOOK_RECEIVER_MEMORY_REASON`; fixed in `@leyyo/i18n-webhook` 2.0.18.
-- With `@leyyo/security` loaded (one `@Public()` route is enough), the application that mounts
-  `textWebhookApi` as the README of `@leyyo/i18n-webhook` shows does not start (nvl-t291):
+- Fixed since `@leyyo/security` 2.0.49 (nvl-t291 asserts the start now): up to 2.0.48, with
+  `@leyyo/security` loaded (one `@Public()` route is enough), the application that mounts
+  `textWebhookApi` as the README of `@leyyo/i18n-webhook` shows did not start:
   `"message":"application start failed"`, `"code":"leyyo.security.auth.no-authentication"`,
   `"message":"TextChangeController checks the caller but does not authenticate the caller"`,
   `"rule":"leyyo.webhook.receiver.VerifyWebhook"`. The application of this topic therefore loads

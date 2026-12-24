@@ -17,6 +17,27 @@ is skipped. The suite creates the schemas `nvl_soft_delete_leyyo` and `nvl_soft_
 each application makes its own tables in its schema at its start, and the suite drops both
 schemas at its end; it touches nothing else of the database. No credential is in the repository.
 
+## On the versions of 2026-12-24: no restore, no trash list
+
+Since `@leyyo/entity` 2.0.136 the entity layer keeps no trash of its own (prd.11.5: a product
+that keeps deleted records does it): `repo.recover`, `repo.listTrash` and the route names
+`'trash'` and `'recover'` of `EntityApi` are gone, and a soft-deleted record is purged after 5
+minutes. The sample lost its two route names and the entry point `staff.main.ts` with its
+security provider. What the suite asserts now on Leyyo:
+
+| Step                                 | Leyyo on `@leyyo/entity` 2.0.138, `@leyyo/entity-http` 2.0.74               | Test     |
+| ------------------------------------ | --------------------------------------------------------------------------- | -------- |
+| restore                              | `POST /bikes/:id/recover` 404; the bike stays deleted                       | nvl-t627 |
+| restoring a live bike / a missing id | no route; the delete of a missing id is 404                                 | nvl-t629 |
+| restoring into a taken SKU           | cannot be asked (nvl-t631 removed); the SKU of a deleted bike is still free | nvl-t630 |
+| listing the deleted bikes            | `GET /bikes/trash` 404; a filter on `_trashId` 422                          | nvl-t632 |
+| who deleted, and when                | not served; the NestJS rows as below                                        | nvl-t633 |
+| tables of the schema step            | `bikes` only (`outbox` and `trashes` before)                                | nvl-t641 |
+| code of the Leyyo row                | 19 files, 194 lines                                                         | nvl-t639 |
+
+The sections below keep the measurements of 2026-12-04 to 2026-12-23, when Leyyo had the trash;
+the findings at the end are those of today.
+
 Tested (2026-12-04, macOS, UTC+3): Node.js 24.22.1, TypeScript 6.0.3, PostgreSQL 16.15, pg 8.23.1;
 `@nestjs/core` and `@nestjs/common` 12.6.3 on Express, `@nestjs/typeorm` 12.0.3 with TypeORM 1.1.4,
 `@nestjs/mapped-types` 12.0.1, class-validator 0.15.1, `@dataui/crud` and `@dataui/crud-typeorm`
@@ -256,14 +277,14 @@ security provider and its import, which the row no longer needs to start (nvl-t6
 
 ## Where NestJS is ahead or equal
 
-- **Equal: the trash can be listed** (nvl-t632). `find({ withDeleted: true })` with
-  `Not(IsNull())` is seven lines of documented API, and `@dataui/crud` has `include_deleted=1`.
-  On `@leyyo/entity-http` 2.0.46 Leyyo has `GET /trash` from one route name; on 2.0.44 it had no
-  list and the sample read the store's tables in SQL.
-- **Ahead: the trash list needs no security setup.** The NestJS route answers every caller with
-  11 lines; Leyyo's list answers 403 until a security provider grants `velo.shop.Bike:trash`,
-  which an application whose routes are all public does not have (16 lines in the sample). A
-  team that wants the list guarded writes the guard on NestJS, and has it on Leyyo.
+- **By design, not a gap: the deleted rows are listed and restored by what a product attaches**
+  (nvl-t627, nvl-t629, nvl-t632, nvl-t633). Since `@leyyo/entity` 2.0.136 the framework keeps
+  no trash and no restore (prd.11.5); a product attaches them later through the entity hooks, as
+  it attaches a history. Out of the box `find({ withDeleted: true })` with `Not(IsNull())` and
+  `restore` are documented API of TypeORM, and `@dataui/crud` has `include_deleted=1` and its
+  recover route; Leyyo has neither and purges a soft-deleted record after 5 minutes. From
+  `@leyyo/entity-http` 2.0.46 to 2.0.73 the list was equal, behind the permission
+  `velo.shop.Bike:trash` and so a security provider.
 - **Ahead: a permanent delete of a referenced row is refused.** PostgreSQL's foreign key stops
   `repository.delete` of a bike that has a rental (nvl-t634); the answer is an unhandled 500, and
   the data stays whole. Leyyo deletes the bike and the rental keeps a reference it names `?{id}`:
@@ -282,22 +303,18 @@ security provider and its import, which the row no longer needs to start (nvl-t6
 - **Equal: a relation does not leak the deleted row.** TypeORM answers `bike: null` with
   `relations` and with a query builder join, Leyyo `?{id}` (nvl-t625).
 - **Equal: SQL by hand shows deleted rows on both sides** (nvl-t635).
-- **Equal: restore brings the row back** to the read and the list (nvl-t627).
 
 ## Where Leyyo is ahead
 
-- A second delete, a restore of a live bike and a missing id are 404 without a line written
-  (nvl-t628, nvl-t629); the documented NestJS row answers 200 and 201.
+- A second delete and a delete of a missing id are 404 without a line written (nvl-t628,
+  nvl-t629); the documented NestJS row answers 200.
 - A write to a deleted record is refused; on TypeORM `repository.update` and the query builder's
   `UPDATE` change the deleted row (nvl-t637).
-- The SKU of a deleted bike is free, and a restore into a taken SKU is a 409 naming the field
-  (nvl-t630, nvl-t631); on TypeORM both are a 500, before and after the partial index (nvl-t630,
-  nvl-t638).
+- The SKU of a deleted bike is free (nvl-t630); on TypeORM a new bike with it is a 500, before
+  and after the partial index (nvl-t630, nvl-t638).
 - A new rental of a deleted bike is refused (nvl-t626).
-- Who deleted, through which route, and who restored are recorded, and the trash list answers
-  them per item (nvl-t633).
-- The trash list holds only deleted records, is paged with a total, and is closed to a caller
-  without its permission (nvl-t632); `include_deleted=1` of `@dataui/crud` mixes in the live rows.
+- Who deleted, through which route, and who restored were recorded up to `@leyyo/entity` 2.0.135
+  (nvl-t633); since 2.0.136 no deleted record is served.
 - The time of the delete does not depend on the machine's time zone (nvl-t633).
 
 ## Not measured

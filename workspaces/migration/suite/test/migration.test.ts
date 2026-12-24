@@ -264,10 +264,14 @@ describe.skipIf(HOST === undefined)('migration', () => {
       assert.equal(second.code, 0, second.output);
       assert.deepEqual(appliedSteps(second.output), []);
       assert.deepEqual(await history(schema), [1, 2]);
-      // No kind of `leyyo generate` writes a migration.
+      // `leyyo generate migration` (since `@leyyo/cli` of 2026-12-24) names the next file of a
+      // connection; what the step does is still written by hand.
       const kinds = await journey.command('leyyo', schema, bin, ['generate', 'help']);
       assert.match(kinds.output, /controller/);
-      assert.doesNotMatch(kinds.output, /migrat/i);
+      assert.match(
+        kinds.output,
+        /migration {2}description="The next migration file of a connection \(src\/assets\/migrations\/\{tech\}\/\{connection\}\/V\{n\}__\{name\}\.sql\)/,
+      );
     },
     TEST_TIMEOUT_MS,
   );
@@ -421,7 +425,11 @@ describe.skipIf(HOST === undefined)('migration', () => {
         step[0].error.message,
         'SQL database main could not run the statement (transaction)',
       );
-      assert.deepEqual(step[0].error.params, { database: 'main', op: 'transaction' });
+      assert.deepEqual(step[0].error.params, {
+        connection: 'main',
+        driver: 'postgres',
+        op: 'transaction',
+      });
       assert.equal(step[0].error.causes?.[0]?.message, 'relation "bikes_missing" does not exist');
       assert.doesNotMatch(leyyoEnded.output, /ALTER TABLE/);
       // The task's own line follows and points back to it instead of repeating the error.
@@ -738,7 +746,12 @@ describe.skipIf(HOST === undefined)('migration', () => {
       assert.notEqual(ended.code, 0);
       assert.match(ended.output, /leyyo\.cli\.start\.which-app/);
       assert.match(ended.output, /Several applications; pick one with -w: /);
-      assert.match(ended.output, /Name one with -w: leyyo run -w leyyo\./);
+      // The fix names a package of the monorepo, not the application of the folder it was typed in.
+      assert.match(ended.output, /Name one with -w: leyyo run -w @leyyo\/nest-vs-leyyo-[a-z-]+\./);
+      assert.doesNotMatch(
+        ended.output,
+        /Name one with -w: leyyo run -w @leyyo\/nest-vs-leyyo-migration-leyyo\./,
+      );
       assert.deepEqual(await history(schema), [1]);
     },
     TEST_TIMEOUT_MS,

@@ -145,7 +145,14 @@ const NEST_500 = { statusCode: 500, message: 'Internal server error' };
 const sqlDuplicate = (constraint: string, fields: readonly string[]): Json => ({
   name: 'leyyo.sql.SqlDuplicateError',
   message: 'SQL database main rejected the statement: the key is taken (execute)',
-  params: { database: 'main', op: 'execute', constraint, table: 'customers', fields },
+  params: {
+    connection: 'main',
+    driver: 'postgres',
+    op: 'execute',
+    constraint,
+    table: 'customers',
+    fields,
+  },
   status: 409,
 });
 const fieldTaken = (field: string): Json => ({

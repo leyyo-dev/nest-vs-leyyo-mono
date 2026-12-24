@@ -133,7 +133,7 @@ const assertStartFailure = (output: string): void => {
   );
   assert.match(
     output,
-    /"causes":\[\{"name":"leyyo\.sql\.SqlUnavailableError","message":"SQL database main is unavailable \(connect\)","group":"connection","params":\{"database":"main","op":"connect"\}\},\{"name":"Error","message":"connect ECONNREFUSED 127\.0\.0\.1:\d+","fields":\{"code":"ECONNREFUSED"/,
+    /"causes":\[\{"name":"leyyo\.sql\.SqlUnavailableError","message":"SQL database main is unavailable \(connect\)","group":"connection","params":\{"connection":"main","driver":"postgres","op":"connect"\}\},\{"name":"Error","message":"connect ECONNREFUSED 127\.0\.0\.1:\d+","fields":\{"code":"ECONNREFUSED"/,
   );
   assert.doesNotMatch(output, /LifecycleTimeoutError/);
   assert.doesNotMatch(output, /did not finish within/);

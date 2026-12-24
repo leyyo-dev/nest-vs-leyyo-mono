@@ -50,9 +50,20 @@ interface LogLine {
   readonly attributes?: Record<string, unknown>;
 }
 
+/**
+ * The advice at the start for a list route that answers a plain array (since `@leyyo/server` of
+ * 2026-12-24); the catalog answers one, as on NestJS, and the line says nothing of a client.
+ */
+const isListAdvice = (line: string): boolean =>
+  line.includes('"code":"leyyo.server.route.output.list"');
+
+/** The lines the application logged at `warn` or above, read as Leyyo's JSON; not the advice. */
+const alarmsAfterStart = (app: ShopApp): string[] =>
+  alarmsOf(app).filter((line) => !isListAdvice(line));
+
 /** The lines the application logged at `warn` or above, read as Leyyo's JSON. */
 const warningsOf = (app: ShopApp): LogLine[] =>
-  alarmsOf(app).map((line) => JSON.parse(line) as LogLine);
+  alarmsAfterStart(app).map((line) => JSON.parse(line) as LogLine);
 
 /**
  * The same lines without those of the event loop's watch. `GET /parts` checks and writes the
@@ -274,7 +285,7 @@ describe.concurrent('Leyyo: slow clients', () => {
           (await step('normal request with 300 held', get(app, '/parts/top'))).status,
           200,
         );
-        assert.deepEqual(alarmsOf(app), []);
+        assert.deepEqual(alarmsAfterStart(app), []);
         clients.forEach((c) => {
           c.leave();
         });

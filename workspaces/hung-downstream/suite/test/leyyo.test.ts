@@ -189,8 +189,12 @@ describe('Leyyo: a downstream service that hangs', () => {
           `"level":"warn","logger":"leyyo\\.util\\.Circuit","message":"circuit opened","fields":\\{"circuit":"warehouse","openMs":${String(OPEN_MS)}\\}`,
         ),
       );
-      assert.match(output, /"name":"leyyo\.util\.circuit\.CircuitOpenError"/);
-      assert.match(output, /the circuit warehouse is open; try again in \d+ ms/);
+      // A call the circuit refused is one warning line with the error's name and reason, no stack
+      // (since `@leyyo/server` of 2026-12-24; an error line with the whole error before).
+      assert.match(
+        output,
+        /"level":"warn","logger":"QuotesController","message":"handler refused the call","fields":\{"context":"http","target":"QuotesController\.breaker","status":503,"error":"leyyo\.util\.circuit\.CircuitOpenError","reason":"the circuit warehouse is open; try again in \d+ ms"\}/,
+      );
     },
     TEST_MS,
   );

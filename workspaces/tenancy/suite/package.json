@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-tenancy",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Multi-tenancy, NestJS next to Leyyo: two shops in one application, a forgotten tenant filter, a cache key without the tenant, a forged tenant in a body and a job outside a request",
   "keywords": [

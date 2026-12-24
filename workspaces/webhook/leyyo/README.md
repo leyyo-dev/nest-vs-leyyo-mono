@@ -61,4 +61,5 @@ HOOKS_GITHUB_SECRET=… npm start -w @leyyo/nest-vs-leyyo-webhook-leyyo   # PORT
 ```
 
 `dist/with-security.main.js` is the same webhook with `@leyyo/security` loaded and `@Public()`
-next to `@VerifyWebhook`; it does not start (nvl-t1005).
+next to `@VerifyWebhook`; it starts since `@leyyo/security` 2.0.49 (nvl-t1005; before, it did
+not start).

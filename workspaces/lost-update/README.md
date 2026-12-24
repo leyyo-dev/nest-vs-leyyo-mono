@@ -116,14 +116,17 @@ The bodies of the refused write (`...` of a Leyyo body is `time` and `correlatio
   of the API class) a `PUT`, a `PATCH` and a `DELETE` without `If-Match` and without `?revision`
   are 428 `leyyo.entity.RevisionRequiredError`, "A write of velo.shop.Bike <id> must name the
   revision it read", and write nothing; `If-Match: *` names no revision and is 428 too, and a
-  `_revision` in the body does not count. A stale `?revision` is still 409, a stale `If-Match`
+  `_revision` in the body did not count up to `@leyyo/entity-http` 2.0.73 (since 2.0.74 it is a
+  condition like `?revision`). A stale `?revision` is still 409, a stale `If-Match`
   412, and the revision that was read passes. `@Entity(fqn, { requireRevision: true })` asks it
   of every route of the entity (read from the README of `@leyyo/entity`, not run). With 2.0.44
   no setting made the revision required. The 428 carries no `ETag` and does not name the current
-  revision, like the 409 and the 412.
-- **A `_revision` in the body is not the check** (nvl-t706). A client that sends back the record
-  as it read it, `_revision: 1` included, is answered 200 at revision 3; the field is dropped as
-  undeclared (a `warn` line, `undeclared input fields were dropped`, `keys: ["_revision"]`).
+  revision; up to 2.0.73 the 409 and the 412 did not either.
+- **A `_revision` in the body is the check since `@leyyo/entity-http` 2.0.74** (nvl-t706, entity-775).
+  A client that sends back the record as it read it, `_revision: 1` included, is answered 409
+  `leyyo.entity.RevisionConflictError` with `params.revision: 3`, and the bike stays; with
+  `_revision: 3` the same body is written at revision 4. Up to 2.0.73 it was answered 200 at
+  revision 3 and the field was dropped as undeclared (a `warn` line, `keys: ["_revision"]`).
 - **A weak tag is refused**: `If-Match: W/"rev-2"` for a bike at revision 2 is 412 (nvl-t707), as
   the README of `@leyyo/entity-http` says.
 - **The hand-written check is the same on both sides** (nvl-t708): one statement with the version
@@ -379,12 +382,16 @@ only when they are served. With 2.0.41 the start asked for a provider with a sch
    `PATCH` answer (nvl-t707). With 2.0.41 it answered 204 and the bike was gone; the only trace was
    the warning `undeclared input fields were dropped` for `leyyo.entity.http.IfMatchDto`, which
    the run no longer writes.
-2. **A `_revision` in the body of an entity `PUT` is dropped, not compared** (nvl-t706): 200 at
-   revision 3 for a body with `_revision: 1`. A client that sends the record back as it got it is
-   not protected; the warning is `"type":"velo.shop.BikeReplace","keys":["_revision"]`.
-3. **Neither the 412 nor the 409 of the entity routes names the current revision** (nvl-t707):
-   `params` are `{ entity, id }`, and the answer has no `ETag`. The client reads the record again
-   to learn it; the hand-written rows of both sides say it (`current: 2`, nvl-t708).
+2. **Fixed in `@leyyo/entity-http` 2.0.74: a `_revision` in the body of an entity `PUT` is
+   compared** (nvl-t706): 409 for a body with `_revision: 1` on a bike at revision 3. Up to 2.0.73
+   it was dropped and the write passed at revision 3, with the warning
+   `"type":"velo.shop.BikeReplace","keys":["_revision"]`.
+3. **Fixed in 2.0.74: the 412 and the 409 of the entity routes name the current revision**
+   (nvl-t707): `params` are `{ entity, id, revision }`, and the 412 carries the `ETag` of that
+   revision. Up to 2.0.73 `params` were `{ entity, id }` with no `ETag`, and the client read the
+   record again to learn it; the hand-written rows of both sides say it (`current: 2`, nvl-t708).
+   A conflict of the repository's own retry, where the write named no revision, carries none
+   (nvl-t716, nvl-t719).
 4. **Changed in `@leyyo/entity` 2.0.73: an unconditional entity write is tried again, and is
    refused only past 5 tries** (nvl-t719). Of 6 `PATCH`es at once without a revision all 6 are
    always 200; of 20 all were 200 on a quiet machine (with 2.0.72: 19 answered
