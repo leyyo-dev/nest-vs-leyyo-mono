@@ -490,6 +490,10 @@ comparison, and the official rows above are the ones that score.
   `@leyyo/http-fetch` ran.
 - **A warehouse that does not accept connections, answers 503 or answers slowly but in time**,
   and `Retry-After` from the warehouse: here it accepts and holds.
+- **A half-open connection**: a warehouse gone without closing its sockets (its pod killed, the
+  network cut), with a socket of the keep-alive pool reused after it. The hanging warehouse here
+  keeps its connections open, which the client sees the same way until its time limit; that a
+  reused dead socket ends at the time limit too, and is not taken again, was not run.
 - **The metrics** of the retries and of the circuit (`http_client_requests_total` of
   `@leyyo/app-infra`, a Prometheus listener on opossum's events).
 - **opossum's half-open state with the warehouse still hanging**, and its `abortController`
