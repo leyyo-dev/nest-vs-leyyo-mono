@@ -228,10 +228,11 @@
     "format:fix": "prettier --write .",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
-    "check": "npm run x:type && npm run lint && npm run format && npm run knip && npm run test",
+    "check": "npm run x:type && npm run lint && npm run format && npm run knip && npm run scoreboard && npm run test",
     "fix": "npm run format:fix && npm run lint:fix",
     "clean": "npm run clean --workspaces --if-present",
     "knip": "knip",
+    "scoreboard": "node commands/scoreboard.cjs",
     "prepare": "git config core.hooksPath .githooks || exit 0",
     "x:type": "tsc -p tsconfig.json && npm run x:type --workspaces"
   },
