@@ -65,6 +65,20 @@ describe('the options of a package', () => {
   );
 
   test(
+    '[nvl-t1128] the two feature modules as the documentation writes them, the price list configured once in a core module that exports it: NestJS has one price list and one connection, as Leyyo',
+    async () => {
+      const nestOnce = await apps.start('nest', 'two-features-once.main', ENV);
+      try {
+        assert.deepEqual(await getOf(nestOnce, '/probe/connections'), [200, { count: 1 }]);
+        assert.deepEqual(await getOf(nestOnce, '/orders/quote'), [200, { price: 600 }]);
+      } finally {
+        await nestOnce.stop();
+      }
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  test(
     '[nvl-t1010] `forRootAsync` without `imports: [ConfigModule]`: NestJS does not start, "can\'t resolve dependencies" with a `?` for the ConfigService; Leyyo has no such step',
     async () => {
       // `exit` passes the environment of the suite on.

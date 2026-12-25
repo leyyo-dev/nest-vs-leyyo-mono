@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-options",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Module options, NestJS next to Leyyo: A19: forRoot and forRootAsync against a package that reads its own config",
   "keywords": [
