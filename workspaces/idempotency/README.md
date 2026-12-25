@@ -11,9 +11,10 @@ provider (`GET /ledger`), so a double charge reads `charges: 2`.
 npm test -w @leyyo/nest-vs-leyyo-idempotency
 ```
 
-It needs no container: every row keeps its keys in the memory of the process, the default of both
-packages in development. **A store in memory does not protect a service of several pods, on
-either side** (nvl-t573); what a shared store takes is under "Not measured".
+The rows keep their keys in the memory of the process, the default of both packages in
+development, and need no container. **A store in memory does not protect a service of several
+pods, on either side** (nvl-t573). The shared store of "Two pods on one store" (nvl-t1133) needs
+`ly-postgres` and its `SQL_POSTGRES_*` variables; without `SQL_POSTGRES_HOST` it is skipped.
 
 Tested (2026-12-04): Node.js 24.22.1, TypeScript 6.0.3; `@nestjs/core`, `@nestjs/common` and
 `@nestjs/platform-express` 12.6.3, `@nestjs/idempotency` 0.0.4, `@nestjs/jwt` 12.0.5,
@@ -361,19 +362,38 @@ listens in the last stage of the start, after the verify hooks: the failed start
 line (nvl-t575 since 0.1.15, for the refused memory stores), and a start that passes writes it
 before `application started` (nvl-t574).
 
+## Two pods on one store (nvl-t1133)
+
+Two processes of each side on one PostgreSQL (`ly-postgres`), started from `shared.main`:
+
+| Row    | The store                                                                                                                                                                                                                       | Lines                                     |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| Leyyo  | `IdempotencyRecords` of `@leyyo/caller-idempotency-records` and `LockRecords` of `@leyyo/lock-records` on a `PostgresRecordStore`; the table is made at the start in development and test, by `leyyo run core.schema` elsewhere | 8 more than `main.ts`: 4 imports, 4 calls |
+| NestJS | a store the application writes (`nest/src/shared/postgres-idempotency.store.ts`), registered with `IdempotencyStorage`: the package ships only its in-memory store                                                              | 114: the store 102, the module 12         |
+
+| What                                    | Leyyo                                                                   | NestJS   |
+| --------------------------------------- | ----------------------------------------------------------------------- | -------- |
+| the key of the first pod, at the second | 201 with the first answer, `Idempotent-Replayed: true`, no charge there | the same |
+| the same key at both pods at once       | one 201 and one 409, one charge                                         | the same |
+| a pod restarted                         | still knows the key: the replay, no charge                              | the same |
+
+The NestJS store passes the contract suite of `@nestjs/idempotency/testing`, 19 cases with the
+concurrent ones, after two changes it asked for: the key under its SHA-256 (a key of a few
+thousand characters is too long for a b-tree entry) and the answer as `text` (a `\u0000` in a
+payload is no `jsonb`). The table is made at the start here; a service would make it in a
+migration.
+
+- **Equal: what the two pods do.** Both replay, both let one of two concurrent calls run, both
+  keep the key over a restart.
+- **Leyyo is ahead on what it takes**: four calls on packages, against a store of 102 lines that
+  the team writes, gets right (an atomic take-over of an expired key, a compare-and-set on the
+  owner, the database's clock) and tests with the contract suite.
+
 ## Not measured
 
-- **A shared store.** Every row here is one process with its keys in memory, which protects
-  nothing across pods or restarts (nvl-t573). On Leyyo a shared store is
-  `IdempotencyRecords.create().configure({ store: 'main' }).attach()` of
-  `@leyyo/caller-idempotency-records` and `LockRecords.create().configure({ store: 'main' }).attach()`
-  of `@leyyo/lock-records` (or `LockCache` of `@leyyo/lock-cache` on Redis) on a record store,
-  which needs a database container (PostgreSQL, MongoDB, …) and its
-  schema step; there is no Redis store for the answers. On NestJS it is an `IdempotencyStore` the
-  application writes (the chapter's Drizzle, TypeORM or Redis store) on a PostgreSQL or Redis
-  container, checked with `idempotencyStoreContract()` of `@nestjs/idempotency/testing`. Two
-  processes on one such store, a restart, and a pod that dies while it holds a key (the lease of
-  30 s on Leyyo, `lockTtl` of 60 s on NestJS) would be the scenarios.
+- **A pod that dies while it holds a key** on the shared store (the lease of 30 s on Leyyo,
+  `lockTtl` of 60 s on NestJS), and the shared store under load: the two pods of nvl-t1133 are
+  the only scenario on it.
 - The default lifetime of 24 hours was read, not waited for; the lease and its renewal, a handler
   longer than the lease, `maxLockHold`.
 - GraphQL mutations and microservice handlers (NestJS), queue jobs and broker messages (Leyyo),
