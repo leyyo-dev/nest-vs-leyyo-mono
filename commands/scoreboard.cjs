@@ -160,9 +160,12 @@ if (isReport) {
   /** The date and core version of the topic README's "Tested" line. */
   const testedOf = (topic) => {
     const path = join(root, 'workspaces', topic, 'README.md');
-    if (!existsSync(path)) return ['?', '?'];
+    if (!existsSync(path)) return ['no README', '?'];
     const text = readFileSync(path, 'utf8');
-    const date = /Tested[^(\n]*\((\d{4}-\d{2}-\d{2})\)/.exec(text)?.[1] ?? '?';
+    const date =
+      /Tested[^(\n]*\((\d{4}-\d{2}-\d{2})[,;)]/.exec(text)?.[1] ??
+      /^## Results \((\d{4}-\d{2}-\d{2})\)/m.exec(text)?.[1] ??
+      '?';
     const core = /`?@leyyo\/core`?\s+([\d.]+)/.exec(text)?.[1] ?? '?';
     return [date, core];
   };
