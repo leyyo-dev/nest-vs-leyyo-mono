@@ -102,7 +102,8 @@ const marginOf = (figure) => {
   const two = Number(match[3].replace(/,/g, ''));
   if (!Number.isFinite(one) || !Number.isFinite(two)) return undefined;
   const [better, worse] = one < two ? [one, two] : [two, one];
-  if (Math.round(better * SCALE[unit]) === 0) {
+  // The README: "rounds to 0 in the unit the figure is written in (`212 µs` does not)".
+  if (Math.round(better) === 0) {
     const gap = (worse - better) * SCALE[unit];
     return gap < 5 ? 'slight' : gap < 50 ? 'clear' : 'large';
   }
