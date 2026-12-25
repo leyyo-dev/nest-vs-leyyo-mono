@@ -20,6 +20,8 @@ const run = promisify(execFile);
 let leyyo: ShopApp;
 let nest: ShopApp;
 let typia: ShopApp;
+/** The Standard Schema row: zod schemas on the route (NestJS 12). */
+let zod: ShopApp;
 
 /** The same request to the three applications. */
 const all = async (
@@ -73,15 +75,16 @@ const LISTING = {
 const TRIMMED_LISTING = { ...LISTING, name: 'Old Rondine' };
 
 beforeAll(async () => {
-  [leyyo, nest, typia] = await Promise.all([
+  [leyyo, nest, typia, zod] = await Promise.all([
     apps.start('leyyo', 'main', { API_DOC_IS_SERVED: 'true' }),
     apps.start('nest'),
     apps.start('nest', 'ttsc/typia.main'),
+    apps.start('nest', 'zod.main'),
   ]);
 }, SETUP_TIMEOUT_MS);
 
 afterAll(async () => {
-  await Promise.all([leyyo.stop(), nest.stop(), typia.stop()]);
+  await Promise.all([leyyo.stop(), nest.stop(), typia.stop(), zod.stop()]);
 });
 
 describe('a generic page as the body of a route', () => {
@@ -712,6 +715,95 @@ describe('an interface as the DTO of a route', () => {
         },
       );
       assert.equal(at(fromNest, 'paths', '/listings/interface', 'post', 'requestBody'), undefined);
+    },
+    TEST_TIMEOUT_MS,
+  );
+});
+
+describe('the listing with zod schemas through Standard Schema (NestJS 12)', () => {
+  test(
+    '[nvl-t1124] a good listing whose name has spaces at its ends: the zod row answers the fields of its answer schema with the name trimmed, as Leyyo',
+    async () => {
+      const reply = await zod.send(post('/listings', { ...LISTING, isAdmin: true }));
+      assert.equal(reply.status, 201);
+      assert.deepEqual(Object.keys(jsonOf(reply)).sort(), [
+        'gears',
+        'id',
+        'isElectric',
+        'name',
+        'priceCents',
+      ]);
+      assert.equal(jsonOf(reply)['name'], 'Old Rondine');
+      assert.equal(jsonOf(reply)['isElectric'], false);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  test(
+    '[nvl-t1125] five bad values: the zod row answers 400 with five messages, each with its path',
+    async () => {
+      const reply = await zod.send(
+        post('/listings', {
+          email: 'nope',
+          name: '',
+          gears: 2.5,
+          priceCents: -1,
+          isElectric: 'maybe',
+        }),
+      );
+      assert.equal(reply.status, 400);
+      assert.deepEqual(messagesOf(reply), [
+        'email: Invalid email address',
+        'name: Too small: expected string to have >=1 characters',
+        'gears: Invalid input: expected int, received number',
+        'priceCents: Too small: expected number to be >=0',
+        'isElectric: Invalid input: expected boolean, received string',
+      ]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  test(
+    '[nvl-t1126] "22" for the gears and null for isElectric: the zod row refuses both with 400, where Leyyo takes null as false',
+    async () => {
+      const reply = await zod.send(
+        post('/listings', { ...TRIMMED_LISTING, gears: '22', isElectric: null }),
+      );
+      assert.equal(reply.status, 400);
+      assert.deepEqual(messagesOf(reply), [
+        'gears: Invalid input: expected number, received string',
+        'isElectric: Invalid input: expected boolean, received null',
+      ]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  test(
+    '[nvl-t1127] the body in the OpenAPI document: @nestjs/swagger writes it from the zod schema, formats and limits, with nothing written by hand',
+    async () => {
+      const document = await documentOf(zod, '/docs-json');
+      const body = at(
+        document,
+        'paths',
+        '/listings',
+        'post',
+        'requestBody',
+        'content',
+        'application/json',
+        'schema',
+      );
+      assert.equal(at(body, 'properties', 'email', 'format'), 'email');
+      assert.deepEqual(at(body, 'properties', 'name'), {
+        type: 'string',
+        minLength: 1,
+        maxLength: 80,
+      });
+      assert.deepEqual(at(body, 'properties', 'gears'), {
+        type: 'integer',
+        minimum: 1,
+        maximum: 30,
+      });
+      assert.deepEqual(at(body, 'required'), ['email', 'name', 'gears', 'priceCents']);
     },
     TEST_TIMEOUT_MS,
   );

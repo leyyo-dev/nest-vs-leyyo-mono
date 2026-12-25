@@ -30,12 +30,13 @@ The suite ran again on 2026-12-11 with `@leyyo/core` 2.0.194, `@leyyo/server` 2.
 
 ## The rows
 
-| Row                    | The page                                                                                                                                                            | The listing                                                                                                  | Process                    |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | -------------------------- |
-| Leyyo                  | a generic DTO, `@Dto({ params: ['T'] })` with `@Field('T[]')`; a use names its argument: `@Output('velo.shop.Page<velo.shop.Bike>')` or `generic(PageDto, BikeDto)` | an exported interface with the format types of `@leyyo/rule-types`; `leyyo gen` records it and the route     | `leyyo`, `dist/main.js`    |
-| NestJS, documented     | the mixin factory `PaginatedDto(ItemDto)` with `@ValidateNested({ each: true })` and `@Type(() => ItemDto)`, a named class per item type; `@nestjs/swagger`         | a class with class-validator decorators                                                                      | `nest`, `dist/main.js`     |
-| NestJS, generic class  | `GenericPageDto<T>` used as `GenericPageDto<BikeDto>`; in Swagger the documentation's recipe (`@ApiExtraModels`, `getSchemaPath`, `allOf`)                          | the interface as the type of `@Body()`; first written, the form `pipes.md:200` warns against, does not score | the same process           |
-| NestJS, typia / nestia | `interface Page<T>`; `@TypedBody()` and `@TypedRoute` of nestia; `NestiaSwaggerComposer`                                                                            | `interface CreateBike` with typia's tags                                                                     | `nest`, `dist/ttsc/typia…` |
+| Row                           | The page                                                                                                                                                            | The listing                                                                                                                                                                                       | Process                    |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
+| Leyyo                         | a generic DTO, `@Dto({ params: ['T'] })` with `@Field('T[]')`; a use names its argument: `@Output('velo.shop.Page<velo.shop.Bike>')` or `generic(PageDto, BikeDto)` | an exported interface with the format types of `@leyyo/rule-types`; `leyyo gen` records it and the route                                                                                          | `leyyo`, `dist/main.js`    |
+| NestJS, documented            | the mixin factory `PaginatedDto(ItemDto)` with `@ValidateNested({ each: true })` and `@Type(() => ItemDto)`, a named class per item type; `@nestjs/swagger`         | a class with class-validator decorators                                                                                                                                                           | `nest`, `dist/main.js`     |
+| NestJS, generic class         | `GenericPageDto<T>` used as `GenericPageDto<BikeDto>`; in Swagger the documentation's recipe (`@ApiExtraModels`, `getSchemaPath`, `allOf`)                          | the interface as the type of `@Body()`; first written, the form `pipes.md:200` warns against, does not score                                                                                      | the same process           |
+| NestJS, typia / nestia        | `interface Page<T>`; `@TypedBody()` and `@TypedRoute` of nestia; `NestiaSwaggerComposer`                                                                            | `interface CreateBike` with typia's tags                                                                                                                                                          | `nest`, `dist/ttsc/typia…` |
+| NestJS, Standard Schema (zod) | not written (the listing only)                                                                                                                                      | `z.object` schemas on `@Body({ schema })` with the global `StandardSchemaValidationPipe`; the answer cut by `@SerializeOptions({ schema })` and `StandardSchemaSerializerInterceptor` (NestJS 12) | `nest`, `dist/zod.main.js` |
 
 The NestJS rows share the global `ValidationPipe({ whitelist: true, transform: true })` of the
 other topics.
@@ -172,6 +173,26 @@ items typed, `gears` an `integer` from 1 to 30, the JSDoc of the interfaces as d
 | `isElectric: "yes"` or `1`, `gears: "22"` in a JSON body | 422, a problem per field, since `@leyyo/core` 2.0.161 with `@leyyo/server` 2.0.70 (201 before: cast to `true` and `22`)                                                                    | 400                                                                               | 201                                                | 400                                                 | nvl-t200                     |
 | `isElectric: null`                                       | 201 with `"isElectric": false`, as when the field is left out                                                                                                                              | 201 with `"isElectric": null`                                                     | 201                                                | 400                                                 | nvl-t201                     |
 | The body in the OpenAPI document                         | from the interface: formats and limits                                                                                                                                                     | from `@ApiProperty`, written next to the validators                               | **no `requestBody` at all**                        | from the interface: formats and limits              | nvl-t203                     |
+
+### The zod row (nvl-t1124 to nvl-t1127)
+
+NestJS 12 takes a Standard Schema on a parameter (`@Body({ schema: CreateBikeSchema })`) and has a
+pipe and an interceptor for it; written as its documentation shows, with zod 4.6, the listing
+answers the same questions as the other rows:
+
+| Question                                                   | NestJS, Standard Schema (zod)                                                                  | Test      |
+| ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | --------- |
+| A good listing with `isAdmin: true` and `"  Old Rondine "` | 201; `isAdmin` dropped; the five fields of the answer schema; the name trimmed (`.trim()`)     | nvl-t1124 |
+| Five bad values                                            | 400, five messages, each with its path (`gears: Invalid input: expected int, received number`) | nvl-t1125 |
+| `gears: "22"`, `isElectric: null`                          | 400, both refused                                                                              | nvl-t1126 |
+| The body in the OpenAPI document                           | from the schema: formats and limits, by `@nestjs/swagger` 12.2 with no converter configured    | nvl-t1127 |
+
+It is the closest NestJS row to Leyyo: one declaration per field gives the check, the cut of the
+answer and the schema, with no second compiler and no generated file. Where it differs: the
+schema is a value and the type is derived from it (`z.infer`), where Leyyo writes the interface
+and derives the rule; a field left out is typed `boolean | undefined`, so the handler writes its
+default by hand (`input.isElectric ?? false`) on TypeScript 7; and `null` for the optional field
+is refused (400), where Leyyo reads it as left out (nvl-t201).
 
 ### Five bad values (nvl-t198)
 
@@ -333,6 +354,11 @@ newer is required.`
   refuses the five bad values (400, five messages) as Leyyo does (422, five problems) and drops
   `isAdmin` (nvl-t197, nvl-t198). The NestJS interface row is the form `pipes.md:200` warns
   against; it is "first written" and does not score.
+- **The Standard Schema row (zod) is equal to Leyyo on the listing**, and needs no generated
+  file and no second compiler: it validates and trims as declared, drops `isAdmin`, cuts the
+  answer to its schema and documents the body with formats and limits (nvl-t1124 to nvl-t1127).
+  It refuses `null` for the optional boolean, which is the clearer answer (nvl-t1126, nvl-t201).
+  Not written for the generic page.
 - **Leyyo needs a generated, committed file for the interface row** and an `@Fqn` on the
   controller; the class row of NestJS needs neither (nvl-t202).
 
@@ -371,7 +397,8 @@ newer is required.`
 - One declaration per field gives the check, the cut and the schema (`integer`, 1 to 30); the
   NestJS class writes the limits twice, for class-validator and for `@ApiProperty` (nvl-t192).
 - An interface is validated as written, on the repository's compiler (nvl-t198); on NestJS that
-  takes a class, or typia with a second compiler (nvl-t196, nvl-t199).
+  takes a class, typia with a second compiler (nvl-t196, nvl-t199), or a zod schema that the
+  type is derived from (nvl-t1124).
 
 ## Code
 
