@@ -142,17 +142,12 @@ const fieldOf = (reply: ShopReply): unknown => {
 };
 
 const NEST_500 = { statusCode: 500, message: 'Internal server error' };
-const sqlDuplicate = (constraint: string, fields: readonly string[]): Json => ({
+// Since the masked params of an error (core 2.0.285 and sql 2.0.56, `internalParams`), the plain row keeps the key's
+// constraint, table, columns and connection under `$internal`: its log names them, its answer does not.
+const sqlDuplicate = (): Json => ({
   name: 'leyyo.sql.SqlDuplicateError',
-  message: 'SQL database main rejected the statement: the key is taken (execute)',
-  params: {
-    connection: 'main',
-    driver: 'postgres',
-    op: 'execute',
-    constraint,
-    table: 'customers',
-    fields,
-  },
+  message: 'SQL database rejected the statement: the key is taken (execute)',
+  params: { op: 'execute' },
   status: 409,
 });
 const fieldTaken = (field: string): Json => ({
@@ -209,12 +204,12 @@ describe.skipIf(HOST === undefined)('a unique conflict on PostgreSQL', () => {
 
   describe('a duplicate email on insert: the status and the body', () => {
     test(
-      '[nvl-t302] Leyyo, no code for the conflict: 409 leyyo.sql.SqlDuplicateError whose params carry the constraint, the table and the columns of the key, without the value, the SQL or the message of pg',
+      '[nvl-t302] Leyyo, no code for the conflict: 409 leyyo.sql.SqlDuplicateError with nothing of the database: no constraint, table, columns, connection, value, SQL or message of pg',
       async () => {
         const { first, reply } = await clash('plain', (f) => ({ email: f.email }));
         assert.equal(reply.status, 409);
-        assert.deepEqual(stable(reply), sqlDuplicate('uq_customers_email', ['email']));
-        assert.deepEqual(leaksOf(reply, first.email), ['constraint', 'table']);
+        assert.deepEqual(stable(reply), sqlDuplicate());
+        assert.deepEqual(leaksOf(reply, first.email), []);
         assert.equal(fieldOf(reply), undefined);
       },
       TEST_TIMEOUT_MS,
@@ -396,12 +391,12 @@ describe.skipIf(HOST === undefined)('a unique conflict on PostgreSQL', () => {
 
   describe('which key is named', () => {
     test(
-      '[nvl-t313] a taken phone, the second unique column: the plain Leyyo row names uq_customers_phone and the column phone, the four rows with their own code answer the field phone, the two NestJS rows without a filter the same 500',
+      '[nvl-t313] a taken phone, the second unique column: the plain Leyyo row answers the same 409 without the key, the four rows with their own code answer the field phone, the two NestJS rows without a filter the same 500',
       async () => {
         for (const row of ROWS) {
           const { reply } = await clash(row, (f) => ({ phone: f.phone }));
           if (row === 'plain') {
-            assert.deepEqual(stable(reply), sqlDuplicate('uq_customers_phone', ['phone']));
+            assert.deepEqual(stable(reply), sqlDuplicate());
           } else if (UNHANDLED.includes(row)) {
             assert.deepEqual(reply.body, NEST_500, row);
           } else {
@@ -414,12 +409,12 @@ describe.skipIf(HOST === undefined)('a unique conflict on PostgreSQL', () => {
     );
 
     test(
-      '[nvl-t314] an email and a phone taken in one request: PostgreSQL reports one key, and every row that names something names the email only',
+      '[nvl-t314] an email and a phone taken in one request: PostgreSQL reports one key, and every row with its own code names the email only',
       async () => {
         for (const row of ROWS) {
           const { reply } = await clash(row, (f) => ({ email: f.email, phone: f.phone }));
           if (row === 'plain') {
-            assert.deepEqual(stable(reply), sqlDuplicate('uq_customers_email', ['email']));
+            assert.deepEqual(stable(reply), sqlDuplicate());
           } else if (UNHANDLED.includes(row)) {
             assert.deepEqual(reply.body, NEST_500, row);
           } else {
@@ -432,15 +427,12 @@ describe.skipIf(HOST === undefined)('a unique conflict on PostgreSQL', () => {
     );
 
     test(
-      '[nvl-t315] a composite key (shop, card_no): the plain Leyyo row lists both columns as the table writes them (card_no, not cardNo), the rows with their own code answer the property cardNo, and the same card number in another shop is stored',
+      '[nvl-t315] a composite key (shop, card_no): the plain Leyyo row answers the same 409 without the key, the rows with their own code answer the property cardNo, and the same card number in another shop is stored',
       async () => {
         for (const row of ROWS) {
           const { first, reply } = await clash(row, (f) => ({ cardNo: f.cardNo }));
           if (row === 'plain') {
-            assert.deepEqual(
-              stable(reply),
-              sqlDuplicate('uq_customers_shop_card', ['shop', 'card_no']),
-            );
+            assert.deepEqual(stable(reply), sqlDuplicate());
           } else if (UNHANDLED.includes(row)) {
             assert.deepEqual(reply.body, NEST_500, row);
           } else {
@@ -486,7 +478,7 @@ describe.skipIf(HOST === undefined)('a unique conflict on PostgreSQL', () => {
     );
 
     test(
-      '[nvl-t317] an update to a taken email: the same answer as the insert in every row (409 with the key or the field, 500 without a filter), the customer keeps its email, and a free email is then accepted',
+      '[nvl-t317] an update to a taken email: the same answer as the insert in every row (409, with the field where the row has code for it, 500 without a filter), the customer keeps its email, and a free email is then accepted',
       async () => {
         for (const row of ROWS) {
           const app = running[row];
@@ -497,17 +489,14 @@ describe.skipIf(HOST === undefined)('a unique conflict on PostgreSQL', () => {
           const path = `/customers/${String(id)}`;
           const reply = await app.send({ method: 'PATCH', path, body: { email: first.email } });
           if (row === 'plain') {
-            assert.deepEqual(stable(reply), sqlDuplicate('uq_customers_email', ['email']));
+            assert.deepEqual(stable(reply), sqlDuplicate());
           } else if (UNHANDLED.includes(row)) {
             assert.deepEqual(reply.body, NEST_500, row);
           } else {
             assert.equal(reply.status, 409, row);
             assert.equal(fieldOf(reply), 'email', row);
           }
-          assert.deepEqual(
-            leaksOf(reply, first.email),
-            row === 'plain' ? ['constraint', 'table'] : [],
-          );
+          assert.deepEqual(leaksOf(reply, first.email), []);
           assert.equal(await countOf(second.email), 1, row);
           const free = fresh(row).email;
           const changed = await app.send({ method: 'PATCH', path, body: { email: free } });

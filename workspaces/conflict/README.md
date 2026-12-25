@@ -16,11 +16,11 @@ It needs a PostgreSQL: the five `NVL_CONFLICT_PG_*` variables say where; without
 table and drops it at its end; it touches nothing else of the database. No credential is in the
 repository.
 
-Tested (2026-12-04, macOS): Node.js 26.12.1, TypeScript 6.0.3, PostgreSQL 16.15, pg 8.23.1;
-`@nestjs/core` and `@nestjs/common` 12.6.3 on Express, `@nestjs/typeorm` 12.0.3 with TypeORM 1.1.4,
+Tested (2026-12-26, macOS; first 2026-12-04): Node.js 26.12.1, TypeScript 6.0.3, PostgreSQL 16.15,
+pg 8.23.1; `@nestjs/core` and `@nestjs/common` 12.7.6 on Express, `@nestjs/typeorm` 12.0.3 with TypeORM 1.1.4,
 Prisma 7.10.1 (`prisma`, `@prisma/client`, `@prisma/adapter-pg`), class-validator 0.15.1;
-`@leyyo/core` 2.0.165, `@leyyo/server` 2.0.75 on `@leyyo/server-node` 2.0.22, `@leyyo/sql` 2.0.37
-with `@leyyo/sql-postgres` 2.0.31.
+`@leyyo/core` 2.0.298, `@leyyo/server` 2.0.155 on `@leyyo/server-node` 2.0.45, `@leyyo/sql` 2.0.59
+with `@leyyo/sql-postgres` 2.0.40.
 
 ## The table and the rows
 
@@ -52,15 +52,15 @@ documentation and a row of its own.
 
 ## A duplicate email on insert
 
-| Row                    | Status | Body                                                                                                                                                                                                                                                                                  | Test     |
-| ---------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| Leyyo, plain           | 409    | `{"name":"leyyo.sql.SqlDuplicateError","message":"SQL database main rejected the statement: the key is taken (execute)","params":{"connection":"main","driver":"postgres","op":"execute","constraint":"uq_customers_email","table":"customers","fields":["email"]},"status":409,...}` | nvl-t302 |
-| Leyyo, README's catch  | 409    | `{"name":"velo.shop.FieldTakenError","message":"The email of the customer is taken","params":{"entity":"customer","field":"email"},"status":409,...}`                                                                                                                                 | nvl-t303 |
-| Leyyo, one mapper      | 409    | the same `velo.shop.FieldTakenError`                                                                                                                                                                                                                                                  | nvl-t304 |
-| NestJS, TypeORM        | 500    | `{"statusCode":500,"message":"Internal server error"}`                                                                                                                                                                                                                                | nvl-t305 |
-| NestJS, TypeORM filter | 409    | `{"statusCode":409,"error":"Conflict","field":"email"}`                                                                                                                                                                                                                               | nvl-t306 |
-| NestJS, Prisma         | 500    | `{"statusCode":500,"message":"Internal server error"}`                                                                                                                                                                                                                                | nvl-t307 |
-| NestJS, Prisma filter  | 409    | `{"statusCode":409,"error":"Conflict","field":"email"}`                                                                                                                                                                                                                               | nvl-t308 |
+| Row                    | Status | Body                                                                                                                                                            | Test     |
+| ---------------------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| Leyyo, plain           | 409    | `{"name":"leyyo.sql.SqlDuplicateError","message":"SQL database rejected the statement: the key is taken (execute)","params":{"op":"execute"},"status":409,...}` | nvl-t302 |
+| Leyyo, README's catch  | 409    | `{"name":"velo.shop.FieldTakenError","message":"The email of the customer is taken","params":{"entity":"customer","field":"email"},"status":409,...}`           | nvl-t303 |
+| Leyyo, one mapper      | 409    | the same `velo.shop.FieldTakenError`                                                                                                                            | nvl-t304 |
+| NestJS, TypeORM        | 500    | `{"statusCode":500,"message":"Internal server error"}`                                                                                                          | nvl-t305 |
+| NestJS, TypeORM filter | 409    | `{"statusCode":409,"error":"Conflict","field":"email"}`                                                                                                         | nvl-t306 |
+| NestJS, Prisma         | 500    | `{"statusCode":500,"message":"Internal server error"}`                                                                                                          | nvl-t307 |
+| NestJS, Prisma filter  | 409    | `{"statusCode":409,"error":"Conflict","field":"email"}`                                                                                                         | nvl-t308 |
 
 `...` of a Leyyo body is `time` and `correlation`, which every error answer of Leyyo has. Until
 `@leyyo/core` 2.0.164 it also had `services` (`["nest-vs-leyyo-conflict-leyyo"]`); since 2.0.165 a
@@ -71,7 +71,7 @@ What of the database reaches the caller:
 
 | Row                    | Constraint name | Table | Columns   | SQL | Message of pg | The taken value |
 | ---------------------- | --------------- | ----- | --------- | --- | ------------- | --------------- |
-| Leyyo, plain           | yes             | yes   | yes       | no  | no            | no              |
+| Leyyo, plain           | no              | no    | no        | no  | no            | no              |
 | Leyyo, README's catch  | no              | no    | the field | no  | no            | no              |
 | Leyyo, one mapper      | no              | no    | the field | no  | no            | no              |
 | NestJS, TypeORM        | no              | no    | no        | no  | no            | no              |
@@ -81,10 +81,12 @@ What of the database reaches the caller:
 
 - Without code for the conflict Leyyo answers the right status, 409, and NestJS answers 500 with
   both ORMs: the caller of the NestJS rows cannot tell a taken email from a broken server.
-- Without code for the conflict Leyyo also sends the name of the constraint
-  (`uq_customers_email`), the name of the table (`customers`), the columns of the key and the name
-  of the connection (`main`) to the caller, as the params of `SqlDuplicateError` (nvl-t302). The
-  default 500 of NestJS sends nothing of the database (nvl-t305, nvl-t307). The README of
+- Without code for the conflict Leyyo sends nothing of the database to the caller since
+  `@leyyo/sql` 2.0.56 on `@leyyo/core` 2.0.285 (re-measured 2026-12-26, core 2.0.298, sql 2.0.59;
+  nvl-t302): the constraint, the table, the columns, the connection and the driver stay in the
+  params of `SqlDuplicateError` for the service and its log (`internalParams`), and leave its
+  answers. Until then the default 409 sent all of them. The default 500 of NestJS sends nothing of
+  the database either (nvl-t305, nvl-t307). The README of
   `@leyyo/sql` says a service turns the error into its own error of the field; the answer of the
   todo item, "409 with `{ field }`", is that row (nvl-t303), not the default.
 - `FieldTakenError` of the README of `@leyyo/sql` is no class of a Leyyo package: the application
@@ -110,12 +112,12 @@ What of the database reaches the caller:
 
 ## Which key is named
 
-| Scenario                                  | Leyyo, plain                                           | Rows with their own code (4) | NestJS without a filter (2) | Test     |
-| ----------------------------------------- | ------------------------------------------------------ | ---------------------------- | --------------------------- | -------- |
-| a taken phone (the second unique column)  | `uq_customers_phone`, `fields: ["phone"]`              | `phone`                      | the same 500                | nvl-t313 |
-| an email and a phone taken in one request | `uq_customers_email`, `fields: ["email"]`              | `email`, never both          | the same 500                | nvl-t314 |
-| a composite key, `(shop, card_no)`        | `uq_customers_shop_card`, `fields: ["shop","card_no"]` | `cardNo`                     | the same 500                | nvl-t315 |
-| the same card number in another shop      | 201                                                    | 201                          | 201                         | nvl-t315 |
+| Scenario                                  | Leyyo, plain      | Rows with their own code (4) | NestJS without a filter (2) | Test     |
+| ----------------------------------------- | ----------------- | ---------------------------- | --------------------------- | -------- |
+| a taken phone (the second unique column)  | 409, no key named | `phone`                      | the same 500                | nvl-t313 |
+| an email and a phone taken in one request | 409, no key named | `email`, never both          | the same 500                | nvl-t314 |
+| a composite key, `(shop, card_no)`        | 409, no key named | `cardNo`                     | the same 500                | nvl-t315 |
+| the same card number in another shop      | 201               | 201                          | 201                         | nvl-t315 |
 
 - PostgreSQL reports one violated key per statement, so no row can answer "email and phone" at
   once (nvl-t314); a form that wants every taken field in one answer needs a read before the
@@ -165,9 +167,9 @@ The Leyyo repository writes its two statements as SQL (24 lines); TypeORM and Pr
 
 ## Where NestJS is ahead or equal
 
-- **Ahead: nothing of the schema on the wire by default.** The default 500 of NestJS names no
-  constraint, table or column (nvl-t305, nvl-t307); the default 409 of Leyyo names all three and
-  the connection (nvl-t302).
+- **Equal since 2026-12-26: nothing of the schema on the wire by default.** Neither the default
+  500 of NestJS nor the default 409 of Leyyo names a constraint, table, column or connection
+  (nvl-t302, nvl-t305, nvl-t307); Leyyo's still tells the caller the key is taken, with 409.
 - **Ahead: less code for the application.** The NestJS rows are 106 and 99 lines against 125: an
   ORM writes the statements.
 - **Equal: the handled answer.** With a filter both ORMs answer 409 with the field, for the
@@ -185,14 +187,11 @@ The Leyyo repository writes its two statements as SQL (24 lines); TypeORM and Pr
 
 ## Findings against Leyyo
 
-1. The default answer discloses the schema: `"params":{"connection":"main","driver":"postgres","op":"execute","constraint":"uq_customers_email","table":"customers","fields":["email"]}`
-   (nvl-t302, also for the update, nvl-t317). The README of `@leyyo/sql` documents the params and
-   says they never carry the values, which holds (nvl-t302); it does not say they go to the caller.
-2. "409 with `{ field }`" needs application code: `FieldTakenError` is the application's class and
-   the catch (or the mapper) is the application's. Out of the box the body has `fields`, an
-   array of columns, not `field`.
-3. `fields` are columns, not DTO properties (`card_no` for `cardNo`, nvl-t315).
-4. Nothing is logged for the conflict at the default level (nvl-t309).
+1. "409 with `{ field }`" needs application code: `FieldTakenError` is the application's class and
+   the catch (or the mapper) is the application's. Out of the box the body names no field.
+2. `fields` in the params (for the service and its log) are columns, not DTO properties
+   (`card_no` for `cardNo`).
+3. Nothing is logged for the conflict at the default level (nvl-t309).
 
 ## Not measured
 

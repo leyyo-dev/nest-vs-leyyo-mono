@@ -456,6 +456,22 @@ and 63 parts passed where 64 were refused.
 | Leyyo  | body limit 10 MiB                | 422, `more than 1000 keys`                           | 70.7 (66.8–73.7)          | 81.7 (77.2–84.5)          | 171.1 (168.5–171.7) | 68.9 (64.1–72.1)          |
 | Leyyo  | and `INPUT_MAX_KEYS=50`          | 422, `more than 50 keys`                             | 68.0 (66.2–70.9)          | 78.2 (76.5–81.8)          | 169.1 (167.4–171.2) | 65.6 (63.8–68.3)          |
 
+Since `@leyyo/server` 2.0.148 (server-t718 to t721) a JSON body past the key limit of its route is
+refused before it is parsed. A probe on 2026-12-26 (`@leyyo/server` 2.0.155, `@leyyo/core` 2.0.298,
+`@nestjs/core` 12.7.6; five samples a cell at a load average of 12 to 16, so not by the protocol
+and not the figures of the Scoreboard yet), medians:
+
+| Side   | Setup             | Answer | Time, ms | CPU, ms | Peak RSS, MB | Loop, ms |
+| ------ | ----------------- | ------ | -------- | ------- | ------------ | -------- |
+| NestJS | defaults          | 413    | 1.7      | 3.5     | 124.1        | 0.5      |
+| Leyyo  | defaults          | 422    | 5.6      | 12.6    | 112.9        | 2.9      |
+| NestJS | body limit 10mb   | 201    | 4,219.8  | 4,287.5 | 229.3        | 4,217.3  |
+| Leyyo  | body limit 10 MiB | 422    | 5.4      | 12.3    | 112.5        | 3.1      |
+
+So on the defaults NestJS is still sooner (5.6 against 1.7 ms, the loop blocked 2.9 against
+0.5 ms) but by about a twelfth of the gap above; Leyyo's peak RSS is lower. The table above is
+measured again alone, by the protocol.
+
 - **Defaults: NestJS is ahead.** Its body limit stops the 0.85 MB before parsing, in 2.0 ms with
   the loop free. Leyyo's limit lets it in and its key limit refuses it after 67.5 ms, with the
   event loop blocked for 65.8 ms and 50 MB more RSS: −3,275% in time, −1,740% in CPU, −25% in
@@ -507,7 +523,8 @@ request (+18% in time, +26% in CPU) and takes ten times the bytes for it; its pe
   is ten times tighter.
 - **The array against the defaults**: equal. Both answer 413 in about 3 ms (nvl-t218).
 - **100,000 keys against the defaults**: NestJS is ahead. 413 in 2.0 ms before parsing, against
-  Leyyo's 422 after 67.5 ms with the loop blocked (nvl-t221).
+  Leyyo's 422 after 67.5 ms with the loop blocked (nvl-t221); since `@leyyo/server` 2.0.148 Leyyo
+  refuses it before parsing too, about 5.6 ms in a probe (above), still behind NestJS's 1.7 ms.
 - **Survival**: equal. No process of either side stopped in any cell (nvl-t218 to nvl-t221).
 
 ## Where Leyyo is weaker than expected
