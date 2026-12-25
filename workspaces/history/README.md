@@ -139,6 +139,14 @@ what it took to run it: a global module that provides `DataSource` under the tok
 `AuditContextMiddleware`, which answered every request with `TypeError: this.extractor is not a
 function`. Every package result of the table is of that patched entry point.
 
+Checked again on 2026-12-25: 1.8.3 is still the latest version. The delete filed under `unknown`
+(nvl-t643, nvl-t658) is the package's too: its `afterRemove` reads the id from the entity, and
+TypeORM clears the id of an entity once `remove` has deleted it; the `entityId` of TypeORM's
+`RemoveEvent` still has it. No option of the package changes this, and `repository.delete(id)`,
+the form of the "Database" chapter of the NestJS documentation, runs no subscriber at all. So
+both rows of this package stay as measured: the package as its README sets it up does not start,
+and patched it files the delete under `unknown`.
+
 ## Code counted
 
 Lines without blanks and comments. The shop every NestJS row shares (`nest/src/shop/`) is 12
