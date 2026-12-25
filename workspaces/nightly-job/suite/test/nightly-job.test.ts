@@ -375,10 +375,15 @@ describe.skipIf(HOST === undefined)('a nightly job across pods', () => {
         await Stage.until(new Date(downAt), 7_000);
         const upAt = Date.now();
         await stage.pods(framework, entry, 2, env);
-        // Up again: wait for the first time of the pattern after the start.
+        // Up again: wait for the first time of the pattern after the start, and on the entry that
+        // recovers also for its run of the missed time: under load the pods start late, and a
+        // run of the pattern can be written before the one made at the start.
+        const isRecovering = entry.includes('recover');
         const rows = await until(
           () => stage.rows(framework),
-          (r) => r.some((row) => row.night.getTime() >= upAt),
+          (r) =>
+            r.some((row) => row.night.getTime() >= upAt) &&
+            (!isRecovering || r.some((row) => row.trigger === 'misfire')),
           8_000,
         );
         await stage.stop();

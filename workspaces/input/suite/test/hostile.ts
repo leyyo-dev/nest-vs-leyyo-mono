@@ -1,5 +1,6 @@
 // What Part B sends and how it measures: the hostile bodies (made here, never kept in a file), a
 // client that times one request, and a run that starts a fresh process per sample.
+import { strict as assert } from 'node:assert';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { request } from 'node:http';
 import { cpus } from 'node:os';
@@ -335,11 +336,35 @@ export const cellOf = async (
 };
 
 /** Who is lower beyond the spread: the ranges must not overlap, else it is equal. */
-export const leadOf = (nest: Spread, leyyo: Spread): 'leyyo' | 'nest' | 'equal' => {
+const leadOf = (nest: Spread, leyyo: Spread): 'leyyo' | 'nest' | 'equal' => {
   if (leyyo.max < nest.min) {
     return 'leyyo';
   }
   return nest.max < leyyo.min ? 'nest' : 'equal';
+};
+
+/**
+ * Asserts who is lower beyond the spread, in a measurement run: one with `NVL_INPUT_RESULTS` set,
+ * which the protocol runs alone (nvl-1068), and whose results file the README figures come from.
+ * In a plain `npm test` that may share the machine with other suites, a different lead is written
+ * as a warning and does not fail the run: the timing of a loaded machine is not the claim.
+ */
+export const assertLead = (
+  what: string,
+  nest: Spread,
+  leyyo: Spread,
+  expected: 'leyyo' | 'nest' | 'equal',
+): void => {
+  const lead = leadOf(nest, leyyo);
+  if (lead === expected) {
+    return;
+  }
+  const text = `${what}: ${lead} ahead, ${expected} expected (nest ${JSON.stringify(nest)}, leyyo ${JSON.stringify(leyyo)})`;
+  const name = process.env['NVL_INPUT_RESULTS'];
+  if (name !== undefined && name !== '') {
+    assert.fail(text);
+  }
+  console.warn(`timing not asserted outside a measurement run: ${text}`);
 };
 
 /**

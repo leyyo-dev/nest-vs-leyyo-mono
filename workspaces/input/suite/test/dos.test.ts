@@ -8,7 +8,7 @@ import {
   bodies,
   cellOf,
   DEFAULT_BODY_LIMIT_BYTES,
-  leadOf,
+  assertLead,
   LEYYO,
   NEST,
   send,
@@ -172,9 +172,24 @@ describe('bodies made to exhaust a server', () => {
       // The decorator refuses the body but saves no work: the same order of magnitude as taking it.
       assert.ok(nest.limited.ms.median > nest.raised.ms.median / 3);
       // With the limit raised NestJS works longer on it than Leyyo, beyond the spread.
-      assert.equal(leadOf(nest.raised.ms, leyyo.raised.ms), 'leyyo');
-      assert.equal(leadOf(nest.raised.cpuMs, leyyo.raised.cpuMs), 'leyyo');
-      assert.equal(leadOf(nest.raised.peakRssMb, leyyo.raised.peakRssMb), 'leyyo');
+      assertLead(
+        'nest.raised.ms against leyyo.raised.ms',
+        nest.raised.ms,
+        leyyo.raised.ms,
+        'leyyo',
+      );
+      assertLead(
+        'nest.raised.cpuMs against leyyo.raised.cpuMs',
+        nest.raised.cpuMs,
+        leyyo.raised.cpuMs,
+        'leyyo',
+      );
+      assertLead(
+        'nest.raised.peakRssMb against leyyo.raised.peakRssMb',
+        nest.raised.peakRssMb,
+        leyyo.raised.peakRssMb,
+        'leyyo',
+      );
     },
     TEST_TIMEOUT_MS,
   );
@@ -230,9 +245,24 @@ describe('bodies made to exhaust a server', () => {
       }
       // Leyyo's refusal costs less than NestJS's stack overflow, beyond the spread, in each setup
       // both have.
-      assert.equal(leadOf(nest.defaults.ms, leyyo.defaults.ms), 'leyyo');
-      assert.equal(leadOf(nest.raised.ms, leyyo.raised.ms), 'leyyo');
-      assert.equal(leadOf(nest.defaults.cpuMs, leyyo.defaults.cpuMs), 'leyyo');
+      assertLead(
+        'nest.defaults.ms against leyyo.defaults.ms',
+        nest.defaults.ms,
+        leyyo.defaults.ms,
+        'leyyo',
+      );
+      assertLead(
+        'nest.raised.ms against leyyo.raised.ms',
+        nest.raised.ms,
+        leyyo.raised.ms,
+        'leyyo',
+      );
+      assertLead(
+        'nest.defaults.cpuMs against leyyo.defaults.cpuMs',
+        nest.defaults.cpuMs,
+        leyyo.defaults.cpuMs,
+        'leyyo',
+      );
       // Where the limit is: 64 objects one inside the other below `options` are taken, 65 are not.
       const app = await apps.start('leyyo', 'dos.main');
       try {
@@ -302,9 +332,24 @@ describe('bodies made to exhaust a server', () => {
           /ERROR \[ExceptionsHandler\] RangeError: Maximum call stack size exceeded/,
         );
       }
-      assert.equal(leadOf(nest.defaults.ms, leyyo.defaults.ms), 'leyyo');
-      assert.equal(leadOf(nest.raised.ms, leyyo.raised.ms), 'leyyo');
-      assert.equal(leadOf(nest.defaults.cpuMs, leyyo.defaults.cpuMs), 'leyyo');
+      assertLead(
+        'nest.defaults.ms against leyyo.defaults.ms',
+        nest.defaults.ms,
+        leyyo.defaults.ms,
+        'leyyo',
+      );
+      assertLead(
+        'nest.raised.ms against leyyo.raised.ms',
+        nest.raised.ms,
+        leyyo.raised.ms,
+        'leyyo',
+      );
+      assertLead(
+        'nest.defaults.cpuMs against leyyo.defaults.cpuMs',
+        nest.defaults.cpuMs,
+        leyyo.defaults.cpuMs,
+        'leyyo',
+      );
       // Where the limit is, since `@leyyo/core` 2.0.195: 64 parts one inside the other are taken,
       // 65 are not, as in a free object (up to 2.0.194: 63 and 64). A field of the 64th part, a
       // level deeper, adds nothing: sent as a text it is taken, not sent it is not counted.
@@ -377,7 +422,12 @@ describe('bodies made to exhaust a server', () => {
         );
         // The trivial GET waited as long as the body took: the event loop was blocked.
         assert.ok(cell.maxPingMs.min > cell.ms.min / 2, `${cell.setup}: ping`);
-        assert.equal(leadOf(cell.cpuMs, leyyo.raised.cpuMs), 'leyyo');
+        assertLead(
+          'cell.cpuMs against leyyo.raised.cpuMs',
+          cell.cpuMs,
+          leyyo.raised.cpuMs,
+          'leyyo',
+        );
       }
     },
     TEST_TIMEOUT_MS,

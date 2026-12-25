@@ -17,6 +17,12 @@ npm test -w @leyyo/nest-vs-leyyo-input
 NVL_INPUT_RESULTS=1 npm test -w @leyyo/nest-vs-leyyo-input   # also writes results/input-{date}.json
 ```
 
+Who is sooner, beyond the spread, is asserted only with `NVL_INPUT_RESULTS` set: that run is the
+measurement, made alone by the protocol, and its results file is where the figures come from. A
+plain `npm test` asserts the answers, the bytes and the messages, and writes a warning for a lead
+that came out different, since it may share the machine with other suites (nvl-t219 came out
+equal once at a load of 30).
+
 It needs no container.
 
 Tested (2026-12-04): Node.js 24.22.1, TypeScript 6.0.3, macOS arm64, Apple M3 Max; `@nestjs/core`,
