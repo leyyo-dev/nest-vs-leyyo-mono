@@ -78,15 +78,19 @@ describe('rate limit: call 6 on each transport', () => {
   );
 
   test(
-    '[nvl-t323] GraphQL: Leyyo answers 429 with the error name and retryAfterSeconds, and Retry-After, RateLimit and RateLimit-Policy on the refused answer only; Nest answers 200 with INTERNAL_SERVER_ERROR, and Retry-After in the headers',
+    '[nvl-t323] GraphQL: Leyyo answers 429 with the error name and retryAfterSeconds, RateLimit and RateLimit-Policy on every answer and Retry-After on the refused one; Nest answers 200 with INTERNAL_SERVER_ERROR, and Retry-After in the headers',
     async () => {
       await withStocks([['leyyo'], ['nest']], async (leyyo, nest) => {
         const l = await times(6, () => graphqlCall(leyyo));
         assert.deepEqual(passed(l), FIVE_THEN_REFUSED);
         assert.deepEqual(nth(l, 0).body, { data: { stock: STOCK } });
-        // An allowed answer has no header of the limit; the refused one carries the headers of the
-        // error (errorHeaders of @leyyo/core), sent by @leyyo/graphql-http since 2.0.34.
-        assert.deepEqual(nth(l, 0).headers, {});
+        // An allowed answer carries the limit's headers (set by @leyyo/caller-limit 2.0.28 for the
+        // call, sent by @leyyo/graphql-http since 2.0.36); the refused one carries those of the
+        // error (errorHeaders of @leyyo/core), sent since 2.0.34.
+        assert.deepEqual(nth(l, 0).headers, {
+          'ratelimit-policy': '"app";q=5;w=10',
+          ratelimit: '"app";a=4;w=10',
+        });
         assert.deepEqual(nth(l, 5).headers, {
           'ratelimit-policy': '"app";q=5;w=10',
           ratelimit: '"app";a=0;w=10',

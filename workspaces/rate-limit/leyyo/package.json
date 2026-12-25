@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-rate-limit-leyyo",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "private": true,
   "description": "Rate limit: the Leyyo application of the topic",
   "keywords": [
@@ -38,11 +38,11 @@
     "@bufbuild/protobuf": "^2.17.0",
     "@leyyo/caller": "^2.0.16",
     "@leyyo/caller-ip": "^2.0.15",
-    "@leyyo/caller-limit": "^2.0.22",
-    "@leyyo/common-http": "^2.0.65",
+    "@leyyo/caller-limit": "^2.0.28",
+    "@leyyo/common-http": "^2.0.92",
     "@leyyo/core": "^2.0.159",
     "@leyyo/graphql": "^2.0.43",
-    "@leyyo/graphql-http": "^2.0.26",
+    "@leyyo/graphql-http": "^2.0.36",
     "@leyyo/grpc": "^2.0.44",
     "@leyyo/grpc-grpcjs": "^2.0.19",
     "@leyyo/security": "^2.0.31",

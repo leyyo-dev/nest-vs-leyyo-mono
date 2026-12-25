@@ -81,7 +81,12 @@ describe('rate limit: what one budget covers', () => {
         assert.deepEqual(nth(body.errors, 0).path, ['stock']);
         assert.equal(nth(body.errors, 0).extensions['name'], 'leyyo.core.TooManyRequestsError');
         assert.deepEqual(nth(body.errors, 0).extensions['params'], { retryAfterSeconds: 10 });
-        assert.deepEqual(nth(graphql, 5).headers, {});
+        // The answer carries the field's limit (spent) since @leyyo/graphql-http 2.0.36; no
+        // Retry-After, as the answer is a 200.
+        assert.deepEqual(nth(graphql, 5).headers, {
+          'ratelimit-policy': '"route";q=5;w=10',
+          ratelimit: '"route";a=0;w=10',
+        });
 
         const socket = new StockSocket(leyyo);
         assert.deepEqual(passed(await times(6, () => socket.call())), FIVE_THEN_REFUSED);
