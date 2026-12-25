@@ -366,9 +366,9 @@ describe.skipIf(HOST === undefined)('a nightly job across pods', () => {
           8_000,
         );
         assert.ok(ran !== undefined, framework);
-        // The pods are stopped a second after the time they ran, clear of a run: a Leyyo pod
-        // stopped in the milliseconds its run ends may leave the lock of the job held for its
-        // lease (README, finding 3), which is not what this scenario measures.
+        // The pods are stopped a second after the time they ran, clear of a run: a stop at the
+        // end of a run is not what this scenario measures (README, "Fixed since the first
+        // measurement": up to 2026-12-11 such a Leyyo pod could leave the lock held).
         await Stage.until(ran.night, 1_000);
         await stage.stop();
         const downAt = Date.now();

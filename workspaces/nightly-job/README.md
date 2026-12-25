@@ -394,21 +394,18 @@ only, as every pod runs every job`; the hint: the reason is taken as given and c
    twice; the version number does not say that a step was added. The README of
    `@leyyo/scheduler-records` marks the package experimental, with no stability promise, while
    `@leyyo/scheduler`, whose README names it as the store for more than one pod, is marked stable.
-3. **A pod stopped as its run ends may keep the job's lock** (seen while moving the topic, not a
-   test). A Leyyo pod that gets SIGTERM in the milliseconds a run ends closes its entity store
-   before the scheduler has freed the lock of the run: it logs the warning `the lock of a run
-could not be freed; its lease runs out by itself` (`StoreUnavailableError`) and exits, and the
-   lock `scheduler:running:<job>` stays held for its lease, 30 s with the default beat. Until
-   then every pod records the job's times as `skipped`, `overlap`, also the make-up run of
-   `misfirePolicy: 'run-once'` at the next start, although no run is going. Of 14 pods stopped 0
-   to 30 ms after their run wrote its row, 3 left the lock held (all within 4 ms) and one of
-   them also left the record of the run `running` (`run record not written; trying again`). It
-   failed nvl-t590 twice in six runs, until the scenario stopped its pods clear of a run. A pod
-   stopped while the report was working (1.5 s) waited for it, recorded `success` and freed the
-   lock, three times of three. Not compared with `@leyyo/scheduler-records` 2.0.0.
+   Fixed since the first measurement:
 
-Fixed since the first measurement:
-
+- **A pod stopped as its run ends kept the job's lock** (seen while moving the topic, on
+  `@leyyo/scheduler` 2.0.55): a pod that got SIGTERM in the milliseconds a run ended closed its
+  entity store before the scheduler had freed the lock of the run, logged `the lock of a run
+could not be freed; its lease runs out by itself` and left `scheduler:running:<job>` held for its
+  lease, 30 s, so every pod recorded the job's times as `skipped`, `overlap`. Of 14 pods stopped 0
+  to 30 ms after their run wrote its row, 3 left the lock held. Since 2026-12-11 the lock is freed
+  next to the last write of the run and the drain waits for it (scheduler-327); measured again on
+  2.0.75 with this topic's Leyyo application on `ly-postgres`, 66 pods stopped 0 to 5 ms after the
+  run's `ended_at`: no lock held, no such line, every record checked `success`. A test of the
+  package holds it (scheduler-t408). Several pods on the same tables were not run.
 - **A fix that named a replaced package** (nvl-t586): `leyyo.scheduler.at-least-once-without-store`
   said `Plug in a shared store (SqlSchedulerStore of @leyyo/scheduler-sql)` on `@leyyo/scheduler`
   2.0.42; on 2.0.55 it said `recordsSchedulerStore of @leyyo/scheduler-records`, the package of
