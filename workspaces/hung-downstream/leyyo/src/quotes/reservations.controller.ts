@@ -2,6 +2,7 @@ import { Inject, Input, Output } from '@leyyo/core';
 import { Post } from '@leyyo/common-http';
 import { Public } from '@leyyo/security';
 import { Controller } from '@leyyo/server';
+import { retryTool } from '@leyyo/util-retry';
 import { WarehouseClient, type Stock } from '../warehouse/warehouse.client.ts';
 import { QuoteDto, type Quote } from './quote.dto.ts';
 import { ReservationBodyDto } from './reservation-body.dto.ts';
@@ -33,6 +34,21 @@ export class ReservationsController {
       '/reservations',
       { sku: input.sku },
       { retry: { times: 2 } },
+    );
+    return { sku: input.sku, available: body.available };
+  }
+
+  /**
+   * The same three tries written by hand around the call, the counterpart of a NestJS policy run
+   * in a service: a generic retry of a work, which does not know the work is a `POST`.
+   */
+  @Post('/retry-wrapped')
+  @Input(ReservationBodyDto)
+  @Output(QuoteDto)
+  async retryWrapped(input: ReservationBodyDto): Promise<Quote> {
+    const { body } = await retryTool.run(
+      () => this._warehouse.limited.post<Stock>('/reservations', { sku: input.sku }),
+      { times: 2, jitter: 'full' },
     );
     return { sku: input.sku, available: body.available };
   }

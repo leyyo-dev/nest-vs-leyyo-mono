@@ -156,7 +156,8 @@ Lines without blanks and comments.
 | the application (all files of `src/` of the entry) | 12 files, 186 lines                               | 9 files, 126 lines                                                                                     | 9 files, 159 lines                                                                                            | 9 files, 154 lines (of them 35 in `app.module.ts`, the presets)                         |
 
 The Leyyo application is the longer one as a whole: its config classes, DTOs and setup services
-are files of their own.
+are files of their own. The route `retry-wrapped` of `reservations.controller.ts` and the import of
+`retryTool`, written for nvl-t1131 since these counts were taken, are left out of them.
 
 ## The measurement
 
@@ -396,8 +397,11 @@ With `@nestjs/resilience`, the official package since 2026-12 (nvl-t1089 to nvl-
 - **Behind: a time limit forgotten in a preset is silent** (nvl-t1090): the try waits as long as
   the warehouse; Leyyo refuses the call with a developer error that says where to give it
   (nvl-t903).
-- **Behind: a retry run as a policy in a service sends a `POST` three times** (nvl-t1091); the
-  check of the method is only on the handler's `@Retry()`. Leyyo's client skips it (nvl-t906).
+- **Equal: a retry written by hand around a `POST` sends it three times on both sides.** The
+  policy run in a service (nvl-t1091) and Leyyo's `retryTool.run` of `@leyyo/util-retry` around the
+  same call (nvl-t1131) are generic retries of a work and do not know it is a `POST`. The checks
+  of the method sit where the method is known, on both sides: the handler's `@Retry()` here
+  (nvl-t1091), the retry option of Leyyo's HTTP client there (nvl-t906).
 - **Behind: nothing is logged for a call that ran out of time, nor when the breaker opens or
   closes** (nvl-t1089, nvl-t1092): the 504 and 503 are `HttpException`s, which NestJS does not
   log, and the package logs no state change; a listener on `ResilienceEvents` would. Leyyo logs
@@ -410,11 +414,18 @@ With `@nestjs/resilience`, the official package since 2026-12 (nvl-t1089 to nvl-
 Against the rows below, written before the package: it replaces the 20 lines of rxjs and the
 community packages, and its breaker counts tries, not calls (nvl-t918).
 
+The order of the breaker and the retry is fixed on Leyyo's client and in the official package:
+the retry outside the breaker, so every try is recorded and an open breaker stops the tries
+(`CANONICAL_ORDER` of `@nestjs/resilience`). Neither lets a policy put the breaker outside; the
+rows of opossum below do, because opossum wraps the whole call and axios-retry runs inside it.
+That order is the community setup as its documentation composes it, not a choice of this
+comparison, and the official rows above are the ones that score.
+
 - **Equal: a time limit cancels the request at the warehouse** on both sides, and nothing stays
   open (nvl-t904, nvl-t913).
 - **Equal: the hand-written rxjs retry sends the same three tries of a `GET`** as Leyyo's
   option (nvl-t905, nvl-t914); it costs 20 lines instead of one, and it repeats a `POST`
-  (nvl-t914).
+  (nvl-t914), as a retry written by hand around the call does on Leyyo (nvl-t1131).
 - **Equal: axios-retry does not repeat a `POST`** (nvl-t916), as Leyyo's client does not
   (nvl-t906).
 - **Equal: an open breaker sends nothing**, on Leyyo and on opossum (nvl-t908, nvl-t918), and

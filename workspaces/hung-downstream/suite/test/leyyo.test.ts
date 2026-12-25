@@ -139,6 +139,25 @@ describe('Leyyo: a downstream service that hangs', () => {
   );
 
   test(
+    '[nvl-t1131] retry: the same POST in a retry written by hand around the call (`retryTool.run` of @leyyo/util-retry, the counterpart of a NestJS policy in a service) is sent three times, as on NestJS (nvl-t1091): a generic retry does not know the method',
+    async () => {
+      await warehouse.clear();
+      const wrapped = await app.send({
+        method: 'POST',
+        path: '/reservations/retry-wrapped',
+        body: { sku: 'bike' },
+      });
+      assert.deepEqual(named(wrapped), GATEWAY_TIMEOUT);
+      const stats = await warehouse.statsWhen((s) => s.canceled === TRIES);
+      assert.deepEqual(
+        { posts: stats.posts, canceled: stats.canceled },
+        { posts: TRIES, canceled: TRIES },
+      );
+    },
+    TEST_MS,
+  );
+
+  test(
     '[nvl-t907] retry: the waits before the second try differ from call to call (jitter), and no try comes before the time limit of the one before it',
     async () => {
       await warehouse.clear();
