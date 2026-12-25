@@ -9,8 +9,10 @@ from `dist/`; the suite sends it requests and reads its document and its log.
 npm test -w @leyyo/nest-vs-leyyo-list
 ```
 
-It needs no container: the 25 customers are kept in memory (`src/shop/customer-store.ts`, the same
-file on both sides); the `nestjs-paginate` row keeps them in SQLite in memory (sql.js).
+The rows need no container: the 25 customers are kept in memory (`src/shop/customer-store.ts`, the
+same file on both sides); the `nestjs-paginate` row keeps them in SQLite in memory (sql.js). The
+entity row of "A list of an entity" (nvl-t1134) needs `ly-postgres` and its `SQL_POSTGRES_*`
+variables; without `SQL_POSTGRES_HOST` it is skipped.
 
 Tested (2026-12-03): Node.js 26.12.1, TypeScript 6.0.3; `@nestjs/core` and `@nestjs/common` 12.6.3
 on Express, `@nestjs/swagger` 12.1.3, class-validator 0.15.1, class-transformer 0.5.1,
@@ -487,13 +489,30 @@ $.where[0].name (field of the list)`, with the list in `params.allowed` too; bef
   `$or:$gte:200` and the list is empty, with a 200 and no error, also with
   `throwOnInvalidFilter` (nvl-t1129).
 
+## A list of an entity (nvl-t1134)
+
+The same 25 customers as an entity of `@leyyo/entity` on PostgreSQL (`ly-postgres`, schema
+`nvl_list_leyyo`), started from `leyyo/src/entity.main.ts`: `@Filterable` and `@Sortable` on the
+fields of the list, `EntityApi(ListedCustomer, { routes: ['filter', 'list'] })` and
+`EntityController` of `@leyyo/entity-http` for `GET /customers` and `POST /customers/filter`, the
+store `PostgresRecordStore`, the 25 records written at the start (`ids: 'given'`, so they keep
+`customer-01` to `customer-25`). The filter, the sort and the count run in the database.
+
+- Every filter of nvl-t387, the sort with a window, and the OR group of nvl-t1129 find the same
+  customers and the same total as the hand-written Leyyo row.
+- `passwordHash` and `internalNote` (not fields of the entity), `email` (a field without
+  `@Filterable`) and an unknown name are 422 `leyyo.entity.FilterFieldError`, as the
+  hand-written row refuses them with 422.
+- The answer carries the entity's own fields besides the customer: `createdAt`, `createdBy`,
+  `updatedAt`, `updatedBy`, `_revision`.
+- Code: the entity, its embed, the repository with the seed, the API, the controller and the
+  store, 6 files and 78 lines (`leyyo/src/entity/`, the seed 21 of them); no DTO of the answer and no field map of the filter, as
+  both are read from the entity.
+
 ## Not measured
 
-- **A database.** `httpListFilter` filters an array; a Leyyo list over a database is
-  `repo.list(request, window)` of `@leyyo/entity` with `@Filterable` / `@Sortable` fields and
-  `EntityApi` / `EntityController` of `@leyyo/entity-http`, which generate these routes. Its
-  memory store is in `@leyyo/entity/testing`, so the row was not built; it is the fair
-  counterpart of `nestjs-paginate` and of `@dataui/crud`.
+- **The entity row against `nestjs-paginate` on PostgreSQL**, and what either costs on a large
+  table: nvl-t1134 holds the entity row to the hand-written Leyyo row only.
 - `@dataui/crud` and `@nestjsx/crud` with their query features (see `../rules`).
 - `nestjs-paginate` on PostgreSQL or MySQL, its cursor mode, its `filter=` expressions beyond one
   refusal seen by hand (`filter=passwordHash=$sw:a` is a 400 also without the option), relations.
@@ -508,8 +527,7 @@ $.where[0].name (field of the list)`, with the list in `params.allowed` too; bef
   `name` as a literal; whether `@Throws` left out removes the 400 from the document.
 - That a call of `httpListFilter.apply` without its field map does not compile: read from its
   type, not run.
-- An OR on the hand-written NestJS rows: they have none. On Leyyo: a group on a list of
-  `@leyyo/entity`.
+- An OR on the hand-written NestJS rows: they have none.
 - `more` instead of `total`, and what a total costs on a real table.
 - The Express and Fastify providers of Leyyo, NestJS's Fastify adapter.
 - Timings of any kind.

@@ -15,5 +15,16 @@
   "velo.shop.CustomerDto.id": "2.0.0",
   "velo.shop.CustomerDto.isMember": "2.0.0",
   "velo.shop.CustomerDto.joinedAt": "2.0.0",
-  "velo.shop.CustomerDto.points": "2.0.0"
+  "velo.shop.CustomerDto.points": "2.0.0",
+  "velo.shop.CustomerPlace": "2.0.0",
+  "velo.shop.CustomerPlace.city": "2.0.0",
+  "velo.shop.CustomerPlace.country": "2.0.0",
+  "velo.shop.ListedCustomer": "2.0.0",
+  "velo.shop.ListedCustomer.address": "2.0.0",
+  "velo.shop.ListedCustomer.email": "2.0.0",
+  "velo.shop.ListedCustomer.givenName": "2.0.0",
+  "velo.shop.ListedCustomer.id": "2.0.0",
+  "velo.shop.ListedCustomer.isMember": "2.0.0",
+  "velo.shop.ListedCustomer.joinedAt": "2.0.0",
+  "velo.shop.ListedCustomer.points": "2.0.0"
 }
