@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-crud-nest",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "private": true,
   "description": "A CRUD endpoint from zero, a new field and a renamed one: the NestJS bike service, as documented and with the Swagger CLI plugin, and the service that calls it",
   "keywords": [
@@ -51,5 +51,12 @@
   "devDependencies": {
     "@nestjs/cli": "^12.1.0",
     "@nestjs/schematics": "^12.1.0"
+  },
+  "imports": {
+    "#bike-dto/*": {
+      "contract-color": "./src/color/bikes/*",
+      "contract-cents": "./src/cents/bikes/*",
+      "default": "./src/v1/bikes/*"
+    }
   }
 }

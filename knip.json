@@ -314,7 +314,7 @@
       "ignore": ["src/assets/**"]
     },
     "workspaces/crud/nest": {
-      "entry": ["src/*main.ts", "src/plugin/*main.ts"],
+      "entry": ["src/*main.ts", "src/plugin/*main.ts", "src/client-shared/*.ts"],
       "ignore": ["src/assets/**"],
       "ignoreDependencies": ["@nestjs/schematics"]
     },

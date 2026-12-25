@@ -91,6 +91,34 @@ describe('a renamed field, price to priceCents', () => {
   );
 
   test(
+    '[nvl-t1132] the NestJS desk with the DTO classes of its server as its types, shared as a library of a NestJS monorepo: the unchanged desk stops compiling on both changed contracts, once on color (TS2345) and at the four uses of price on the rename, as the Leyyo desk does (nvl-t353, nvl-t357)',
+    async () => {
+      const color = await typeCheck('nest', 'tsconfig.shared-color.json');
+      assert.notEqual(color.code, 0);
+      assert.match(
+        color.output,
+        /src\/client-shared\/desk\.controller\.ts\(\d+,\d+\): error TS2345: .*\n {2}Property 'color' is missing in type '\{ model: string; price: number; \}' but required in type 'ShapeOf<CreateBikeDto>'\./,
+      );
+      assert.equal(color.output.match(/error TS/g)?.length, 1);
+
+      const cents = await typeCheck('nest', 'tsconfig.shared-cents.json');
+      assert.notEqual(cents.code, 0);
+      assert.equal(
+        cents.output.match(/src\/client-shared\/desk\.controller\.ts\(\d+,\d+\): error TS/g)
+          ?.length,
+        4,
+      );
+      assert.equal(cents.output.match(/error TS/g)?.length, 4);
+      assert.equal(
+        cents.output.match(/error TS2339: Property 'price' does not exist on type 'Bike'\./g)
+          ?.length,
+        2,
+      );
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  test(
     '[nvl-t357] at compile time: the Leyyo desk fails at its four uses of price against the renamed contract; the front end of both sides fails once its types are regenerated',
     async () => {
       const desk = await typeCheck('leyyo', 'tsconfig.contract-cents.json');

@@ -1,0 +1,9 @@
+// The desk of src/client-shared, unchanged, type-checked against the DTOs of the "cents" server: what
+// a team that shares the DTOs through a library sees after the library changes (nvl-t1132).
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "customConditions": ["contract-cents"]
+  },
+  "include": ["src/client-shared"]
+}
