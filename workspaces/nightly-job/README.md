@@ -51,7 +51,7 @@ Re-run (2026-12-12) on `@leyyo/core` 2.0.216, `@leyyo/server` 2.0.105, `@leyyo/s
 one line for a single pod (nvl-t585).
 The row on the official package (2026-12-25, nvl-1065; `official/nest`, a workspace of its own):
 `@nestjs/core` and `@nestjs/common` 12.7.6, `@nestjs/schedule` 12.0.5, `@nestjs/locks` 1.0.1,
-`@nestjs/typeorm` 12.0.4 with TypeORM 1.1.4, pg 8.23.1, PostgreSQL 16; nvl-t1066 to nvl-t1073, in
+`@nestjs/typeorm` 12.0.4 with TypeORM 1.1.4, pg 8.23.1, PostgreSQL 16; nvl-t1113 to nvl-t1117, in
 `suite/test/official.test.ts`, the Leyyo side as above (section "On `@nestjs/locks`, the official
 package" below).
 
@@ -135,7 +135,7 @@ was not run here.
 | The same as production                                                           | none: the start fails, `leyyo.scheduler.memory-refused`                                                              | nvl-t585  |
 | The same as production with `SCHEDULER_MEMORY_REASON`                            | 2, one per pod; each pod warns once with the reason, `leyyo.scheduler.memory.exception`                              | nvl-t585  |
 | Leyyo with the shared store and the lock store forgotten                         | none: the start fails, `leyyo.scheduler.overlap-without-lock-store`                                                  | nvl-t597  |
-| NestJS on `@nestjs/locks` (official) with a store in PostgreSQL the team writes  | 1, at the due instant, with its fencing token; the owner logs its lease once, the other pod skips with a debug line  | nvl-t1066 |
+| NestJS on `@nestjs/locks` (official) with a store in PostgreSQL the team writes  | 1, at the due instant, with its fencing token; the owner logs its lease once, the other pod skips with a debug line  | nvl-t1113 |
 | The same with the store forgotten, under `test`                                  | 2, one per pod; a `LOG` line names the store in memory, no warning                                                   | nvl-t1068 |
 | The same as production                                                           | none: the start fails, `LocksStorage: no LockStore is registered, and NODE_ENV is "production"` and the two ways out | nvl-t1068 |
 | The same as production with `allowInMemoryStorage: true`                         | 2, one per pod, no line; the option takes no reason                                                                  | nvl-t1068 |
@@ -198,7 +198,7 @@ The pod that runs the night is killed with SIGKILL, as an OOM kill would, while 
 | NestJS with the lock by hand                         | lost: the claim of the dead pod stays, nobody runs the night again, nothing is logged                                                                                                                               | nvl-t587  |
 | Leyyo, defaults (at most once)                       | lost: nobody runs it again; the pod that lives closes its record as `abandoned` after three missed beats and logs a warning                                                                                         | nvl-t587  |
 | Leyyo, `delivery: 'at-least-once'` on the job        | the other pod takes it over after three missed beats: a second run of the same night with the trigger `takeover`                                                                                                    | nvl-t588  |
-| NestJS on `@nestjs/locks`, defaults (a 30 s lease)   | lost: nobody runs it again, nothing is logged; the lease of the dead pod holds the job until it runs out, so the times of the next 20 to 30 s are skipped too (nvl-t1070)                                           | nvl-t1069 |
+| NestJS on `@nestjs/locks`, defaults (a 30 s lease)   | lost: nobody runs it again, nothing is logged; the lease of the dead pod holds the job until it runs out, so the times of the next 20 to 30 s are skipped too (nvl-t1115)                                           | nvl-t1114 |
 | Leyyo, `delivery` set but the shared store forgotten | the start fails: `leyyo.scheduler.at-least-once-without-store` under `test`; as production `leyyo.scheduler.memory-refused`, and with `SCHEDULER_MEMORY_REASON` `leyyo.scheduler.at-least-once-without-store` again | nvl-t586  |
 
 - After the takeover the store holds both runs: `taken-over` (`schedule`) and `success`
@@ -225,7 +225,7 @@ start again (nvl-t590).
 | NestJS as documented                          | skipped; no run, no line                                                         |
 | Leyyo, defaults                               | skipped; no run, no line                                                         |
 | Leyyo, `misfirePolicy: 'run-once'` on the job | the latest one runs at start, on one of the two pods, with the trigger `misfire` |
-| NestJS on `@nestjs/locks`                     | skipped; no run, no line (nvl-t1072)                                             |
+| NestJS on `@nestjs/locks`                     | skipped; no run, no line (nvl-t1116)                                             |
 
 NestJS has no such option: `@Cron` keeps nothing between two starts. It takes a table of the last
 night that ran and a check in `onApplicationBootstrap`, behind the same lock.
@@ -251,7 +251,7 @@ since `@leyyo/scheduler-records` 2.0.6 (the claim of the store before); the resu
 | went well              | no line, nothing kept                                                                                                                                                                         | an info line `run finished` with the job, the run id, `"status":"success"` and the duration; a record in `…scheduler_runs` (pod, trigger, planned time, duration) | nvl-t593             |
 | failed                 | `ERROR [Scheduler] ServiceUnavailableException: the mail server refused the report`; stays up                                                                                                 | an error line `handler failed` with `velo.shop.ReportFailedError` and the stack; a record `failed` with the error's name and message; stays up                    | nvl-t592             |
 | lost the claim (a pod) | nothing (the lock by hand logs what the team writes)                                                                                                                                          | nothing on the pod that did not get the night                                                                                                                     | nvl-t582             |
-| on `@nestjs/locks`     | went well: no line, nothing kept; failed: the same line of `@nestjs/schedule`, stays up; the pod without the lease: a `DEBUG` line per time; the owner: one `LOG` line of its lease and token | the same as above                                                                                                                                                 | nvl-t1066, nvl-t1073 |
+| on `@nestjs/locks`     | went well: no line, nothing kept; failed: the same line of `@nestjs/schedule`, stays up; the pod without the lease: a `DEBUG` line per time; the owner: one `LOG` line of its lease and token | the same as above                                                                                                                                                 | nvl-t1113, nvl-t1117 |
 
 pg-boss keeps the job of each night in its `job` table (`completed`), a history without more code
 (nvl-t584).
@@ -333,14 +333,14 @@ the database's clock) and passes the package's own contract cases, the concurren
 (nvl-t1067). The report writes the token beside its row and refuses a lower one, as the package
 asks of the resources a lock guards.
 
-- **Equal now**: one report a night on two pods (nvl-t1066, Leyyo nvl-t582); no run on a run across
+- **Equal now**: one report a night on two pods (nvl-t1113, Leyyo nvl-t582); no run on a run across
   the pods (nvl-t1071, Leyyo nvl-t591, where the hand-written NestJS row and `waitForCompletion`
-  were behind); a missed time skipped by default (nvl-t1072); a failed night logged, the pod up
-  (nvl-t1073).
+  were behind); a missed time skipped by default (nvl-t1116); a failed night logged, the pod up
+  (nvl-t1117).
 - **Also equal**: fencing tokens. The package hands every run a token that grows across pods and a
   signal that aborts when the lock is lost (`LocksContext`); `@leyyo/scheduler` hands the run the
   fence of its lock as `ctx.fence` and an abort signal too (its README, scheduler-t363). Only the
-  row on the package writes its token here (nvl-t1066, nvl-t1070); the Leyyo entry of this topic
+  row on the package writes its token here (nvl-t1113, nvl-t1115); the Leyyo entry of this topic
   does not use `ctx.fence`. A forgotten store in production is refused on both sides (nvl-t1068,
   nvl-t585), each with the way out in its message.
 - **NestJS ahead**: nothing measured here that Leyyo lacks. The package's leader election
@@ -352,13 +352,13 @@ asks of the resources a lock guards.
   the contract cases found it (nvl-t1067). A dead pod's run: lost on both by default, but Leyyo
   closes it as `abandoned` with a warning and takes it over with one option (nvl-t587, nvl-t588);
   on the package nothing is logged and the lease of the dead pod keeps the job for the rest of its
-  30 s, so the times in that window are skipped (nvl-t1069, nvl-t1070). A missed night: Leyyo
-  runs it with `misfirePolicy: 'run-once'`, the package has no such option (nvl-t1072). What is
+  30 s, so the times in that window are skipped (nvl-t1114, nvl-t1115). A missed night: Leyyo
+  runs it with `misfirePolicy: 'run-once'`, the package has no such option (nvl-t1116). What is
   kept: Leyyo records every run with its status; the package keeps nothing and logs a skip at
-  `DEBUG` only (nvl-t1071, nvl-t1073). A forgotten store under `test` is a warning on Leyyo, a
+  `DEBUG` only (nvl-t1071, nvl-t1117). A forgotten store under `test` is a warning on Leyyo, a
   `LOG` line on the package (nvl-t1068); `allowInMemoryStorage: true` takes no reason, where
   `SCHEDULER_MEMORY_REASON` asks for one and repeats it in the warning (nvl-t585).
-- **To measure alone**: none of these rows is a timing; the lease gap of nvl-t1070 (20 to 30 s,
+- **To measure alone**: none of these rows is a timing; the lease gap of nvl-t1115 (20 to 30 s,
   asserted between 16 and 34 s) follows from the default `ttl` and the renewal every `ttl / 3`.
 
 ## Where Leyyo is ahead since 2026-12-11

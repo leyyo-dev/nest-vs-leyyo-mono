@@ -3,6 +3,7 @@
     "OrderLockedError": "Sipariş {{orderId}} kilitli"
   },
   "leyyo.core.error": {
-    "Integer#at-least": "En az {{min}} olan bir tam sayı olmalı"
+    "Integer#at-least": "En az {{min}} olan bir tam sayı olmalı",
+    "ValidationError": "Girdi geçerli değil"
   }
 }

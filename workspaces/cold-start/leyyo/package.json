@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-cold-start-leyyo",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "private": true,
   "description": "Cold start: the Leyyo application of the topic, at 50 and at 200 routes",
   "keywords": [
@@ -29,7 +29,7 @@
     "node": ">=24"
   },
   "scripts": {
-    "build": "rimraf dist dist-bundle && tsc -p tsconfig.build.json && leyyo-build manifest && node ../commands/bundle.cjs leyyo",
+    "build": "leyyo gen && rimraf dist dist-bundle && tsc -p tsconfig.build.json && node -e \"const fs=require('node:fs');fs.existsSync('src/assets')&&fs.cpSync('src/assets','dist/assets',{recursive:true})\" && leyyo-build manifest && node ../commands/bundle.cjs leyyo",
     "clean": "rimraf dist dist-bundle",
     "start": "node --env-file-if-exists=.env dist/main-50.js",
     "start:200": "node --env-file-if-exists=.env dist/main-200.js",
@@ -41,5 +41,8 @@
     "@leyyo/security": "^2.0.31",
     "@leyyo/server": "^2.0.112",
     "@leyyo/server-node": "^2.0.22"
+  },
+  "devDependencies": {
+    "@leyyo/cli-runner": "^2.0.104"
   }
 }

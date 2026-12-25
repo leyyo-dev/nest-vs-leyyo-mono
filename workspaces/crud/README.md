@@ -20,6 +20,13 @@ class-transformer 0.5.1; `@leyyo/core` 2.0.163, `@leyyo/server` 2.0.73 on `@leyy
 `@leyyo/doc-openapi` 2.0.30, `@leyyo/security` 2.0.31, `@leyyo/cli` 2.0.111; `@hey-api/openapi-ts`
 0.99.0 for the front-end types.
 
+Re-tested 2026-12-25 on the Leyyo side: `@leyyo/core` 2.0.295, `@leyyo/server` 2.0.153 on
+`@leyyo/server-node` 2.0.43, `@leyyo/common-http` 2.0.89, `@leyyo/http` 2.0.69 with
+`@leyyo/http-fetch` 2.0.29, `@leyyo/doc-openapi` 2.0.44, `@leyyo/security` 2.0.55, `@leyyo/cli`
+2.0.170. The build of the Leyyo application has no `leyyo gen`, and its `npm start` states
+`DI_RECORDS_MISSING_REASON`: the five states share their FQNs in one package (see
+`leyyo/README.md`).
+
 Re-tested 2026-12-25 on the NestJS side: `@nestjs/core` and `@nestjs/common` 12.7.6, `@nestjs/swagger` 12.2.0, `@nestjs/cli` 12.1.0, `@nestjs/schematics` 12.1.0. `nest g resource` writes the same nine files with the same lines (98) as on 12.0. npm now installs `@nestjs/cli` below `crud/nest` and not at the root, so the suite looks the command up as `npm exec` does: in the application's `node_modules/.bin` first, then in the repository's.
 
 ## The rows
@@ -119,14 +126,14 @@ has the same schemas (nvl-t346).
 
 ### What the endpoint does
 
-| What                                  | Leyyo                                                                                      | NestJS (both rows)                                                     | Test     |
-| ------------------------------------- | ------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------- | -------- |
-| The five routes                       | 200, 200, 201, 200, 204; the list is `{ items, pagination }`                               | 200, 200, 201, 200, 200; the list is an array                          | nvl-t343 |
-| A bad body                            | 422 `leyyo.core.ValidationError`, an item per field with its `path` (`$.model`, `$.price`) | 400, `["model should not be empty","price must be an integer number"]` | nvl-t344 |
-| An unknown field in the body          | dropped, 200; a warning names the DTO and the field                                        | dropped, 200; nothing logged                                           | nvl-t344 |
-| A missing id                          | 404 `leyyo.core.NotFoundError`, `params: { entity: 'bike', id }`                           | 404, `Bike nope not found`                                             | nvl-t344 |
-| A second service through its client   | the five calls answer; a missing id stays a 404 at the desk                                | the five calls answer; a missing id is a 500 at the desk               | nvl-t345 |
-| OpenAPI: routes, bodies, answers, 404 | all there; `price` is `integer`; 422 documented                                            | all there, with the decorators written; `price` is `number`            | nvl-t346 |
+| What                                  | Leyyo                                                                                                         | NestJS (both rows)                                                     | Test     |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- | -------- |
+| The five routes                       | 200, 200, 201, 200, 204; the list is `{ items, pagination }`                                                  | 200, 200, 201, 200, 200; the list is an array                          | nvl-t343 |
+| A bad body                            | 422 `leyyo.core.ValidationError`, an item per field with its `path` (`$.model`, `$.price`)                    | 400, `["model should not be empty","price must be an integer number"]` | nvl-t344 |
+| An unknown field in the body          | dropped, 200; a warning names the DTO and the field                                                           | dropped, 200; nothing logged                                           | nvl-t344 |
+| A missing id                          | 404 `leyyo.core.NotFoundError`, `params: { entity: 'bike', id }`                                              | 404, `Bike nope not found`                                             | nvl-t344 |
+| A second service through its client   | the five calls answer; a missing id stays a 404 at the desk                                                   | the five calls answer; a missing id is a 500 at the desk               | nvl-t345 |
+| OpenAPI: routes, bodies, answers, 404 | all there; `price` is `integer`; 422 documented; the `POST` body a `$ref` (since `@leyyo/doc-openapi` 2.0.36) | all there, with the decorators written; `price` is `number`            | nvl-t346 |
 
 Checked automatically, with nothing written per route: the body against the DTO on both sides;
 on Leyyo also the answer against `@Output` and, at the start, that every handler has an output
@@ -228,9 +235,15 @@ src/client/desk.controller.ts(46,11): error TS2741: Property 'color' is missing 
 The front end against the types generated again (nvl-t355), Leyyo then NestJS:
 
 ```text
-bike-card.ts: error TS2741: Property 'color' is missing in type '{ model: string; price: number; }' but required in type '{ model: string; price: number; color: string; }'.
+bike-card.ts: error TS2741: Property 'color' is missing in type '{ model: string; price: number; }' but required in type 'VeloShopNewBikeDto'.
 bike-card.ts: error TS2741: Property 'color' is missing in type '{ model: string; price: number; }' but required in type 'CreateBikeDto'.
 ```
+
+Since `@leyyo/doc-openapi` 2.0.36 a body that is a whole input class is a `$ref` to its schema
+(`velo.shop.NewBikeDto`), as on NestJS, so the generated type has a name (`VeloShopNewBikeDto`);
+on 2.0.33 the fields were written in place and the message showed them
+(`'{ model: string; price: number; color: string; }'`). The same holds for the TS2353 of the
+rename (nvl-t357). The verdict does not change: both sides stop the old front end.
 
 Until someone runs the generator again, the front end of both sides compiles against its old
 types and its form is refused at run (422 on Leyyo, 400 on NestJS: nvl-t348, nvl-t355).

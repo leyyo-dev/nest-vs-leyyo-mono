@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "package": {
+    "name": "@leyyo/nest-vs-leyyo-logs-leyyo"
+  },
+  "packages": {},
+  "versions": {},
+  "merged": true,
+  "types": {
+    "velo.shop.OrderPlaced": {
+      "fields": {
+        "orderId": {
+          "type": "string"
+        },
+        "sku": {
+          "type": "string"
+        },
+        "quantity": {
+          "type": "number"
+        },
+        "email": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "handlers": {
+    "velo.shop.OrderProducer.placed": {
+      "input": "velo.shop.OrderPlaced",
+      "output": "undefined"
+    }
+  }
+}

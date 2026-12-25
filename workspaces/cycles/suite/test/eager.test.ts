@@ -50,12 +50,32 @@ const generated = async (
   return app.records();
 };
 
-/** The build alone: `leyyo gen` never ran, so the application has no records. */
+/**
+ * A build without `leyyo gen`, as a developer who took it out of the `build` script: the
+ * application has no records.
+ */
 const built = async (app: SingleApp): Promise<void> => {
+  app.edit('package.json', '"build": "leyyo gen && ', '"build": "');
   const build = await app.build();
   assert.equal(build.code, 0, build.output);
   assert.equal(app.text('src/assets/leyyo/types.json'), undefined);
   assert.equal(app.text('dist/assets/leyyo/types.json'), undefined);
+};
+
+/**
+ * Runs the processes of `run` as a deployment starts them: without the `NODE_ENV=test` of the
+ * test runner, which the core takes for a test process that needs no records.
+ */
+const asDeployed = async <T>(run: () => Promise<T>): Promise<T> => {
+  const saved = process.env['NODE_ENV'];
+  delete process.env['NODE_ENV'];
+  try {
+    return await run();
+  } finally {
+    if (saved !== undefined) {
+      process.env['NODE_ENV'] = saved;
+    }
+  }
 };
 
 describe('a cycle through eager resolution', () => {
@@ -107,7 +127,7 @@ describe('a cycle through eager resolution', () => {
   );
 
   test(
-    '[nvl-t101] case 5 around the start check of Leyyo: without the records of leyyo gen the application starts (on a developer machine with the warning leyyo.core.di.records.missing) and every request is a 500 with the chain in the log; marked eager it fails the start without records; with @Fqn on both services the chain is in FQNs and the fix still in class names; in one package with a second OrdersService and PaymentsService (the fixed variant) leyyo gen warns about each shared name and records no inject() of them, so the variant without a cycle starts and answers (it failed its start with a cycle it does not have before @leyyo/cli-manifest 2.0.82) and the one with the cycle starts too and answers 500',
+    '[nvl-t101] case 5 around the start check of Leyyo: a build without the records of leyyo gen fails the start in production with leyyo.core.di.records.missing; with DI_RECORDS_MISSING_REASON, and on a developer machine with the warning of the same key, it starts and every request is a 500 with the chain in the log; marked eager it fails the start without records; with @Fqn on both services the chain is in FQNs and the fix still in class names; in one package with a second OrdersService and PaymentsService (the fixed variant) leyyo gen warns about each shared name and records no inject() of them, so the variant without a cycle starts and answers (it failed its start with a cycle it does not have before @leyyo/cli-manifest 2.0.82) and the one with the cycle starts too and answers 500',
     async () => {
       const bare = new SingleApp('eager-bare', 'naive');
       const named = new SingleApp('eager-named', 'named');
@@ -119,15 +139,42 @@ describe('a cycle through eager resolution', () => {
           shared.gen(),
         ]);
 
-        // No records, not a developer machine: nothing at the start, the first request finds it.
-        const plain = await bare.apps.start('leyyo', bare.entry);
-        const replies = [
-          await plain.send({ method: 'GET', path: '/orders/order-000001/receipt' }),
-          await plain.send({ method: 'GET', path: '/orders/order-000002/receipt' }),
-        ];
-        await plain.stop();
+        // No records, not a developer machine: since `@leyyo/core` 2.0.295 (nvl-1014) the start
+        // fails before the server listens, whatever the code holds.
+        const refused = await asDeployed(() => bare.apps.exit('leyyo', bare.entry));
+        assert.equal(refused.code, 1);
+        assert.match(
+          refused.output,
+          /"message":"application start failed".*"code":"leyyo\.core\.di\.records\.missing".*"message":"The application has no types\.json of leyyo gen and runs in production"/,
+        );
+        assert.ok(
+          refused.output.includes(
+            `"fix":"DI_RECORDS_MISSING_REASON='no inject() cycles, every DTO declares its fields' lets it start without the file. Else build with leyyo gen (npm run build runs it) and ship dist/assets/leyyo/types.json with the application."`,
+          ),
+        );
+        assert.doesNotMatch(refused.output, /di\.cycle|"message":"application started"/);
+
+        // The documented way out, a reason given: one warning with it at the start, and the first
+        // request finds the cycle, as every start without records did before 2.0.295.
+        const [plain, replies] = await asDeployed(async () => {
+          const started = await bare.apps.start('leyyo', bare.entry, {
+            DI_RECORDS_MISSING_REASON: 'no inject() cycles',
+          });
+          const answers = [
+            await started.send({ method: 'GET', path: '/orders/order-000001/receipt' }),
+            await started.send({ method: 'GET', path: '/orders/order-000002/receipt' }),
+          ];
+          await started.stop();
+          return [started, answers] as const;
+        });
         assert.match(plain.output, /"message":"application started"/);
-        assert.doesNotMatch(plain.output, /records\.missing|"level":"warn".*types\.json/);
+        assert.equal(
+          plain.output.match(
+            /"level":"warn","logger":"leyyo\.core\.InjectRecords","message":"the application runs without types\.json of leyyo gen","fields":\{"file":"assets\/leyyo\/types\.json","environment":"production","reason":"no inject\(\) cycles"\}/g,
+          )?.length,
+          1,
+        );
+        assert.doesNotMatch(plain.output, /records\.missing/);
         assert.deepEqual(
           replies.map((r) => r.status),
           [500, 500],

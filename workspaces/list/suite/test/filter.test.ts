@@ -8,6 +8,7 @@ import {
   filter,
   idsOf,
   list,
+  objectOf,
   recordsOf,
   startShop,
   stopShop,
@@ -110,13 +111,30 @@ describe('the filter and the sort of a list', () => {
   );
 
   test(
-    '[nvl-t388] a field the customers do not have: Leyyo and the NestJS DTO answer 400, the first-written NestJS answers an empty list, nestjs-paginate answers every customer unless throwOnInvalidFilter is set',
+    '[nvl-t388] a field the customers do not have: Leyyo answers 422 and the NestJS DTO 400, both naming the allowed fields, and Leyyo names every refusal of a body in one answer; the first-written NestJS answers an empty list, nestjs-paginate answers every customer unless throwOnInvalidFilter is set',
     async () => {
       assert.deepEqual(await answers(where('nickname', 'eq', 'x')), {
-        leyyo: '400 leyyo.core.BadRequestError {"field":"where.0.name","value":"nickname"}',
+        leyyo: '422 leyyo.core.ValidationError {} [leyyo.core.ChoiceMismatchError $.where[0].name]',
         nest: `400 ["where.0.name ${NEST_NAMES}"]`,
         naive: '200  (0)',
       });
+      // Since `@leyyo/common-http` 2.0.88 (nvl-1031) a refusal of `httpListFilter.apply` is a 422
+      // `ValidationError` with an item per refusal at its path of the body, as a body of a wrong
+      // shape is, and a refused name or operator names the allowed ones (the first ten). Up to
+      // 2.0.87 it was a 400 `BadRequestError` of the first refusal, with the field and the value
+      // but not the allowed ones.
+      const refused = await filter(shop.leyyo, {
+        where: [{ name: 'nickname', op: 'eq', values: ['x'] }],
+        orderBy: [{ name: 'points', direction: 'down' }],
+      });
+      assert.equal(refused.status, 422);
+      assert.deepEqual(
+        (objectOf(refused.body)['items'] as unknown[]).map((i) => objectOf(i)['message']),
+        [
+          'Expected one of givenName, address.city, address.country, points, isMember, joinedAt at $.where[0].name (field of the list)',
+          'Expected one of asc, desc at $.orderBy[0].direction (direction)',
+        ],
+      );
       assert.equal(await paged('paginate', 'filter.nickname=x'), `200 ${FIRST_TWENTY} (25)`);
       assert.equal(
         await paged('strict', 'filter.nickname=x'),
@@ -130,17 +148,17 @@ describe('the filter and the sort of a list', () => {
     '[nvl-t389] a field that is stored but not allowed (passwordHash, internalNote, email): Leyyo and the NestJS DTO answer as for an unknown field; the first-written NestJS finds the customer whose hash starts with a letter',
     async () => {
       assert.deepEqual(await answers(where('passwordHash', 'starts', 'c')), {
-        leyyo: '400 leyyo.core.BadRequestError {"field":"where.0.name","value":"passwordHash"}',
+        leyyo: '422 leyyo.core.ValidationError {} [leyyo.core.ChoiceMismatchError $.where[0].name]',
         nest: `400 ["where.0.name ${NEST_NAMES}"]`,
         naive: '200 03 (1)',
       });
       assert.deepEqual(await answers(where('internalNote', 'eq', 'pays late')), {
-        leyyo: '400 leyyo.core.BadRequestError {"field":"where.0.name","value":"internalNote"}',
+        leyyo: '422 leyyo.core.ValidationError {} [leyyo.core.ChoiceMismatchError $.where[0].name]',
         nest: `400 ["where.0.name ${NEST_NAMES}"]`,
         naive: '200 01 06 11 16 21 (5)',
       });
       assert.deepEqual(await answers(where('email', 'eq', 'customer7@mail.example')), {
-        leyyo: '400 leyyo.core.BadRequestError {"field":"where.0.name","value":"email"}',
+        leyyo: '422 leyyo.core.ValidationError {} [leyyo.core.ChoiceMismatchError $.where[0].name]',
         nest: `400 ["where.0.name ${NEST_NAMES}"]`,
         naive: '200 07 (1)',
       });
@@ -176,21 +194,21 @@ describe('the filter and the sort of a list', () => {
   );
 
   test(
-    '[nvl-t390] an operator the type of the field does not take: 400 on Leyyo and on the NestJS row with its hand-written check; the first-written NestJS runs it; nestjs-paginate ignores it unless throwOnInvalidFilter is set',
+    '[nvl-t390] an operator the type of the field does not take: 422 on Leyyo, 400 on the NestJS row with its hand-written check; the first-written NestJS runs it; nestjs-paginate ignores it unless throwOnInvalidFilter is set',
     async () => {
       assert.deepEqual(await answers(where('points', 'starts', '1')), {
-        leyyo: '400 leyyo.core.BadRequestError {"field":"where.0.op","value":"starts"}',
+        leyyo: '422 leyyo.core.ValidationError {} [leyyo.core.ChoiceMismatchError $.where[0].op]',
         nest: '400 "where.0: points takes no starts"',
         naive: '200 03 06 07 10 14 17 18 19 21 24 25 (11)',
       });
       assert.deepEqual(await answers(where('isMember', 'gt', true)), {
-        leyyo: '400 leyyo.core.BadRequestError {"field":"where.0.op","value":"gt"}',
+        leyyo: '422 leyyo.core.ValidationError {} [leyyo.core.ChoiceMismatchError $.where[0].op]',
         nest: '400 "where.0: isMember takes no gt"',
         naive: '200  (0)',
       });
       // An operator neither list has; `matches` is left out of both on purpose.
       assert.deepEqual(await answers(where('givenName', 'matches', 'A*')), {
-        leyyo: '400 leyyo.core.BadRequestError {"field":"where.0.op","value":"matches"}',
+        leyyo: '422 leyyo.core.ValidationError {} [leyyo.core.ChoiceMismatchError $.where[0].op]',
         nest: `400 ["where.0.op ${NEST_OPS}"]`,
         naive: '200  (0)',
       });
@@ -204,31 +222,32 @@ describe('the filter and the sort of a list', () => {
   );
 
   test(
-    '[nvl-t391] values of the wrong type or number: 400 on Leyyo and the checked NestJS row; the first-written NestJS compares a number with a text and answers; nestjs-paginate answers an empty list',
+    '[nvl-t391] values of the wrong type or number: 422 on Leyyo, 400 on the checked NestJS row; the first-written NestJS compares a number with a text and answers; nestjs-paginate answers an empty list',
     async () => {
       assert.deepEqual(await answers(where('points', 'eq', 'ten')), {
-        leyyo: '400 leyyo.core.BadRequestError {"field":"where.0.values","op":"eq"}',
+        leyyo: '422 leyyo.core.ValidationError {} [leyyo.core.TypeMismatchError $.where[0].values]',
         nest: '400 "where.0: eq of points takes 1 values of type number"',
         naive: '200  (0)',
       });
       assert.deepEqual(await answers(where('points', 'gt', '5')), {
-        leyyo: '400 leyyo.core.BadRequestError {"field":"where.0.values","op":"gt"}',
+        leyyo: '422 leyyo.core.ValidationError {} [leyyo.core.TypeMismatchError $.where[0].values]',
         nest: '400 "where.0: gt of points takes 1 values of type number"',
         naive: '200 02 09 13 16 20 (5)',
       });
       assert.deepEqual(await answers(where('points', 'between', 10)), {
-        leyyo: '400 leyyo.core.BadRequestError {"field":"where.0.values","op":"between"}',
+        leyyo: '422 leyyo.core.ValidationError {} [leyyo.core.TypeMismatchError $.where[0].values]',
         nest: '400 "where.0: between of points takes 2 values of type number"',
         naive: `200 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18 19 20 21 (24)`,
       });
       assert.deepEqual(await answers(where('points', 'in')), {
-        leyyo: '400 leyyo.core.BadRequestError {"field":"where.0.values","op":"in"}',
+        leyyo: '422 leyyo.core.ValidationError {} [leyyo.core.TypeMismatchError $.where[0].values]',
         nest: '400 "where.0: in of points takes one or more values of type number"',
         naive: '200  (0)',
       });
       // A body of the wrong shape is the input check of each side, before any filter code.
       assert.deepEqual(await answers({ where: 'points' }), {
-        leyyo: '422 leyyo.core.ValidationError {"type":"leyyo.http.HttpFilterRequest"}',
+        leyyo:
+          '422 leyyo.core.ValidationError {"type":"leyyo.http.HttpFilterRequest"} [leyyo.core.TypeMismatchError $.where]',
         nest: '400 ["where must be an array","each value in nested property where must be either object or array"]',
         naive:
           '400 ["where must be an array","each value in nested property where must be either object or array"]',
@@ -245,18 +264,19 @@ describe('the filter and the sort of a list', () => {
     async () => {
       for (const name of ['__proto__', 'constructor', 'toString', 'constructor.name']) {
         assert.deepEqual(await answers(where(name, 'eq', 'Object')), {
-          leyyo: `400 leyyo.core.BadRequestError {"field":"where.0.name","value":"${name}"}`,
+          leyyo:
+            '422 leyyo.core.ValidationError {} [leyyo.core.ChoiceMismatchError $.where[0].name]',
           nest: `400 ["where.0.name ${NEST_NAMES}"]`,
           naive: '200  (0)',
         });
       }
       assert.deepEqual(await answers(where('givenName', 'constructor', 'x')), {
-        leyyo: '400 leyyo.core.BadRequestError {"field":"where.0.op","value":"constructor"}',
+        leyyo: '422 leyyo.core.ValidationError {} [leyyo.core.ChoiceMismatchError $.where[0].op]',
         nest: `400 ["where.0.op ${NEST_OPS}"]`,
         naive: '200  (0)',
       });
       assert.deepEqual(await answers(where('points', 'eq', { $gt: 0 })), {
-        leyyo: '400 leyyo.core.BadRequestError {"field":"where.0.values","op":"eq"}',
+        leyyo: '422 leyyo.core.ValidationError {} [leyyo.core.TypeMismatchError $.where[0].values]',
         nest: '400 "where.0: eq of points takes 1 values of type number"',
         naive: '200  (0)',
       });
@@ -286,18 +306,20 @@ describe('the filter and the sort of a list', () => {
   );
 
   test(
-    '[nvl-t393] a sort by a field that is not allowed or in a direction that does not exist: 400 on Leyyo and the NestJS DTO; the first-written NestJS sorts by the password hash; nestjs-paginate falls back to its default sort, also with throwOnInvalidFilter',
+    '[nvl-t393] a sort by a field that is not allowed or in a direction that does not exist: 422 on Leyyo, 400 on the NestJS DTO; the first-written NestJS sorts by the password hash; nestjs-paginate falls back to its default sort, also with throwOnInvalidFilter',
     async () => {
       const sort = (name: string, direction: string): unknown => ({
         orderBy: [{ name, direction }],
       });
       assert.deepEqual(await answers(sort('passwordHash', 'desc'), 'limit=3'), {
-        leyyo: '400 leyyo.core.BadRequestError {"field":"orderBy.0.name","value":"passwordHash"}',
+        leyyo:
+          '422 leyyo.core.ValidationError {} [leyyo.core.ChoiceMismatchError $.orderBy[0].name]',
         nest: `400 ["orderBy.0.name ${NEST_NAMES}"]`,
         naive: '200 25 24 23 (25)',
       });
       assert.deepEqual(await answers(sort('points', 'down'), 'limit=3'), {
-        leyyo: '400 leyyo.core.BadRequestError {"field":"orderBy.0.direction","value":"down"}',
+        leyyo:
+          '422 leyyo.core.ValidationError {} [leyyo.core.ChoiceMismatchError $.orderBy[0].direction]',
         nest: '400 ["orderBy.0.direction must be one of the following values: asc, desc"]',
         naive: '200 01 19 12 (25)',
       });
@@ -334,7 +356,8 @@ describe('the filter and the sort of a list', () => {
       });
       for (const name of ['address', 'address.zip', 'address.city.length']) {
         assert.deepEqual(await answers(where(name, 'eq', 'Lyon')), {
-          leyyo: `400 leyyo.core.BadRequestError {"field":"where.0.name","value":"${name}"}`,
+          leyyo:
+            '422 leyyo.core.ValidationError {} [leyyo.core.ChoiceMismatchError $.where[0].name]',
           nest: `400 ["where.0.name ${NEST_NAMES}"]`,
           naive: '200  (0)',
         });
@@ -408,7 +431,7 @@ describe('the filter and the sort of a list', () => {
   );
 
   test(
-    '[nvl-t397] a filter of 1500 conditions is run on both sides; one of 20000 is refused by the input limits of Leyyo with a 422 and by the body limit of Express with a 413',
+    '[nvl-t397] a filter of 100 conditions is run on both sides; Leyyo refuses one of 101 with a 422 (at most 100), NestJS runs 1500 and refuses 20000 by the body limit of Express with a 413',
     async () => {
       const many = (count: number): unknown => ({
         where: Array.from({ length: count }, () => ({ name: 'points', op: 'gte', values: [0] })),
@@ -419,12 +442,15 @@ describe('the filter and the sort of a list', () => {
           ? cutOf(reply)
           : `${String(reply.status)} ${JSON.stringify(reply.body)}`;
       };
-      assert.equal(await row('leyyo', 1500), '200, 1 records, limit 1, offset 0, total 25');
-      assert.equal(await row('nest', 1500), '200, 1 records, limit 1, offset 0, total 25');
+      assert.equal(await row('leyyo', 100), '200, 1 records, limit 1, offset 0, total 25');
+      assert.equal(await row('nest', 100), '200, 1 records, limit 1, offset 0, total 25');
+      // Since @leyyo/common-http 2.0.90 a filter body has at most 100 conditions and 10 orders;
+      // up to 2.0.89 only the input limit of 10000 items refused it.
       assert.match(
-        await row('leyyo', 20_000),
-        /^422 .*"path":"\$\.where","expected":"Array<…>","actual":"array","reason":"more than 10000 items"/,
+        await row('leyyo', 101),
+        /^422 .*"message":"Must have at most 100 items","params":\{"max":100,"path":"\$\.where","rule":"leyyo\.http\.MaxItems"\}/,
       );
+      assert.equal(await row('nest', 1500), '200, 1 records, limit 1, offset 0, total 25');
       assert.equal(
         await row('nest', 20_000),
         '413 {"statusCode":413,"message":"request entity too large"}',

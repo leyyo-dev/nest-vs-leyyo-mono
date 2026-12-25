@@ -61,7 +61,7 @@ The table of what each framework answers is in the README of the repository.
 
 | Row                                                     | A client without a token                                                          | Test        |
 | ------------------------------------------------------- | --------------------------------------------------------------------------------- | ----------- |
-| Leyyo, the `auth` message with `isAuthRequired`         | connects, receives nothing, closed with 1008 `authentication timeout` after 1 s   | samples-t14 |
+| Leyyo, the `auth` message (required by default)         | connects, receives nothing, closed with 1008 `authentication timeout` after 1 s   | samples-t14 |
 | `nest-verifyClient`, as documented (scores)             | its upgrade request is answered 401: it never connects and receives nothing       | nvl-t1096   |
 | NestJS, first written: `@UseGuards` on the gateway only | stays connected and receives the broadcast; only its guarded messages are refused | samples-t14 |
 
@@ -75,6 +75,12 @@ waits for it and refuses the client when it throws (`@nestjs/platform-ws`,
 3 lines) **NestJS is ahead here**: the client is refused before it has a socket, where Leyyo lets
 it connect and closes it after its second to sign in (receiving nothing in between). The first
 row stays only as the trap of the guard that does not cover the connection.
+
+Since `@leyyo/websocket` 2.0.57 (nvl-1075) the Leyyo row needs no option for this: a server with an
+`@OnAuthenticate` handler requires authentication by default, with a deadline of 10 s; the app here
+states only `authTimeoutMs: 1_000`, so the suite does not wait 10 s. Before, a forgotten
+`isAuthRequired` served every message and broadcast to a client that never signed in. The verdict
+above is unchanged: NestJS still refuses at the upgrade.
 
 What the rows do not settle: a browser's `WebSocket` sends no `Authorization` header, so a
 `verifyClient` there reads a cookie or a query parameter (a token in the address lands in access

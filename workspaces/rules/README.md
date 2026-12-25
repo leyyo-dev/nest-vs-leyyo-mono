@@ -22,7 +22,9 @@ Tested (2026-12-04): Node.js 26.12.1; `@nestjs/core` and `@nestjs/common` 12.6.3
 `@nestjs/mapped-types` 12.0.1, `@nestjs/swagger` 12.1.3, class-validator 0.15.1, class-transformer
 0.5.1, `@nestjsx/crud` 5.0.0-alpha.3, `@dataui/crud` 5.3.4; `@leyyo/core` 2.0.165, `@leyyo/server`
 2.0.75 on `@leyyo/server-node` 2.0.22, `@leyyo/common-http` 2.0.67, `@leyyo/security` 2.0.31,
-`@leyyo/doc-openapi` 2.0.30.
+`@leyyo/doc-openapi` 2.0.30. nvl-t134 and nvl-t137 ran again on 2026-12-25 with `@leyyo/core`
+2.0.295 and `@leyyo/doc-openapi` 2.0.44 (the Leyyo build running `leyyo gen` first); what changed
+says so.
 
 `defineRule`, `rules` and `IgnoreRules` are exports of `@leyyo/core` with JSDoc; the README of
 `@leyyo/core` does not describe them (they are in `docs/use-cases.md` and
@@ -43,7 +45,7 @@ rule of this topic is the application's own, as the mixin is on the NestJS side.
 | One entity without its delete route        | `@IgnoreRules()` on an override: 405 with `Allow`                                                                                                       | an override without decorators: 404                                              | `routes.only`: 404                          | not measured                               | nvl-t130                     |
 | One handler overridden as plain TypeScript | route, input check and output stay                                                                                                                      | **the route is gone** (404), nothing says so; works with its decorators repeated | not measured (`@Override()` of the package) | not measured                               | nvl-t131                     |
 | A second base on the same controller       | `rules(Crud(...), Counted(...))`: 200 (since `@leyyo/server` 2.0.69; a 404 from `/bikes/:id` before)                                                    | `CountedController(CrudController(...))`: 200                                    | not measured                                | not measured                               | nvl-t138                     |
-| OpenAPI document, nothing written for it   | 15 routes; answers, `POST` bodies, 404 and 422 typed per entity; **`PATCH` body and `:id` missing**                                                     | 15 routes; no body, no answer type, no schema                                    | not measured                                | not measured                               | nvl-t134, nvl-t137           |
+| OpenAPI document, nothing written for it   | 15 routes; answers, `POST` bodies, 404 and 422 typed per entity; the `PATCH` `:id` and 422 too, **its body only the id** (since doc-openapi 2.0.37)     | 15 routes; no body, no answer type, no schema                                    | not measured                                | not measured                               | nvl-t134, nvl-t137           |
 | Route list                                 | no line at start (a warning per plain-array list route); the build manifest lists the rule's 5 routes per controller, typed with the rule's expressions | a log line per route at start, 15                                                | a log line per route                        | a log line per route                       | nvl-t135                     |
 
 ### Code
@@ -231,8 +233,14 @@ after the store had taken it. That is why the rule types its `PATCH` by a type e
 rule on a DTO class per entity was not run on 2.0.160.
 
 The type expression has a price in the API document: the server checks both inputs the same (422),
-but `@leyyo/doc-openapi` describes only the one typed by a class. For the type expression the
-operation has no `id` parameter, no request body and no 422 (nvl-t137).
+and since `@leyyo/doc-openapi` 2.0.37 (doc-173) the document describes both, but not alike. The
+DTO class has its `id` parameter, a body of `model` and `priceCents` and the 422. The type
+expression has the `id` parameter (`type: string`) and the 422 too, and a body marked
+`required: true` whose schema is `allOf: [{ $ref: velo.shop.PartialNewBike }, { $ref: velo.shop.Id }]`:
+since doc-t257 the `Partial<NewBike>` part is a schema of its own with `model` and `priceCents`,
+none required (nvl-t137). Up to doc-openapi 2.0.44 that part was an empty schema, so the body named
+none of the fields that can be changed, only the `id` the path fills; up to 2.0.30 the operation
+had no `id` parameter, no body and no 422.
 
 ### One different rule (nvl-t130, nvl-t131)
 
@@ -325,14 +333,14 @@ Neither application writes anything for its API document beyond attaching it:
 `SwaggerModule.setup('docs', app, ...)`. The base of the Leyyo row has `@Throws(NotFoundError)` on
 three handlers, written once.
 
-| In the document                     | Leyyo (`/infra/openapi.json`, OpenAPI 3.1)                            | NestJS (`/docs-json`, OpenAPI 3.0) |
-| ----------------------------------- | --------------------------------------------------------------------- | ---------------------------------- |
-| Operations                          | 15                                                                    | 15                                 |
-| Answer of list, get, create, update | `velo.shop.Bike` / `Customer` / `Rental` by `$ref`, a list as `array` | none                               |
-| `POST` body                         | the entity's fields and which are required                            | none                               |
-| `PATCH` body and its `id` parameter | **none** (the input is a type expression, nvl-t137)                   | the `id` parameter, no body        |
-| 404 and 422                         | `leyyo.core.NotFoundError`, `leyyo.core.ValidationError`              | none                               |
-| `components.schemas`                | the three entities and the errors                                     | `{}`                               |
+| In the document                     | Leyyo (`/infra/openapi.json`, OpenAPI 3.1)                                          | NestJS (`/docs-json`, OpenAPI 3.0) |
+| ----------------------------------- | ----------------------------------------------------------------------------------- | ---------------------------------- |
+| Operations                          | 15                                                                                  | 15                                 |
+| Answer of list, get, create, update | `velo.shop.Bike` / `Customer` / `Rental` by `$ref`, a list as `array`               | none                               |
+| `POST` body                         | a `$ref` to `velo.shop.NewBike` / ..., its fields and which are required            | none                               |
+| `PATCH` body and its `id` parameter | the `id` parameter; the body **only the `id`**, its `Partial` part empty (nvl-t137) | the `id` parameter, no body        |
+| 404 and 422                         | `leyyo.core.NotFoundError`, `leyyo.core.ValidationError`                            | none                               |
+| `components.schemas`                | the three entities and the errors                                                   | `{}`                               |
 
 `@nestjs/swagger` reads types from `@ApiProperty()` and `@ApiBody` / `@ApiOkResponse`, or from the
 CLI plugin of `nest build`. This repository builds NestJS with `tsc`, so the plugin did not run;
@@ -365,9 +373,13 @@ its two routes with their DTOs (nvl-t135). Up to 2.0.109 the three had `"routes"
 - **Equal: a partial body.** `PartialType` with `whitelist` gives the handler only the fields that
   were sent, and so does a Leyyo DTO class since `@leyyo/core` 2.0.160; up to 2.0.159 it gave
   every declared field, the missing ones as `undefined` (nvl-t136).
-- **Ahead: the `PATCH` in the document, in one respect.** `@nestjs/swagger` lists the `id`
-  parameter of `PATCH`; the Leyyo document has neither it nor the body when the input is a type
-  expression (nvl-t134, nvl-t137). Everything else in the document is typed only on the Leyyo side.
+- **Equal: the `PATCH` in the document.** Both list its `id` parameter; Leyyo also lists a body
+  with the fields that can be changed, none required, and the 422, also when the input is a type
+  expression (`Partial<...>` is a schema of its own since doc-t257; nvl-t134, nvl-t137). Kept equal,
+  not Leyyo ahead: @nestjs/swagger lists the body too once the DTO has `@ApiProperty` or the CLI
+  plugin, one documented step (the Margin rule). Up to `@leyyo/doc-openapi` 2.0.44 the Leyyo body
+  showed only the `id`; NestJS was ahead up to 2.0.30, where the Leyyo operation had no `id`
+  parameter and no body.
 - **Equal: dropping a route.** One override on both sides; NestJS needs one line less and no
   import (nvl-t130).
 - **Community row.** `@dataui/crud` runs on NestJS 12 and gives the same three properties with
@@ -384,8 +396,8 @@ its two routes with their DTOs (nvl-t135). Up to 2.0.109 the three had `"routes"
 - The same on the Express and Fastify providers of Leyyo, and on NestJS's Fastify adapter.
 - `rulesOf`, `Preset` and a rule that holds fields of a DTO (a parametric DTO base).
 - The rule with its `PATCH` typed by a DTO class per entity instead of `Partial<New...> & Id`, now
-  that a DTO class carries only what was sent (nvl-t136); it would also put the `PATCH` body into
-  the API document (nvl-t137).
+  that a DTO class carries only what was sent (nvl-t136); it would also put the fields of the
+  `PATCH` body into the API document (nvl-t137).
 - `leyyo gen` / `leyyo fill` on a rule's class, and the editor checks of `@leyyo/server` for a
   controller whose base is a call (its README says such a base is not checked).
 - Timings of any kind.

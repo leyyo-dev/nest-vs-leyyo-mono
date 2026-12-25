@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-crud-leyyo",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "private": true,
   "description": "A CRUD endpoint from zero, a new field and a renamed one: the Leyyo bike service and the service that calls it",
   "keywords": [
@@ -36,9 +36,9 @@
     "node": ">=24"
   },
   "scripts": {
-    "build": "rimraf dist && tsc -p tsconfig.build.json && leyyo-build manifest",
+    "build": "rimraf dist && tsc -p tsconfig.build.json && node -e \"const fs=require('node:fs');fs.existsSync('src/assets')&&fs.cpSync('src/assets','dist/assets',{recursive:true})\" && leyyo-build manifest",
     "clean": "rimraf dist",
-    "start": "node --env-file-if-exists=.env dist/server.v1.main.js",
+    "start": "DI_RECORDS_MISSING_REASON='five states of one service declare the same FQNs in one package, so leyyo gen writes no types.json; no inject() cycles' node --env-file-if-exists=.env dist/server.v1.main.js",
     "x:type": "tsc --noEmit"
   },
   "dependencies": {

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "package": {
+    "name": "@leyyo/nest-vs-leyyo-nightly-job-leyyo"
+  },
+  "packages": {},
+  "versions": {},
+  "merged": true,
+  "types": {},
+  "handlers": {}
+}

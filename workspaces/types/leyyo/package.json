@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-types-leyyo",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "private": true,
   "description": "Generics and interfaces as DTOs: the Leyyo application of the topic",
   "keywords": [
@@ -45,6 +45,7 @@
     "@leyyo/server-node": "^2.0.8"
   },
   "devDependencies": {
-    "@leyyo/cli": "^2.0.92"
+    "@leyyo/cli": "^2.0.92",
+    "@leyyo/cli-runner": "^2.0.104"
   }
 }

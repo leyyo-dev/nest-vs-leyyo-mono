@@ -43,7 +43,7 @@ describe.skipIf(HOST === undefined)('a nightly job across pods, NestJS on @nestj
   });
 
   test(
-    '[nvl-t1066] two pods, as documented with a store of its own: one pod owns the job on a lease and runs the night once, with its fencing token; the other writes nothing about it',
+    '[nvl-t1113] two pods, as documented with a store of its own: one pod owns the job on a lease and runs the night once, with its fencing token; the other writes nothing about it',
     async () => {
       const night = Stage.nightIn(AHEAD_MS);
       const pods = await stage.officialPods('main', 2, stage.env(night.pattern));
@@ -127,7 +127,7 @@ describe.skipIf(HOST === undefined)('a nightly job across pods, NestJS on @nestj
   );
 
   test(
-    '[nvl-t1069] the pod that runs the night dies, defaults: nobody runs it again; the lease of the dead pod holds the job until it runs out, and the pod that lives says nothing',
+    '[nvl-t1114] the pod that runs the night dies, defaults: nobody runs it again; the lease of the dead pod holds the job until it runs out, and the pod that lives says nothing',
     async () => {
       const night = Stage.nightIn(AHEAD_MS);
       const env = stage.env(night.pattern, { SAMPLE_WORK_MS: '4000' });
@@ -155,7 +155,7 @@ describe.skipIf(HOST === undefined)('a nightly job across pods, NestJS on @nestj
   );
 
   test(
-    '[nvl-t1070] the times after the owner died: the other pod takes the job over at its first time after the lease ran out (up to 30 s), the times before it are skipped',
+    '[nvl-t1115] the times after the owner died: the other pod takes the job over at its first time after the lease ran out (up to 30 s), the times before it are skipped',
     async () => {
       // A report every four seconds stands for the nights; the first one loses its pod.
       const env = stage.env('*/4 * * * * *', { SAMPLE_WORK_MS: '1500' });
@@ -211,7 +211,7 @@ describe.skipIf(HOST === undefined)('a nightly job across pods, NestJS on @nestj
   );
 
   test(
-    '[nvl-t1072] a time missed while every pod was down: skipped, as on the other NestJS rows',
+    '[nvl-t1116] a time missed while every pod was down: skipped, as on the other NestJS rows',
     async () => {
       const pattern = '*/3 * * * * *';
       const env = stage.env(pattern);
@@ -245,7 +245,7 @@ describe.skipIf(HOST === undefined)('a nightly job across pods, NestJS on @nestj
   );
 
   test(
-    '[nvl-t1073] a night that fails and a night that went well: the failure is the line of @nestjs/schedule and the pod stays up; a good night writes no line; neither is kept',
+    '[nvl-t1117] a night that fails and a night that went well: the failure is the line of @nestjs/schedule and the pod stays up; a good night writes no line; neither is kept',
     async () => {
       const night = Stage.nightIn(AHEAD_MS);
       const [failing] = await stage.officialPods(

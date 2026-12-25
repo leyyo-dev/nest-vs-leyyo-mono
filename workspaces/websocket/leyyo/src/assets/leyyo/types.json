@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "package": {
+    "name": "@leyyo/nest-vs-leyyo-websocket-leyyo"
+  },
+  "packages": {},
+  "versions": {},
+  "merged": true,
+  "types": {},
+  "handlers": {
+    "velo.shop.NewsGateway.authenticated": {
+      "input": "undefined",
+      "output": "undefined"
+    },
+    "velo.shop.NewsGateway.feed": {
+      "input": "undefined",
+      "output": "boolean"
+    }
+  }
+}

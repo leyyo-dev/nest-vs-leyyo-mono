@@ -70,7 +70,7 @@ const countsOf = async (): Promise<Record<string, number>> =>
 
 describe('roles: the row of @nestjs/authentication and @nestjs/authorization', () => {
   test(
-    '[nvl-t1078] no token: 401 with WWW-Authenticate: Bearer realm="api" and errorCode missing_credentials in the body (the hand-written guard of the chapter sends no challenge); the public route answers 200',
+    '[nvl-t1120] no token: 401 with WWW-Authenticate: Bearer realm="api" and errorCode missing_credentials in the body (the hand-written guard of the chapter sends no challenge); the public route answers 200',
     async () => {
       const answer = await call(row, '/reports/sales');
       assert.equal(answer.status, 401);
@@ -87,7 +87,7 @@ describe('roles: the row of @nestjs/authentication and @nestjs/authorization', (
   );
 
   test(
-    '[nvl-t1079] the roles, by the abilities of a @Policy() through @Can(): the same statuses as the hand-written row; the 403 says "Forbidden" and names neither the policy nor the ability',
+    '[nvl-t1121] the roles, by the abilities of a @Policy() through @Can(): the same statuses as the hand-written row; the 403 says "Forbidden" and names neither the policy nor the ability',
     async () => {
       const callers = [tokens.admin, tokens.mechanic, tokens.customer, tokens.noRoles];
       assert.deepEqual(await statuses(row, '/reports/sales', callers), [200, 403, 403, 403]);
@@ -101,7 +101,7 @@ describe('roles: the row of @nestjs/authentication and @nestjs/authorization', (
   );
 
   test(
-    '[nvl-t1080] an expired token: 401 that says so, in the body ("token expired") and in the challenge (RFC 6750 error="invalid_token"), where the hand-written row answers the body of no token',
+    '[nvl-t1122] an expired token: 401 that says so, in the body ("token expired") and in the challenge (RFC 6750 error="invalid_token"), where the hand-written row answers the body of no token',
     async () => {
       const answer = await call(row, '/reports/sales', tokens.expired);
       assert.equal(answer.status, 401);
@@ -128,7 +128,7 @@ describe('roles: the row of @nestjs/authentication and @nestjs/authorization', (
   );
 
   test(
-    '[nvl-t1082] an admin token of another issuer for another service, signed with the same key: 401 "unexpected issuer", as on Leyyo; the module checks the issuer, the audience and the typ it was given, where JwtModule.register({ secret }) of the chapter checks none (200, nvl-t406)',
+    '[nvl-t1123] an admin token of another issuer for another service, signed with the same key: 401 "unexpected issuer", as on Leyyo; the module checks the issuer, the audience and the typ it was given, where JwtModule.register({ secret }) of the chapter checks none (200, nvl-t406)',
     async () => {
       const answer = await call(row, '/reports/sales', tokens.otherService);
       assert.equal(answer.status, 401);

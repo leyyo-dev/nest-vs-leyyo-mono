@@ -118,6 +118,14 @@ Findings on the Leyyo side:
   the way to reach every process; that needs a broker and is under "Not measured".
 - The answer to the notice is 204 before the texts are read again, so a text server cannot learn
   from it that the load was refused (nvl-t292).
+- Since `@leyyo/common-i18n` 2.0.60 an error told in another language than the call's is warned
+  about once per text and language (`a text is missing in the language of the call`, logger
+  `leyyo.common-i18n.Texts`, with `root`, `key`, `language` and a `fix`). The 422 of the quantity
+  check is a `ValidationError` of `@leyyo/core`, whose text only `en` had, so a Turkish caller got
+  the message of the error class, with a warning (`"hint":"The message of the error class is
+shown."`). The Turkish file of this topic now has the
+  text too (`Girdi geçerli değil`), and nvl-t292 still finds no line of `leyyo.common-i18n.Texts`
+  for the placeholders.
 
 ## Part C: config (nvl-29)
 

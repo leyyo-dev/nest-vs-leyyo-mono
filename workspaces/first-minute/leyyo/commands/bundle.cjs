@@ -5,6 +5,7 @@
  *
  *   node commands/bundle.cjs
  */
+const { execFileSync } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
 const esbuild = require('esbuild');
@@ -53,8 +54,15 @@ esbuild.buildSync({
   },
 });
 
-// The files pdfkit reads beside its own file at run time; `/reports` fails without them.
+// The files pdfkit reads beside its own file at run time; `/reports` fails without them. And, as
+// "Next to a bundle" of the README of @leyyo/build says, the assets of the application and of its
+// packages (`leyyo-build assets`): the records of `leyyo gen` among them, without which the core
+// does not start in production (`leyyo.core.di.records.missing`, since @leyyo/core 2.0.29x).
 for (const out of [OUT, SPLIT]) {
+  execFileSync(path.join(MODULES, '.bin', 'leyyo-build'), ['assets', out], {
+    cwd: ROOT,
+    stdio: ['ignore', 'ignore', 'inherit'],
+  });
   fs.copyFileSync(path.join(MODULES, 'unicode-properties', 'data.trie'), path.join(out, 'data.trie'));
   for (const folder of ['data', 'standard-fonts']) {
     fs.cpSync(path.join(MODULES, 'pdfkit', 'js', folder), path.join(out, folder), { recursive: true });

@@ -84,11 +84,10 @@ The build copies the installed `@leyyo/core` into `dist/second-copy/plugin/node_
 `provider`, `wrong-target`, `conflict`, `second-copy`, `many.naive` and `many.fixed-conflict` stop
 on purpose; `env` stops without its two keys.
 
-The build runs no `leyyo gen` and the application has no `src/assets/leyyo/types.json`: the
-package holds every entry point, several of them declare the same FQN, and `leyyo gen` ends with
-`leyyo.cli.gen.open` on it. On a developer machine (`IS_LOCAL=true`) every entry point that
-reaches the start therefore logs the warning `leyyo.core.di.records.missing` and writes it to
-`.TODO.md`.
+The build runs `leyyo gen` first, so `src/assets/leyyo/types.json` is committed and copied to
+`dist/assets/leyyo/`. The variant folders share one `Review` interface (`src/shop/review.ts`):
+declared in each of them, it was the shape `velo.shop.Review` four times, and `leyyo gen` refused
+the package with `leyyo.cli.gen.open`.
 
 The suite of the topic, `../suite`, runs it next to the other framework's application; the
 results are in `../README.md`.

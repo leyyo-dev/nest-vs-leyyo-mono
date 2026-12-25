@@ -416,9 +416,11 @@ describe('a new field, Bike.color', () => {
 
       const leyyo = await frontEndCheck('leyyo', documents.leyyo);
       assert.notEqual(leyyo.code, 0);
+      // Since `@leyyo/doc-openapi` 2.0.36 the body is a `$ref`, so the generated type has a
+      // name, as on NestJS; before, it was written in place.
       assert.match(
         leyyo.output,
-        /bike-card\.ts\(\d+,\d+\): error TS2741: Property 'color' is missing in type '\{ model: string; price: number; \}' but required in type '\{ model: string; price: number; color: string; \}'\./,
+        /bike-card\.ts\(\d+,\d+\): error TS2741: Property 'color' is missing in type '\{ model: string; price: number; \}' but required in type 'VeloShopNewBikeDto'\./,
       );
       for (const row of ['nest', 'plugin'] as const) {
         const check = await frontEndCheck('nest', documents[row]);

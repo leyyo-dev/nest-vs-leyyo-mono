@@ -270,6 +270,8 @@ describe('a CRUD endpoint from zero', () => {
       assert.deepEqual(fieldsOf(leyyo, 'velo.shop.BikeDto'), ['id', 'model', 'price']);
       assert.deepEqual(bodyFieldsOf(leyyo, '/bikes', 'post'), ['model', 'price']);
       assert.deepEqual(bodyFieldsOf(leyyo, '/bikes/{bikeId}', 'patch'), ['model', 'price']);
+      // Since `@leyyo/doc-openapi` 2.0.36 a body that is a whole input class is a `$ref` to its
+      // schema, as NestJS writes it; before, the fields were written in place.
       assert.deepEqual(
         at(
           leyyo,
@@ -280,10 +282,13 @@ describe('a CRUD endpoint from zero', () => {
           'content',
           'application/json',
           'schema',
-          'required',
         ),
-        ['model', 'price'],
+        { $ref: '#/components/schemas/velo.shop.NewBikeDto' },
       );
+      assert.deepEqual(at(leyyo, 'components', 'schemas', 'velo.shop.NewBikeDto', 'required'), [
+        'model',
+        'price',
+      ]);
       assert.equal(
         at(
           leyyo,

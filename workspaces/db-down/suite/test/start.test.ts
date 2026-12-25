@@ -12,17 +12,22 @@ import { countOf, listensWithin, probe, sleep, spawnApp, type Probe } from './pr
 const START_MS = 20_000;
 const LONG_TEST_MS = 90_000;
 /**
- * The test of the start tries: a start that fails on the sixth try takes 15.5 to 31 s, and the
+ * The test of the start tries: a start that fails on the ninth try takes 13.5 to 27 s, and the
  * cases with fewer tries and a late database follow it.
  */
 const START_TRIES_TEST_MS = 150_000;
-/** The shortest and the longest sum of the five waits between the 6 default start tries. */
-const WAITS_MIN_MS = 15_500;
-const WAITS_MAX_MS = 31_000;
+/**
+ * The default start tries since `@leyyo/core` 2.0.295 (`CONNECTIONS_START_TRIES`, 9; 6 up to
+ * 2.0.282), with waits up to `CONNECTIONS_START_MAX_WAIT_MS` (4000 by default; none up to 2.0.282).
+ */
+const DEFAULT_TRIES = 9;
+/** The shortest and the longest sum of the eight waits between the 9 default start tries. */
+const WAITS_MIN_MS = 13_500;
+const WAITS_MAX_MS = 27_000;
 /** What a start may take on top of its waits: loading the process and the refused tries. */
 const START_OVERHEAD_MS = 2000;
 /** The steps of the waits between the start tries; each wait is between half of its step and it. */
-const STEPS_MS = [1000, 2000, 4000, 8000, 16_000] as const;
+const STEPS_MS = [1000, 2000, 4000, 4000, 4000, 4000, 4000, 4000] as const;
 const TEST_MS = 60_000;
 /** Longer than `INFRA_CACHE_TTL_MS` (2 s), so a new report is made. */
 const REPORT_MS = 8_000;
@@ -72,7 +77,7 @@ const assertUnavailable = (p: Probe): void => {
 };
 
 /** A failed try of a required connection at start: its error and the wait before the next one. */
-const startTry = (attempt: number | string, tries = 6): RegExp =>
+const startTry = (attempt: number | string, tries = DEFAULT_TRIES): RegExp =>
   new RegExp(
     `"message":"a required connection did not open at start; it is tried again","fields":\\{"area":"sql","connection":"main","attempt":${String(attempt)},"tries":${String(tries)},"waitMs":(\\d+)\\},"error":\\{"name":"leyyo\\.sql\\.SqlUnavailableError"`,
     'g',
@@ -83,9 +88,9 @@ const START_TRY =
 
 /**
  * The waits of the failed start tries 1 to `count`, each asserted inside its range: half of its
- * step (1 s, 2 s, 4 s, 8 s, 16 s) up to the whole step.
+ * step (1 s, 2 s, then 4 s each) up to the whole step.
  */
-const startWaitsOf = (output: string, count: number, tries = 6): number[] => {
+const startWaitsOf = (output: string, count: number, tries = DEFAULT_TRIES): number[] => {
   const waits = Array.from({ length: count }, (_, index) =>
     Number(new RegExp(startTry(index + 1, tries).source).exec(output)?.[1]),
   );
@@ -427,9 +432,9 @@ describe.skipIf(HOST === undefined)('db-down: at start', () => {
   );
 
   test(
-    '[nvl-t690] Leyyo with SQL_POSTGRES_EAGER=true: the start makes all 6 default tries, a warning per failed try with its wait (0.5 to 1 s, 1 to 2 s, 2 to 4 s, 4 to 8 s, 8 to 16 s), listening on nothing meanwhile, and after 15.5 to 31 s of waits exits with 1 and a LifecycleHookError that has the refused connection in its causes, no time limit of the hook; a database that comes up at the fifth failed try is found by the sixth and the same process starts; CONNECTIONS_START_TRIES=4 uses its tries up in 3.5 to 7 s, =1 fails on the first; a database up after the second failed try lets the same process start',
+    '[nvl-t690] Leyyo with SQL_POSTGRES_EAGER=true: the start makes all 9 default tries, a warning per failed try with its wait (0.5 to 1 s, 1 to 2 s, then 2 to 4 s each), listening on nothing meanwhile, and after 13.5 to 27 s of waits exits with 1 and a LifecycleHookError that has the refused connection in its causes, no time limit of the hook; a database that comes up at the fifth failed try is found by the sixth and the same process starts; CONNECTIONS_START_TRIES=4 uses its tries up in 3.5 to 7 s, =1 fails on the first; a database up after the second failed try lets the same process start',
     async () => {
-      // The default, `CONNECTIONS_START_TRIES` 6. Two processes at once: the database of the
+      // The default, `CONNECTIONS_START_TRIES` 9. Two processes at once: the database of the
       // first stays down, the database of the second comes up at its fifth failed try.
       const proxy = await newProxy();
       const env = through(SCHEMA, proxy, { SQL_POSTGRES_EAGER: 'true' });
@@ -449,8 +454,8 @@ describe.skipIf(HOST === undefined)('db-down: at start', () => {
       try {
         await app.outputMatching(new RegExp(startTry(2).source), 10_000);
         await assertNoPort();
-        // The fifth failed try comes after the first four waits, 7.5 to 15 s.
-        await up.outputMatching(new RegExp(startTry(5).source), 15_000 + START_OVERHEAD_MS);
+        // The fifth failed try comes after the first four waits, 5.5 to 11 s.
+        await up.outputMatching(new RegExp(startTry(5).source), 11_000 + START_OVERHEAD_MS);
         assert.equal(countOf(up.output, START_TRY), 5);
         assert.equal(await listensWithin(up, 300), false);
         await upProxy.open();
@@ -461,21 +466,22 @@ describe.skipIf(HOST === undefined)('db-down: at start', () => {
           listens,
           afterMs: Date.now() - openedAt,
         }));
-        // Past the 10 s that a bootstrap hook has without the waits: still running, no port.
-        await app.outputMatching(new RegExp(startTry(5).source), 15_000 + START_OVERHEAD_MS);
+        // Past the 10 s that a bootstrap hook has without the waits: the eighth failed try comes
+        // after seven waits, 11.5 to 23 s; still running, no port.
+        await app.outputMatching(new RegExp(startTry(8).source), 23_000 + START_OVERHEAD_MS);
         assert.equal(app.isRunning, true);
         await assertNoPort();
 
-        // The database stays down: five failed tries with a wait each, then the sixth fails
+        // The database stays down: eight failed tries with a wait each, then the ninth fails
         // the start.
         assert.deepEqual(await app.exited(), { code: 1, signal: null });
         await app.outputMatching(START_FAILED);
-        assert.equal(countOf(app.output, START_TRY), 5);
-        assert.equal(countOf(app.output, startTry('\\d+')), 5);
-        const waits = startWaitsOf(app.output, 5);
+        assert.equal(countOf(app.output, START_TRY), 8);
+        assert.equal(countOf(app.output, startTry('\\d+')), 8);
+        const waits = startWaitsOf(app.output, 8);
         assertStartFailure(app.output);
-        // The refused connection of every try: five warnings and the failure.
-        assert.equal(countOf(app.output, REFUSED), 6);
+        // The refused connection of every try: eight warnings and the failure.
+        assert.equal(countOf(app.output, REFUSED), 9);
         const waitedMs = sumOf(waits);
         assert.ok(waitedMs >= WAITS_MIN_MS && waitedMs <= WAITS_MAX_MS, waits.join(', '));
         const defaultMs = startDurationOf(app.output);
@@ -484,8 +490,8 @@ describe.skipIf(HOST === undefined)('db-down: at start', () => {
           `${String(defaultMs)} of ${String(waitedMs)}`,
         );
 
-        // The database up at the fifth failed try: the sixth try, after the fifth wait (8 to
-        // 16 s), opens the connection and the process starts, every time.
+        // The database up at the fifth failed try: the sixth try, after the fifth wait (2 to
+        // 4 s), opens the connection and the process starts, every time.
         const upWaits = startWaitsOf(up.output, 5);
         const fifthWaitMs = upWaits[4] ?? Number.NaN;
         const found = await upListens;

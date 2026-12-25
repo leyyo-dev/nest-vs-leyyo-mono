@@ -22,7 +22,4 @@ export class ReviewDto {
 }
 
 /** What the handler of a new review returns. */
-export interface Review {
-  readonly bikeId: string;
-  readonly comment: string;
-}
+export type { Review } from '../../shop/review.ts';

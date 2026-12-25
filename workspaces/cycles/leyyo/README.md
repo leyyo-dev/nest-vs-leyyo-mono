@@ -73,9 +73,10 @@ node dist/eager.naive.main.js                    # in this folder: any other var
 The `naive` variants of cases 1 to 3, `two-services.fixed.moved`, `eager.at-start` and
 `factories.naive` stop on purpose; built here, `eager.naive` and `eager.named` start and answer 500.
 
-This folder keeps no `src/assets/leyyo/types.json`. Every variant has an `OrdersService` and a
+The build runs `leyyo gen` first (since 2026-12-25), so `src/assets/leyyo/types.json` is
+committed and copied to `dist/assets/leyyo/`. Every variant has an `OrdersService` and a
 `PaymentsService` without `@Fqn`, and `leyyo gen` of `@leyyo/cli-manifest` 2.0.82 records no
-`inject()` of a class name that two such classes share: run here it warns "11 classes without an
+`inject()` of a class name that two such classes share: here it warns "11 classes without an
 FQN are named OrdersService (...); their inject() reads are not recorded, so the start cannot
 check them for a cycle: give each an @Fqn" (and the same for `PaymentsService`) and writes the
 records of `eager.named` only, so `eager.naive` would still start. Before 2.0.82 the records of

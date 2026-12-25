@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-first-minute",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "private": true,
   "description": "The first minute of a serverless function, NestJS next to Leyyo: the waking request and the first minute of twenty feature areas, plain and bundled into one file",
   "keywords": [

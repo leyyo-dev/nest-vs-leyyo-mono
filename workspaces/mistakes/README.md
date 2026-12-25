@@ -16,7 +16,9 @@ It needs no container.
 Tested (2026-12-12): Node.js 24.22.1, TypeScript 6.0.3; `@nestjs/core` and `@nestjs/common` 12.6.3
 on Express, `@nestjs/config` 12.1.1, class-validator 0.15.1, class-transformer 0.5.1, and as rows
 of their own Joi 18.3.2 and nestjs-pino 5.3.2 (pino 10.4.0, pino-http 11.0.0); `@leyyo/core`
-2.0.216, `@leyyo/server` 2.0.105 on `@leyyo/server-node` 2.0.27.
+2.0.216, `@leyyo/server` 2.0.105 on `@leyyo/server-node` 2.0.27. The suite ran again on
+2026-12-25 with `@leyyo/core` 2.0.295, `@leyyo/server` 2.0.153 and `@leyyo/cli` 2.0.170, the
+Leyyo build running `leyyo gen` first; what changed (nvl-t121, nvl-t122, nvl-t124) says so.
 
 The NestJS side is written as its documentation tells: `@nestjs/config` with the `validate`
 function of the "Configuration" page, the global `ValidationPipe` (`whitelist`, `transform`), the
@@ -378,11 +380,6 @@ in the stack.
 With `IS_LOCAL=true` Leyyo writes the same errors as text; the start of mistake 1 (nvl-t121):
 
 ```text
-WARN   leyyo.core.DeveloperWarning  developer warning
-  DeveloperWarning [leyyo.core.di.records.missing, developer]: The application has no types.json of leyyo gen, so the start cannot find a cycle of inject() reads; the first call that creates its classes fails instead
-    hint:  The start reads which classes each class takes with inject() from the records of leyyo gen, …
-    fix:   Run leyyo gen in the application (npm run dev and npm run build run it) and keep src/assets/leyyo/types.json; …
-    docs:  https://leyyo.dev/e-leyyo.core.di.records.missing/
 ERROR  leyyo.core.Lifecycle  application start failed
   leyyo.core.DeveloperError [leyyo.core.di.no-provider, developer]: No provider for StockService, required by the @Inject accessor BikesController._stock (src/provider/bikes.controller.ts:14)
     where: src/provider/bikes.controller.ts:14
@@ -398,14 +395,18 @@ source (`private accessor _stock`, line 14, read through the source map since `@
 2.0.202; a line of `dist/` before), and the line that said `why:` on `@leyyo/core`
 2.0.160 says `hint:`. NestJS's output does not change with the machine.
 
-The first block is not about a mistake of the topic. The Leyyo application here is built with
-`tsc` and `leyyo-build manifest`, without `leyyo gen`, so it has no `types.json`, and on a
-developer machine every entry point that reaches the start says so, in the log and in `.TODO.md`.
-`leyyo gen` cannot be run on this application: it is one package of many entry points, four of
-its files declare `velo.shop.Review`, and `leyyo gen` 2.0.120 ends with `leyyo.cli.gen.open` ("3
-types cannot be written").
+The build of the Leyyo application runs `leyyo gen` first, as the build of a `leyyo new` project
+does, so `dist/assets/leyyo/types.json` is there and no entry point warns of missing records
+(nvl-t121, nvl-t122). Up to 2026-12-24 the build had no `leyyo gen`: four files of the variant
+folders (`conflict/`, `dto-field/`, `many/naive/`, `many/fixed-conflict/`) each declared the
+`Review` interface, that is the shape `velo.shop.Review` four times, and `leyyo gen` ended with
+`leyyo.cli.gen.open` ("3 types cannot be written"). The interface is now declared once, in
+`src/shop/review.ts`, and the four files re-export it; nothing else of a mistake changed. Without
+the records every entry point warned of them on a developer machine, in the log and in
+`.TODO.md`, and since `@leyyo/core` 2.0.295 a start in production without them fails
+(`leyyo.core.di.records.missing`; see `workspaces/cycles`, nvl-t101).
 
-`.TODO.md` (nvl-t122), by the keys of the entries each entry point leaves, that warning left out:
+`.TODO.md` (nvl-t122), by the keys of the entries each entry point leaves:
 
 | Mistake                               | Leyyo writes                                                                           |
 | ------------------------------------- | -------------------------------------------------------------------------------------- |
@@ -432,15 +433,14 @@ wrong environment keys (`SHOP_CURRENCY` missing, `SHOP_MAX_ITEMS=many`, `SHOP_ST
 the provider of mistake 1 and the conflict of mistake 3. After every start the suite fixes what
 that start reported and starts again (nvl-t123, nvl-t124).
 
-| Start                | NestJS (class-validator and Joi alike)     | Leyyo                                            |
-| -------------------- | ------------------------------------------ | ------------------------------------------------ |
-| 1                    | the three keys, in the order of the schema | the conflict, at the import                      |
-| 2                    | the provider                               | the three keys, in the order of the config class |
-| 3                    | runs                                       | the provider                                     |
-| 4                    |                                            | runs                                             |
-| Reported             | 4 of 5; the conflict is still in it        | 5 of 5                                           |
-| In start 1           | 3                                          | 1                                                |
-| Starts until it runs | 3                                          | 4                                                |
+| Start                | NestJS (class-validator and Joi alike)     | Leyyo                                         |
+| -------------------- | ------------------------------------------ | --------------------------------------------- |
+| 1                    | the three keys, in the order of the schema | the conflict, at the import                   |
+| 2                    | the provider                               | the three keys and the provider, in one error |
+| 3                    | runs                                       | runs                                          |
+| Reported             | 4 of 5; the conflict is still in it        | 5 of 5                                        |
+| In start 1           | 3                                          | 1                                             |
+| Starts until it runs | 3                                          | 3 (4 before `@leyyo/core` 2.0.295)            |
 
 Both report all wrong keys of the environment in one start:
 
@@ -458,9 +458,13 @@ SHOP_MAX_ITEMS: Expected leyyo.core.Integer at $.maxItems, got string
 SHOP_STOCK_PORT: Must be a port number (1-65535)
 ```
 
-(Leyyo, count 3). Neither side gathers mistakes of different kinds: each start stops at the first
-kind that fails. NestJS is ahead on the first start (3 against 1) and on the number of starts (3
-against 4); Leyyo reports the fifth, which NestJS runs with (the path wins, as in mistake 3).
+(Leyyo, count 3). NestJS stops at the first kind that fails. On `@leyyo/core` 2.0.295 the Leyyo
+start runs its class checks after a config that does not load and reports both in one
+`leyyo.core.StartCheckError` ("The start found 2 problems": the `ConfigLoadError` with the three
+keys, then `leyyo.core.di.no-provider` for `StockService`); on 2.0.216 the provider took a start of
+its own. NestJS is ahead on the first start (3 against 1); both run at the third start, where
+NestJS was ahead before (3 against 4), and Leyyo reports the fifth, which NestJS runs with (the
+path wins, as in mistake 3).
 
 ## Code
 
@@ -481,9 +485,8 @@ Lines without blank lines and comments.
 - ESLint on the two projects that are kept out of the checked sources
   (`src/assets/unbuilt/`); editor diagnostics.
 - `leyyo fill` and `leyyo doctor`: only `leyyo-build manifest`, the step of the build, was run.
-- The Leyyo application with the records of `leyyo gen` in its build (see "On a developer
-  machine"): each mistake as an application of its own, where `leyyo gen` can run, and what
-  `leyyo gen` itself says about mistakes 2 to 4.
+- What `leyyo gen` itself says about mistakes 2 to 4 (it runs in the build and passes; its output
+  is not asserted).
 - A second copy of `@nestjs/core`, or two different versions of one package: the second copy is
   `@nestjs/common` and `@leyyo/core`, the same version as the first.
 - The pages behind the addresses in the messages (`https://leyyo.dev/e-…/`,

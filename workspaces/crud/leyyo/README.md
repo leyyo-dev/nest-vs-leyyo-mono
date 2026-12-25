@@ -57,8 +57,18 @@ server, the bike service in one folder per state and the sales desk that calls i
 ```sh
 npm run build -w @leyyo/nest-vs-leyyo-crud-leyyo
 npm start -w @leyyo/nest-vs-leyyo-crud-leyyo   # dist/server.v1.main.js; PORT
-node dist/server.color.main.js                 # in this folder: any other state
+DI_RECORDS_MISSING_REASON='...' node dist/server.color.main.js   # in this folder: any other state
 ```
+
+The build has no `leyyo gen`: the five states of the bike service live in one package and each
+declares its types under the same FQNs (`velo.shop.BikeRecord` in each `server` folder),
+which is the scenario (one service at five points of its history, run side by side). `leyyo gen`
+refuses that with `leyyo.cli.gen.open` (`velo.shop.BikeRecord is declared in src/cents/server/bike.record.ts
+too`), and one `types.json` could not hold five versions of one FQN anyway. Since `@leyyo/core`
+2.0.295 (not on 2.0.282) a deployed application without that file stops its start with
+`leyyo.core.di.records.missing`, so `npm start` states the reason in `DI_RECORDS_MISSING_REASON`
+(no `inject()` cycles, every DTO declares its fields), the documented way out. The suite runs
+the entry points with `NODE_ENV=test`, where the check does not apply.
 
 | Entry point (`src/*.main.ts`) | What                                                                  |
 | ----------------------------- | --------------------------------------------------------------------- |

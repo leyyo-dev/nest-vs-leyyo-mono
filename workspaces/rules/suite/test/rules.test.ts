@@ -361,10 +361,10 @@ describe('a partial body', () => {
     TEST_TIMEOUT_MS,
   );
 
-  // The price of the shorter form on the Leyyo side: the server checks both inputs the same,
-  // the OpenAPI document describes only the one typed by a class.
+  // The price of the shorter form on the Leyyo side: the server checks both inputs the same; the
+  // OpenAPI document describes both, the one typed by an expression with less in its body.
   test(
-    '[nvl-t137] an input typed by a type expression is checked by the Leyyo server but missing in its OpenAPI document; the DTO class has its parameter, body and 422',
+    '[nvl-t137] an input typed by a type expression is checked by the Leyyo server and has its parameter, a body and 422 in its OpenAPI document, as the DTO class, and the Partial part of its body names the fields',
     async () => {
       const bad = { priceCents: 'cheap' };
       for (const form of ['dto', 'partial']) {
@@ -385,9 +385,27 @@ describe('a partial body', () => {
       );
       assert.ok(ofDto['requestBody'] !== undefined);
       assert.deepEqual(keysOf(ofDto['responses']), ['200', '422']);
-      assert.equal(ofPartial['parameters'], undefined);
-      assert.equal(ofPartial['requestBody'], undefined);
-      assert.deepEqual(keysOf(ofPartial['responses']), ['200']);
+      // Since @leyyo/doc-openapi 2.0.37 (doc-173) the input typed by an expression has its path
+      // parameter, a body and the 422 too; the body is the whole type, so it names the id the
+      // path fills. Since doc-t257 `Partial<velo.shop.NewBike>` is a schema of its own, with the
+      // fields of NewBike and none of them required (up to doc-openapi 2.0.44 an empty schema).
+      assert.deepEqual(ofPartial['parameters'], [
+        { name: 'id', in: 'path', required: true, schema: { type: 'string' } },
+      ]);
+      const partialBody = ofPartial['requestBody'] as Json;
+      assert.equal(partialBody['required'], true);
+      assert.deepEqual(((partialBody['content'] as Json)['application/json'] as Json)['schema'], {
+        allOf: [
+          { $ref: '#/components/schemas/velo.shop.PartialNewBike' },
+          { $ref: '#/components/schemas/velo.shop.Id' },
+        ],
+      });
+      const partialSchema = ((document['components'] as Json)['schemas'] as Json)[
+        'velo.shop.PartialNewBike'
+      ] as Json;
+      assert.deepEqual(keysOf(partialSchema['properties']).sort(), ['model', 'priceCents']);
+      assert.equal(partialSchema['required'], undefined);
+      assert.deepEqual(keysOf(ofPartial['responses']), ['200', '422']);
     },
     TEST_TIMEOUT_MS,
   );
@@ -642,7 +660,7 @@ describe('the routes as each side lists them', () => {
   // base, none on a DTO. The Nest application is built with tsc as the rest of this repository,
   // so without the CLI plugin of `nest build`.
   test(
-    '[nvl-t134] the OpenAPI document with no hand work: both list the 15 routes; Leyyo types every answer and the POST body per entity but not the PATCH body, @nestjs/swagger none',
+    '[nvl-t134] the OpenAPI document with no hand work: both list the 15 routes; Leyyo types every answer and the POST body per entity, and the PATCH body with its fields and the id, @nestjs/swagger none',
     async () => {
       const fromLeyyo = jsonOf(await leyyo.send({ method: 'GET', path: '/infra/openapi.json' }));
       const fromNest = jsonOf(await nest.send({ method: 'GET', path: '/docs-json' }));
@@ -670,17 +688,37 @@ describe('the routes as each side lists them', () => {
           $ref: '#/components/schemas/leyyo.core.ValidationError',
         });
         assert.deepEqual(keysOf((leyyoSchemas[name] as Json)['properties']), [...entity.fields]);
-        const body = schemaOf(leyyoOps.get(`POST ${entity.path}`)?.['requestBody']) as Json;
+        // Since @leyyo/doc-openapi 2.0.37 a body that is the whole input class is a $ref to its
+        // component (doc-t227); the component holds the required fields.
+        const newName = name.replace('velo.shop.', 'velo.shop.New');
+        assert.deepEqual(schemaOf(leyyoOps.get(`POST ${entity.path}`)?.['requestBody']), {
+          $ref: `#/components/schemas/${newName}`,
+        });
         assert.deepEqual(
-          [...(body['required'] as string[])].sort(),
+          [...((leyyoSchemas[newName] as Json)['required'] as string[])].sort(),
           entity.fields.filter((f) => f !== 'id'),
         );
-        // The rule types its PATCH by a type expression (`Partial<New...> & Id`), which the
-        // document does not describe (nvl-t137): no parameter, no body, no 422.
+        // The rule types its PATCH by a type expression (`Partial<New...> & Id`): since
+        // @leyyo/doc-openapi 2.0.37 (doc-173) the document has its parameter, a body and the 422;
+        // since doc-t257 the Partial part is a schema with the fields, none required (nvl-t137).
         const patch = leyyoOps.get(`PATCH ${entity.path}/{id}`) ?? {};
-        assert.equal(patch['parameters'], undefined);
-        assert.equal(patch['requestBody'], undefined);
-        assert.deepEqual(keysOf(patch['responses']), ['200', '404']);
+        assert.deepEqual(patch['parameters'], [
+          { name: 'id', in: 'path', required: true, schema: { type: 'string' } },
+        ]);
+        const partialName = newName.replace('velo.shop.', 'velo.shop.Partial');
+        assert.deepEqual(schemaOf(patch['requestBody']), {
+          allOf: [
+            { $ref: `#/components/schemas/${partialName}` },
+            { $ref: '#/components/schemas/velo.shop.Id' },
+          ],
+        });
+        const partialSchema = leyyoSchemas[partialName] as Json;
+        assert.deepEqual(
+          keysOf(partialSchema['properties']).sort(),
+          entity.fields.filter((f) => f !== 'id'),
+        );
+        assert.equal(partialSchema['required'], undefined);
+        assert.deepEqual(keysOf(patch['responses']), ['200', '404', '422']);
 
         for (const key of [`POST ${entity.path}`, `PATCH ${entity.path}/{id}`]) {
           assert.equal(nestOps.get(key)?.['requestBody'], undefined, key);

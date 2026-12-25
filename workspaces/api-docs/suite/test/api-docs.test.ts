@@ -108,9 +108,10 @@ describe('the OpenAPI document of two Address classes', () => {
     const shipping = routeOf(document, '/shipping/addresses');
     assert.deepEqual(billing.answer, { $ref: '#/components/schemas/velo.shop.billing.Address' });
     assert.deepEqual(shipping.answer, { $ref: '#/components/schemas/velo.shop.shipping.Address' });
-    // The bodies are written in place, field by field, not as a `$ref`.
-    assert.deepEqual(fieldsOf(billing.body), ['street', 'city', 'taxId']);
-    assert.deepEqual(fieldsOf(shipping.body), ['street', 'city', 'floor']);
+    // Since @leyyo/doc-openapi 2.0.36 a body that is the whole input class is a `$ref` to its
+    // component, like the answer (before, it was written in place, field by field).
+    assert.deepEqual(billing.body, { $ref: '#/components/schemas/velo.shop.billing.Address' });
+    assert.deepEqual(shipping.body, { $ref: '#/components/schemas/velo.shop.shipping.Address' });
     assert.doesNotMatch(leyyo.output, /name-clash|fqn\.missing/);
   });
 
@@ -224,15 +225,19 @@ describe('the OpenAPI document of two Address classes', () => {
     const types = await typesOf(await documentOf(leyyo, '/infra/openapi.json'));
     assert.equal(
       typeOf(types, 'BillingControllerKeepData'),
-      "export type BillingControllerKeepData = { body: { street: string; city: string; taxId: string; }; path?: never; query?: never; url: '/billing/addresses'; };",
+      "export type BillingControllerKeepData = { body: VeloShopBillingAddress; path?: never; query?: never; url: '/billing/addresses'; };",
     );
     assert.equal(
       typeOf(types, 'ShippingControllerKeepData'),
-      "export type ShippingControllerKeepData = { body: { street: string; city: string; floor: number; }; path?: never; query?: never; url: '/shipping/addresses'; };",
+      "export type ShippingControllerKeepData = { body: VeloShopShippingAddress; path?: never; query?: never; url: '/shipping/addresses'; };",
     );
     assert.equal(
       typeOf(types, 'VeloShopBillingAddress'),
       'export type VeloShopBillingAddress = { street: string; city: string; taxId: string; };',
+    );
+    assert.equal(
+      typeOf(types, 'VeloShopShippingAddress'),
+      'export type VeloShopShippingAddress = { street: string; city: string; floor: number; };',
     );
     assert.match(
       typeOf(types, 'BillingControllerKeepResponses'),
@@ -308,9 +313,11 @@ describe('two Address classes Leyyo cannot tell apart', () => {
       const output = await unnamed.outputMatching(/name-clash/);
       assert.match(output, /"code":"leyyo\.core\.fqn\.missing"/);
       assert.match(output, /"code":"leyyo\.core\.contract\.name-clash"/);
+      // Since @leyyo/doc-openapi 2.0.36 the body is a `$ref` too, so the clash is met at the
+      // schema name `Address` of the body; before, at the answer, as `Address.Response`.
       assert.ok(
         output.includes(
-          String.raw`"message":"OpenAPI: \"Address.Response\" names two types, Address (a class without an FQN) and Address (a class without an FQN)"`,
+          String.raw`"message":"OpenAPI: \"Address\" names two types, Address (a class without an FQN) and Address (a class without an FQN)"`,
         ),
         output,
       );

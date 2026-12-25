@@ -52,7 +52,7 @@ describe('the OpenAPI document of a list', () => {
   });
 
   test(
-    '[nvl-t398] the paging parameters in the documents: Leyyo has limit and offset with their ranges and marks both required, with no default; the NestJS DTO has them optional with ranges and defaults; nestjs-paginate has page and limit as numbers, the rest in prose',
+    '[nvl-t398] the paging parameters in the documents: Leyyo and the NestJS DTO have limit and offset optional with their ranges and defaults (Leyyo since @leyyo/common-http 2.0.89; it marked both required with no default before); nestjs-paginate has page and limit as numbers, the rest in prose',
     () => {
       for (const [path, method] of [
         ['/customers', 'get'],
@@ -61,19 +61,22 @@ describe('the OpenAPI document of a list', () => {
         const ofLeyyo = parametersOf(leyyo, path, method);
         assert.deepEqual(Object.keys(ofLeyyo), ['limit', 'offset']);
         assert.equal(objectOf(ofLeyyo['limit'])['in'], 'query');
-        assert.equal(objectOf(ofLeyyo['limit'])['required'], true);
-        assert.equal(objectOf(ofLeyyo['offset'])['required'], true);
+        // Since `@leyyo/common-http` 2.0.89 (nvl-1031) the range pipes give the document the
+        // default a missing value takes, so both are optional; up to 2.0.88 both were marked
+        // required with no default, and the pipes were named in `x-leyyo`.
+        assert.equal(objectOf(ofLeyyo['limit'])['required'], false);
+        assert.equal(objectOf(ofLeyyo['offset'])['required'], false);
         assert.deepEqual(objectOf(ofLeyyo['limit'])['schema'], {
           type: 'integer',
           minimum: 1,
           maximum: 100,
-          'x-leyyo': { pipes: [{ pipe: 'leyyo.http.LimitRange', mode: 'beforeValidate' }] },
+          default: 20,
         });
         assert.deepEqual(objectOf(ofLeyyo['offset'])['schema'], {
           type: 'integer',
           minimum: 0,
           maximum: 2147483647,
-          'x-leyyo': { pipes: [{ pipe: 'leyyo.http.OffsetRange', mode: 'beforeValidate' }] },
+          default: 0,
         });
         const ofNest = parametersOf(nest, path, method);
         assert.deepEqual(ofNest, {
@@ -115,9 +118,9 @@ describe('the OpenAPI document of a list', () => {
   );
 
   test(
-    '[nvl-t399] the documents next to the routes: Leyyo answers a list without the parameters its document requires and takes a limit above its documented maximum; the NestJS route refuses what its document excludes; the body the NestJS document requires is not required',
+    '[nvl-t399] the documents next to the routes: Leyyo answers a list without the parameters with the defaults its document names (since @leyyo/common-http 2.0.89; the document required them before) and takes a limit above its documented maximum; the NestJS route refuses what its document excludes; the body the NestJS document requires is not required',
     async () => {
-      // Leyyo: "required" and "maximum: 100" in the document, a default and a correction in the route.
+      // Leyyo: the default and "maximum: 100" in the document, the default and a correction in the route.
       assert.equal(cutOf(await list(shop.leyyo)), '200, 20 records, limit 20, offset 0, total 25');
       assert.equal(
         cutOf(await list(shop.leyyo, 'limit=101')),
@@ -160,7 +163,7 @@ describe('the OpenAPI document of a list', () => {
   );
 
   test(
-    '[nvl-t400] the filter and the answer in the documents: Leyyo types the envelope and both error answers but leaves the field, the operator and the direction as any text, and its where takes a condition or a group of conditions joined with OR (since @leyyo/common-http 2.0.68), which the route runs and the NestJS rows refuse; its envelope has an optional actions (any texts; on @leyyo/common-http 2.0.71, not on 2.0.69) that this route never sends, asked with actions=true or not; the NestJS document lists them as enums, as written by hand; nestjs-paginate has one parameter per allowed column',
+    '[nvl-t400] the filter and the answer in the documents: Leyyo types the envelope and its error answer (422; a 400 too up to @leyyo/common-http 2.0.87) but leaves the field, the operator and the direction as any text, and its where takes a condition or a group of conditions joined with OR (since @leyyo/common-http 2.0.68), which the route runs and the NestJS rows refuse; its envelope has an optional actions (any texts; on @leyyo/common-http 2.0.71, not on 2.0.69) that this route never sends, asked with actions=true or not; the NestJS document lists them as enums, as written by hand; nestjs-paginate has one parameter per allowed column',
     async () => {
       const schemas = objectOf(at(leyyo, 'components', 'schemas'));
       assert.deepEqual(
@@ -187,10 +190,13 @@ describe('the OpenAPI document of a list', () => {
                   { $ref: '#/components/schemas/leyyo.http.HttpFilterGroup' },
                 ],
               },
+              // At most 100 conditions and 10 orders since `@leyyo/common-http` 2.0.90 (nvl-t397).
+              maxItems: 100,
             },
             orderBy: {
               type: 'array',
               items: { $ref: '#/components/schemas/leyyo.http.HttpFilterOrder' },
+              maxItems: 10,
             },
           },
         },
@@ -200,7 +206,8 @@ describe('the OpenAPI document of a list', () => {
         properties: {
           name: { type: 'string', minLength: 1 },
           op: { type: 'string', minLength: 1 },
-          values: { type: 'array', items: {} },
+          // At most 1000 values per condition since `@leyyo/common-http` 2.0.90.
+          values: { type: 'array', items: {}, maxItems: 1000 },
         },
         required: ['name', 'op'],
       });
@@ -211,6 +218,7 @@ describe('the OpenAPI document of a list', () => {
             type: 'array',
             items: { $ref: '#/components/schemas/leyyo.http.HttpFilterCondition' },
             minItems: 2,
+            maxItems: 100,
           },
         },
         required: ['or'],
@@ -237,9 +245,9 @@ describe('the OpenAPI document of a list', () => {
       assert.deepEqual(grouped, [
         '200 01 04 06 08 11 15 16 21 22',
         '200 01 04 16 22',
-        '422 leyyo.core.ValidationError {"type":"leyyo.http.HttpFilterRequest"}',
-        '400 leyyo.core.BadRequestError {"field":"where.0.or.1.op","value":"starts"}',
-        '422 leyyo.core.ValidationError {"type":"leyyo.http.HttpFilterRequest"}',
+        '422 leyyo.core.ValidationError {"type":"leyyo.http.HttpFilterRequest"} [leyyo.core.RuleViolationError $.where[0].or]',
+        '422 leyyo.core.ValidationError {} [leyyo.core.ChoiceMismatchError $.where[0].or[1].op]',
+        '422 leyyo.core.ValidationError {"type":"leyyo.http.HttpFilterRequest"} [leyyo.core.TypeMismatchError $.where[0].or[1].name, leyyo.core.TypeMismatchError $.where[0].or[1].op]',
       ]);
       // The first answer is the customers of the one condition and of the other, each asked alone.
       const alone = await Promise.all(
@@ -269,7 +277,9 @@ describe('the OpenAPI document of a list', () => {
         /givenName"?[,\]]|address\.city/,
       );
       const answers = objectOf(at(leyyo, 'paths', '/customers/filter', 'post', 'responses'));
-      assert.deepEqual(Object.keys(answers), ['200', '400', '422']);
+      // The filter's refusals are 422s since `@leyyo/common-http` 2.0.88, so the contract no longer
+      // declares `@Throws(BadRequestError)` and the document has no 400 (it had one up to 2.0.87).
+      assert.deepEqual(Object.keys(answers), ['200', '422']);
       assert.deepEqual(at(answers, '200', 'content', 'application/json', 'schema'), {
         $ref: '#/components/schemas/leyyo.http.HttpList_velo.shop.CustomerDto',
       });
@@ -296,8 +306,8 @@ describe('the OpenAPI document of a list', () => {
         Object.keys(objectOf(at(schemas, 'leyyo.http.HttpPagination', 'properties'))),
         ['limit', 'offset', 'total', 'more', 'nextPageToken'],
       );
-      assert.deepEqual(at(answers, '400', 'content', 'application/json', 'schema'), {
-        $ref: '#/components/schemas/leyyo.core.BadRequestError',
+      assert.deepEqual(at(answers, '422', 'content', 'application/json', 'schema'), {
+        $ref: '#/components/schemas/leyyo.core.ValidationError',
       });
       assert.deepEqual(Object.keys(objectOf(at(schemas, 'velo.shop.CustomerDto', 'properties'))), [
         'id',
@@ -319,7 +329,7 @@ describe('the OpenAPI document of a list', () => {
         'application/json',
         'example',
       );
-      assert.equal((await filter(shop.leyyo, example)).status, 400);
+      assert.equal((await filter(shop.leyyo, example)).status, 422);
 
       const ofNest = objectOf(at(nest, 'components', 'schemas'));
       assert.deepEqual(at(ofNest, 'FilterConditionDto', 'properties', 'name'), {
@@ -427,9 +437,10 @@ describe('the OpenAPI document of a list', () => {
       },
       {
         dtos: '2 files, 31 lines',
-        contract: '1 files, 32 lines',
+        // 32 and 98 up to `@leyyo/common-http` 2.0.87: the contract declared `@Throws(BadRequestError)`.
+        contract: '1 files, 30 lines',
         controller: '1 files, 35 lines',
-        all: '4 files, 98 lines',
+        all: '4 files, 96 lines',
         document: '1 files, 9 lines',
       },
     );

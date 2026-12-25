@@ -679,18 +679,22 @@ describe('an interface as the DTO of a route', () => {
       const bodyOf = (document: Json, path: string): unknown =>
         at(document, 'paths', path, 'post', 'requestBody', 'content', 'application/json', 'schema');
       const gears = { type: 'integer', minimum: 1, maximum: 30 };
-      assert.deepEqual(at(bodyOf(fromLeyyo, '/listings'), 'properties', 'gears'), gears);
-      assert.deepEqual(at(bodyOf(fromLeyyo, '/listings'), 'properties', 'name'), {
+      // Since @leyyo/doc-openapi 2.0.36 a whole-type body is a $ref to its schema, as on NestJS.
+      const leyyoRef = String(at(bodyOf(fromLeyyo, '/listings'), '$ref'));
+      assert.match(leyyoRef, /^#\/components\/schemas\//);
+      const leyyoBody = at(
+        fromLeyyo,
+        'components',
+        'schemas',
+        leyyoRef.replace('#/components/schemas/', ''),
+      );
+      assert.deepEqual(at(leyyoBody, 'properties', 'gears'), gears);
+      assert.deepEqual(at(leyyoBody, 'properties', 'name'), {
         type: 'string',
         minLength: 1,
         maxLength: 80,
       });
-      assert.deepEqual(at(bodyOf(fromLeyyo, '/listings'), 'required'), [
-        'email',
-        'name',
-        'gears',
-        'priceCents',
-      ]);
+      assert.deepEqual(at(leyyoBody, 'required'), ['email', 'name', 'gears', 'priceCents']);
       const ref = String(at(bodyOf(fromTypia, '/listings'), '$ref')).replace(
         '#/components/schemas/',
         '',

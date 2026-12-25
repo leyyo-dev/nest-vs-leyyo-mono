@@ -365,19 +365,20 @@ describe('Leyyo: a large upload', () => {
       // 0.2.13; dropped whole before): the upload stands at the byte of the cut, and the client
       // sends only the rest.
       assert.equal(upload.offset, cutAt);
-      // Of the 28.8 MiB, five parts of 5 MiB are in the bucket's folder once the cut chunk was cut
-      // into its part; the rest waits in the chunk store for a whole part: the file of the cut
-      // chunk, 4.8 MiB of which the last 3.8 MiB are not in a part yet. The cut chunk arrives as
-      // `<start>.open` and is renamed when it ends; the fifth part is cut from it at once since
-      // `@leyyo/file-chunked` 0.2.22 (0.2.21 waited for the next chunk), about 100 ms after the
-      // first `HEAD` answered here.
+      // Of the 28.8 MiB, five parts of 5 MiB are in the bucket's folder; only the 3.8 MiB that are
+      // not in a part yet wait in the chunk store, as a chunk of their own that starts at the end of
+      // the fifth part (25 MiB). Since `@leyyo/file-chunked` 0.2.33 with
+      // `@leyyo/file-chunked-files` 0.1.11 a part a chunk fills goes to the bucket without passing
+      // the chunk store (file-236): the file of the cut chunk, 4.8 MiB from 24 MiB, is gone.
+      // Up to 0.2.30 the whole cut chunk waited there (`25165824.chunk`, 4.8 MiB) until the next
+      // part was cut from it.
       const waiting = await filesWhen(
         dir.chunks,
         (files) =>
           files
             .filter((f) => !f.name.endsWith('upload.json'))
             .map((f) => f.name.split('/').pop())
-            .join() === `${String(3 * CHUNK_BYTES)}.chunk`,
+            .join() === `${String(25 * MIB)}.chunk`,
       );
       assert.deepEqual(
         (await partsNow()).filter((p) => !p.name.endsWith('.json')).map((p) => p.size),
@@ -387,7 +388,7 @@ describe('Leyyo: a large upload', () => {
         waiting
           .filter((f) => f.name.endsWith('.chunk'))
           .map((f) => ({ name: f.name.split('/').pop(), size: f.size })),
-        [{ name: `${String(3 * CHUNK_BYTES)}.chunk`, size: cutAt - 3 * CHUNK_BYTES }],
+        [{ name: `${String(25 * MIB)}.chunk`, size: cutAt - 25 * MIB }],
       );
       const last = await upload.sendTo();
       assert.equal(last.status, 200);
@@ -408,11 +409,14 @@ describe('Leyyo: a large upload', () => {
         [5 * MIB],
       );
       assert.equal(left.filter((p) => p.name.endsWith('.json')).length, 1);
-      // Its record and the chunk that waits for the next part are files of the chunk store.
+      // Its record and the 3 MiB past the part, which wait for the next part, are files of the
+      // chunk store; since `@leyyo/file-chunked` 0.2.33 (file-236) the part went to the bucket
+      // without passing the store, so they start at 5 MiB (up to 0.2.30 the whole first chunk
+      // waited, `0.chunk`).
       const droppedId = dropped.location.split('/').pop() ?? '';
       const stateOf = async (id: string): Promise<string[]> =>
         (await filesOf(join(dir.chunks, id))).map((f) => f.name);
-      assert.deepEqual(await stateOf(droppedId), ['0.chunk', 'upload.json']);
+      assert.deepEqual(await stateOf(droppedId), [`${String(5 * MIB)}.chunk`, 'upload.json']);
       const standing = await dropped.resume();
       assert.equal(standing.status, 200);
       assert.equal(dropped.offset, CHUNK_BYTES);
@@ -589,9 +593,11 @@ describe('Leyyo: a large upload', () => {
       await upload.sendTo(3 * CHUNK_BYTES);
       const id = upload.location.split('/').pop() ?? '';
       // Of the 24 MiB, four parts of 5 MiB are in the bucket's folder; the last 4 MiB wait in the
-      // chunk store of the sample, in the file of the third chunk, next to the record.
+      // chunk store, next to the record, as a chunk of their own from 20 MiB. Up to
+      // `@leyyo/file-chunked` 0.2.30 the whole third chunk waited there (`16777216.chunk`, 8 MiB);
+      // since 0.2.33 a part goes to the bucket without passing the store (file-236).
       const waiting = [
-        { name: `${String(2 * CHUNK_BYTES)}.chunk`, size: CHUNK_BYTES },
+        { name: `${String(20 * MIB)}.chunk`, size: 4 * MIB },
         { name: 'upload.json' },
       ];
       const stateOf = async (): Promise<{ name: string; size?: number }[]> =>
@@ -653,7 +659,7 @@ describe('Leyyo: a large upload', () => {
   );
 
   test(
-    '[nvl-t984] Leyyo: killed (SIGKILL) in the middle of a chunk, a chunked upload goes on from the byte the kill stopped at: the 4.8 MiB of the open chunk are kept on disk, the client sends only the rest, and the object is the video byte for byte',
+    '[nvl-t984] Leyyo: killed (SIGKILL) in the middle of a chunk, a chunked upload goes on from the end of its last whole part: of the 4.8 MiB of the open chunk the 1 MiB that filled the fifth part is in the bucket, the 3.8 MiB gathered in memory for the sixth are lost and sent again, and the object is the video byte for byte',
     async () => {
       // The same 48 MiB and the same byte as the cut of nvl-t876: 60 % are 28.8 MiB.
       const ride = new Video(48 * MIB);
@@ -671,22 +677,29 @@ describe('Leyyo: a large upload', () => {
       const killed = app;
       killed.signal('SIGKILL');
       assert.deepEqual(await killed.exited(), { code: null, signal: 'SIGKILL' });
-      // The store of `@leyyo/file-chunked-files` writes a chunk as it arrives (`appendStream`,
-      // `@leyyo/server` 2.0.110 with `@StreamBody`): the open chunk is on disk as `<start>.open`.
-      // Up to `@leyyo/file-chunked` 0.2.20 the server held it in memory and the kill lost it.
-      assert.deepEqual(await stateOf(), [
-        `${String(2 * CHUNK_BYTES)}.chunk`,
-        `${String(3 * CHUNK_BYTES)}.open`,
-        'upload.json',
-      ]);
+      // Since `@leyyo/file-chunked` 0.2.33 with `@leyyo/file-chunked-files` 0.1.11 the parts a
+      // chunk fills go to the bucket without passing the chunk store (file-236): the 4 MiB that
+      // waited from 20 MiB and the first 1 MiB of the open chunk made the fifth part, which is in
+      // the bucket with the offset at 25 MiB. The 3.8 MiB past it gather in memory for the sixth
+      // part; the store writes them as they arrive only once they gathered for a second
+      // (`GATHER_MS` of the uploader), and the kill came 200 ms after them, so nothing of them is on
+      // disk. The README of `@leyyo/file-chunked-files` says so: a kill loses the part being
+      // gathered, at most a second of what the client sent. From `@leyyo/file-chunked` 0.2.21
+      // to 0.2.30 the open chunk was written as it arrived (`25165824.open`) and the kill lost
+      // nothing; up to 0.2.20 the server held the chunk in memory and the kill lost all 4.8 MiB.
+      assert.deepEqual(await stateOf(), ['upload.json']);
+      assert.deepEqual(
+        (await partsNow()).filter((p) => !p.name.endsWith('.json')).map((p) => p.size),
+        [5 * MIB, 5 * MIB, 5 * MIB, 5 * MIB, 5 * MIB],
+      );
       app = await dir.start('leyyo');
       upload.moveTo(app);
       const head = await upload.resume();
       assert.equal(head.status, 200);
       assert.equal(head.headers?.['upload-length'], String(ride.size));
-      // The upload stands at the byte the kill stopped at, as on tus (nvl-t986): the 4.8 MiB the
-      // client had sent of the fourth chunk are kept, and the client sends only the rest.
-      assert.equal(upload.offset, cutAt);
+      // The upload stands at the end of the fifth part, 3.8 MiB before the byte the kill stopped
+      // at; tus stands at that byte (nvl-t986). The client sends those 3.8 MiB again.
+      assert.equal(upload.offset, 25 * MIB);
       const last = await upload.sendTo();
       assert.equal(last.status, 200);
       assert.equal((last.body as Receipt).size, ride.size);
@@ -734,15 +747,14 @@ describe('Leyyo: a large upload', () => {
         ),
         stopping.output.slice(-600),
       );
-      // The bytes of the open chunk are a chunk of their own now, as after a cut (nvl-t876).
+      // As after a cut (nvl-t876): the fifth part (20 to 25 MiB) is in the bucket's folder, and the
+      // 3.8 MiB of the open chunk past it are a chunk of their own (since `@leyyo/file-chunked`
+      // 0.2.33, file-236; up to 0.2.30 the 4.8 MiB of the open chunk were, `25165824.chunk`).
       assert.deepEqual(
         (await filesOf(join(dir.chunks, id))).map((f) =>
           f.name === 'upload.json' ? { name: f.name } : f,
         ),
-        [
-          { name: `${String(3 * CHUNK_BYTES)}.chunk`, size: cutAt - 3 * CHUNK_BYTES },
-          { name: 'upload.json' },
-        ],
+        [{ name: `${String(25 * MIB)}.chunk`, size: cutAt - 25 * MIB }, { name: 'upload.json' }],
       );
       app = await dir.start('leyyo');
       upload.moveTo(app);

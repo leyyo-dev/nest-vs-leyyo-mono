@@ -13,5 +13,7 @@
   "velo.shop.WelcomeMail.customerId": "2.0.0",
   "velo.shop.WelcomeMail.email": "2.0.0",
   "velo.shop.WelcomeMail.language": "2.0.0",
-  "velo.shop.WelcomeMail.name": "2.0.0"
+  "velo.shop.WelcomeMail.name": "2.0.0",
+  "velo.shop.WelcomeMailDispatcher": "2.0.0",
+  "velo.shop.WelcomeMailDispatcher.sendWelcome": "2.0.0"
 }

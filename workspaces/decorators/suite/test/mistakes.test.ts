@@ -1,11 +1,24 @@
 // Four mistakes with the decorators of the team, each in a process of its own on both sides.
 import { describe, test } from 'vitest';
 import { strict as assert } from 'node:assert';
+import { cpSync } from 'node:fs';
+import { join } from 'node:path';
+import { apps } from './apps.ts';
 import { BACK_OFFICE, listsOf, LOOKUPS, sorted } from './lookups.ts';
 import { runOf, TEST_TIMEOUT_MS, toolOf } from './runs.ts';
 
 const requests = LOOKUPS;
 const UNBUILT = (name: string): string => `unbuilt/${name}/assets/unbuilt/${name}/main`;
+
+/**
+ * Puts the records of leyyo gen next to what tsc emitted for an unbuilt Leyyo scenario: a Leyyo
+ * application reads them from the `assets` folder beside its entry and, in production, refuses to
+ * start without them (`leyyo.core.di.records.missing`, since @leyyo/core 2.0.29x).
+ */
+const withRecords = (name: string): void => {
+  const dist = join(apps.folderOf('leyyo'), 'dist');
+  cpSync(join(dist, 'assets'), join(dist, `${UNBUILT(name)}/../assets`), { recursive: true });
+};
 
 describe('mistakes with the decorators of the team', () => {
   test(
@@ -257,6 +270,7 @@ describe('mistakes with the decorators of the team', () => {
       assert.match(leyyoCompile.output, expected);
 
       // tsc emits despite the error.
+      withRecords('alias-argument');
       const [nest, leyyo] = await Promise.all([
         runOf('nest', UNBUILT('alias-argument'), { requests }),
         runOf('leyyo', UNBUILT('alias-argument'), { requests }),
@@ -279,11 +293,19 @@ describe('mistakes with the decorators of the team', () => {
   // `@Roles` takes a class or a method; `@AdminOnly` is meant for methods only. The alias of Leyyo
   // says so (`targets: ['method']`); `applyDecorators` of NestJS has no place to say it.
   test(
-    '[nvl-t178] mistake 4, @AdminOnly on a class: NestJS never says so and the class is listed with the role; Leyyo stops the import with leyyo.core.decorator.invalid-target',
+    '[nvl-t178] mistake 4, @AdminOnly on a class: NestJS compiles, never says so and lists the class with the role; Leyyo does not compile (TS1238), and what tsc emits stops the import with leyyo.core.decorator.invalid-target',
     async () => {
+      // The alias is typed as a method decorator since @leyyo/core 2.0.290; tsc emits despite the error.
+      const leyyoCompile = await toolOf('leyyo', 'tsc', ['-p', 'src/assets/unbuilt/alias-target']);
+      assert.equal(leyyoCompile.code, 2);
+      assert.match(
+        leyyoCompile.output,
+        /^src\/assets\/unbuilt\/alias-target\/couriers\.service\.ts\(6,2\): error TS1238: Unable to resolve signature of class decorator when called as an expression\./,
+      );
+      withRecords('alias-target');
       const [nest, leyyo] = await Promise.all([
         runOf('nest', 'alias-target.main', { requests }),
-        runOf('leyyo', 'alias-target.main'),
+        runOf('leyyo', UNBUILT('alias-target')),
       ]);
       assert.equal(nest.isListening, true);
       assert.doesNotMatch(nest.output, /ERROR|WARN/);

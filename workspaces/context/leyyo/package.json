@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-context-leyyo",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "private": true,
   "description": "The context of a call across two services: the Leyyo orders and stock services of the topic",
   "keywords": [
@@ -30,7 +30,7 @@
     "node": ">=24"
   },
   "scripts": {
-    "build": "rimraf dist && tsc -p tsconfig.build.json && leyyo-build manifest",
+    "build": "leyyo gen && rimraf dist && tsc -p tsconfig.build.json && node -e \"const fs=require('node:fs');fs.existsSync('src/assets')&&fs.cpSync('src/assets','dist/assets',{recursive:true})\" && leyyo-build manifest",
     "clean": "rimraf dist",
     "start": "node --env-file-if-exists=.env dist/orders.main.js",
     "x:type": "tsc --noEmit"
@@ -61,5 +61,8 @@
     "@leyyo/sql-postgres": "^2.0.30",
     "@leyyo/websocket": "^2.0.39",
     "@leyyo/websocket-ws": "^2.0.25"
+  },
+  "devDependencies": {
+    "@leyyo/cli-runner": "^2.0.104"
   }
 }

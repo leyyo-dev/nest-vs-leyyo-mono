@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "package": {
+    "name": "@leyyo/nest-vs-leyyo-context-leyyo"
+  },
+  "packages": {},
+  "versions": {},
+  "merged": true,
+  "types": {
+    "velo.shop.PackOrder": {
+      "fields": {
+        "sku": {
+          "type": "string"
+        }
+      }
+    },
+    "velo.shop.Reservation": {
+      "fields": {
+        "sku": {
+          "type": "string"
+        },
+        "quantity": {
+          "type": "number"
+        }
+      }
+    }
+  },
+  "handlers": {
+    "velo.shop.PackOrderDispatcher.pack": {
+      "input": "velo.shop.PackOrder",
+      "output": "string"
+    },
+    "velo.shop.StockProducer.reserved": {
+      "input": "velo.shop.Reservation",
+      "output": "undefined"
+    }
+  }
+}

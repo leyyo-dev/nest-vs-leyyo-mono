@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "package": {
+    "name": "@leyyo/nest-vs-leyyo-messaging-leyyo"
+  },
+  "packages": {},
+  "versions": {},
+  "merged": true,
+  "types": {},
+  "handlers": {
+    "velo.shop.OrderProducer.placed": {
+      "output": "undefined"
+    }
+  }
+}

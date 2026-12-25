@@ -7,6 +7,10 @@
   "velo.shop.InvoiceIssued": "2.0.0",
   "velo.shop.InvoiceIssued.address": "2.0.0",
   "velo.shop.InvoiceIssued.invoiceId": "2.0.0",
+  "velo.shop.InvoiceProducer": "2.0.0",
+  "velo.shop.InvoiceProducer.issued": "2.0.0",
+  "velo.shop.ParcelProducer": "2.0.0",
+  "velo.shop.ParcelProducer.sent": "2.0.0",
   "velo.shop.ParcelSent": "2.0.0",
   "velo.shop.ParcelSent.address": "2.0.0",
   "velo.shop.ParcelSent.parcelId": "2.0.0",
@@ -14,8 +18,16 @@
   "velo.shop.billing.Address.city": "2.0.0",
   "velo.shop.billing.Address.street": "2.0.0",
   "velo.shop.billing.Address.taxId": "2.0.0",
+  "velo.shop.sameFqn.InvoiceProducer": "2.0.0",
+  "velo.shop.sameFqn.InvoiceProducer.issued": "2.0.0",
+  "velo.shop.sameFqn.ParcelProducer": "2.0.0",
+  "velo.shop.sameFqn.ParcelProducer.sent": "2.0.0",
   "velo.shop.shipping.Address": "2.0.0",
   "velo.shop.shipping.Address.city": "2.0.0",
   "velo.shop.shipping.Address.floor": "2.0.0",
-  "velo.shop.shipping.Address.street": "2.0.0"
+  "velo.shop.shipping.Address.street": "2.0.0",
+  "velo.shop.unnamed.InvoiceProducer": "2.0.0",
+  "velo.shop.unnamed.InvoiceProducer.issued": "2.0.0",
+  "velo.shop.unnamed.ParcelProducer": "2.0.0",
+  "velo.shop.unnamed.ParcelProducer.sent": "2.0.0"
 }

@@ -123,9 +123,11 @@ describe('a renamed field, price to priceCents', () => {
         leyyo.output,
         /bike-card\.ts\(\d+,\d+\): error TS2339: Property 'price' does not exist on type 'VeloShopBikeDto'\./,
       );
+      // Since `@leyyo/doc-openapi` 2.0.36 the body is a `$ref`, so the generated type has a
+      // name, as on NestJS; before, it was written in place.
       assert.match(
         leyyo.output,
-        /bike-card\.ts\(\d+,\d+\): error TS2353: Object literal may only specify known properties, and 'price' does not exist in type '\{ model: string; priceCents: number; \}'\./,
+        /bike-card\.ts\(\d+,\d+\): error TS2353: Object literal may only specify known properties, and 'price' does not exist in type 'VeloShopNewBikeDto'\./,
       );
       assert.match(
         nest.output,

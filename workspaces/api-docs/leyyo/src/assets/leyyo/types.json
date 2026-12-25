@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "package": {
+    "name": "@leyyo/nest-vs-leyyo-api-docs-leyyo"
+  },
+  "packages": {},
+  "versions": {},
+  "merged": true,
+  "types": {},
+  "handlers": {
+    "velo.shop.InvoiceProducer.issued": {
+      "input": "velo.shop.InvoiceIssued",
+      "output": "undefined"
+    },
+    "velo.shop.ParcelProducer.sent": {
+      "input": "velo.shop.ParcelSent",
+      "output": "undefined"
+    },
+    "velo.shop.sameFqn.InvoiceProducer.issued": {
+      "input": "velo.shop.InvoiceIssued",
+      "output": "undefined"
+    },
+    "velo.shop.sameFqn.ParcelProducer.sent": {
+      "input": "velo.shop.ParcelSent",
+      "output": "undefined"
+    },
+    "velo.shop.unnamed.InvoiceProducer.issued": {
+      "input": "velo.shop.InvoiceIssued",
+      "output": "undefined"
+    },
+    "velo.shop.unnamed.ParcelProducer.sent": {
+      "input": "velo.shop.ParcelSent",
+      "output": "undefined"
+    }
+  }
+}

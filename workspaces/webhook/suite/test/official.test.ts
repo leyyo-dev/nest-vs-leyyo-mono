@@ -126,7 +126,7 @@ describe('webhook signatures, NestJS on @nestjs/webhooks', () => {
   );
 
   test(
-    '[nvl-t1076] a redelivery (the same X-GitHub-Delivery) runs once on both; a replay with a new delivery header runs once on Leyyo, twice on the default receiver of @nestjs/webhooks (its id is the unsigned header) and once on the receiver whose id is read from the signed body, as the chapter advises for GitHub',
+    '[nvl-t1118] a redelivery (the same X-GitHub-Delivery) runs once on both; a replay with a new delivery header runs once on Leyyo, twice on the default receiver of @nestjs/webhooks (its id is the unsigned header) and once on the receiver whose id is read from the signed body, as the chapter advises for GitHub',
     async () => {
       const count = async (app: ShopApp, path: string, sameDelivery: boolean): Promise<number> => {
         const { body, signature } = freshPush();
@@ -160,7 +160,7 @@ describe('webhook signatures, NestJS on @nestjs/webhooks', () => {
   );
 
   test(
-    '[nvl-t1077] NODE_ENV=production with the ids in memory: @nestjs/outbox refuses the start (no store for `inbox`, named with the stores to register) unless allowInMemoryStorage: true; Leyyo starts with attachMemory given a reason and warns leyyo.webhook.receiver.memory.exception',
+    '[nvl-t1119] NODE_ENV=production with the ids in memory: @nestjs/outbox refuses the start (no store for `inbox`, named with the stores to register) unless allowInMemoryStorage: true; Leyyo starts with attachMemory given a reason and warns leyyo.webhook.receiver.memory.exception',
     async () => {
       const production = { ...ENV, NODE_ENV: 'production' };
       const refused = await official.start('nest', 'main', production).then(

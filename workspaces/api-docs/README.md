@@ -32,23 +32,37 @@ class-transformer 0.5.1; `@leyyo/core` 2.0.216, `@leyyo/server` 2.0.105 on `@ley
 2.0.22, `@leyyo/common-http` 2.0.74, `@leyyo/security` 2.0.31, `@leyyo/doc` 2.0.24,
 `@leyyo/doc-openapi` 2.0.30, `@leyyo/doc-asyncapi` 2.0.26, `@leyyo/broker` 2.0.59,
 `@leyyo/broker-kafka` 2.0.29; the client generator `@hey-api/openapi-ts` 0.99.0 (types only).
+Tested again (2026-12-25) on `@leyyo/core` 2.0.295, `@leyyo/server` 2.0.153 on
+`@leyyo/server-node` 2.0.43, `@leyyo/common-http` 2.0.89, `@leyyo/security` 2.0.55, `@leyyo/doc`
+2.0.55, `@leyyo/doc-openapi` 2.0.44, `@leyyo/doc-asyncapi` 2.0.35, `@leyyo/broker` 2.0.102,
+`@leyyo/broker-kafka` 2.0.50 and `@leyyo/cli` 2.0.170; what changed is marked with its version.
+
+The Leyyo build runs `leyyo gen` first, as every Leyyo application does, and ships its
+`src/assets/leyyo/types.json` in `dist/assets`; the core does not start in production without it
+(`leyyo.core.di.records.missing`, on `@leyyo/core` 2.0.295, not on 2.0.282). The three variants share one
+package, and gen takes them all: the two `Address` classes without `@Fqn` and the two with one
+FQN do not stop it, because it records only handlers and `@Infer` classes, and these are
+`@Field` classes. It does refuse a producer without an FQN (`leyyo.cli.gen.open`: its handler's
+signature cannot be recorded), so each producer has an `@Fqn` of its own variant
+(`velo.shop.InvoiceProducer`, `velo.shop.unnamed.InvoiceProducer`,
+`velo.shop.sameFqn.InvoiceProducer`, ...); no test reads these names.
 
 ## Results
 
-| What                                                | Leyyo                                                                                                 | NestJS                                                                                            | Test                         |
-| --------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- | ---------------------------- |
-| `Address` schemas in the OpenAPI document           | 2: `velo.shop.billing.Address`, `velo.shop.shipping.Address`                                          | **1**: `Address`, with the shipping fields; `taxId` is nowhere in the document                    | nvl-t262, nvl-t263           |
-| Where the billing route points                      | answer: `$ref` to `velo.shop.billing.Address`; body: written in place with `taxId`                    | body and answer: `$ref` to `Address`, **the shipping shape**                                      | nvl-t262, nvl-t263           |
-| Which class wins                                    | –                                                                                                     | the class of the controller listed last in `controllers`; the other order gives the billing shape | nvl-t264                     |
-| What says so                                        | –                                                                                                     | one `WARN` line when the document is first built; no file, no route; the document is served       | nvl-t265                     |
-| The routes themselves                               | billing takes `taxId`, 422 for the shipping shape: as documented                                      | billing takes `taxId`, **400 for the body its document describes**                                | nvl-t266, nvl-t268           |
-| The documented fix                                  | –                                                                                                     | `@ApiSchema({ name })` on each class: 2 schemas, each route its own, no warning                   | nvl-t267                     |
-| The two classes without `@Fqn`                      | starts, routes work; the OpenAPI document is **500** with `leyyo.core.contract.name-clash` in the log | –                                                                                                 | nvl-t272                     |
-| The two classes with one FQN                        | the process ends while loading the second class: `leyyo.core.fqn.duplicated`                          | –                                                                                                 | nvl-t274                     |
-| AsyncAPI document of the two events                 | 2 channels, 2 messages, 4 schemas; each payload refers to the `Address` of its folder                 | no document; the OpenAPI document has nothing of the handlers                                     | nvl-t275, nvl-t276           |
-| AsyncAPI, the two classes without `@Fqn`            | **500**, `leyyo.core.contract.name-clash`, the message names the two fields                           | –                                                                                                 | nvl-t273                     |
-| `nestjs-asyncapi` 2.0.1                             | –                                                                                                     | does not install next to `@nestjs/swagger` 12 (`ERESOLVE`); forced, it fails at import            | by hand, see below           |
-| Generated client, body of `POST /billing/addresses` | `{ street: string; city: string; taxId: string }`                                                     | `Address = { street: string; city: string; floor: number }`; with `@ApiSchema`: `BillingAddress`  | nvl-t269, nvl-t270, nvl-t271 |
+| What                                                | Leyyo                                                                                                                       | NestJS                                                                                            | Test                         |
+| --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- | ---------------------------- |
+| `Address` schemas in the OpenAPI document           | 2: `velo.shop.billing.Address`, `velo.shop.shipping.Address`                                                                | **1**: `Address`, with the shipping fields; `taxId` is nowhere in the document                    | nvl-t262, nvl-t263           |
+| Where the billing route points                      | body and answer: `$ref` to `velo.shop.billing.Address`, with `taxId` (the body in place before `@leyyo/doc-openapi` 2.0.36) | body and answer: `$ref` to `Address`, **the shipping shape**                                      | nvl-t262, nvl-t263           |
+| Which class wins                                    | –                                                                                                                           | the class of the controller listed last in `controllers`; the other order gives the billing shape | nvl-t264                     |
+| What says so                                        | –                                                                                                                           | one `WARN` line when the document is first built; no file, no route; the document is served       | nvl-t265                     |
+| The routes themselves                               | billing takes `taxId`, 422 for the shipping shape: as documented                                                            | billing takes `taxId`, **400 for the body its document describes**                                | nvl-t266, nvl-t268           |
+| The documented fix                                  | –                                                                                                                           | `@ApiSchema({ name })` on each class: 2 schemas, each route its own, no warning                   | nvl-t267                     |
+| The two classes without `@Fqn`                      | starts, routes work; the OpenAPI document is **500** with `leyyo.core.contract.name-clash` in the log                       | –                                                                                                 | nvl-t272                     |
+| The two classes with one FQN                        | the process ends while loading the second class: `leyyo.core.fqn.duplicated`                                                | –                                                                                                 | nvl-t274                     |
+| AsyncAPI document of the two events                 | 2 channels, 2 messages, 4 schemas; each payload refers to the `Address` of its folder                                       | no document; the OpenAPI document has nothing of the handlers                                     | nvl-t275, nvl-t276           |
+| AsyncAPI, the two classes without `@Fqn`            | **500**, `leyyo.core.contract.name-clash`, the message names the two fields                                                 | –                                                                                                 | nvl-t273                     |
+| `nestjs-asyncapi` 2.0.1                             | –                                                                                                                           | does not install next to `@nestjs/swagger` 12 (`ERESOLVE`); forced, it fails at import            | by hand, see below           |
+| Generated client, body of `POST /billing/addresses` | `VeloShopBillingAddress = { street: string; city: string; taxId: string }`                                                  | `Address = { street: string; city: string; floor: number }`; with `@ApiSchema`: `BillingAddress`  | nvl-t269, nvl-t270, nvl-t271 |
 
 ## The OpenAPI documents, as produced
 
@@ -62,15 +76,7 @@ class-transformer 0.5.1; `@leyyo/core` 2.0.216, `@leyyo/server` 2.0.105 on `@ley
       "required": true,
       "content": {
         "application/json": {
-          "schema": {
-            "type": "object",
-            "properties": {
-              "street": { "type": "string", "minLength": 1 },
-              "city": { "type": "string", "minLength": 1 },
-              "taxId": { "type": "string", "minLength": 1 }
-            },
-            "required": ["street", "city", "taxId"]
-          }
+          "schema": { "$ref": "#/components/schemas/velo.shop.billing.Address" }
         }
       }
     },
@@ -90,8 +96,10 @@ class-transformer 0.5.1; `@leyyo/core` 2.0.216, `@leyyo/server` 2.0.105 on `@ley
 
 `/shipping/addresses` is the same with `floor` (`"type": "integer"`) and
 `velo.shop.shipping.Address`. Both schemas are under `components.schemas` with the fields of
-their class. The body is written in place, field by field, not as a `$ref`; the answer is a
-`$ref`. (The `example` of each body and answer and the 422 answer are left out above.)
+their class. The body and the answer are both a `$ref`. Since `@leyyo/doc-openapi` 2.0.36 a body
+that is the whole input class is a `$ref` to its component (its README, doc-t227); before, the
+body was written in place, field by field, and only the answer was a `$ref`. (The `example` of
+each body and answer and the 422 answer are left out above.)
 
 ### NestJS (`GET /docs-json`, nvl-t263)
 
@@ -188,7 +196,7 @@ first, and the log has the warning and, per request, the error (JSON lines, shor
 "message":"Address reaches a contract (an API document, a schema or the wire) without an FQN, so it is named Address there"
 
 "code":"leyyo.core.contract.name-clash"
-"message":"OpenAPI: \"Address.Response\" names two types, Address (a class without an FQN) and Address (a class without an FQN)"
+"message":"OpenAPI: \"Address\" names two types, Address (a class without an FQN) and Address (a class without an FQN)"
 "hint":"A contract refers to a type by its name, so one name stands for one type; a number added to the second would change with the load order and hide the clash."
 "fix":"Give each class an FQN from the namespace of its own project, so their names differ:\n@Fqn(FQN)\nclass ...\nor rename one of them; a class the framework makes is named after its source (the entity, the base of a mapped type)."
 ```
@@ -307,7 +315,7 @@ From the Leyyo document (nvl-t269):
 ```ts
 export type VeloShopBillingAddress = { street: string; city: string; taxId: string };
 export type BillingControllerKeepData = {
-  body: { street: string; city: string; taxId: string };
+  body: VeloShopBillingAddress;
   path?: never;
   query?: never;
   url: '/billing/addresses';
@@ -343,7 +351,7 @@ Lines are code lines: no blank lines, no comments, as Prettier lays them out.
 | What                                                  | Leyyo                                                          | NestJS                                                                                         |
 | ----------------------------------------------------- | -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
 | One `Address` class                                   | 11 lines (9 without its `@Fqn`)                                | 7 lines (three decorators on a line, NestJS's own style)                                       |
-| One domain (address, route, event, sender or handler) | 4 files, 47 lines (11, 15, 10, 11)                             | 4 files, 36 lines (7, 11, 7, 11)                                                               |
+| One domain (address, route, event, sender or handler) | 4 files, 49 lines (11, 15, 10, 13)                             | 4 files, 36 lines (7, 11, 7, 11)                                                               |
 | The OpenAPI document                                  | 1 line and 1 import in `api-doc-setup.service.ts` (11 lines)   | 2 lines and 1 import in `main.ts`; `@ApiProperty()` per field, `@ApiCreatedResponse` per route |
 | The AsyncAPI document                                 | 1 line and 1 import in the same file                           | no feature                                                                                     |
 | Telling the two classes apart                         | 2 files, +3 −1 each (`@Fqn`, written from the start in `main`) | 2 files, +2 −1 each (`@ApiSchema({ name })`)                                                   |
@@ -358,10 +366,11 @@ and the NestJS module are not counted in any row.
   application whose document nobody asks for says nothing on either side.
 - **Ahead: lines.** The fix is one line shorter per class (`@ApiSchema` against `@Fqn` and the
   import of the namespace), and a domain is 36 lines against 47.
-- **Ahead: the body in the document.** With `@ApiSchema` the body of a route is a `$ref` to a
-  named schema, so the generated client has a named type for it (`BillingAddress`, nvl-t271). The
-  Leyyo document writes the body in place, so the client's body type has no name
-  (nvl-t262, nvl-t269); only the answer is `VeloShopBillingAddress`.
+- **Equal: the body in the document.** With `@ApiSchema` the body of a route is a `$ref` to a
+  named schema, so the generated client has a named type for it (`BillingAddress`, nvl-t271).
+  Since `@leyyo/doc-openapi` 2.0.36 the Leyyo body is a `$ref` too, and the client's body type is
+  `VeloShopBillingAddress` (nvl-t262, nvl-t269); before, Leyyo wrote the body in place and the
+  client's body type had no name, and NestJS was ahead here.
 - **Ahead: the document stays readable.** The NestJS document is served with its warning; the
   Leyyo application without `@Fqn` serves no document at all, and the caller sees only
   `Internal error` (nvl-t272). Which of the two is better for a wrong document is a matter of
@@ -372,11 +381,11 @@ and the NestJS module are not counted in any row.
 
 ## Where Leyyo is weaker than expected
 
-- **The OpenAPI clash names a schema that exists nowhere.** The message says
-  `"Address.Response" names two types, Address (a class without an FQN) and Address (a class
-without an FQN)`: `Address.Response` is in no source and in no document, and neither the two
-  routes nor the two files are named (nvl-t272). The AsyncAPI message of the same clash names both
-  fields (nvl-t273).
+- **The OpenAPI clash names neither the routes nor the files.** The message says `"Address"
+names two types, Address (a class without an FQN) and Address (a class without an FQN)`
+  (nvl-t272); the AsyncAPI message of the same clash names both fields (nvl-t273). Before
+  `@leyyo/doc-openapi` 2.0.36 the message named `"Address.Response"`, a schema that is in no
+  source and in no document; since the body is a `$ref`, the clash is met at the name `Address`.
 - **The caller of the document gets `Internal error`.** The reason is only in the log of the
   application (nvl-t272).
 - **Two classes with one FQN are not `leyyo.core.contract.name-clash`.** They are refused earlier,

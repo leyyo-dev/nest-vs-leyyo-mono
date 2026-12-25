@@ -17,9 +17,14 @@ export class HistoryKeeper implements OutboxHandler {
   @InjectSql()
   private accessor _db!: SqlBase;
 
+  /** Only the record lifecycle events: the relay does not hold other topics for this handler. */
+  handles(topic: string): boolean {
+    return this._eventOf(topic) !== undefined;
+  }
+
   /** Keeps one lifecycle event; a second copy of it is dropped by the key of the table. */
   async handle(topic: string, data: OutboxEvent['data']): Promise<void> {
-    const event = EntityEventItems.find((e) => e.startsWith('record-') && topic.endsWith(`.${e}`));
+    const event = this._eventOf(topic);
     if (event === undefined || !entityEventCheck.isRecord(topic, data)) {
       return;
     }
@@ -40,5 +45,9 @@ export class HistoryKeeper implements OutboxHandler {
         JSON.stringify(data.values ?? {}),
       ],
     );
+  }
+
+  private _eventOf(topic: string): string | undefined {
+    return EntityEventItems.find((e) => e.startsWith('record-') && topic.endsWith(`.${e}`));
   }
 }

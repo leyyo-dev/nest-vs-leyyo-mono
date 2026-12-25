@@ -8,9 +8,8 @@ import { get, post, runOf, SECRET, TEST_TIMEOUT_MS, todoFile, type RunOptions } 
 const LOCAL = { IS_LOCAL: 'true' };
 
 /**
- * The warning of a start without the records of `leyyo gen`: the application of this topic is
- * built with `tsc` and `leyyo-build manifest` only, so every entry point that reaches the start
- * has it.
+ * The warning of a start without the records of `leyyo gen`. The build of the application of this
+ * topic runs `leyyo gen` (since 2026-12-25), so no entry point has it.
  */
 const NO_RECORDS = 'leyyo.core.di.records.missing';
 
@@ -59,7 +58,7 @@ const NEST_RUNS: readonly (readonly [entry: string, options: RunOptions])[] = [
 
 describe('on a developer machine', () => {
   test(
-    '[nvl-t121] IS_LOCAL=true: Leyyo writes the error as a text block with its key and where, hint, fix and docs lines, after a warning block for the records of leyyo gen it was built without; NestJS writes what it writes everywhere',
+    '[nvl-t121] IS_LOCAL=true: Leyyo writes the error as a text block with its key and where, hint, fix and docs lines, and no warning of missing records, as built with leyyo gen; NestJS writes what it writes everywhere',
     async () => {
       const leyyo = await runOf('leyyo', 'provider.main', { env: LOCAL });
       const nest = await runOf('nest', 'provider.main', { env: LOCAL });
@@ -73,21 +72,8 @@ describe('on a developer machine', () => {
         );
       assert.notEqual(block, null, leyyo.output);
       assert.equal(block?.[1], block?.[2]);
-      // Before it, the warning of the build without `leyyo gen`, as a block of the same form.
-      assert.ok(
-        leyyo.output.includes(
-          [
-            `  DeveloperWarning [${NO_RECORDS}, developer]: The application has no types.json of leyyo gen, so the start cannot find a cycle of inject() reads; the first call that creates its classes fails instead`,
-            '    hint:  The start reads which classes each class takes with inject() from the records of leyyo gen, without creating any; without the file it sees none of them.',
-            '    fix:   Run leyyo gen in the application (npm run dev and npm run build run it) and keep src/assets/leyyo/types.json; the build copies it to dist/assets/leyyo.',
-            `    docs:  https://leyyo.dev/e-${NO_RECORDS}/`,
-            '',
-          ].join('\n'),
-        ),
-      );
-      assert.ok(
-        leyyo.output.indexOf(NO_RECORDS) < leyyo.output.indexOf('application start failed'),
-      );
+      // Built with `leyyo gen`, the start has no warning of missing records before it.
+      assert.equal(leyyo.output.includes(NO_RECORDS), false);
       assert.doesNotMatch(leyyo.output, /\n {4}why: /);
       assert.doesNotMatch(leyyo.output, /^\{/m);
 
@@ -102,7 +88,7 @@ describe('on a developer machine', () => {
   );
 
   test(
-    '[nvl-t122] .TODO.md: Leyyo writes the missing provider, the route declared twice (one entry) and both circular answers to it, and nothing for the six other mistakes; every entry point that reaches the start also gets the warning of the build without leyyo gen; NestJS writes no such file',
+    '[nvl-t122] .TODO.md: Leyyo writes the missing provider, the route declared twice (one entry) and both circular answers to it, and nothing for the six other mistakes, nor a warning of missing records, as built with leyyo gen; NestJS writes no such file',
     async () => {
       const written: Record<string, readonly string[]> = {};
       let entryOfDuplicate = '';
@@ -116,27 +102,27 @@ describe('on a developer machine', () => {
           }
         }
         assert.deepEqual(written, {
-          'provider.main': [NO_RECORDS, 'leyyo.core.di.no-provider'],
+          'provider.main': ['leyyo.core.di.no-provider'],
           // Stopped at the import, before the code that writes the file runs.
           'wrong-target.main': [],
           'conflict.main': [],
           // The dropped field is a log line only.
-          'dto-field.main': [NO_RECORDS],
+          'dto-field.main': [],
           // One mistake, one entry since `@leyyo/server` 2.0.103: the warning, which names the
           // error it carries.
-          'duplicate-route.main': [NO_RECORDS, 'leyyo.server.route.duplicate'],
+          'duplicate-route.main': ['leyyo.server.route.duplicate'],
           // The config fails to load before the start knows it is a developer machine.
           'env.main': [],
-          'secret-log.main': [NO_RECORDS],
-          'extra-field.main': [NO_RECORDS],
-          'circular.main': [NO_RECORDS, 'leyyo.core.handler.circular-output'],
-          'circular-raw.main': [NO_RECORDS, 'leyyo.core.handler.circular-output'],
+          'secret-log.main': [],
+          'extra-field.main': [],
+          'circular.main': ['leyyo.core.handler.circular-output'],
+          'circular-raw.main': ['leyyo.core.handler.circular-output'],
           'second-copy.main': [],
           'many.fixed-conflict.main': [],
         });
         assert.match(
           entryOfDuplicate,
-          /\n## \S+ DeveloperWarning: GET \/bikes\/:id is served by both BikesController\.one and BikesController\.detail; BikesController\.detail is closed\n\nSee https:\/\/leyyo\.dev\/e-leyyo\.server\.route\.duplicate\/\n\n- Key: `leyyo\.server\.route\.duplicate`\n/,
+          /(?:^|\n)## \S+ DeveloperWarning: GET \/bikes\/:id is served by both BikesController\.one and BikesController\.detail; BikesController\.detail is closed\n\nSee https:\/\/leyyo\.dev\/e-leyyo\.server\.route\.duplicate\/\n\n- Key: `leyyo\.server\.route\.duplicate`\n/,
         );
         assert.match(entryOfDuplicate, /"error": "leyyo\.http\.duplicate-route"/);
         assert.doesNotMatch(entryOfDuplicate, /DeveloperError|"\$code"/);

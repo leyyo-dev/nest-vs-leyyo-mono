@@ -1,0 +1,1704 @@
+{
+  "version": 1,
+  "package": {
+    "name": "@leyyo/nest-vs-leyyo-cold-start-leyyo"
+  },
+  "packages": {
+    "leyyo.http": "@leyyo/common-http"
+  },
+  "versions": {
+    "@leyyo/common-http": "2.0.89"
+  },
+  "merged": true,
+  "types": {
+    "velo.shop.BasketRecord": {
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "price": {
+          "type": "number"
+        },
+        "stock": {
+          "type": "number"
+        }
+      }
+    },
+    "velo.shop.BatteryRecord": {
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "price": {
+          "type": "number"
+        },
+        "stock": {
+          "type": "number"
+        }
+      }
+    },
+    "velo.shop.BellRecord": {
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "price": {
+          "type": "number"
+        },
+        "stock": {
+          "type": "number"
+        }
+      }
+    },
+    "velo.shop.BikeRecord": {
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "price": {
+          "type": "number"
+        },
+        "stock": {
+          "type": "number"
+        }
+      }
+    },
+    "velo.shop.BottleRecord": {
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "price": {
+          "type": "number"
+        },
+        "stock": {
+          "type": "number"
+        }
+      }
+    },
+    "velo.shop.BrakeRecord": {
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "price": {
+          "type": "number"
+        },
+        "stock": {
+          "type": "number"
+        }
+      }
+    },
+    "velo.shop.CableRecord": {
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "price": {
+          "type": "number"
+        },
+        "stock": {
+          "type": "number"
+        }
+      }
+    },
+    "velo.shop.CassetteRecord": {
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "price": {
+          "type": "number"
+        },
+        "stock": {
+          "type": "number"
+        }
+      }
+    },
+    "velo.shop.ChainRecord": {
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "price": {
+          "type": "number"
+        },
+        "stock": {
+          "type": "number"
+        }
+      }
+    },
+    "velo.shop.ChargerRecord": {
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "price": {
+          "type": "number"
+        },
+        "stock": {
+          "type": "number"
+        }
+      }
+    },
+    "velo.shop.CrankRecord": {
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "price": {
+          "type": "number"
+        },
+        "stock": {
+          "type": "number"
+        }
+      }
+    },
+    "velo.shop.DisplayRecord": {
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "price": {
+          "type": "number"
+        },
+        "stock": {
+          "type": "number"
+        }
+      }
+    },
+    "velo.shop.FenderRecord": {
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "price": {
+          "type": "number"
+        },
+        "stock": {
+          "type": "number"
+        }
+      }
+    },
+    "velo.shop.ForkRecord": {
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "price": {
+          "type": "number"
+        },
+        "stock": {
+          "type": "number"
+        }
+      }
+    },
+    "velo.shop.FrameRecord": {
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "price": {
+          "type": "number"
+        },
+        "stock": {
+          "type": "number"
+        }
+      }
+    },
+    "velo.shop.GloveRecord": {
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "price": {
+          "type": "number"
+        },
+        "stock": {
+          "type": "number"
+        }
+      }
+    },
+    "velo.shop.GripRecord": {
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "price": {
+          "type": "number"
+        },
+        "stock": {
+          "type": "number"
+        }
+      }
+    },
+    "velo.shop.HelmetRecord": {
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "price": {
+          "type": "number"
+        },
+        "stock": {
+          "type": "number"
+        }
+      }
+    },
+    "velo.shop.HubRecord": {
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "price": {
+          "type": "number"
+        },
+        "stock": {
+          "type": "number"
+        }
+      }
+    },
+    "velo.shop.JerseyRecord": {
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "price": {
+          "type": "number"
+        },
+        "stock": {
+          "type": "number"
+        }
+      }
+    },
+    "velo.shop.KickstandRecord": {
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "price": {
+          "type": "number"
+        },
+        "stock": {
+          "type": "number"
+        }
+      }
+    },
+    "velo.shop.LightRecord": {
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "price": {
+          "type": "number"
+        },
+        "stock": {
+          "type": "number"
+        }
+      }
+    },
+    "velo.shop.LockRecord": {
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "price": {
+          "type": "number"
+        },
+        "stock": {
+          "type": "number"
+        }
+      }
+    },
+    "velo.shop.MirrorRecord": {
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "price": {
+          "type": "number"
+        },
+        "stock": {
+          "type": "number"
+        }
+      }
+    },
+    "velo.shop.MotorRecord": {
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "price": {
+          "type": "number"
+        },
+        "stock": {
+          "type": "number"
+        }
+      }
+    },
+    "velo.shop.PannierRecord": {
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "price": {
+          "type": "number"
+        },
+        "stock": {
+          "type": "number"
+        }
+      }
+    },
+    "velo.shop.PedalRecord": {
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "price": {
+          "type": "number"
+        },
+        "stock": {
+          "type": "number"
+        }
+      }
+    },
+    "velo.shop.PumpRecord": {
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "price": {
+          "type": "number"
+        },
+        "stock": {
+          "type": "number"
+        }
+      }
+    },
+    "velo.shop.RackRecord": {
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "price": {
+          "type": "number"
+        },
+        "stock": {
+          "type": "number"
+        }
+      }
+    },
+    "velo.shop.RimRecord": {
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "price": {
+          "type": "number"
+        },
+        "stock": {
+          "type": "number"
+        }
+      }
+    },
+    "velo.shop.SaddleRecord": {
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "price": {
+          "type": "number"
+        },
+        "stock": {
+          "type": "number"
+        }
+      }
+    },
+    "velo.shop.SensorRecord": {
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "price": {
+          "type": "number"
+        },
+        "stock": {
+          "type": "number"
+        }
+      }
+    },
+    "velo.shop.ShifterRecord": {
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "price": {
+          "type": "number"
+        },
+        "stock": {
+          "type": "number"
+        }
+      }
+    },
+    "velo.shop.SpokeRecord": {
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "price": {
+          "type": "number"
+        },
+        "stock": {
+          "type": "number"
+        }
+      }
+    },
+    "velo.shop.StemRecord": {
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "price": {
+          "type": "number"
+        },
+        "stock": {
+          "type": "number"
+        }
+      }
+    },
+    "velo.shop.TireRecord": {
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "price": {
+          "type": "number"
+        },
+        "stock": {
+          "type": "number"
+        }
+      }
+    },
+    "velo.shop.ToolRecord": {
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "price": {
+          "type": "number"
+        },
+        "stock": {
+          "type": "number"
+        }
+      }
+    },
+    "velo.shop.TrailerRecord": {
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "price": {
+          "type": "number"
+        },
+        "stock": {
+          "type": "number"
+        }
+      }
+    },
+    "velo.shop.TubeRecord": {
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "price": {
+          "type": "number"
+        },
+        "stock": {
+          "type": "number"
+        }
+      }
+    },
+    "velo.shop.WheelRecord": {
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "price": {
+          "type": "number"
+        },
+        "stock": {
+          "type": "number"
+        }
+      }
+    }
+  },
+  "handlers": {
+    "velo.shop.BasketController.create": {
+      "input": "velo.shop.NewBasketDto",
+      "output": "velo.shop.BasketRecord"
+    },
+    "velo.shop.BasketController.list": {
+      "input": "leyyo.http.PageQuery",
+      "output": "leyyo.http.HttpList<velo.shop.BasketRecord>"
+    },
+    "velo.shop.BasketController.one": {
+      "input": "velo.shop.BasketIdDto",
+      "output": "velo.shop.BasketRecord"
+    },
+    "velo.shop.BasketController.remove": {
+      "input": "velo.shop.BasketIdDto",
+      "output": "undefined"
+    },
+    "velo.shop.BasketController.update": {
+      "input": "velo.shop.BasketPatchDto",
+      "output": "velo.shop.BasketRecord"
+    },
+    "velo.shop.BatteryController.create": {
+      "input": "velo.shop.NewBatteryDto",
+      "output": "velo.shop.BatteryRecord"
+    },
+    "velo.shop.BatteryController.list": {
+      "input": "leyyo.http.PageQuery",
+      "output": "leyyo.http.HttpList<velo.shop.BatteryRecord>"
+    },
+    "velo.shop.BatteryController.one": {
+      "input": "velo.shop.BatteryIdDto",
+      "output": "velo.shop.BatteryRecord"
+    },
+    "velo.shop.BatteryController.remove": {
+      "input": "velo.shop.BatteryIdDto",
+      "output": "undefined"
+    },
+    "velo.shop.BatteryController.update": {
+      "input": "velo.shop.BatteryPatchDto",
+      "output": "velo.shop.BatteryRecord"
+    },
+    "velo.shop.BellController.create": {
+      "input": "velo.shop.NewBellDto",
+      "output": "velo.shop.BellRecord"
+    },
+    "velo.shop.BellController.list": {
+      "input": "leyyo.http.PageQuery",
+      "output": "leyyo.http.HttpList<velo.shop.BellRecord>"
+    },
+    "velo.shop.BellController.one": {
+      "input": "velo.shop.BellIdDto",
+      "output": "velo.shop.BellRecord"
+    },
+    "velo.shop.BellController.remove": {
+      "input": "velo.shop.BellIdDto",
+      "output": "undefined"
+    },
+    "velo.shop.BellController.update": {
+      "input": "velo.shop.BellPatchDto",
+      "output": "velo.shop.BellRecord"
+    },
+    "velo.shop.BikeController.create": {
+      "input": "velo.shop.NewBikeDto",
+      "output": "velo.shop.BikeRecord"
+    },
+    "velo.shop.BikeController.list": {
+      "input": "leyyo.http.PageQuery",
+      "output": "leyyo.http.HttpList<velo.shop.BikeRecord>"
+    },
+    "velo.shop.BikeController.one": {
+      "input": "velo.shop.BikeIdDto",
+      "output": "velo.shop.BikeRecord"
+    },
+    "velo.shop.BikeController.remove": {
+      "input": "velo.shop.BikeIdDto",
+      "output": "undefined"
+    },
+    "velo.shop.BikeController.update": {
+      "input": "velo.shop.BikePatchDto",
+      "output": "velo.shop.BikeRecord"
+    },
+    "velo.shop.BottleController.create": {
+      "input": "velo.shop.NewBottleDto",
+      "output": "velo.shop.BottleRecord"
+    },
+    "velo.shop.BottleController.list": {
+      "input": "leyyo.http.PageQuery",
+      "output": "leyyo.http.HttpList<velo.shop.BottleRecord>"
+    },
+    "velo.shop.BottleController.one": {
+      "input": "velo.shop.BottleIdDto",
+      "output": "velo.shop.BottleRecord"
+    },
+    "velo.shop.BottleController.remove": {
+      "input": "velo.shop.BottleIdDto",
+      "output": "undefined"
+    },
+    "velo.shop.BottleController.update": {
+      "input": "velo.shop.BottlePatchDto",
+      "output": "velo.shop.BottleRecord"
+    },
+    "velo.shop.BrakeController.create": {
+      "input": "velo.shop.NewBrakeDto",
+      "output": "velo.shop.BrakeRecord"
+    },
+    "velo.shop.BrakeController.list": {
+      "input": "leyyo.http.PageQuery",
+      "output": "leyyo.http.HttpList<velo.shop.BrakeRecord>"
+    },
+    "velo.shop.BrakeController.one": {
+      "input": "velo.shop.BrakeIdDto",
+      "output": "velo.shop.BrakeRecord"
+    },
+    "velo.shop.BrakeController.remove": {
+      "input": "velo.shop.BrakeIdDto",
+      "output": "undefined"
+    },
+    "velo.shop.BrakeController.update": {
+      "input": "velo.shop.BrakePatchDto",
+      "output": "velo.shop.BrakeRecord"
+    },
+    "velo.shop.CableController.create": {
+      "input": "velo.shop.NewCableDto",
+      "output": "velo.shop.CableRecord"
+    },
+    "velo.shop.CableController.list": {
+      "input": "leyyo.http.PageQuery",
+      "output": "leyyo.http.HttpList<velo.shop.CableRecord>"
+    },
+    "velo.shop.CableController.one": {
+      "input": "velo.shop.CableIdDto",
+      "output": "velo.shop.CableRecord"
+    },
+    "velo.shop.CableController.remove": {
+      "input": "velo.shop.CableIdDto",
+      "output": "undefined"
+    },
+    "velo.shop.CableController.update": {
+      "input": "velo.shop.CablePatchDto",
+      "output": "velo.shop.CableRecord"
+    },
+    "velo.shop.CassetteController.create": {
+      "input": "velo.shop.NewCassetteDto",
+      "output": "velo.shop.CassetteRecord"
+    },
+    "velo.shop.CassetteController.list": {
+      "input": "leyyo.http.PageQuery",
+      "output": "leyyo.http.HttpList<velo.shop.CassetteRecord>"
+    },
+    "velo.shop.CassetteController.one": {
+      "input": "velo.shop.CassetteIdDto",
+      "output": "velo.shop.CassetteRecord"
+    },
+    "velo.shop.CassetteController.remove": {
+      "input": "velo.shop.CassetteIdDto",
+      "output": "undefined"
+    },
+    "velo.shop.CassetteController.update": {
+      "input": "velo.shop.CassettePatchDto",
+      "output": "velo.shop.CassetteRecord"
+    },
+    "velo.shop.ChainController.create": {
+      "input": "velo.shop.NewChainDto",
+      "output": "velo.shop.ChainRecord"
+    },
+    "velo.shop.ChainController.list": {
+      "input": "leyyo.http.PageQuery",
+      "output": "leyyo.http.HttpList<velo.shop.ChainRecord>"
+    },
+    "velo.shop.ChainController.one": {
+      "input": "velo.shop.ChainIdDto",
+      "output": "velo.shop.ChainRecord"
+    },
+    "velo.shop.ChainController.remove": {
+      "input": "velo.shop.ChainIdDto",
+      "output": "undefined"
+    },
+    "velo.shop.ChainController.update": {
+      "input": "velo.shop.ChainPatchDto",
+      "output": "velo.shop.ChainRecord"
+    },
+    "velo.shop.ChargerController.create": {
+      "input": "velo.shop.NewChargerDto",
+      "output": "velo.shop.ChargerRecord"
+    },
+    "velo.shop.ChargerController.list": {
+      "input": "leyyo.http.PageQuery",
+      "output": "leyyo.http.HttpList<velo.shop.ChargerRecord>"
+    },
+    "velo.shop.ChargerController.one": {
+      "input": "velo.shop.ChargerIdDto",
+      "output": "velo.shop.ChargerRecord"
+    },
+    "velo.shop.ChargerController.remove": {
+      "input": "velo.shop.ChargerIdDto",
+      "output": "undefined"
+    },
+    "velo.shop.ChargerController.update": {
+      "input": "velo.shop.ChargerPatchDto",
+      "output": "velo.shop.ChargerRecord"
+    },
+    "velo.shop.CrankController.create": {
+      "input": "velo.shop.NewCrankDto",
+      "output": "velo.shop.CrankRecord"
+    },
+    "velo.shop.CrankController.list": {
+      "input": "leyyo.http.PageQuery",
+      "output": "leyyo.http.HttpList<velo.shop.CrankRecord>"
+    },
+    "velo.shop.CrankController.one": {
+      "input": "velo.shop.CrankIdDto",
+      "output": "velo.shop.CrankRecord"
+    },
+    "velo.shop.CrankController.remove": {
+      "input": "velo.shop.CrankIdDto",
+      "output": "undefined"
+    },
+    "velo.shop.CrankController.update": {
+      "input": "velo.shop.CrankPatchDto",
+      "output": "velo.shop.CrankRecord"
+    },
+    "velo.shop.DisplayController.create": {
+      "input": "velo.shop.NewDisplayDto",
+      "output": "velo.shop.DisplayRecord"
+    },
+    "velo.shop.DisplayController.list": {
+      "input": "leyyo.http.PageQuery",
+      "output": "leyyo.http.HttpList<velo.shop.DisplayRecord>"
+    },
+    "velo.shop.DisplayController.one": {
+      "input": "velo.shop.DisplayIdDto",
+      "output": "velo.shop.DisplayRecord"
+    },
+    "velo.shop.DisplayController.remove": {
+      "input": "velo.shop.DisplayIdDto",
+      "output": "undefined"
+    },
+    "velo.shop.DisplayController.update": {
+      "input": "velo.shop.DisplayPatchDto",
+      "output": "velo.shop.DisplayRecord"
+    },
+    "velo.shop.FenderController.create": {
+      "input": "velo.shop.NewFenderDto",
+      "output": "velo.shop.FenderRecord"
+    },
+    "velo.shop.FenderController.list": {
+      "input": "leyyo.http.PageQuery",
+      "output": "leyyo.http.HttpList<velo.shop.FenderRecord>"
+    },
+    "velo.shop.FenderController.one": {
+      "input": "velo.shop.FenderIdDto",
+      "output": "velo.shop.FenderRecord"
+    },
+    "velo.shop.FenderController.remove": {
+      "input": "velo.shop.FenderIdDto",
+      "output": "undefined"
+    },
+    "velo.shop.FenderController.update": {
+      "input": "velo.shop.FenderPatchDto",
+      "output": "velo.shop.FenderRecord"
+    },
+    "velo.shop.ForkController.create": {
+      "input": "velo.shop.NewForkDto",
+      "output": "velo.shop.ForkRecord"
+    },
+    "velo.shop.ForkController.list": {
+      "input": "leyyo.http.PageQuery",
+      "output": "leyyo.http.HttpList<velo.shop.ForkRecord>"
+    },
+    "velo.shop.ForkController.one": {
+      "input": "velo.shop.ForkIdDto",
+      "output": "velo.shop.ForkRecord"
+    },
+    "velo.shop.ForkController.remove": {
+      "input": "velo.shop.ForkIdDto",
+      "output": "undefined"
+    },
+    "velo.shop.ForkController.update": {
+      "input": "velo.shop.ForkPatchDto",
+      "output": "velo.shop.ForkRecord"
+    },
+    "velo.shop.FrameController.create": {
+      "input": "velo.shop.NewFrameDto",
+      "output": "velo.shop.FrameRecord"
+    },
+    "velo.shop.FrameController.list": {
+      "input": "leyyo.http.PageQuery",
+      "output": "leyyo.http.HttpList<velo.shop.FrameRecord>"
+    },
+    "velo.shop.FrameController.one": {
+      "input": "velo.shop.FrameIdDto",
+      "output": "velo.shop.FrameRecord"
+    },
+    "velo.shop.FrameController.remove": {
+      "input": "velo.shop.FrameIdDto",
+      "output": "undefined"
+    },
+    "velo.shop.FrameController.update": {
+      "input": "velo.shop.FramePatchDto",
+      "output": "velo.shop.FrameRecord"
+    },
+    "velo.shop.GloveController.create": {
+      "input": "velo.shop.NewGloveDto",
+      "output": "velo.shop.GloveRecord"
+    },
+    "velo.shop.GloveController.list": {
+      "input": "leyyo.http.PageQuery",
+      "output": "leyyo.http.HttpList<velo.shop.GloveRecord>"
+    },
+    "velo.shop.GloveController.one": {
+      "input": "velo.shop.GloveIdDto",
+      "output": "velo.shop.GloveRecord"
+    },
+    "velo.shop.GloveController.remove": {
+      "input": "velo.shop.GloveIdDto",
+      "output": "undefined"
+    },
+    "velo.shop.GloveController.update": {
+      "input": "velo.shop.GlovePatchDto",
+      "output": "velo.shop.GloveRecord"
+    },
+    "velo.shop.GripController.create": {
+      "input": "velo.shop.NewGripDto",
+      "output": "velo.shop.GripRecord"
+    },
+    "velo.shop.GripController.list": {
+      "input": "leyyo.http.PageQuery",
+      "output": "leyyo.http.HttpList<velo.shop.GripRecord>"
+    },
+    "velo.shop.GripController.one": {
+      "input": "velo.shop.GripIdDto",
+      "output": "velo.shop.GripRecord"
+    },
+    "velo.shop.GripController.remove": {
+      "input": "velo.shop.GripIdDto",
+      "output": "undefined"
+    },
+    "velo.shop.GripController.update": {
+      "input": "velo.shop.GripPatchDto",
+      "output": "velo.shop.GripRecord"
+    },
+    "velo.shop.HelmetController.create": {
+      "input": "velo.shop.NewHelmetDto",
+      "output": "velo.shop.HelmetRecord"
+    },
+    "velo.shop.HelmetController.list": {
+      "input": "leyyo.http.PageQuery",
+      "output": "leyyo.http.HttpList<velo.shop.HelmetRecord>"
+    },
+    "velo.shop.HelmetController.one": {
+      "input": "velo.shop.HelmetIdDto",
+      "output": "velo.shop.HelmetRecord"
+    },
+    "velo.shop.HelmetController.remove": {
+      "input": "velo.shop.HelmetIdDto",
+      "output": "undefined"
+    },
+    "velo.shop.HelmetController.update": {
+      "input": "velo.shop.HelmetPatchDto",
+      "output": "velo.shop.HelmetRecord"
+    },
+    "velo.shop.HubController.create": {
+      "input": "velo.shop.NewHubDto",
+      "output": "velo.shop.HubRecord"
+    },
+    "velo.shop.HubController.list": {
+      "input": "leyyo.http.PageQuery",
+      "output": "leyyo.http.HttpList<velo.shop.HubRecord>"
+    },
+    "velo.shop.HubController.one": {
+      "input": "velo.shop.HubIdDto",
+      "output": "velo.shop.HubRecord"
+    },
+    "velo.shop.HubController.remove": {
+      "input": "velo.shop.HubIdDto",
+      "output": "undefined"
+    },
+    "velo.shop.HubController.update": {
+      "input": "velo.shop.HubPatchDto",
+      "output": "velo.shop.HubRecord"
+    },
+    "velo.shop.JerseyController.create": {
+      "input": "velo.shop.NewJerseyDto",
+      "output": "velo.shop.JerseyRecord"
+    },
+    "velo.shop.JerseyController.list": {
+      "input": "leyyo.http.PageQuery",
+      "output": "leyyo.http.HttpList<velo.shop.JerseyRecord>"
+    },
+    "velo.shop.JerseyController.one": {
+      "input": "velo.shop.JerseyIdDto",
+      "output": "velo.shop.JerseyRecord"
+    },
+    "velo.shop.JerseyController.remove": {
+      "input": "velo.shop.JerseyIdDto",
+      "output": "undefined"
+    },
+    "velo.shop.JerseyController.update": {
+      "input": "velo.shop.JerseyPatchDto",
+      "output": "velo.shop.JerseyRecord"
+    },
+    "velo.shop.KickstandController.create": {
+      "input": "velo.shop.NewKickstandDto",
+      "output": "velo.shop.KickstandRecord"
+    },
+    "velo.shop.KickstandController.list": {
+      "input": "leyyo.http.PageQuery",
+      "output": "leyyo.http.HttpList<velo.shop.KickstandRecord>"
+    },
+    "velo.shop.KickstandController.one": {
+      "input": "velo.shop.KickstandIdDto",
+      "output": "velo.shop.KickstandRecord"
+    },
+    "velo.shop.KickstandController.remove": {
+      "input": "velo.shop.KickstandIdDto",
+      "output": "undefined"
+    },
+    "velo.shop.KickstandController.update": {
+      "input": "velo.shop.KickstandPatchDto",
+      "output": "velo.shop.KickstandRecord"
+    },
+    "velo.shop.LightController.create": {
+      "input": "velo.shop.NewLightDto",
+      "output": "velo.shop.LightRecord"
+    },
+    "velo.shop.LightController.list": {
+      "input": "leyyo.http.PageQuery",
+      "output": "leyyo.http.HttpList<velo.shop.LightRecord>"
+    },
+    "velo.shop.LightController.one": {
+      "input": "velo.shop.LightIdDto",
+      "output": "velo.shop.LightRecord"
+    },
+    "velo.shop.LightController.remove": {
+      "input": "velo.shop.LightIdDto",
+      "output": "undefined"
+    },
+    "velo.shop.LightController.update": {
+      "input": "velo.shop.LightPatchDto",
+      "output": "velo.shop.LightRecord"
+    },
+    "velo.shop.LockController.create": {
+      "input": "velo.shop.NewLockDto",
+      "output": "velo.shop.LockRecord"
+    },
+    "velo.shop.LockController.list": {
+      "input": "leyyo.http.PageQuery",
+      "output": "leyyo.http.HttpList<velo.shop.LockRecord>"
+    },
+    "velo.shop.LockController.one": {
+      "input": "velo.shop.LockIdDto",
+      "output": "velo.shop.LockRecord"
+    },
+    "velo.shop.LockController.remove": {
+      "input": "velo.shop.LockIdDto",
+      "output": "undefined"
+    },
+    "velo.shop.LockController.update": {
+      "input": "velo.shop.LockPatchDto",
+      "output": "velo.shop.LockRecord"
+    },
+    "velo.shop.MirrorController.create": {
+      "input": "velo.shop.NewMirrorDto",
+      "output": "velo.shop.MirrorRecord"
+    },
+    "velo.shop.MirrorController.list": {
+      "input": "leyyo.http.PageQuery",
+      "output": "leyyo.http.HttpList<velo.shop.MirrorRecord>"
+    },
+    "velo.shop.MirrorController.one": {
+      "input": "velo.shop.MirrorIdDto",
+      "output": "velo.shop.MirrorRecord"
+    },
+    "velo.shop.MirrorController.remove": {
+      "input": "velo.shop.MirrorIdDto",
+      "output": "undefined"
+    },
+    "velo.shop.MirrorController.update": {
+      "input": "velo.shop.MirrorPatchDto",
+      "output": "velo.shop.MirrorRecord"
+    },
+    "velo.shop.MotorController.create": {
+      "input": "velo.shop.NewMotorDto",
+      "output": "velo.shop.MotorRecord"
+    },
+    "velo.shop.MotorController.list": {
+      "input": "leyyo.http.PageQuery",
+      "output": "leyyo.http.HttpList<velo.shop.MotorRecord>"
+    },
+    "velo.shop.MotorController.one": {
+      "input": "velo.shop.MotorIdDto",
+      "output": "velo.shop.MotorRecord"
+    },
+    "velo.shop.MotorController.remove": {
+      "input": "velo.shop.MotorIdDto",
+      "output": "undefined"
+    },
+    "velo.shop.MotorController.update": {
+      "input": "velo.shop.MotorPatchDto",
+      "output": "velo.shop.MotorRecord"
+    },
+    "velo.shop.PannierController.create": {
+      "input": "velo.shop.NewPannierDto",
+      "output": "velo.shop.PannierRecord"
+    },
+    "velo.shop.PannierController.list": {
+      "input": "leyyo.http.PageQuery",
+      "output": "leyyo.http.HttpList<velo.shop.PannierRecord>"
+    },
+    "velo.shop.PannierController.one": {
+      "input": "velo.shop.PannierIdDto",
+      "output": "velo.shop.PannierRecord"
+    },
+    "velo.shop.PannierController.remove": {
+      "input": "velo.shop.PannierIdDto",
+      "output": "undefined"
+    },
+    "velo.shop.PannierController.update": {
+      "input": "velo.shop.PannierPatchDto",
+      "output": "velo.shop.PannierRecord"
+    },
+    "velo.shop.PedalController.create": {
+      "input": "velo.shop.NewPedalDto",
+      "output": "velo.shop.PedalRecord"
+    },
+    "velo.shop.PedalController.list": {
+      "input": "leyyo.http.PageQuery",
+      "output": "leyyo.http.HttpList<velo.shop.PedalRecord>"
+    },
+    "velo.shop.PedalController.one": {
+      "input": "velo.shop.PedalIdDto",
+      "output": "velo.shop.PedalRecord"
+    },
+    "velo.shop.PedalController.remove": {
+      "input": "velo.shop.PedalIdDto",
+      "output": "undefined"
+    },
+    "velo.shop.PedalController.update": {
+      "input": "velo.shop.PedalPatchDto",
+      "output": "velo.shop.PedalRecord"
+    },
+    "velo.shop.PingController.ping": {
+      "output": "string"
+    },
+    "velo.shop.PumpController.create": {
+      "input": "velo.shop.NewPumpDto",
+      "output": "velo.shop.PumpRecord"
+    },
+    "velo.shop.PumpController.list": {
+      "input": "leyyo.http.PageQuery",
+      "output": "leyyo.http.HttpList<velo.shop.PumpRecord>"
+    },
+    "velo.shop.PumpController.one": {
+      "input": "velo.shop.PumpIdDto",
+      "output": "velo.shop.PumpRecord"
+    },
+    "velo.shop.PumpController.remove": {
+      "input": "velo.shop.PumpIdDto",
+      "output": "undefined"
+    },
+    "velo.shop.PumpController.update": {
+      "input": "velo.shop.PumpPatchDto",
+      "output": "velo.shop.PumpRecord"
+    },
+    "velo.shop.RackController.create": {
+      "input": "velo.shop.NewRackDto",
+      "output": "velo.shop.RackRecord"
+    },
+    "velo.shop.RackController.list": {
+      "input": "leyyo.http.PageQuery",
+      "output": "leyyo.http.HttpList<velo.shop.RackRecord>"
+    },
+    "velo.shop.RackController.one": {
+      "input": "velo.shop.RackIdDto",
+      "output": "velo.shop.RackRecord"
+    },
+    "velo.shop.RackController.remove": {
+      "input": "velo.shop.RackIdDto",
+      "output": "undefined"
+    },
+    "velo.shop.RackController.update": {
+      "input": "velo.shop.RackPatchDto",
+      "output": "velo.shop.RackRecord"
+    },
+    "velo.shop.RimController.create": {
+      "input": "velo.shop.NewRimDto",
+      "output": "velo.shop.RimRecord"
+    },
+    "velo.shop.RimController.list": {
+      "input": "leyyo.http.PageQuery",
+      "output": "leyyo.http.HttpList<velo.shop.RimRecord>"
+    },
+    "velo.shop.RimController.one": {
+      "input": "velo.shop.RimIdDto",
+      "output": "velo.shop.RimRecord"
+    },
+    "velo.shop.RimController.remove": {
+      "input": "velo.shop.RimIdDto",
+      "output": "undefined"
+    },
+    "velo.shop.RimController.update": {
+      "input": "velo.shop.RimPatchDto",
+      "output": "velo.shop.RimRecord"
+    },
+    "velo.shop.SaddleController.create": {
+      "input": "velo.shop.NewSaddleDto",
+      "output": "velo.shop.SaddleRecord"
+    },
+    "velo.shop.SaddleController.list": {
+      "input": "leyyo.http.PageQuery",
+      "output": "leyyo.http.HttpList<velo.shop.SaddleRecord>"
+    },
+    "velo.shop.SaddleController.one": {
+      "input": "velo.shop.SaddleIdDto",
+      "output": "velo.shop.SaddleRecord"
+    },
+    "velo.shop.SaddleController.remove": {
+      "input": "velo.shop.SaddleIdDto",
+      "output": "undefined"
+    },
+    "velo.shop.SaddleController.update": {
+      "input": "velo.shop.SaddlePatchDto",
+      "output": "velo.shop.SaddleRecord"
+    },
+    "velo.shop.SensorController.create": {
+      "input": "velo.shop.NewSensorDto",
+      "output": "velo.shop.SensorRecord"
+    },
+    "velo.shop.SensorController.list": {
+      "input": "leyyo.http.PageQuery",
+      "output": "leyyo.http.HttpList<velo.shop.SensorRecord>"
+    },
+    "velo.shop.SensorController.one": {
+      "input": "velo.shop.SensorIdDto",
+      "output": "velo.shop.SensorRecord"
+    },
+    "velo.shop.SensorController.remove": {
+      "input": "velo.shop.SensorIdDto",
+      "output": "undefined"
+    },
+    "velo.shop.SensorController.update": {
+      "input": "velo.shop.SensorPatchDto",
+      "output": "velo.shop.SensorRecord"
+    },
+    "velo.shop.ShifterController.create": {
+      "input": "velo.shop.NewShifterDto",
+      "output": "velo.shop.ShifterRecord"
+    },
+    "velo.shop.ShifterController.list": {
+      "input": "leyyo.http.PageQuery",
+      "output": "leyyo.http.HttpList<velo.shop.ShifterRecord>"
+    },
+    "velo.shop.ShifterController.one": {
+      "input": "velo.shop.ShifterIdDto",
+      "output": "velo.shop.ShifterRecord"
+    },
+    "velo.shop.ShifterController.remove": {
+      "input": "velo.shop.ShifterIdDto",
+      "output": "undefined"
+    },
+    "velo.shop.ShifterController.update": {
+      "input": "velo.shop.ShifterPatchDto",
+      "output": "velo.shop.ShifterRecord"
+    },
+    "velo.shop.SpokeController.create": {
+      "input": "velo.shop.NewSpokeDto",
+      "output": "velo.shop.SpokeRecord"
+    },
+    "velo.shop.SpokeController.list": {
+      "input": "leyyo.http.PageQuery",
+      "output": "leyyo.http.HttpList<velo.shop.SpokeRecord>"
+    },
+    "velo.shop.SpokeController.one": {
+      "input": "velo.shop.SpokeIdDto",
+      "output": "velo.shop.SpokeRecord"
+    },
+    "velo.shop.SpokeController.remove": {
+      "input": "velo.shop.SpokeIdDto",
+      "output": "undefined"
+    },
+    "velo.shop.SpokeController.update": {
+      "input": "velo.shop.SpokePatchDto",
+      "output": "velo.shop.SpokeRecord"
+    },
+    "velo.shop.StemController.create": {
+      "input": "velo.shop.NewStemDto",
+      "output": "velo.shop.StemRecord"
+    },
+    "velo.shop.StemController.list": {
+      "input": "leyyo.http.PageQuery",
+      "output": "leyyo.http.HttpList<velo.shop.StemRecord>"
+    },
+    "velo.shop.StemController.one": {
+      "input": "velo.shop.StemIdDto",
+      "output": "velo.shop.StemRecord"
+    },
+    "velo.shop.StemController.remove": {
+      "input": "velo.shop.StemIdDto",
+      "output": "undefined"
+    },
+    "velo.shop.StemController.update": {
+      "input": "velo.shop.StemPatchDto",
+      "output": "velo.shop.StemRecord"
+    },
+    "velo.shop.TireController.create": {
+      "input": "velo.shop.NewTireDto",
+      "output": "velo.shop.TireRecord"
+    },
+    "velo.shop.TireController.list": {
+      "input": "leyyo.http.PageQuery",
+      "output": "leyyo.http.HttpList<velo.shop.TireRecord>"
+    },
+    "velo.shop.TireController.one": {
+      "input": "velo.shop.TireIdDto",
+      "output": "velo.shop.TireRecord"
+    },
+    "velo.shop.TireController.remove": {
+      "input": "velo.shop.TireIdDto",
+      "output": "undefined"
+    },
+    "velo.shop.TireController.update": {
+      "input": "velo.shop.TirePatchDto",
+      "output": "velo.shop.TireRecord"
+    },
+    "velo.shop.ToolController.create": {
+      "input": "velo.shop.NewToolDto",
+      "output": "velo.shop.ToolRecord"
+    },
+    "velo.shop.ToolController.list": {
+      "input": "leyyo.http.PageQuery",
+      "output": "leyyo.http.HttpList<velo.shop.ToolRecord>"
+    },
+    "velo.shop.ToolController.one": {
+      "input": "velo.shop.ToolIdDto",
+      "output": "velo.shop.ToolRecord"
+    },
+    "velo.shop.ToolController.remove": {
+      "input": "velo.shop.ToolIdDto",
+      "output": "undefined"
+    },
+    "velo.shop.ToolController.update": {
+      "input": "velo.shop.ToolPatchDto",
+      "output": "velo.shop.ToolRecord"
+    },
+    "velo.shop.TrailerController.create": {
+      "input": "velo.shop.NewTrailerDto",
+      "output": "velo.shop.TrailerRecord"
+    },
+    "velo.shop.TrailerController.list": {
+      "input": "leyyo.http.PageQuery",
+      "output": "leyyo.http.HttpList<velo.shop.TrailerRecord>"
+    },
+    "velo.shop.TrailerController.one": {
+      "input": "velo.shop.TrailerIdDto",
+      "output": "velo.shop.TrailerRecord"
+    },
+    "velo.shop.TrailerController.remove": {
+      "input": "velo.shop.TrailerIdDto",
+      "output": "undefined"
+    },
+    "velo.shop.TrailerController.update": {
+      "input": "velo.shop.TrailerPatchDto",
+      "output": "velo.shop.TrailerRecord"
+    },
+    "velo.shop.TubeController.create": {
+      "input": "velo.shop.NewTubeDto",
+      "output": "velo.shop.TubeRecord"
+    },
+    "velo.shop.TubeController.list": {
+      "input": "leyyo.http.PageQuery",
+      "output": "leyyo.http.HttpList<velo.shop.TubeRecord>"
+    },
+    "velo.shop.TubeController.one": {
+      "input": "velo.shop.TubeIdDto",
+      "output": "velo.shop.TubeRecord"
+    },
+    "velo.shop.TubeController.remove": {
+      "input": "velo.shop.TubeIdDto",
+      "output": "undefined"
+    },
+    "velo.shop.TubeController.update": {
+      "input": "velo.shop.TubePatchDto",
+      "output": "velo.shop.TubeRecord"
+    },
+    "velo.shop.WheelController.create": {
+      "input": "velo.shop.NewWheelDto",
+      "output": "velo.shop.WheelRecord"
+    },
+    "velo.shop.WheelController.list": {
+      "input": "leyyo.http.PageQuery",
+      "output": "leyyo.http.HttpList<velo.shop.WheelRecord>"
+    },
+    "velo.shop.WheelController.one": {
+      "input": "velo.shop.WheelIdDto",
+      "output": "velo.shop.WheelRecord"
+    },
+    "velo.shop.WheelController.remove": {
+      "input": "velo.shop.WheelIdDto",
+      "output": "undefined"
+    },
+    "velo.shop.WheelController.update": {
+      "input": "velo.shop.WheelPatchDto",
+      "output": "velo.shop.WheelRecord"
+    }
+  },
+  "injects": {
+    "velo.shop.BasketController": [
+      "#BasketService"
+    ],
+    "velo.shop.BatteryController": [
+      "#BatteryService"
+    ],
+    "velo.shop.BellController": [
+      "#BellService"
+    ],
+    "velo.shop.BikeController": [
+      "#BikeService"
+    ],
+    "velo.shop.BottleController": [
+      "#BottleService"
+    ],
+    "velo.shop.BrakeController": [
+      "#BrakeService"
+    ],
+    "velo.shop.CableController": [
+      "#CableService"
+    ],
+    "velo.shop.CassetteController": [
+      "#CassetteService"
+    ],
+    "velo.shop.ChainController": [
+      "#ChainService"
+    ],
+    "velo.shop.ChargerController": [
+      "#ChargerService"
+    ],
+    "velo.shop.CrankController": [
+      "#CrankService"
+    ],
+    "velo.shop.DisplayController": [
+      "#DisplayService"
+    ],
+    "velo.shop.FenderController": [
+      "#FenderService"
+    ],
+    "velo.shop.ForkController": [
+      "#ForkService"
+    ],
+    "velo.shop.FrameController": [
+      "#FrameService"
+    ],
+    "velo.shop.GloveController": [
+      "#GloveService"
+    ],
+    "velo.shop.GripController": [
+      "#GripService"
+    ],
+    "velo.shop.HelmetController": [
+      "#HelmetService"
+    ],
+    "velo.shop.HubController": [
+      "#HubService"
+    ],
+    "velo.shop.JerseyController": [
+      "#JerseyService"
+    ],
+    "velo.shop.KickstandController": [
+      "#KickstandService"
+    ],
+    "velo.shop.LightController": [
+      "#LightService"
+    ],
+    "velo.shop.LockController": [
+      "#LockService"
+    ],
+    "velo.shop.MirrorController": [
+      "#MirrorService"
+    ],
+    "velo.shop.MotorController": [
+      "#MotorService"
+    ],
+    "velo.shop.PannierController": [
+      "#PannierService"
+    ],
+    "velo.shop.PedalController": [
+      "#PedalService"
+    ],
+    "velo.shop.PumpController": [
+      "#PumpService"
+    ],
+    "velo.shop.RackController": [
+      "#RackService"
+    ],
+    "velo.shop.RimController": [
+      "#RimService"
+    ],
+    "velo.shop.SaddleController": [
+      "#SaddleService"
+    ],
+    "velo.shop.SensorController": [
+      "#SensorService"
+    ],
+    "velo.shop.ShifterController": [
+      "#ShifterService"
+    ],
+    "velo.shop.SpokeController": [
+      "#SpokeService"
+    ],
+    "velo.shop.StemController": [
+      "#StemService"
+    ],
+    "velo.shop.TireController": [
+      "#TireService"
+    ],
+    "velo.shop.ToolController": [
+      "#ToolService"
+    ],
+    "velo.shop.TrailerController": [
+      "#TrailerService"
+    ],
+    "velo.shop.TubeController": [
+      "#TubeService"
+    ],
+    "velo.shop.WheelController": [
+      "#WheelService"
+    ]
+  },
+  "injectSites": {
+    "velo.shop.BasketController": {
+      "#BasketService": "src/resources/baskets/basket.controller.ts:18"
+    },
+    "velo.shop.BatteryController": {
+      "#BatteryService": "src/resources/batteries/battery.controller.ts:18"
+    },
+    "velo.shop.BellController": {
+      "#BellService": "src/resources/bells/bell.controller.ts:18"
+    },
+    "velo.shop.BikeController": {
+      "#BikeService": "src/resources/bikes/bike.controller.ts:18"
+    },
+    "velo.shop.BottleController": {
+      "#BottleService": "src/resources/bottles/bottle.controller.ts:18"
+    },
+    "velo.shop.BrakeController": {
+      "#BrakeService": "src/resources/brakes/brake.controller.ts:18"
+    },
+    "velo.shop.CableController": {
+      "#CableService": "src/resources/cables/cable.controller.ts:18"
+    },
+    "velo.shop.CassetteController": {
+      "#CassetteService": "src/resources/cassettes/cassette.controller.ts:18"
+    },
+    "velo.shop.ChainController": {
+      "#ChainService": "src/resources/chains/chain.controller.ts:18"
+    },
+    "velo.shop.ChargerController": {
+      "#ChargerService": "src/resources/chargers/charger.controller.ts:18"
+    },
+    "velo.shop.CrankController": {
+      "#CrankService": "src/resources/cranks/crank.controller.ts:18"
+    },
+    "velo.shop.DisplayController": {
+      "#DisplayService": "src/resources/displays/display.controller.ts:18"
+    },
+    "velo.shop.FenderController": {
+      "#FenderService": "src/resources/fenders/fender.controller.ts:18"
+    },
+    "velo.shop.ForkController": {
+      "#ForkService": "src/resources/forks/fork.controller.ts:18"
+    },
+    "velo.shop.FrameController": {
+      "#FrameService": "src/resources/frames/frame.controller.ts:18"
+    },
+    "velo.shop.GloveController": {
+      "#GloveService": "src/resources/gloves/glove.controller.ts:18"
+    },
+    "velo.shop.GripController": {
+      "#GripService": "src/resources/grips/grip.controller.ts:18"
+    },
+    "velo.shop.HelmetController": {
+      "#HelmetService": "src/resources/helmets/helmet.controller.ts:18"
+    },
+    "velo.shop.HubController": {
+      "#HubService": "src/resources/hubs/hub.controller.ts:18"
+    },
+    "velo.shop.JerseyController": {
+      "#JerseyService": "src/resources/jerseys/jersey.controller.ts:18"
+    },
+    "velo.shop.KickstandController": {
+      "#KickstandService": "src/resources/kickstands/kickstand.controller.ts:18"
+    },
+    "velo.shop.LightController": {
+      "#LightService": "src/resources/lights/light.controller.ts:18"
+    },
+    "velo.shop.LockController": {
+      "#LockService": "src/resources/locks/lock.controller.ts:18"
+    },
+    "velo.shop.MirrorController": {
+      "#MirrorService": "src/resources/mirrors/mirror.controller.ts:18"
+    },
+    "velo.shop.MotorController": {
+      "#MotorService": "src/resources/motors/motor.controller.ts:18"
+    },
+    "velo.shop.PannierController": {
+      "#PannierService": "src/resources/panniers/pannier.controller.ts:18"
+    },
+    "velo.shop.PedalController": {
+      "#PedalService": "src/resources/pedals/pedal.controller.ts:18"
+    },
+    "velo.shop.PumpController": {
+      "#PumpService": "src/resources/pumps/pump.controller.ts:18"
+    },
+    "velo.shop.RackController": {
+      "#RackService": "src/resources/racks/rack.controller.ts:18"
+    },
+    "velo.shop.RimController": {
+      "#RimService": "src/resources/rims/rim.controller.ts:18"
+    },
+    "velo.shop.SaddleController": {
+      "#SaddleService": "src/resources/saddles/saddle.controller.ts:18"
+    },
+    "velo.shop.SensorController": {
+      "#SensorService": "src/resources/sensors/sensor.controller.ts:18"
+    },
+    "velo.shop.ShifterController": {
+      "#ShifterService": "src/resources/shifters/shifter.controller.ts:18"
+    },
+    "velo.shop.SpokeController": {
+      "#SpokeService": "src/resources/spokes/spoke.controller.ts:18"
+    },
+    "velo.shop.StemController": {
+      "#StemService": "src/resources/stems/stem.controller.ts:18"
+    },
+    "velo.shop.TireController": {
+      "#TireService": "src/resources/tires/tire.controller.ts:18"
+    },
+    "velo.shop.ToolController": {
+      "#ToolService": "src/resources/tools/tool.controller.ts:18"
+    },
+    "velo.shop.TrailerController": {
+      "#TrailerService": "src/resources/trailers/trailer.controller.ts:18"
+    },
+    "velo.shop.TubeController": {
+      "#TubeService": "src/resources/tubes/tube.controller.ts:18"
+    },
+    "velo.shop.WheelController": {
+      "#WheelService": "src/resources/wheels/wheel.controller.ts:18"
+    }
+  }
+}

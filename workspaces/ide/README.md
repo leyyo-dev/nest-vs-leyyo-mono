@@ -22,7 +22,9 @@ Tested (2026-12-03): Node.js 26.12.1, TypeScript 6.0.3 (`typescript/lib/tsserver
 2.0.69 on `@leyyo/server-node` 2.0.22, `@leyyo/common-http` 2.0.65, `@leyyo/doc-openapi` 2.0.30,
 and as a row of its own the tsserver plugin `@leyyo/cli-ts` 2.0.44.
 The suite ran again on 2026-12-11 with `@leyyo/core` 2.0.194, `@leyyo/server` 2.0.96 and
-`@leyyo/common-http` 2.0.71; the two rows that changed (nvl-t531, nvl-t535) say so.
+`@leyyo/common-http` 2.0.71; the two rows that changed (nvl-t531, nvl-t535) say so. On 2026-12-25
+it ran with `@leyyo/core` 2.0.295 and `@leyyo/server` 2.0.153; the row that changed (nvl-t539)
+says so.
 
 The NestJS side is written as its documentation tells: constructor injection by class, one
 custom provider with a string token (`{ provide: 'PRICE_LIST', useClass }` and
@@ -64,7 +66,7 @@ a build.
 | A string (token, route, config key, type name)                      | nothing completed; a misspelled one is not underlined                                                                                                                          | the same                                                                                                              | equal  | nvl-t537            |
 | With a tsserver plugin                                              | none in its documentation                                                                                                                                                      | `@leyyo/cli-ts`: the prefix of a config section, the FQN of `@Fqn('…')`, a warning for an FQN off the class name      | Leyyo  | nvl-t538            |
 | **Underlined before a build**                                       |                                                                                                                                                                                |                                                                                                                       |        |                     |
-| A decorator of the framework on the wrong target                    | five of six cases                                                                                                                                                              | `@Inject` only (two of seven cases)                                                                                   | NestJS | nvl-t539            |
+| A decorator of the framework on the wrong target                    | five of six cases                                                                                                                                                              | five of seven cases, all but `@Post` on the class and `@Controller` on a method (two of seven before core 2.0.295)    | NestJS | nvl-t539            |
 | A dependency that does not fit its token                            | nothing                                                                                                                                                                        | the provider (TS2322) and the accessor (TS1270)                                                                       | Leyyo  | nvl-t540            |
 
 Nine of the nineteen rows are plain TypeScript and equal; with the token as the constant the
@@ -251,18 +253,20 @@ A decorator of the framework on the wrong target (nvl-t539):
 | NestJS                         | Editor  | Leyyo                                      | Editor         |
 | ------------------------------ | ------- | ------------------------------------------ | -------------- |
 | `@Post()` on the class         | TS1238  | `@Post()` on the class                     | nothing        |
-| `@Body()` on the class         | TS1238  | `@Input(ReserveBike)` on the class         | nothing        |
+| `@Body()` on the class         | TS1238  | `@Input(ReserveBike)` on the class         | TS1238         |
 | `@Controller()` on a method    | TS1241  | `@Controller()` on a method                | nothing        |
-| `@Injectable()` on a method    | TS1241  | `@Injectable()` on a method                | nothing        |
-| `@Param('bikeId')` on a method | TS1241  | `@Field('…')` on a method                  | nothing        |
+| `@Injectable()` on a method    | TS1241  | `@Injectable()` on a method                | TS1241         |
+| `@Param('bikeId')` on a method | TS1241  | `@Field('…')` on a method                  | TS1241         |
 | `@IsInt()` on a method         | nothing | `@Inject(BikesService)` on a method        | TS1241         |
 |                                |         | `@Inject(…)` on a field without `accessor` | TS1240, TS1270 |
 
 NestJS's decorators are typed by target (`ClassDecorator`, `MethodDecorator`,
 `ParameterDecorator`), so the editor underlines the mistake as it is typed; class-validator's are
-`PropertyDecorator`, which a method satisfies. Leyyo's are typed alike for every target except
-`@Inject`, which is typed for an accessor of the type of its key; the others fail when the file
-is loaded (`workspaces/mistakes`, nvl-t107).
+`PropertyDecorator`, which a method satisfies. Since `@leyyo/core` 2.0.295 Leyyo types `@Input`
+for a method, `@Injectable` for a class and `@Field` for a field, and `@Inject` for an accessor of
+the type of its key, as before; `@Post` and `@Controller` are typed alike for every target, so
+those two fail only when the file is loaded (`workspaces/mistakes`, nvl-t107). Up to core 2.0.282
+only `@Inject` was underlined.
 
 The type of what is injected (nvl-t540): with a string token NestJS has nothing to compare, so
 another class under the token (`useClass: BikesController`) and another type next to
@@ -305,7 +309,8 @@ Lines without blanks and comments. The start of NestJS also uses the `bootstrap`
   (nvl-t533); Leyyo's `@Path()` field is, and the renamed field closes the route, with a warning
   at the start.
 - A decorator of the framework on the wrong target is underlined in five of six cases on NestJS
-  and for `@Inject` only on Leyyo (nvl-t539).
+  and in five of seven on Leyyo since core 2.0.295, where `@Post` on the class and `@Controller`
+  on a method are not (nvl-t539); before, only `@Inject` was.
 
 ## Findings on Leyyo
 
@@ -325,8 +330,9 @@ in the declaration are only used as types. Use \`import type\`` (`consistent-typ
 5. A renamed config field moves the key of the environment (`SHOP_CURRENCY` to
    `SHOP_CURRENCY_CODE`); the warning `leyyo.core.config.unmatched` comes only while the old key
    is still set (nvl-t532).
-6. Only `@Inject` is typed by target; the other decorators on a wrong target are not underlined
-   (nvl-t539; the run is nvl-t107).
+6. `@Post` (any route decorator) and `@Controller` are typed for every target, so on the class
+   and on a method they are not underlined; `@Input`, `@Injectable`, `@Field` and `@Inject` are,
+   since `@leyyo/core` 2.0.295 (only `@Inject` before; nvl-t539; the run is nvl-t107).
 7. In `FQN.of('…')` of `const PRICE_LIST = token<PriceList>(FQN.of(''))` the plugin offers
    `PriceList` and `PRICE_LIST` (`PRICE_LIST` only before 2026-12-24; nvl-t538).
 8. Lint: `container.provide(PRICE_LIST, { useClass: StaticPriceList })` fails

@@ -336,10 +336,23 @@ const NO_DATA = /ENOENT: no such file or directory, open '[^']*data\.trie'/;
 /** The folders of changed bundles made by the tests; removed at the end. */
 const made = new Set<string>();
 
+/**
+ * Copies the `assets` folder of the Leyyo bundle into `folder`: the records of `leyyo gen`, which
+ * the core reads beside its entry and without which it does not start in production
+ * (`leyyo.core.di.records.missing`, since @leyyo/core 2.0.29x). NestJS has no such folder.
+ */
+const withAssets = async (row: Row, folder: string): Promise<void> => {
+  if (row.side !== 'leyyo') return;
+  await cp(`${apps.folderOf(row.side)}/dist-bundle/assets`, `${folder}/assets`, {
+    recursive: true,
+  });
+};
+
 /** Bundles a built entry of a row into `.run-{name}/` of its side, with the given options. */
 const bundleAs = async (row: Row, name: string, options: BuildOptions): Promise<string> => {
   const folder = `${apps.folderOf(row.side)}/.run-${name}`;
   made.add(folder);
+  await withAssets(row, folder);
   await build({
     entryPoints: [`${apps.folderOf(row.side)}/${plain(row)}`],
     outfile: `${folder}/${row.entry}.mjs`,
@@ -353,11 +366,12 @@ const bundleAs = async (row: Row, name: string, options: BuildOptions): Promise<
   return `.run-${name}/${row.entry}.mjs`;
 };
 
-/** Copies the bundle of a row, without the data files beside it, into `.run-{name}/`. */
+/** Copies the bundle of a row, without the data files of pdfkit beside it, into `.run-{name}/`. */
 const copyBundle = async (row: Row, name: string): Promise<string> => {
   const folder = `${apps.folderOf(row.side)}/.run-${name}`;
   made.add(folder);
   await mkdir(folder, { recursive: true });
+  await withAssets(row, folder);
   await cp(`${apps.folderOf(row.side)}/${bundled(row)}`, `${folder}/${row.entry}.mjs`);
   return `.run-${name}/${row.entry}.mjs`;
 };
@@ -566,6 +580,30 @@ describe('first minute: what a bundle needs', () => {
         const exit = await exited(await start(row, await copyBundle(row, 'bare')));
         assert.notEqual(exit.code, 0, row.name);
         assert.match(exit.output, NO_DATA);
+      }
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  test(
+    '[nvl-t1112] without its assets folder beside it the Leyyo bundle does not start in production, with leyyo.core.di.records.missing; NestJS has no such folder',
+    async () => {
+      for (const row of ROWS.filter((r) => r.side === 'leyyo')) {
+        const folder = `${apps.folderOf(row.side)}/.run-assetless`;
+        made.add(folder);
+        await mkdir(folder, { recursive: true });
+        const side = apps.folderOf(row.side);
+        await cp(`${side}/${bundled(row)}`, `${folder}/${row.entry}.mjs`);
+        // The data files of pdfkit, which the eager row reads at its start.
+        await cp(`${side}/dist-bundle/data.trie`, `${folder}/data.trie`);
+        await cp(`${side}/dist-bundle/data`, `${folder}/data`, { recursive: true });
+        const exit = await exited(await start(row, `.run-assetless/${row.entry}.mjs`));
+        assert.notEqual(exit.code, 0, row.name);
+        assert.match(exit.output, /"code":"leyyo\.core\.di\.records\.missing"/, row.name);
+      }
+      for (const row of ROWS.filter((r) => r.side === 'nest')) {
+        const entries = await readdir(`${apps.folderOf(row.side)}/dist-bundle`);
+        assert.ok(!entries.includes('assets'), row.name);
       }
     },
     TEST_TIMEOUT_MS,

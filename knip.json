@@ -205,9 +205,7 @@
       "entry": ["test/**/*.test.ts"]
     },
     "workspaces/types/leyyo": {
-      "entry": ["src/**/*.ts"],
-      "ignoreDependencies": ["@leyyo/cli"],
-      "ignoreBinaries": ["leyyo"]
+      "entry": ["src/**/*.ts"]
     },
     "workspaces/types/nest": {
       "entry": ["src/*main.ts"]

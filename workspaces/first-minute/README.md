@@ -135,6 +135,7 @@ unless the row says otherwise.
 | The RSS after the waking request and 300 requests stays under 512 MB, plain and bundled (read by `ps` on the machine of the run)               | all three rows                                                 | both rows                                                                    | nvl-t862           |
 | A bundle is one file: after rentals and admin the process has loaded no file of `node_modules`                                                 | all three rows                                                 | both rows                                                                    | nvl-t863           |
 | Without the data files of pdfkit beside the bundle                                                                                             | lazy rows: `/reports` 500, the rest 200; eager: no start       | the same                                                                     | nvl-t864           |
+| Without the `assets` folder of `leyyo-build assets` beside the bundle (since `@leyyo/core` 2.0.29x)                                            | no start in production: `leyyo.core.di.records.missing`        | has no such folder                                                           | nvl-t1112          |
 | A bundle made without `keepNames`                                                                                                              | `@Lazy()` and units: `/ping` 200, every area 500; eager: works | works; its log names the classes as esbuild renamed them (`PingController2`) | nvl-t865, nvl-t866 |
 | A bundle made without a list of `external` packages                                                                                            | builds (the list is empty)                                     | does not build: 9 errors, `Could not resolve "mqtt"` the first               | nvl-t867           |
 | A bundle made without the `createRequire` banner                                                                                               | starts, answers rentals; admin 500                             | stops at its start                                                           | nvl-t868           |
@@ -188,12 +189,22 @@ same on both sides):
 
 To be bundled, each side writes one script and nothing in the application:
 
-| Side   | File                        | Lines | What it holds beyond `bundle`, `platform: 'node'`, `format: 'esm'`                                  |
-| ------ | --------------------------- | ----- | --------------------------------------------------------------------------------------------------- |
-| Leyyo  | `leyyo/commands/bundle.cjs` | 26    | `keepNames: true`; the `createRequire` banner; the data files of pdfkit copied                      |
-| NestJS | `nest/commands/bundle.cjs`  | 36    | `external`: eight optional packages of NestJS; the `createRequire` banner; the data files of pdfkit |
+| Side   | File                        | Lines | What it holds beyond `bundle`, `platform: 'node'`, `format: 'esm'`                                   |
+| ------ | --------------------------- | ----- | ---------------------------------------------------------------------------------------------------- |
+| Leyyo  | `leyyo/commands/bundle.cjs` | 31    | `keepNames: true`; the `createRequire` banner; the data files of pdfkit copied; `leyyo-build assets` |
+| NestJS | `nest/commands/bundle.cjs`  | 36    | `external`: eight optional packages of NestJS; the `createRequire` banner; the data files of pdfkit  |
 
-The split build adds 19 lines on the Leyyo side (45 in all) and 20 on the NestJS side (56): the
+Since `@leyyo/core` 2.0.29x a Leyyo bundle carries one folder more beside it: `assets/`, written by
+`leyyo-build assets` ("Next to a bundle" in the README of `@leyyo/build`), with the records of
+`leyyo gen` (`assets/leyyo/types.json`) and the texts of the packages. The core reads the records
+beside its entry and, in production, does not start without them (`leyyo.core.di.records.missing`,
+nvl-t1112): it wants the cycles of `inject()` and the missing types found at the start, not at the
+first call. Before, a Leyyo bundle started from the one file and the data files of pdfkit, as the
+NestJS one does; so a function package of Leyyo now has one step more, five lines of the script
+(31 against 26). The records are those of `../lazy-curve/leyyo`, whose sources this topic builds:
+the build runs `leyyo gen` there and copies its `src/assets` into `dist/assets`.
+
+The split build adds 19 lines on the Leyyo side (50 in all) and 20 on the NestJS side (56): the
 same options with `splitting`, `outdir` and `chunkNames: '[name]-[hash]'`, which keeps the chunks
 beside the entries, where pdfkit looks for its data files. NestJS needs one option more:
 `inject` of `reflect-metadata`. Split, its decorators run in a chunk before the entry has loaded

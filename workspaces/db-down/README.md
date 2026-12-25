@@ -57,17 +57,17 @@ except the shutdown scenario (nvl-t698), which runs on the default of 5 s.
 
 ## The database down at start
 
-| Row                                       | The process                                                                                                                   | Liveness             | Readiness                               | `GET /about`       | `GET /bikes`       | Test     |
-| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | -------------------- | --------------------------------------- | ------------------ | ------------------ | -------- |
-| NestJS, TypeORM, defaults                 | listens on nothing; 10 tries 3 s apart (27 s), then exit code 1                                                               | connection refused   | connection refused                      | connection refused | connection refused | nvl-t682 |
-| NestJS, `manualInitialization`            | starts                                                                                                                        | 200                  | 503, `Driver not Connected`             | 200                | 500                | nvl-t686 |
-| NestJS, Prisma (extra)                    | starts                                                                                                                        | no route in this row | 503, `Can't reach database server at …` | 200                | 500                | nvl-t700 |
-| Leyyo, defaults                           | starts; `connection left for its first use`                                                                                   | 200 `UP`             | 200 `DEGRADED` from the first probe     | 200                | 503                | nvl-t687 |
-| Leyyo, critical                           | starts                                                                                                                        | 200 `UP`             | 503 `DOWN` from the first probe         | 200                | 503                | nvl-t689 |
-| Leyyo, eager                              | listens on nothing; 6 tries, waits of 0.5 to 1 s, 1 to 2 s, 2 to 4 s, 4 to 8 s and 8 to 16 s (15.5 to 31 s), then exit code 1 | connection refused   | connection refused                      | connection refused | connection refused | nvl-t690 |
-| Leyyo, eager, `CONNECTIONS_START_TRIES=4` | listens on nothing; 4 tries, waits of 0.5 to 1 s, 1 to 2 s and 2 to 4 s (3.5 to 7 s), then exit code 1                        | connection refused   | connection refused                      | connection refused | connection refused | nvl-t690 |
-| Leyyo, eager, `CONNECTIONS_START_TRIES=1` | exit code 1 on the first try                                                                                                  | nothing listens      | nothing listens                         | nothing listens    | nothing listens    | nvl-t690 |
-| Leyyo, optional and eager                 | starts; `connection down` with `required: false`                                                                              | 200 `UP`             | 200 `DEGRADED`                          | 200                | 503                | nvl-t691 |
+| Row                                       | The process                                                                                                       | Liveness             | Readiness                               | `GET /about`       | `GET /bikes`       | Test     |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | -------------------- | --------------------------------------- | ------------------ | ------------------ | -------- |
+| NestJS, TypeORM, defaults                 | listens on nothing; 10 tries 3 s apart (27 s), then exit code 1                                                   | connection refused   | connection refused                      | connection refused | connection refused | nvl-t682 |
+| NestJS, `manualInitialization`            | starts                                                                                                            | 200                  | 503, `Driver not Connected`             | 200                | 500                | nvl-t686 |
+| NestJS, Prisma (extra)                    | starts                                                                                                            | no route in this row | 503, `Can't reach database server at …` | 200                | 500                | nvl-t700 |
+| Leyyo, defaults                           | starts; `connection left for its first use`                                                                       | 200 `UP`             | 200 `DEGRADED` from the first probe     | 200                | 503                | nvl-t687 |
+| Leyyo, critical                           | starts                                                                                                            | 200 `UP`             | 503 `DOWN` from the first probe         | 200                | 503                | nvl-t689 |
+| Leyyo, eager                              | listens on nothing; 9 tries, waits of 0.5 to 1 s, 1 to 2 s, then six of 2 to 4 s (13.5 to 27 s), then exit code 1 | connection refused   | connection refused                      | connection refused | connection refused | nvl-t690 |
+| Leyyo, eager, `CONNECTIONS_START_TRIES=4` | listens on nothing; 4 tries, waits of 0.5 to 1 s, 1 to 2 s and 2 to 4 s (3.5 to 7 s), then exit code 1            | connection refused   | connection refused                      | connection refused | connection refused | nvl-t690 |
+| Leyyo, eager, `CONNECTIONS_START_TRIES=1` | exit code 1 on the first try                                                                                      | nothing listens      | nothing listens                         | nothing listens    | nothing listens    | nvl-t690 |
+| Leyyo, optional and eager                 | starts; `connection down` with `required: false`                                                                  | 200 `UP`             | 200 `DEGRADED`                          | 200                | 503                | nvl-t691 |
 
 The messages:
 
@@ -117,23 +117,30 @@ still fails` at debug, which the default level does not print (one line in the 8
   the same and the log has one `connection down` with `"required":true`. A process that nobody
   probes still opens the connection on its first statement only (seen by hand: no line for 10 s).
 - **Leyyo, eager.** A required connection that opens at start is tried `CONNECTIONS_START_TRIES`
-  times: 6 by default since `@leyyo/core` 2.0.185 (4 in 2.0.183 and 2.0.184, 1 try before). Each
+  times: 9 by default since `@leyyo/core` 2.0.295 (6 from 2.0.185 to 2.0.282, 4 in 2.0.183 and
+  2.0.184, 1 try before). Each
   failed try but the last is a `warn` line of `leyyo.core.Connections`, `a required connection
 did not open at start; it is tried again` with
-  `{"area":"sql","connection":"main","attempt":1,"tries":6,"waitMs":…}` and the error
+  `{"area":"sql","connection":"main","attempt":1,"tries":9,"waitMs":…}` and the error
   `leyyo.sql.SqlUnavailableError` with its `Caused by: Error: connect ECONNREFUSED
-127.0.0.1:{port}`. The waits have a random part: half of a step of 1 s, 2 s, 4 s, 8 s and 16 s
-  up to the whole step, 15.5 to 31 s in all, as the README of `@leyyo/core` says. Since
-  `@leyyo/core` 2.0.195 all six are made (nvl-t690): the tries run inside the bootstrap hook
+127.0.0.1:{port}`. The waits have a random part: half of a step of 1 s, 2 s, then 4 s for each
+  of the other six, up to the whole step, 13.5 to 27 s in all, as the README of `@leyyo/core`
+  says. Since 2.0.295 a step grows no further than `CONNECTIONS_START_MAX_WAIT_MS` (4000 by
+  default), so a database that comes up late is found within 4 s; up to 2.0.282 the steps went
+  on doubling to 8 s and 16 s (6 tries, 15.5 to 31 s). Since
+  `@leyyo/core` 2.0.195 all tries are made (nvl-t690): the tries run inside the bootstrap hook
   `SqlHost.connect`, a lifecycle hook has 10 s (`hookTimeoutMs`), and each wait between two tries
-  now extends that limit. Five `warn` lines, each wait inside its range, then the sixth failure is
+  now extends that limit. Eight `warn` lines, each wait inside its range, then the ninth failure is
   one line `application start failed` (its `durationMs` is the waits and less than 2 s more) with
   `leyyo.core.LifecycleHookError`, `bootstrap hook SqlHost.connect failed`, whose causes are
   `leyyo.sql.SqlUnavailableError` and `Error: connect ECONNREFUSED 127.0.0.1:{port}`, and exit
-  code 1; no `LifecycleTimeoutError`. One run by hand: waits of 724, 1109, 3971, 4480 and
-  15733 ms, `durationMs` 26054, exit after 26.2 s. The server attaches after the connection, so
-  there is no port for a probe during that time (asserted after the second and after the fifth
-  failed try), as on the TypeORM row. Only the number of tries is a setting; the waits are not.
+  code 1; no `LifecycleTimeoutError`. One run of the suite on 2.0.295: waits of 767, 1757, 3273,
+  2309, 3474, 3664, 2572 and 2341 ms, `durationMs` 20210. The server attaches after the
+  connection, so there is no port for a probe during that time (asserted after the second and
+  after the eighth failed try), as on the TypeORM row. The number of tries and the longest wait
+  are settings (`CONNECTIONS_START_TRIES`, `CONNECTIONS_START_MAX_WAIT_MS`); up to 2.0.282 only
+  the number was. (Up to 2.0.282, one run by hand: waits of 724, 1109, 3971, 4480 and 15733 ms,
+  `durationMs` 26054.)
   In 2.0.185 to 2.0.194 the hook's 10 s ended the start after 4 or 5 tries with a
   `LifecycleTimeoutError` that named no database.
 - **Leyyo, eager, `CONNECTIONS_START_TRIES=4`.** Three `warn`
@@ -151,16 +158,16 @@ failed` with the same error and one `Caused by: Error: connect ECONNREFUSED`, `d
 
 ## The database comes up
 
-| Row                            | Without a restart                                                                                                                                                                                                                                                                                                                                                                | Test     |
-| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| NestJS, TypeORM                | only while the module still retries (run with `retryDelay: 500`): the same process starts to listen, `/health` 200                                                                                                                                                                                                                                                               | nvl-t684 |
-| NestJS, TypeORM, after exit 1  | no process is left: the restart policy starts a new one                                                                                                                                                                                                                                                                                                                          | nvl-t682 |
-| NestJS, `manualInitialization` | no: `/health` stays 503 and `/bikes` 500 for the 8 s the test watches; nobody calls `DataSource.initialize()`                                                                                                                                                                                                                                                                    | nvl-t686 |
-| NestJS, Prisma (extra)         | yes: the next `/health` is 200 and `/bikes` answers                                                                                                                                                                                                                                                                                                                              | nvl-t700 |
-| Leyyo, eager                   | only while the start still tries, 15.5 to 31 s with the default: opened after the second failed try, the third try connects, the same process starts to listen, `/infra/ready` 200 `UP`, `/bikes` answers; opened at the fifth failed try, the sixth try finds it after the fifth wait (8 to 16 s) and the process starts; after exit code 1 the restart policy starts a new one | nvl-t690 |
-| Leyyo, defaults                | yes: `DEGRADED` while the database is down; once it is up the connection is opened in the background (`connection back`) and readiness turns `UP` with no statement (since `@leyyo/core` 2.0.163)                                                                                                                                                                                | nvl-t688 |
-| Leyyo, critical                | yes: 503 `DOWN` from the first probe while the database is down; once it is up readiness turns 200 `UP` with no statement ever sent (since `@leyyo/core` 2.0.185; after a failed statement since 2.0.163)                                                                                                                                                                        | nvl-t689 |
-| Leyyo, optional and eager      | yes: the connection is opened again in the background (`connection back`), readiness turns `UP` with no statement                                                                                                                                                                                                                                                                | nvl-t691 |
+| Row                            | Without a restart                                                                                                                                                                                                                                                                                                                                                                                                      | Test     |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| NestJS, TypeORM                | only while the module still retries (run with `retryDelay: 500`): the same process starts to listen, `/health` 200                                                                                                                                                                                                                                                                                                     | nvl-t684 |
+| NestJS, TypeORM, after exit 1  | no process is left: the restart policy starts a new one                                                                                                                                                                                                                                                                                                                                                                | nvl-t682 |
+| NestJS, `manualInitialization` | no: `/health` stays 503 and `/bikes` 500 for the 8 s the test watches; nobody calls `DataSource.initialize()`                                                                                                                                                                                                                                                                                                          | nvl-t686 |
+| NestJS, Prisma (extra)         | yes: the next `/health` is 200 and `/bikes` answers                                                                                                                                                                                                                                                                                                                                                                    | nvl-t700 |
+| Leyyo, eager                   | only while the start still tries, 13.5 to 27 s with the default: opened after the second failed try, the third try connects, the same process starts to listen, `/infra/ready` 200 `UP`, `/bikes` answers; opened at the fifth failed try, the sixth try finds it after the fifth wait (2 to 4 s; 8 to 16 s up to `@leyyo/core` 2.0.282) and the process starts; after exit code 1 the restart policy starts a new one | nvl-t690 |
+| Leyyo, defaults                | yes: `DEGRADED` while the database is down; once it is up the connection is opened in the background (`connection back`) and readiness turns `UP` with no statement (since `@leyyo/core` 2.0.163)                                                                                                                                                                                                                      | nvl-t688 |
+| Leyyo, critical                | yes: 503 `DOWN` from the first probe while the database is down; once it is up readiness turns 200 `UP` with no statement ever sent (since `@leyyo/core` 2.0.185; after a failed statement since 2.0.163)                                                                                                                                                                                                              | nvl-t689 |
+| Leyyo, optional and eager      | yes: the connection is opened again in the background (`connection back`), readiness turns `UP` with no statement                                                                                                                                                                                                                                                                                                      | nvl-t691 |
 
 **The Leyyo rows that changed** are "defaults" and "critical" (nvl-t688, nvl-t689). Up to
 `@leyyo/core` 2.0.162, when the first open of a required connection had failed, its health check
@@ -177,11 +184,12 @@ sends one first). The background tries start with the failed health check, so a 
 probes still opens the connection on its next statement only.
 
 **The eager row and its last wait** (nvl-t690). The test opens the database at the fifth failed
-try of a start with the default 6 tries. Nothing looks at the database between two tries: the
-sixth try comes after the fifth wait, 8 to 16 s later, opens the connection and the process
-starts to listen, every time (asserted: not sooner than a second before that wait ends, and
-within 2 s after it). One run by hand: the database up 12.6 s into the start, the fifth wait
-14853 ms, `http server listening` at 27.5 s, `/infra/ready` 200 `UP`. In `@leyyo/core` 2.0.185
+try of a start with the default 9 tries. Nothing looks at the database between two tries: the
+sixth try comes after the fifth wait, 2 to 4 s later (since `@leyyo/core` 2.0.295; 8 to 16 s up to
+2.0.282, of 6 tries), opens the connection and the process starts to listen, every time
+(asserted: not sooner than a second before that wait ends, and within 2 s after it). Up to
+2.0.282, one run by hand: the database up 12.6 s into the start, the fifth wait 14853 ms,
+`http server listening` at 27.5 s, `/infra/ready` 200 `UP`. In `@leyyo/core` 2.0.185
 to 2.0.194 the 10 s of the bootstrap hook ended such a start with exit code 1 while the database
 was up.
 
@@ -289,20 +297,23 @@ Leyyo its driver package registers the check.
 - **Equal in length, each ahead on one part: waiting for a database that is late.** Both retry
   at start and start in the same process when the database comes up during the tries (nvl-t684,
   nvl-t690). `TypeOrmModule` tries 10 times 3 s apart, 27 s (nvl-t682); Leyyo's eager connection
-  6 times with waits that double, 15.5 to 31 s (nvl-t690, all six made since `@leyyo/core`
-  2.0.195). The length is alike: a database that is 12 s late starts both. NestJS is ahead late
-  in the wait: a try every 3 s to the end, so a database that comes up is found 3 s later at
-  most, and its 27 s are the same on every start; Leyyo's last two waits are 4 to 8 s and 8 to
-  16 s, so a database up at the fifth failed try waits up to 16 s for the sixth (nvl-t690), and
-  a database that is 20 s late starts the NestJS process always and the Leyyo one only when its
-  waits add up to more. Leyyo is ahead early: 4 tries in its first 3.5 to 7 s where NestJS makes
-  2 or 3, so a database that is half a second late is found by the second try, 0.5 to 1 s into
-  the start, where NestJS finds it at 3 s. NestJS is ahead on
-  the settings: the number of tries and the delay (`retryAttempts`, `retryDelay`, nvl-t683);
-  Leyyo sets the number only (`CONNECTIONS_START_TRIES`). Both end with the refused connection
-  in the last error. The cost of the wait is alike too: 27 s without a port on NestJS, 15.5 to
-  31 s on Leyyo. NestJS was ahead outright up to 2.0.182 (one try) and in 2.0.185 to 2.0.194,
-  where the 10 s limit of the bootstrap hook ended the start after 4 or 5 tries.
+  9 times with waits that double up to 4 s, 13.5 to 27 s (nvl-t690, all made since `@leyyo/core`
+  2.0.195; 9 tries with waits of at most 4 s since 2.0.295). The length is alike: a database
+  that is 12 s late starts both. NestJS is a little ahead late in the wait: a try every 3 s to
+  the end, so a database that comes up is found 3 s later at most, and its 27 s are the same on
+  every start; Leyyo's waits from the third on are 2 to 4 s, so a database up at a late failed
+  try is found within 4 s (nvl-t690), and a database that is 20 s late starts the NestJS process
+  always and the Leyyo one only when its waits add up to more. Up to 2.0.282 Leyyo's last two
+  waits were 4 to 8 s and 8 to 16 s, and a database up at the fifth failed try waited up to 16 s
+  for the sixth: since 2.0.295 that gap is closed down to 4 s against 3 s. Leyyo is ahead early:
+  4 tries in its first 3.5 to 7 s where NestJS makes 2 or 3, so a database that is half a second
+  late is found by the second try, 0.5 to 1 s into the start, where NestJS finds it at 3 s.
+  On the settings both have two now: NestJS the number of tries and the delay (`retryAttempts`,
+  `retryDelay`, nvl-t683), Leyyo the number and the longest wait (`CONNECTIONS_START_TRIES`,
+  `CONNECTIONS_START_MAX_WAIT_MS`, since 2.0.295; the number only before). Both end with the
+  refused connection in the last error. The cost of the wait is alike too: 27 s without a port on
+  NestJS, 13.5 to 27 s on Leyyo. NestJS was ahead outright up to 2.0.182 (one try) and in 2.0.185
+  to 2.0.194, where the 10 s limit of the bootstrap hook ended the start after 4 or 5 tries.
 - **Ahead: a wrong setup shows at start.** The TypeORM row does not listen before it has
   connected (nvl-t682); Leyyo's default row starts, and finds a database it cannot reach on its
   first readiness probe (a `warn` line and `DEGRADED`, nvl-t687; on its first request up to
@@ -324,7 +335,7 @@ Leyyo its driver package registers the check.
 
 Where Leyyo is ahead: the process comes up without its database with no code (nvl-t687, nvl-t691)
 where the TypeORM row has no listener for 27 s and then exits (nvl-t682), as Leyyo's eager row
-has none for its 15.5 to 31 s (nvl-t690); liveness answers during that time on the rows that start; a database that is down is a 503 named `leyyo.core.ServiceUnavailableError` to the caller, not a
+has none for its 13.5 to 27 s (nvl-t690); liveness answers during that time on the rows that start; a database that is down is a 503 named `leyyo.core.ServiceUnavailableError` to the caller, not a
 500 (nvl-t687, nvl-t693); the probe's
 answer names no host (nvl-t693); and health is one import against 37 lines.
 
@@ -346,16 +357,18 @@ answer names no host (nvl-t693); and health is one import against 37 lines.
 4. **Fixed in `@leyyo/core` 2.0.183: an eager connection is tried again at start**
    (`CONNECTIONS_START_TRIES`, nvl-t690), and a database that comes up during the tries lets the
    start go on. Up to 2.0.182 one refused connection was exit code 1; `CONNECTIONS_START_TRIES=1`
-   still gives that. What is left: the waits between the tries are not a setting.
+   still gives that. Since 2.0.295 the longest wait between the tries is a setting too
+   (`CONNECTIONS_START_MAX_WAIT_MS`, 4000 by default); up to 2.0.282 the waits were not.
 5. **Fixed in `@leyyo/core` 2.0.165: the 503 of a database that is down is named
    `leyyo.core.ServiceUnavailableError`, "Service unavailable"** (nvl-t687, nvl-t693, nvl-t698,
    nvl-t699), also under `DEPLOY_ENV=development` (seen by hand). Up to 2.0.164 it was
    `leyyo.core.InternalError`, "Internal error": the status told the caller, the body did not.
    The body still does not say which dependency is down; `leyyo.sql.SqlUnavailableError` is in the
    log only.
-6. **Fixed in `@leyyo/core` 2.0.195: the default 6 start tries are all made** (nvl-t690). Each
+6. **Fixed in `@leyyo/core` 2.0.195: the default start tries are all made** (nvl-t690; 6 then,
+   9 since 2.0.295). Each
    wait between two tries extends the time limit of the bootstrap hook, so the start takes its
-   15.5 to 31 s, a database that comes up during a late wait is found by the next try, and a
+   13.5 to 27 s (15.5 to 31 s up to 2.0.282), a database that comes up during a late wait is found by the next try, and a
    failed start is a `LifecycleHookError` with the refused connection in its causes. In 2.0.185
    to 2.0.194 the 10 s of the hook ended the start after 4 or 5 tries with
    `leyyo.core.LifecycleTimeoutError`, `bootstrap hook SqlHost.connect did not finish within

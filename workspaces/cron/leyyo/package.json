@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-cron-leyyo",
-  "version": "1.0.7",
+  "version": "1.0.8",
   "private": true,
   "description": "Cron jobs: the Leyyo application of the topic",
   "keywords": [
@@ -30,7 +30,7 @@
     "node": ">=24"
   },
   "scripts": {
-    "build": "rimraf dist && tsc -p tsconfig.build.json && node -e \"const fs=require('node:fs');fs.existsSync('src/assets')&&fs.cpSync('src/assets','dist/assets',{recursive:true})\" && leyyo-build manifest",
+    "build": "leyyo gen && rimraf dist && tsc -p tsconfig.build.json && node -e \"const fs=require('node:fs');fs.existsSync('src/assets')&&fs.cpSync('src/assets','dist/assets',{recursive:true})\" && leyyo-build manifest",
     "clean": "rimraf dist",
     "start": "node --env-file-if-exists=.env dist/main.js",
     "x:type": "tsc --noEmit"
@@ -50,5 +50,8 @@
     "@leyyo/server-node": "^2.0.8",
     "@leyyo/sql": "^2.0.24",
     "@leyyo/sql-postgres": "^2.0.14"
+  },
+  "devDependencies": {
+    "@leyyo/cli-runner": "^2.0.104"
   }
 }

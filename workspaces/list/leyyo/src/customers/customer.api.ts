@@ -1,4 +1,4 @@
-import { BadRequestError, Fqn, Input, Output } from '@leyyo/core';
+import { Fqn, Input, Output } from '@leyyo/core';
 import {
   contract,
   Get,
@@ -8,7 +8,6 @@ import {
   PageQuery,
   Post,
   Status,
-  Throws,
 } from '@leyyo/common-http';
 import { FQN } from '../shop/namespace.ts';
 import { CustomerDto } from './customer.dto.ts';
@@ -27,13 +26,13 @@ export class CustomerApi {
 
   /**
    * A page of the customers that match a filter. The fields: `givenName`, `address.city`,
-   * `address.country`, `points`, `isMember` and `joinedAt` (ISO 8601).
+   * `address.country`, `points`, `isMember` and `joinedAt` (ISO 8601). A field, an operator or
+   * values the list does not take are a 422, as a body of a wrong shape is.
    */
   @Post('/filter')
   @Input(HttpFilterRequest)
   @Output(HttpList.type(CustomerDto))
   @Status(200)
-  @Throws(BadRequestError)
   filter(input: HttpFilterRequest): Promise<HttpList<CustomerDto>> {
     return contract(input);
   }

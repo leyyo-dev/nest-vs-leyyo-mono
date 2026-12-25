@@ -62,37 +62,42 @@ describe('five mistakes at once', () => {
   );
 
   test(
-    '[nvl-t124] fix what was reported and start again: Leyyo runs at the fourth start with all five reported (1, 3, 1); NestJS runs at the third with four reported (3, 1) and the conflict still in it',
+    '[nvl-t124] fix what was reported and start again: Leyyo runs at the third start with all five reported (1, 4: the keys and the service in one error); NestJS runs at the third with four reported (3, 1) and the conflict still in it',
     async () => {
       const requests = [get('/bikes/city-e')];
-      // Leyyo: the conflict, then the three keys in one error, then the service.
+      // Leyyo: the conflict, then the three keys and the service in one error. Since
+      // `@leyyo/core` 2.0.295 the start runs the class checks after a config that does not load
+      // and reports both in one StartCheckError; on 2.0.216 the service took a start of its own.
       const leyyo = [
         await runOf('leyyo', 'many.naive.main', { env: WRONG_ENV }),
         await runOf('leyyo', 'many.fixed-conflict.main', { env: WRONG_ENV }),
-        await runOf('leyyo', 'many.fixed-conflict.main', { env: RIGHT_ENV }),
         await runOf('leyyo', 'many.fixed.main', { env: RIGHT_ENV, requests }),
       ];
       assert.deepEqual(leyyo.map(reportedBy), [
         ['conflict'],
-        ['currency', 'maxItems', 'stockPort'],
-        ['provider'],
+        ['currency', 'maxItems', 'stockPort', 'provider'],
         [],
       ]);
-      const config = loggedErrorOf(leyyo[1]?.output ?? '', 'application start failed');
-      assert.equal(config?.params['count'], 3);
+      const failed = loggedErrorOf(leyyo[1]?.output ?? '', 'application start failed');
+      assert.equal(failed?.name, 'leyyo.core.StartCheckError');
+      assert.equal(failed.message, 'The start found 2 problems');
+      const [config, provider] = failed.items ?? [];
+      assert.equal(config?.name, 'leyyo.core.ConfigLoadError');
+      assert.equal(config.params['count'], 3);
       assert.equal(
         config.params['fix'],
         'Correct these keys (environment, .env or the config files); the fix of each says whether it may be left unset:\nSHOP_CURRENCY: Expected leyyo.core.PlainText at $.currency, got undefined\nSHOP_MAX_ITEMS: Expected leyyo.core.Integer at $.maxItems, got string\nSHOP_STOCK_PORT: Must be a port number (1-65535)',
       );
+      assert.equal(provider?.code, 'leyyo.core.di.no-provider');
       assert.equal(
-        loggedErrorOf(leyyo[2]?.output ?? '', 'application start failed')?.code,
-        'leyyo.core.di.no-provider',
+        provider.message,
+        'No provider for StockService, required by the @Inject accessor ShopController._stock',
       );
       assert.deepEqual(
         leyyo.map((run) => run.isListening),
-        [false, false, false, true],
+        [false, false, true],
       );
-      assert.deepEqual(leyyo[3]?.replies, [{ status: 200, body: BIKE }]);
+      assert.deepEqual(leyyo[2]?.replies, [{ status: 200, body: BIKE }]);
 
       // NestJS: the three keys in one error, then the service; then it runs.
       const nest = [

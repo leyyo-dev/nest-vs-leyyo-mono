@@ -849,7 +849,13 @@ describe.skipIf(HOST === undefined)('signup-email', () => {
         assert.ok(rounds.length > 0, row);
         for (const line of rounds) {
           assert.equal(line['level'], 'warn', row);
-          assert.equal(line['message'], 'outbox round failed', row);
+          // The wording of @leyyo/outbox since the relay tells an unavailable target apart: its
+          // messages wait uncounted (before: `outbox round failed`).
+          assert.equal(
+            line['message'],
+            'an outbox target is unavailable; its messages wait uncounted',
+            row,
+          );
           assert.equal(
             (line['error'] as { name: string }).name,
             'leyyo.queue.QueueUnavailableError',

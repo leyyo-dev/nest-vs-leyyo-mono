@@ -94,14 +94,23 @@ export const cutOf = (reply: ShopReply): string => {
   );
 };
 
-/** The status and the message of an error answer: `message` of NestJS, `name` and `params` of Leyyo. */
+/**
+ * The status and the message of an error answer: `message` of NestJS, `name` and `params` of Leyyo,
+ * and for a Leyyo `ValidationError` the name and the path of each of its `items`.
+ */
 export const errorOf = (reply: ShopReply): string => {
   const body = objectOf(reply.body);
+  const items = Array.isArray(body['items'])
+    ? (body['items'] as unknown[]).map((i) => {
+        const item = objectOf(i);
+        return `${String(item['name'])} ${String(objectOf(item['params'])['path'])}`;
+      })
+    : [];
   const said =
     'name' in body
       ? `${String(body['name'])} ${JSON.stringify(body['params'])}`
       : JSON.stringify(body['message']);
-  return `${String(reply.status)} ${said}`;
+  return `${String(reply.status)} ${said}${items.length > 0 ? ` [${items.join(', ')}]` : ''}`;
 };
 
 /** The `Link` header of `GET /customers` with a query string; an empty text without one. */

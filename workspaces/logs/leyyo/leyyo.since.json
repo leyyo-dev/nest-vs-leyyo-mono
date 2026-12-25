@@ -10,6 +10,8 @@
   "velo.shop.OrderPlaced.orderId": "2.0.0",
   "velo.shop.OrderPlaced.quantity": "2.0.0",
   "velo.shop.OrderPlaced.sku": "2.0.0",
+  "velo.shop.OrderProducer": "2.0.0",
+  "velo.shop.OrderProducer.placed": "2.0.0",
   "velo.shop.OutOfStockError": "2.0.0",
   "velo.shop.Placed": "2.0.0",
   "velo.shop.Placed.orderId": "2.0.0",

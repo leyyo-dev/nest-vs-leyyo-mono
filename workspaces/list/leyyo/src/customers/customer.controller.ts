@@ -34,7 +34,7 @@ export class CustomerController extends CustomerApi {
     return Promise.resolve(httpListFilter.page(this._customers, input));
   }
 
-  /** `filter` of `CustomerApi`; `BadRequestError` for a field, an operator or values it does not take. */
+  /** `filter` of `CustomerApi`; `ValidationError` (422) for a field, an operator or values it does not take. */
   override filter(input: HttpFilterRequest): Promise<HttpList<CustomerRecord>> {
     return Promise.try(() =>
       httpListFilter.page(httpListFilter.apply(this._customers, input, CUSTOMER_FIELDS), input),

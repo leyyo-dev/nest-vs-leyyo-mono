@@ -23,6 +23,12 @@ Tested (2026-12-03): Node.js 26.12.1, TypeScript 6.0.3; `@nestjs/core`, `@nestjs
 2.0.25, `@leyyo/grpc` 2.0.44 with `@leyyo/grpc-grpcjs` 2.0.19, `@leyyo/security` 2.0.31. The
 suite calls with `fetch`, ws 8.23.0 and `@grpc/grpc-js`.
 
+Run again (2026-12-25) on `@leyyo/core` 2.0.295, `@leyyo/caller-limit` 2.0.27, `@leyyo/caller-ip`
+2.0.18, `@leyyo/caller` 2.0.19, `@leyyo/server` 2.0.153 on `@leyyo/server-node` 2.0.43,
+`@leyyo/graphql` 2.0.55 with `@leyyo/graphql-http` 2.0.34, `@leyyo/websocket` 2.0.57 with
+`@leyyo/websocket-ws` 2.0.34, `@leyyo/grpc` 2.0.61 with `@leyyo/grpc-grpcjs` 2.0.21 and
+`@leyyo/security` 2.0.55: one row changed, the headers of the refused GraphQL call (nvl-t323).
+
 ## What each side writes
 
 | Row                             | Entry point              | The limit                                                                                                                                                                                                                                                                                   |
@@ -56,12 +62,12 @@ Six calls from one address, a new process per scenario.
 
 ### What tells the caller the limit and when to come back
 
-| Transport | Leyyo                                                                                                                                                        | NestJS                                                                                                                                 | Test     |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| HTTP      | every answer: `RateLimit-Policy: "app";q=5;w=10` and `RateLimit: "app";a=4;w=10` (the IETF draft's fields); the refused one also `Retry-After: 10` and `a=0` | allowed answers: `X-RateLimit-Limit: 5`, `X-RateLimit-Remaining: 4`, `X-RateLimit-Reset: 10`; the refused one: `Retry-After: 10` alone | nvl-t322 |
-| GraphQL   | **no header**, on allowed answers and on the refused one; the refused one has `retryAfterSeconds` in `extensions.params`                                     | the same headers as over HTTP, `Retry-After: 10` on the refused answer; nothing in the body                                            | nvl-t323 |
-| WebSocket | `params.retryAfterSeconds` in the error frame; nothing on the allowed frames                                                                                 | nothing: `Internal server error` names neither the limit nor a time                                                                    | nvl-t324 |
-| gRPC      | `retryAfterSeconds` in the `ErrorInfo` of `grpc-status-details-bin`; no metadata of its own for the limit                                                    | –                                                                                                                                      | nvl-t325 |
+| Transport | Leyyo                                                                                                                                                                                                     | NestJS                                                                                                                                 | Test     |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| HTTP      | every answer: `RateLimit-Policy: "app";q=5;w=10` and `RateLimit: "app";a=4;w=10` (the IETF draft's fields); the refused one also `Retry-After: 10` and `a=0`                                              | allowed answers: `X-RateLimit-Limit: 5`, `X-RateLimit-Remaining: 4`, `X-RateLimit-Reset: 10`; the refused one: `Retry-After: 10` alone | nvl-t322 |
+| GraphQL   | no header on allowed answers; the refused one (since `@leyyo/graphql-http` 2.0.34): `Retry-After: 10`, `RateLimit: "app";a=0;w=10` and `RateLimit-Policy`, and `retryAfterSeconds` in `extensions.params` | the same headers as over HTTP, `Retry-After: 10` on the refused answer; nothing in the body                                            | nvl-t323 |
+| WebSocket | `params.retryAfterSeconds` in the error frame; nothing on the allowed frames                                                                                                                              | nothing: `Internal server error` names neither the limit nor a time                                                                    | nvl-t324 |
+| gRPC      | `retryAfterSeconds` in the `ErrorInfo` of `grpc-status-details-bin`; no metadata of its own for the limit                                                                                                 | –                                                                                                                                      | nvl-t325 |
 
 The bodies, as answered.
 
@@ -178,9 +184,11 @@ files, 161 lines for `main` (5 shared, 52; 7 of the variant, 109) plus the hand-
 
 ## Where NestJS is ahead or equal
 
-- **Ahead: headers on GraphQL.** The throttler sends `X-RateLimit-*` on allowed GraphQL answers
-  and `Retry-After` on the refused one; Leyyo sends no header on GraphQL at all, only
-  `retryAfterSeconds` inside the error (nvl-t323).
+- **Ahead: headers on allowed GraphQL answers.** The throttler sends `X-RateLimit-*` on allowed
+  GraphQL answers; Leyyo sends none there. On the refused one both send `Retry-After: 10`; since
+  `@leyyo/graphql-http` 2.0.34 (with `@leyyo/core` 2.0.295) Leyyo also sends `RateLimit` and
+  `RateLimit-Policy` there, and `retryAfterSeconds` inside the error (nvl-t323). Before, Leyyo
+  sent no header on GraphQL at all.
 - **Equal: HTTP.** Both refuse call 6 with 429 and `Retry-After: 10`, and both tell the caller
   the quota on the allowed answers (nvl-t322). The field names differ: Leyyo the IETF draft's
   `RateLimit` and `RateLimit-Policy`, NestJS the older `X-RateLimit-*`. Leyyo also sends them on
@@ -198,11 +206,12 @@ files, 161 lines for `main` (5 shared, 52; 7 of the variant, 109) plus the hand-
 
 ## Findings on the Leyyo side
 
-- **No rate limit header on GraphQL** (nvl-t323, nvl-t328). `@leyyo/caller-limit` says "every
-  counted answer carries the standard headers" and that "outside HTTP the error carries
-  `retryAfterSeconds`"; GraphQL over HTTP is treated as outside HTTP: an allowed answer has no
-  `RateLimit` or `RateLimit-Policy`, and the 429 of the limit of every call has no `Retry-After`,
-  although it is an HTTP 429. A generic HTTP client that backs off on `Retry-After` gets nothing.
+- **No rate limit header on allowed GraphQL answers** (nvl-t323, nvl-t328). `@leyyo/caller-limit`
+  says "every counted answer carries the standard headers"; an allowed GraphQL answer still has no
+  `RateLimit` or `RateLimit-Policy`. Since `@leyyo/graphql-http` 2.0.34 the 429 of the limit of
+  every call carries the headers of the error (`errorHeaders` of `@leyyo/core`): `Retry-After`,
+  `RateLimit` with `a=0` and `RateLimit-Policy`, so a generic HTTP client that backs off on
+  `Retry-After` now finds it; before, that 429 had no header.
 - **Two answers for the same refusal on GraphQL**: HTTP 429 with the limit of every call, HTTP 200
   with `data: { stock: null }` with `@RateLimit` on the resolver (nvl-t323, nvl-t328).
 - **The reason phrase of the status line is the error's name**: `HTTP/1.1 429
