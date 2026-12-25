@@ -7,5 +7,10 @@ export class StockUnavailableError extends Error {
   ) {
     super('The stock store is unavailable', options);
     this.name = 'StockUnavailableError';
+    // `SHOP_ERROR_FLAT=true`: the params also as own fields of the error, the form the JSON
+    // logger of NestJS writes (it keeps the primitive own properties, as it keeps `code`).
+    if (process.env['SHOP_ERROR_FLAT'] === 'true') {
+      Object.assign(this, params);
+    }
   }
 }

@@ -7,5 +7,10 @@ export class CheckoutFailedError extends Error {
   ) {
     super('Checkout failed', options);
     this.name = 'CheckoutFailedError';
+    // `SHOP_ERROR_FLAT=true`: the params also as own fields of the error, the form the JSON
+    // logger of NestJS writes (it keeps the primitive own properties, as it keeps `code`).
+    if (process.env['SHOP_ERROR_FLAT'] === 'true') {
+      Object.assign(this, params);
+    }
   }
 }

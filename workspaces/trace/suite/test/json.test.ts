@@ -91,3 +91,23 @@ describe('a 500 in production, the JSON logger of NestJS', () => {
     assert.equal(bare.includes('ECONNREFUSED'), false);
   });
 });
+
+describe('the JSON logger of NestJS, the params of the errors as their own fields', () => {
+  let flat: Trace;
+
+  beforeAll(async () => {
+    flat = await traceOf('nest', 'main', { SHOP_LOG_JSON: 'true', SHOP_ERROR_FLAT: 'true' });
+  }, TEST_TIMEOUT_MS);
+
+  test('[nvl-t1130] errors that keep their params as own fields: the JSON line has the primitive ones at both levels (the order id, the sku, the quantity, and the notify email in clear), but not the customer object, which holds the other email', () => {
+    const failure = jsonLinesOf(flat.step('given').log)[1] ?? {};
+    const chain = chainOf(failure['error']);
+    assert.equal(chain[0]?.['orderId'], 'o-1001');
+    assert.equal(chain[0]['notify'], NOTIFY);
+    assert.equal('customer' in chain[0], false);
+    assert.equal('params' in chain[0], false);
+    assert.equal(chain[1]?.['sku'], 'bike-7');
+    assert.equal(chain[1]['quantity'], 1);
+    assert.equal(flat.run.output.includes(EMAIL), false);
+  });
+});
