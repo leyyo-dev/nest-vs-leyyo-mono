@@ -6,11 +6,14 @@
 // Usage:
 //   node commands/scoreboard.cjs            the checks; exits 1 when one fails
 //   node commands/scoreboard.cjs --report   also one line per row: the date and the core version
-//                                           of the topic README's last run, and the NestJS row
+//                                           of the topic README's last run, the row's Tested and
+//                                           its NestJS row
 //                                           (`-` is the row written as NestJS documents it)
 //
 // The checks:
-//   - every row has the nine columns; the id is unique and lowercase kebab-case;
+//   - every row has the eleven columns; the id is unique and lowercase kebab-case;
+//   - `NestJS kind` is documented, community or both, as the codes of `NestJS row` say (COMMUNITY,
+//     BOTH below), and `Tested` is `YYYY-MM-DD, core X.Y.Z` or `-`;
 //   - the topic is a folder of `workspaces/`;
 //   - `Ahead` is leyyo, nest or equal, `Margin` is -, slight, clear or large, and `-` exactly
 //     when `Ahead` is equal;
@@ -37,7 +40,20 @@ if (start < 0 || end < start) {
   process.exit(1);
 }
 
-const COLUMNS = ['Id', 'Topic', 'Criterion', 'Leyyo row', 'NestJS row', 'Ahead', 'Margin', 'Figure', 'Tests'];
+const COLUMNS = ['Id', 'Topic', 'Criterion', 'Leyyo row', 'NestJS row', 'NestJS kind', 'Ahead', 'Margin', 'Figure', 'Tests', 'Tested'];
+const KINDS = new Set(['documented', 'community', 'both']);
+/** The NestJS rows that are community packages (a trailing `*` takes every code it starts). */
+const COMMUNITY = ['nest-paginate', 'nest-tus', 'nest-pino*', 'nest-typia', 'nestia', 'nest-willsoto*', 'nest-nestjs-i18n', 'nest-cls', 'nest-audit-package', 'nest-dataui-crud', 'nest-mikroorm-filter', 'nest-axios-retry', 'nest-opossum', 'nest-typed-config', 'nest-pgboss', 'nest-piscina'];
+/** NestJS rows that are a documented setup and a community package at once. */
+const BOTH = new Set(['nest-equipped']);
+const isCommunity = (code) => COMMUNITY.some((c) => (c.endsWith('*') ? code.startsWith(c.slice(0, -1)) : code === c));
+/** The kind a NestJS row column says: documented, community, or both. */
+const kindOf = (nestRow) => {
+  const codes = nestRow.split(',').map((c) => c.trim()).filter((c) => c !== '' && c !== '-');
+  if (codes.some((c) => BOTH.has(c))) return 'both';
+  const community = codes.filter(isCommunity).length;
+  return community === 0 ? 'documented' : community === codes.length ? 'community' : 'both';
+};
 const AHEAD = new Set(['leyyo', 'nest', 'equal']);
 const MARGIN = new Set(['-', 'slight', 'clear', 'large']);
 
@@ -122,13 +138,20 @@ for (const { line, cells } of rows) {
     errors.push(`${where}: ${String(cells.length)} columns, not ${String(COLUMNS.length)}`);
     continue;
   }
-  const [id, topic, criterion, leyyoRow, nestRow, ahead, margin, figure, tests] = cells;
+  const [id, topic, criterion, leyyoRow, nestRow, kind, ahead, margin, figure, tests, tested] = cells;
   const named = `${where} (${id})`;
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(id)) errors.push(`${named}: the id is not lowercase kebab-case`);
   if (ids.has(id)) errors.push(`${named}: the id is also row ${String(ids.get(id))}`);
   ids.set(id, line);
   if (!topics.includes(topic)) errors.push(`${named}: no topic workspaces/${topic}`);
   scored.add(topic);
+  if (!KINDS.has(kind)) errors.push(`${named}: NestJS kind "${kind}" is not documented, community or both`);
+  else if (kind !== kindOf(nestRow)) {
+    errors.push(`${named}: NestJS kind "${kind}", but the NestJS row "${nestRow}" is ${kindOf(nestRow)}`);
+  }
+  if (tested !== '-' && !/^\d{4}-\d{2}-\d{2}, core \d+\.\d+\.\d+$/.test(tested)) {
+    errors.push(`${named}: Tested "${tested}" is not "YYYY-MM-DD, core X.Y.Z" or -`);
+  }
   if (!AHEAD.has(ahead)) errors.push(`${named}: Ahead "${ahead}" is not leyyo, nest or equal`);
   if (!MARGIN.has(margin)) errors.push(`${named}: Margin "${margin}" is not -, slight, clear or large`);
   if ((ahead === 'equal') !== (margin === '-')) {
@@ -173,7 +196,7 @@ if (isReport) {
   for (const { cells } of rows) {
     if (cells.length !== COLUMNS.length) continue;
     const [date, core] = testedOf(cells[1]);
-    console.log(`${cells[0]}\t${date}\tcore ${core}\tnest ${cells[4] === '-' ? 'as documented' : cells[4]}`);
+    console.log(`${cells[0]}\t${date}\tcore ${core}\ttested ${cells[10]}\tnest ${cells[4] === '-' ? 'as documented' : cells[4]}`);
   }
 }
 
