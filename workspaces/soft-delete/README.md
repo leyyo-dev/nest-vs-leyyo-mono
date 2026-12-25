@@ -319,8 +319,8 @@ security provider and its import, which the row no longer needs to start (nvl-t6
 
 ## Not measured
 
-- **The purge of old trash.** `EntityWorker` removes trashed records after
-  `TrashSettings.retentionDays` (30) or the entity's `trashRetentionDays`; TypeORM has nothing of
+- **The purge of old trash.** `EntityWorker` removes trashed records once they waited
+  `TrashSettings.retentionMs` (5 minutes) or the entity's `trashRetentionMs`; TypeORM has nothing of
   the kind, a team writes a cron job with `delete({ deletedAt: LessThan(...) })`. Read from the
   README of `@leyyo/entity`, not run.
 - **`onDelete: 'mark'` and `'cascade'` of a Leyyo relation**, which mark or trash the owners of a
