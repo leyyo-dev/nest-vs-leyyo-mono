@@ -458,4 +458,40 @@ describe('the filter and the sort of a list', () => {
     },
     TEST_TIMEOUT_MS,
   );
+
+  test(
+    '[nvl-t1129] an OR of two conditions: Leyyo runs it as a group (nvl-t400); the $or of nestjs-paginate 16.0.2, which its document lists, is not parsed and matches no customer, with no error, also with throwOnInvalidFilter',
+    async () => {
+      // Each condition alone finds customers.
+      assert.equal(
+        await paged('paginate', 'filter.address.city=$eq:Berlin'),
+        '200 01 06 11 16 21 (5)',
+      );
+      assert.equal(await paged('paginate', 'filter.points=$gte:200'), '200 04 08 11 15 22 (5)');
+      // `parseFilterToken` knows quantifiers, suffixes and operators but not `$or`: it stops
+      // there, and `$or:$gte:200` is the value of an `$eq`, which no customer has.
+      for (const query of [
+        'filter.address.city=$eq:Berlin&filter.points=$or:$gte:200',
+        'filter.points=$gte:200&filter.points=$or:$lt:10',
+        'filter.points=$or:$gte:200',
+      ]) {
+        assert.equal(await paged('paginate', query), '200  (0)', query);
+        assert.equal(await paged('strict', query), '200  (0)', query);
+      }
+      // Leyyo, the same OR as a group: the customers of either condition.
+      const reply = await filter(shop.leyyo, {
+        where: [
+          {
+            or: [
+              { name: 'address.city', op: 'eq', values: ['Berlin'] },
+              { name: 'points', op: 'gte', values: [200] },
+            ],
+          },
+        ],
+      });
+      assert.equal(reply.status, 200);
+      assert.equal(idsOf(reply), '01 04 06 08 11 15 16 21 22');
+    },
+    TEST_TIMEOUT_MS,
+  );
 });
