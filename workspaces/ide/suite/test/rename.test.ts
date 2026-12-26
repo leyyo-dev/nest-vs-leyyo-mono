@@ -462,5 +462,26 @@ describe('rename', { timeout: TEST_TIMEOUT_MS }, () => {
     const leyyoCopy = new AppCopy('leyyo', 'type-only');
     leyyoCopy.edit('src/reserve-bike.ts', "import './extra.ts';\n", '');
     assertUnknownExtra(await refusedStart(leyyoCopy));
+
+    // With its tsserver plugin (@leyyo/cli-ts) the editor warns of it, since @leyyo/core 2.0.312.
+    const pluginCopy = new AppCopy('leyyo', 'type-only-plugin', ['@leyyo/cli-ts']);
+    const plugin = new TsServer(pluginCopy.folder);
+    try {
+      await plugin.open('src/main.ts');
+      const said = await plugin.edited('src/reserve-bike.ts', "import './extra.ts';\n", '', () =>
+        plugin.diagnostics('src/reserve-bike.ts'),
+      );
+      assert.deepEqual(said, [
+        {
+          line: 17,
+          code: 97000,
+          text: "@Field of ReserveBike.extras: the module ./extra.ts of 'velo.shop.Extra' is imported only with import type, so it never runs and the start refuses the type (leyyo.core.handler.unknown-type); add import './extra.ts'; (leyyo.type.unloaded)",
+          category: 'warning',
+          source: 'leyyo',
+        },
+      ]);
+    } finally {
+      await plugin.stop();
+    }
   });
 });
