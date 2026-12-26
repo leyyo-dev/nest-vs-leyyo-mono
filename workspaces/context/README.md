@@ -345,12 +345,31 @@ nestjs-cls takes the context out of the signatures (`place(input)` instead of
 by hand (`OutgoingContext`, 32 lines), and each transport no middleware runs for needs its own id
 reader.
 
+## Left as it is, on purpose
+
+Decided 2026-12-26 (nvl-1049, by the session that works the nvl items):
+
+- **A triggered run has no caller.** The run starts after the call has answered, maybe minutes
+  later and on its own lease; carried along, the caller would act there with a session that may
+  have ended or lost its rights, and no check of the call would run again. The id and the
+  language go with the run, so its lines join the call's and its texts are in the caller's
+  language; who asked is kept as `triggeredBy` (`{ by }`), as data, not as a caller that passes
+  the run's security.
+- **The language stops at the first service unless the deployment trusts its peers.** A header
+  of language, tenant or caller that a client can write is read from another service only when
+  `SERVER_IS_BAGGAGE_TRUSTED` and `PROPAGATION_TRUSTED_KINDS` say that the sender is one of the
+  deployment's own (nvl-t754, nvl-t755); trusted by default, any client could set them.
+- **A scheduler that keeps its runs in memory states why** (four lines, or
+  `SCHEDULER_MEMORY_REASON`): with two pods every timer runs twice, and a run of a pod that dies
+  is lost; NestJS says nothing of either.
+
 ## Where NestJS is ahead or equal
 
-- **A timeout planned by the call keeps the whole context.** On the documented row by its
-  closure, with nestjs-cls with no code at all: the id, the caller and the language (nvl-t737,
-  nvl-t753). A Leyyo run started with `scheduler.trigger` has its own id unless the id is handed
-  to it, and no caller and `en` either way (nvl-t736, nvl-t752, nvl-t754).
+- **A timeout planned by the call keeps the caller.** On the documented row by its closure, with
+  nestjs-cls with no code at all: the id, the caller and the language (nvl-t737, nvl-t753). A
+  Leyyo run started with `scheduler.trigger` keeps the id and the language of its call since
+  `@leyyo/scheduler` of 2026-12-16 (scheduler-317; up to then its own id unless handed, and `en`),
+  but not the caller (nvl-t736, nvl-t752, nvl-t754).
 - **The language reaches every hop of every NestJS row**, because the code of each call sends it
   (nvl-t756). Leyyo as started stops it at service A; two settings carry it to four of the seven
   later hops (nvl-t754, nvl-t755).
