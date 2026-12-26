@@ -438,6 +438,19 @@ the files of `shop/` (the namespace, the server's place, its start).
 - **`JSON.stringify` of the config**: equal, in clear (nvl-t235).
 - **Lines of the applications**: NestJS writes fewer (148 against 209, 134 against 178).
 
+## Left as it is, on purpose
+
+Decided 2026-12-27 (nvl-1023, by the session that works the nvl items):
+
+- **The lines of the applications** (209 and 178 against 148 and 134). They are the error class
+  per kind (an error is told apart by its class), a DTO class for every answer and the files of
+  `shop/`. Without `@Input` / `@Output` on the handlers the two applications would take 184 and
+  159 lines: `leyyo gen` records the signature of a controller with an `@Fqn`. Tried and taken
+  back: a handler then returns the DTO class, and an object literal where an instance of a class
+  is expected is refused by `@typescript-eslint/no-unsafe-class-instance-assignment` (a literal
+  is no instance; `instanceof` and the class's getters would lie). The interface and `@Output`
+  keep the answer a plain object with a checked shape.
+
 ## Findings on the Leyyo side
 
 - The README of `@leyyo/core` has no section on `@Pii` or `@Secret`: it names them in two
