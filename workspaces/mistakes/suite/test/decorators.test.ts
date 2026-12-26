@@ -12,10 +12,12 @@ describe('decorators', () => {
   test('[nvl-t1098] mistake 2: the lint config of a Leyyo project names @Get on a class before the build, with the file and the line', async () => {
     const root = fileURLToPath(new URL('../../../../', import.meta.url));
     const file = fileURLToPath(
-      new URL('../../leyyo/src/wrong-target/bikes.controller.ts', import.meta.url),
+      new URL('../../leyyo/src/assets/unbuilt/wrong-target/bikes.controller.ts', import.meta.url),
     );
+    // The file is in src/assets, which ESLint skips; it is linted here as a project would lint it.
     const eslint = new ESLint({
       cwd: root,
+      ignore: false,
       overrideConfig: { rules: { 'leyyo/decorator-target': 'error' } },
     });
     const [result] = await eslint.lintFiles([file]);
@@ -29,13 +31,14 @@ describe('decorators', () => {
   // `@Get` above the class, where `@Controller` was meant. TypeScript's legacy decorators are
   // typed by target, so NestJS's does not compile (the file is in src/assets/unbuilt, out of the
   // build); the standard decorators of Leyyo are typed alike for every target, so it compiles and
-  // the class fails when it is defined.
+  // the class fails when it is defined. Since `@leyyo/cli` 2.0.178 `leyyo gen` refuses it too
+  // (build-cost nvl-t978), so it is out of the build on both sides, and compiled here alone.
   test(
     '[nvl-t107] mistake 2: @Get on a class does not compile on NestJS (TS1238); on Leyyo it compiles and stops the import with leyyo.core.decorator.invalid-target, whose where is the line of the class in the source',
     async () => {
       const [nestCompile, leyyoCompile] = await Promise.all([
         toolOf('nest', 'tsc', ['-p', 'src/assets/unbuilt/wrong-target']),
-        toolOf('leyyo', 'tsc', ['--noEmit']),
+        toolOf('leyyo', 'tsc', ['-p', 'src/assets/unbuilt/wrong-target']),
       ]);
       assert.equal(nestCompile.code, 2);
       assert.match(
@@ -48,7 +51,7 @@ describe('decorators', () => {
       // tsc emits despite the error; run anyway, both stop while the file is loaded.
       const [nest, leyyo] = await Promise.all([
         runOf('nest', 'unbuilt/wrong-target/main'),
-        runOf('leyyo', 'wrong-target.main'),
+        runOf('leyyo', 'assets/unbuilt/wrong-target/main'),
       ]);
       assert.equal(nest.code, 1);
       assert.match(
@@ -76,7 +79,10 @@ describe('decorators', () => {
       // Since `@leyyo/core` 2.0.202 `where` is the line of the source, through the source map next to
       // the emitted file: the class the decorator was put on (line 12, `export class
       // BikesController`), no longer the line of `dist/` that applies the decorators.
-      assert.match(leyyo.output, /where: 'src\/wrong-target\/bikes\.controller\.ts:12'/);
+      assert.match(
+        leyyo.output,
+        /where: 'src\/assets\/unbuilt\/wrong-target\/bikes\.controller\.ts:12'/,
+      );
       assert.doesNotMatch(leyyo.output, /where: 'dist\//);
       // Thrown before the lifecycle: Node.js prints it, no log line of Leyyo.
       assert.doesNotMatch(leyyo.output, /"logger"|application start failed/);

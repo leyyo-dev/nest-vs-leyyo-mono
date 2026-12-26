@@ -16,7 +16,7 @@ const NO_RECORDS = 'leyyo.core.di.records.missing';
 /** Every mistake of the topic that a run of the Leyyo application shows, with what the run needs. */
 const LEYYO_RUNS: readonly (readonly [entry: string, options: RunOptions])[] = [
   ['provider.main', {}],
-  ['wrong-target.main', {}],
+  ['assets/unbuilt/wrong-target/main', {}],
   ['conflict.main', {}],
   [
     'dto-field.main',
@@ -104,7 +104,7 @@ describe('on a developer machine', () => {
         assert.deepEqual(written, {
           'provider.main': ['leyyo.core.di.no-provider'],
           // Stopped at the import, before the code that writes the file runs.
-          'wrong-target.main': [],
+          'assets/unbuilt/wrong-target/main': [],
           // Since `@leyyo/core` 2.0.302 the conflict fails the start, which writes it (nvl-1016).
           'conflict.main': ['leyyo.core.decorator.conflict'],
           // The dropped field is a log line only.

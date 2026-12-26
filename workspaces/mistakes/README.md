@@ -140,7 +140,7 @@ DeveloperError: @leyyo.http.Get cannot be used on a class (BikesController); all
   hint: 'A decorator is defined for some kinds of targets only; elsewhere its work would not fit.'
   fix: 'Move @leyyo.http.Get to a method, or use a decorator meant for a class.'
   '$code': 'leyyo.core.decorator.invalid-target'
-  where: 'src/wrong-target/bikes.controller.ts:12'
+  where: 'src/assets/unbuilt/wrong-target/bikes.controller.ts:12'
 ```
 
 The lint config a `leyyo new` project gets (`leyyo.configs.recommended` of `@leyyo/cli-eslint`)
@@ -148,6 +148,11 @@ finds it before the build: `@Get of @leyyo/common-http is for: method; here it i
 on line 10 of the file, in the editor too (nvl-t1098, 2026-12-25). This repository turns Leyyo's
 lint rules on for every Leyyo application (nvl-1071); only the layout and naming rules stay off, so
 the apps keep the layout their line counts were measured on, and this one file, wrong on purpose.
+
+Since `@leyyo/cli` 2.0.178 `leyyo gen`, the first step of `npm run build`, refuses it too, with
+the decorator, the class, the file and the line (`../build-cost`, nvl-t978). So the file sits in
+`src/assets/unbuilt/wrong-target`, out of the build, as NestJS's does; the build compiles it alone
+with the `tsconfig.json` beside it, and the run above is of what that emits.
 
 Without the lint, NestJS is ahead on the moment: compile time against import; with it, both find
 it before anything runs, NestJS in `tsc`, Leyyo in ESLint. Since `@leyyo/core` 2.0.290 a Leyyo

@@ -204,7 +204,7 @@ export default defineConfig(
   },
   {
     // Mistake 2 of workspaces/mistakes on purpose; its test reads this finding (nvl-t107).
-    files: ['workspaces/mistakes/leyyo/src/wrong-target/*.ts'],
+    files: ['workspaces/mistakes/leyyo/src/assets/unbuilt/wrong-target/*.ts'],
     rules: { 'leyyo/decorator-target': 'off' },
   },
   prettier,

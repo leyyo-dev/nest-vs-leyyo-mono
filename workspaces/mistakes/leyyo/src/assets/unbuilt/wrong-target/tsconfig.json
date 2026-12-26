@@ -1,0 +1,11 @@
+// Mistake 2 kept out of the build (src/assets is read by no tool, `leyyo gen` included); the suite
+// compiles it with this file into dist/assets/unbuilt/wrong-target and runs it.
+{
+  "extends": "../../../../tsconfig.build.json",
+  "compilerOptions": {
+    "rootDir": "../../..",
+    "outDir": "../../../../dist"
+  },
+  "include": ["."],
+  "exclude": []
+}

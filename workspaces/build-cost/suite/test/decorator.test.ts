@@ -52,20 +52,23 @@ describe('a wrong decorator use', () => {
     nameSwc.remove();
   });
 
+  // Since `@leyyo/cli` 2.0.178 `leyyo gen`, the first step of the build, reads the targets of the
+  // decorators in the manifests of the dependencies (nvl-1062); before, the build passed and the
+  // built application stopped at the import with leyyo.core.decorator.invalid-target.
   test(
-    '[nvl-t978] @Get above the class, Leyyo: leyyo gen, tsc and the manifest pass, npm run build exits 0; the built application stops at the import with leyyo.core.decorator.invalid-target',
+    '[nvl-t978] @Get above the class, Leyyo: npm run build fails at its first step, leyyo gen, with the decorator, the class, the file and the line; tsc and the manifest never run',
     async () => {
       const build = await target.npm('leyyo', 'build');
-      assert.equal(build.code, 0, build.output);
-      assert.match(build.output, /manifest written: dist\/leyyo\.manifest\.json/);
-      assert.equal((await target.npm('leyyo', 'x:type')).code, 0);
-
-      const run = await target.apps.exit('leyyo', 'main');
-      assert.notEqual(run.code, 0);
+      assert.notEqual(build.code, 0);
       assert.match(
-        run.output,
-        /DeveloperError: @leyyo\.http\.Get cannot be used on a class \(BikeController\); allowed: method/,
+        build.output,
+        /WARN {3}leyyo\.cli\.Cli {2}@Get cannot be used on a class \(BikeController\); allowed: method {2}workspace=\. file=src\/areas\/bike\/bike\.controller\.ts:16 member=BikeController\n/,
       );
+      assert.match(
+        build.output,
+        /leyyo\.core\.DeveloperError \[leyyo\.cli\.gen\.open, developer\]: 0 generated files are out of date, 1 problems found/,
+      );
+      assert.doesNotMatch(build.output, /manifest written/);
     },
     TEST_TIMEOUT_MS,
   );
@@ -104,37 +107,21 @@ describe('a wrong decorator use', () => {
   );
 
   test(
-    '[nvl-t980] a misspelt name: @Field of an unknown type passes every step of the Leyyo build, and the start fails before the server listens with leyyo.core.handler.unknown-type, the handler, the field, the name and the near name leyyo.core.Integer; the misspelt validator of NestJS fails on tsc and on SWC with --type-check, and SWC alone builds an application that does not start',
+    '[nvl-t980] a misspelt name: the Leyyo build fails at leyyo gen with the field, the file, the line and the near name leyyo.core.Integer; the misspelt validator of NestJS fails on tsc and on SWC with --type-check, and SWC alone builds an application that does not start',
     async () => {
       const [leyyoBuild, nestTsc, nestSwc] = await Promise.all([
         name.npm('leyyo', 'build'),
         name.npm('nest', 'build'),
         nameSwc.npm('nest', 'build:swc'),
       ]);
-      assert.equal(leyyoBuild.code, 0, leyyoBuild.output);
-      assert.deepEqual(await name.tool('leyyo', 'leyyo', ['gen', '--check']), {
-        code: 0,
-        output: '',
-      });
-      assert.equal((await name.npm('leyyo', 'x:type')).code, 0);
-      // The start resolves the type names of every mounted handler: no route is served.
-      const start = await name.apps.exit('leyyo', 'main');
-      assert.equal(start.code, 1);
+      // Since `@leyyo/cli` 2.0.178 (nvl-1062) `leyyo gen` names the near type, as NestJS's tsc offers
+      // `IsInt` for `IsIntt`; before, the build passed and the start refused the handler.
+      assert.notEqual(leyyoBuild.code, 0);
       assert.match(
-        start.output,
-        /"message":"application start failed".*"code":"leyyo\.core\.handler\.unknown-type".*"message":"velo\.shop\.BikeController\.create names a type no loaded module defines: \\"leyyo\.core\.Intger\\" in the field NewBikeDto\.price","params":\{"handler":"velo\.shop\.BikeController\.create","part":"input","field":"NewBikeDto\.price","type":"leyyo\.core\.Intger","cause":\{"name":"leyyo\.core\.DeveloperError","message":"Unknown type \\"leyyo\.core\.Intger\\""\}/,
+        leyyoBuild.output,
+        /WARN {3}leyyo\.cli\.Cli {2}@Field of NewBikeDto\.price names a type no package defines: "leyyo\.core\.Intger"; did you mean leyyo\.core\.Integer\? {2}workspace=\. file=src\/areas\/bike\/new-bike\.dto\.ts:9 member=NewBikeDto\.price\n/,
       );
-      // The fix speaks of an import and of a renamed FQN, and since `@leyyo/core` 2.0.199 offers the
-      // name meant: the built-in types are among the near names (`near` in the params, "Near names
-      // registered now: …" at the end of the fix), as NestJS's tsc offers `IsInt` for `IsIntt`.
-      assert.ok(
-        start.output.includes(
-          `"fix":"Import the module that defines leyyo.core.Intger as a value (import { X } from '...', not import type) where velo.shop.BikeController.create is defined, or correct the FQN in the field NewBikeDto.price to the one the type has now (a renamed class or namespace); when the name comes from types.json, run leyyo gen again. Near names registered now: leyyo.core.Integer.","near":["leyyo.core.Integer"]}`,
-        ),
-        start.output,
-      );
-      assert.doesNotMatch(start.output, /"message":"(application started|http server listening)"/);
-      assert.equal(start.output.match(/"level":"error"/g)?.length, 1);
+      assert.doesNotMatch(leyyoBuild.output, /manifest written/);
 
       assert.notEqual(nestTsc.code, 0);
       assert.match(
