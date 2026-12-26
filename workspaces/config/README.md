@@ -250,13 +250,13 @@ DeveloperError: Config is read before it is loaded (velo.shop.ShopConfig); load 
 
 ## Where the values come from
 
-| What                                                     | NestJS (all four rows)                                                                                                               | Leyyo                                                                             | Test     |
-| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------- | -------- |
-| a `.env` file in the folder                              | read by `ConfigModule.forRoot()`                                                                                                     | not read by Leyyo: `npm start` of `leyyo new` is `node --env-file-if-exists=.env` | nvl-t453 |
-| `SHOP_PAGE_SIZE=25` in the file, `40` in the environment | 40: the environment wins                                                                                                             | 40: the environment wins (the rule of Node.js)                                    | nvl-t453 |
-| started with plain `node`, the keys only in `.env`       | starts (the module reads the file)                                                                                                   | the start stops on the three required keys; its message names ".env"              | nvl-t454 |
-| `config/default.json` with a currency and a page size    | no such file (`load: [() => …]` is the team's to write)                                                                              | read; the environment wins over it (40), the currency of the file is used         | nvl-t454 |
-| `process.env` after a start from the `.env` file         | every key of the file, the two secrets too; Joi and zod also write the defaults they filled (`SHOP_CACHE_TTL_MS`, `SHOP_IS_PREVIEW`) | the keys of the file without the two `@Secret` keys                               | nvl-t460 |
+| What                                                     | NestJS (all four rows)                                                                                                               | Leyyo                                                                                            | Test     |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ | -------- |
+| a `.env` file in the folder                              | read by `ConfigModule.forRoot()`                                                                                                     | not read by Leyyo: `npm start` of `leyyo new` is `node --env-file-if-exists=.env`                | nvl-t453 |
+| `SHOP_PAGE_SIZE=25` in the file, `40` in the environment | 40: the environment wins                                                                                                             | 40: the environment wins (the rule of Node.js)                                                   | nvl-t453 |
+| started with plain `node`, the keys only in `.env`       | starts (the module reads the file)                                                                                                   | the start stops on the three keys and says `.env` has them but was not read (since core 2.0.307) | nvl-t454 |
+| `config/default.json` with a currency and a page size    | no such file (`load: [() => …]` is the team's to write)                                                                              | read; the environment wins over it (40), the currency of the file is used                        | nvl-t454 |
+| `process.env` after a start from the `.env` file         | every key of the file, the two secrets too; Joi and zod also write the defaults they filled (`SHOP_CACHE_TTL_MS`, `SHOP_IS_PREVIEW`) | the keys of the file without the two `@Secret` keys                                              | nvl-t460 |
 
 ## A secret added
 
@@ -332,7 +332,10 @@ every answer and the files of `shop/` (the namespace, the guard, the server's st
   mistake of the deployment.
 - **The `.env` file**: NestJS is ahead. `ConfigModule` reads it; Leyyo leaves it to
   `node --env-file-if-exists`, and started without the flag it stops on keys that are in the file
-  while its message names ".env" (nvl-t453, nvl-t454).
+  (nvl-t453, nvl-t454). Up to `@leyyo/core` 2.0.305 its message named ".env" among the places to
+  correct; since 2.0.307 (2026-12-26, nvl-1034) it says that `.env` of the folder has those keys
+  but the process did not read it, and names `node --env-file-if-exists=.env`. Reading the file
+  itself stays Node.js's: the core reads it only to explain a failed start.
 - **The environment over the `.env` file**: equal (nvl-t453).
 - **A misspelled key at the read, with the typed forms of the docs**: equal, a compile error; the
   injected namespace gives the same "Did you mean 'pageSize'?" (nvl-t451).

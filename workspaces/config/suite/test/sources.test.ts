@@ -52,7 +52,7 @@ describe('config sources', () => {
   );
 
   test(
-    '[nvl-t454] Leyyo and files: started with plain `node`, the `.env` file is not read and the start stops on the three keys; `config/default.json` is read, and the environment wins over it',
+    '[nvl-t454] Leyyo and files: started with plain `node`, the `.env` file is not read and the start stops on the three keys, saying the file was not read; `config/default.json` is read, and the environment wins over it',
     async () => {
       const envFolder = folderOf({ '.env': ENV_FILE });
       const jsonFolder = folderOf({
@@ -72,10 +72,11 @@ describe('config sources', () => {
           leyyoKeysOf(plainNode).map((line) => line.split(':')[0]),
           ['SHOP_SUPPLIER_URL', 'SHOP_DB_PASSWORD', 'SHOP_SUPPLIER_KEY'],
         );
-        // The same message names the file it did not read.
+        // Since `@leyyo/core` 2.0.307 (nvl-1034) the message says that the file holds the keys and
+        // was not read, and how to read it; up to 2.0.305 it named ".env" among the places to fix.
         assert.match(
           plainNode.output,
-          /Correct these keys \(environment, \.env or the config files\); the fix of each says whether it may be left unset:/,
+          /has SHOP_SUPPLIER_URL, SHOP_DB_PASSWORD, SHOP_SUPPLIER_KEY, but this process did not read the file: Node\.js reads it only when started with --env-file \(node --env-file-if-exists=\.env/,
         );
         assert.equal(bodyOf(json, 0)['pageSize'], 'number:40');
         assert.equal(bodyOf(json, 0)['currency'], 'string:"TRY"');
