@@ -372,12 +372,28 @@ and the NestJS module are not counted in any row.
   `VeloShopBillingAddress` (nvl-t262, nvl-t269); before, Leyyo wrote the body in place and the
   client's body type had no name, and NestJS was ahead here.
 - **Ahead: the document stays readable.** The NestJS document is served with its warning; the
-  Leyyo application without `@Fqn` serves no document at all, and the caller sees only
-  `Internal error` (nvl-t272). Which of the two is better for a wrong document is a matter of
-  taste; for a developer who only wants to look at the other routes, NestJS answers.
+  Leyyo application without `@Fqn` serves no document at all, and a caller outside `development`
+  sees only `Internal error` (nvl-t272); on a developer machine the 500 carries the clash in its
+  `chain`, with both routes (nvl-t1139). For a developer who only wants to look at the other
+  routes, NestJS answers; kept so on purpose, see below.
 - **Ahead: no broker to attach.** The NestJS application starts with its handlers and no
   transport. The Leyyo application does not start with a producer and no broker attached
-  (`leyyo.broker.not-found`); attached and unused, it dials nothing (nvl-t275).
+  (`leyyo.broker.not-found`); attached and unused, it dials nothing (nvl-t275). Kept so on
+  purpose, see below.
+
+## Left as it is, on purpose
+
+Decided 2026-12-26 (nvl-1025, by the session that works the nvl items):
+
+- **A document with one name for two classes is refused, not served.** The NestJS document that
+  is served is wrong: its route takes the billing shape and answers 400 for the body its document
+  describes (nvl-t266, nvl-t268), and a client generated from it is wrong the same way. A refused
+  document can't be copied into a client; the developer reads why in the log and, in
+  `development`, in the answer (nvl-t1139).
+- **A producer needs a broker at the start.** A producer without a broker is a setup that cannot
+  publish; found at the start (`leyyo.broker.not-found`), it never becomes a lost event at the
+  first publish in production. A service that only documents its events attaches the broker and
+  pays nothing: it dials nothing until a message is sent.
 
 ## Where Leyyo is weaker than expected
 
@@ -386,8 +402,9 @@ and the NestJS module are not counted in any row.
   (`at POST /billing/addresses (BillingController.keep)`), as the AsyncAPI message names the
   fields (nvl-t272, nvl-t273). It still names no file. Before 2.0.36 the message named
   `"Address.Response"`, a schema that is in no source and in no document.
-- **The caller of the document gets `Internal error`.** The reason is only in the log of the
-  application (nvl-t272).
+- **The caller of the document gets `Internal error`** outside `development`; the reason is in the
+  log of the application (nvl-t272), and in the answer's `chain` on a developer machine
+  (nvl-t1139, since `@leyyo/core` 2.0.305).
 - **Two classes with one FQN are not `leyyo.core.contract.name-clash`.** They are refused earlier,
   as `leyyo.core.fqn.duplicated`, when the second class loads; its `where` names the source line
   of the second file only, not the class that has the FQN already (nvl-t274).

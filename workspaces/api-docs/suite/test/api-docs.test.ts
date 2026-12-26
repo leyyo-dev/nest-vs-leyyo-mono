@@ -344,6 +344,28 @@ describe('two Address classes Leyyo cannot tell apart', () => {
     }
   });
 
+  test('[nvl-t1139] without @Fqn on a developer machine (NODE_ENV=development): the 500 of the document carries its chain, so the developer reads the clash in the answer too', async () => {
+    const unnamed = await apps.start('leyyo', 'unnamed.main', {
+      ...LEYYO_ENV,
+      NODE_ENV: 'development',
+    });
+    try {
+      const reply = await unnamed.send({ method: 'GET', path: '/infra/openapi.json' });
+      assert.equal(reply.status, 500);
+      assert.equal(at(reply.body, 'name'), 'leyyo.core.InternalError');
+      // Since @leyyo/core 2.0.305 a hidden error carries its chain in development (nvl-1020).
+      assert.deepEqual(at(reply.body, 'chain'), [
+        {
+          name: 'leyyo.core.DeveloperError',
+          message:
+            'OpenAPI: "Address" names two types, Address (a class without an FQN) (at POST /billing/addresses (BillingController.keep)) and Address (a class without an FQN) (at POST /shipping/addresses (ShippingController.keep))',
+        },
+      ]);
+    } finally {
+      await unnamed.stop();
+    }
+  });
+
   test('[nvl-t273] without @Fqn the AsyncAPI document is refused too, and its message names the two fields', async () => {
     const unnamed = await apps.start('leyyo', 'unnamed.main', LEYYO_ENV);
     try {
