@@ -404,6 +404,11 @@ Decided 2026-12-26 (nvl-1025, by the session that works the nvl items):
   publish; found at the start (`leyyo.broker.not-found`), it never becomes a lost event at the
   first publish in production. A service that only documents its events attaches the broker and
   pays nothing: it dials nothing until a message is sent.
+- **The fix takes one line more per class** (2026-12-27, nvl-1025): `@Fqn(FQN.of('billing.Address'))`
+  and the import of the project's namespace, against `@ApiSchema({ name })`. The FQN comes from the
+  one namespace of the project, so two packages can't pick the same name by hand, and the same
+  name serves the document, the errors on the wire, the registry and the log. A `name` typed per
+  class would give that up to save the import.
 
 ## Where Leyyo is weaker than expected
 
