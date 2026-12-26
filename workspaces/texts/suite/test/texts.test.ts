@@ -350,23 +350,13 @@ describe('texts in the language of the caller', () => {
   );
 
   test(
-    '[nvl-t437] a caller that asks for German: the plain Leyyo row runs the call in German, so its English texts carry German formats and Content-Language: de; with @leyyo/i18n-locale and on both NestJS rows the call runs in English',
+    '[nvl-t437] a caller that asks for German: every row runs the call in English, the language with texts, formats and all; the plain Leyyo row since @leyyo/common-i18n 2.0.64 (English texts in German formats under Content-Language: de before)',
     async () => {
       const answers = await notes('city-e', 'de-DE');
       assert.deepEqual(
         each(answers, (a) => a.status),
         same(200),
       );
-      // Up to the sample's `texts.find` (nvl-1033) the body had no text at all: `{ locale: 'de' }`.
-      assert.deepEqual(answers.leyyo.body, {
-        locale: 'de',
-        left: '1 bike left',
-        // `Intl` puts a no-break space before the euro sign.
-        price: 'Price: 1.249,50\u00a0€',
-        restock: 'More arrive on 5. März 2027',
-        delivery: 'Delivered in three working days',
-      });
-      assert.equal(answers.leyyo.contentLanguage, 'de');
       const english = {
         locale: 'en',
         left: '1 bike left',
@@ -374,6 +364,13 @@ describe('texts in the language of the caller', () => {
         restock: 'More arrive on March 5, 2027',
         delivery: 'Delivered in three working days',
       };
+      // The plain row: the application has English and Turkish texts, so a caller of German gets
+      // the default language (nvl-1033). Up to @leyyo/common-i18n 2.0.63 it got English texts in
+      // German formats (`1.249,50 €`, `5. März 2027`) under `Content-Language: de`, and up to the
+      // sample's `texts.show` no text at all.
+      assert.deepEqual(answers.leyyo.body, english);
+      // No language was set for the call, so neither writes the header.
+      assert.deepEqual([answers.leyyo.contentLanguage, answers.i18n.contentLanguage], [null, null]);
       assert.deepEqual(answers.locale.body, english);
       assert.deepEqual(answers.hand.body, english);
       assert.deepEqual(answers.i18n.body, english);
