@@ -238,12 +238,11 @@ describe('server-sent events on Leyyo', () => {
       const quietPath = feedPath('ticks', { run: quiet, count: 5, bytes: 16, everyMs: 4_000 });
       const asked = Date.now();
       const waiting = await Reader.open(app, quietPath, { isReading: true });
-      // Finding: the head of the answer is written with the first event, not when the feed starts.
-      assert.ok(
-        Date.now() - asked >= 3_500,
-        `the head came after ${String(Date.now() - asked)} ms`,
-      );
-      await waiting.received(1, 5_000);
+      // The head of the answer comes at once, before the first event: since `@leyyo/server`
+      // 2.0.162 an SSE answer starts with an `: open` comment (nvl-1060); before, the head came
+      // with the first event, 4 seconds later.
+      assert.ok(Date.now() - asked < 3_000, `the head came after ${String(Date.now() - asked)} ms`);
+      assert.equal(await waiting.received(1, 8_000), 1);
       waiting.leave();
       assert.deepEqual(await stopped(app, quiet, 2_000), { produced: 1, isStopped: true });
 

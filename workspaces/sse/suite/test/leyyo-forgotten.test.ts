@@ -24,8 +24,8 @@ describe('server-sent events on Leyyo, the signal forgotten', () => {
     async () => {
       const run = runName();
       const long = runName();
-      // One feed waits 8 seconds before each event, the other 60: its head comes with the
-      // keep-alive comment of the stream, after 15 seconds.
+      // One feed waits 8 seconds before each event, the other 60. The heads of both come at once
+      // (an `: open` comment since `@leyyo/server` 2.0.162, nvl-1060).
       const path = feedPath('ticks-forgotten', { run, count: 5, bytes: 16, everyMs: 8_000 });
       const longPath = feedPath('ticks-forgotten', {
         run: long,
@@ -35,7 +35,7 @@ describe('server-sent events on Leyyo, the signal forgotten', () => {
       });
       const opening = Reader.open(app, longPath, { isReading: true });
       const reader = await Reader.open(app, path, { isReading: true });
-      await reader.received(1, 5_000);
+      assert.equal(await reader.received(1, 12_000), 1);
       reader.leave();
       const output = await app.outputMatching(LEFT_WARNING, 10_000);
       assert.match(

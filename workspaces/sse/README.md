@@ -83,7 +83,7 @@ on the machine above; the tests assert the bounds next to them.
 | stops reading a shared source: one ticker, 1500 events (23.4 MiB)                                         | the route says `source: 'push'`: the reader is cut at once when 1 MiB waits for it in the server's queue (after 117 events here: the small first one, 52 its socket took and 64 that waited), with one warning; the process held less than 8 MiB more at its peak (0.2 MiB here); the stalled reader could still read what its socket had taken (49 events here), the queued ones were dropped; the reader that reads got all 1500 (nvl-t942)                                                             | dropped with one warning when 4M characters waited; the process held less than 16 MiB more at its peak; the reader that reads got all 1500 (nvl-t948)                                                          |
 | stops reading the shared source, the server's queue turned off (`SERVER_EVENT_STREAM_MAX_QUEUED_BYTES=0`) | `on()` of `node:events` queues what the reader did not take, inside the handler: more than 64 events waited (1448 of 1500 here) and the process held more than half of their bytes (25.2 MiB here) until the reader was cut at the stall limit, with a warning that has no `queuedBytes` but says `eventSource` `push` and, in its hint, that the events waited in the handler without a bound and that `SERVER_EVENT_STREAM_MAX_QUEUED_BYTES` bounds them; the reader that reads got all 1500 (nvl-t989) | not run: the limit of `@Sse()` was on in every scenario                                                                                                                                                        |
 | reads nothing of a slow shared source: 80 events of 32 KiB, one every 125 ms                              | under 1 MiB behind, so the stall limit cuts it and not the queue; its warning says the `queuedBytes` read ahead for it meanwhile (754837 here, 23 events), which were dropped, and `eventSource` `push` with no hint; the reader that reads got all 80 (nvl-t990)                                                                                                                                                                                                                                         | not run; by the rule of nvl-t944 a reader under 4M characters is kept                                                                                                                                          |
-| the head of the answer of a quiet feed (first event after 4 seconds)                                      | comes with the first event, not before (nvl-t939); a feed with nothing to send gets it with the keep-alive comment, 15 seconds by default                                                                                                                                                                                                                                                                                                                                                                 | comes before the first event (nvl-t946)                                                                                                                                                                        |
+| the head of the answer of a quiet feed (first event after 4 seconds)                                      | comes at once, before the first event: the answer starts with an `: open` comment since `@leyyo/server` 2.0.162 (nvl-t939); before, it came with the first event                                                                                                                                                                                                                                                                                                                                          | comes before the first event (nvl-t946)                                                                                                                                                                        |
 
 The two servers bound the memory of a stalled reader in different ways, and the difference
 shows for a reader that is only slower than its feed:
@@ -452,9 +452,9 @@ The facts with an nvl-t id are of the suite, the measured numbers of the run of 
   - In sum: NestJS is ahead for the developer who writes nothing, and by about 46 MiB where the
     option is missing; Leyyo is ahead by about 0.25 s and about 2.5 MiB per stalled reader where
     the option is there, both small in absolute terms.
-- **Ahead: the head of the answer comes at once** (nvl-t946). Leyyo writes it with the first
-  chunk: the first event, or the keep-alive comment after 15 seconds (nvl-t939), so an
-  `EventSource` stays in `CONNECTING` and a proxy sees no byte until then.
+- **Equal: the head of the answer comes at once** (nvl-t939, nvl-t946). Since `@leyyo/server`
+  2.0.162 a Leyyo answer starts with an `: open` comment, which every reader ignores; before,
+  the head came with the first event, or the keep-alive comment after 15 seconds.
 - **Ahead: a reader that leaves stops an operator pipeline with nothing written** (nvl-t946);
   Leyyo's generator has to take `ctx.signal` in its waits (nvl-t939), and one that does not is
   left in its wait (nvl-t940). The forgotten forms differ the other way: Leyyo's stops at the
@@ -522,12 +522,10 @@ The facts with an nvl-t id are of the suite, the measured numbers of the run of 
    adds no `close` listener any more). Fixed in 2.0.79: a stream that was written to its end is
    no longer logged as one that was not (was: a `warn` line,
    `a stream was not written to its end`, for every feed that ended normally).
-2. **The head of an event stream is written with its first chunk** (nvl-t939). A feed whose
-   first event came after 4 seconds answered its status and headers after 4 seconds; one with
-   nothing to send answers them with the `: keep-alive` comment, after 15 seconds (seen in
-   nvl-t940, where the suite waits for it). NestJS answers them at once (nvl-t946). Setting
-   `retryMs` on `@EventStream` should bring the head at once (a `retry:` line is the first
-   chunk); read from the code, not run.
+2. **The head of an event stream was written with its first chunk** (nvl-t939). A feed whose
+   first event came after 4 seconds answered its status and headers after 4 seconds, where
+   NestJS answers them at once (nvl-t946). Fixed in `@leyyo/server` 2.0.162: the answer starts
+   with an `: open` comment (or `retry:`, when `retryMs` is set), so the head goes out at once.
 3. **A producer that is still in its wait when the keep-alive comes is warned of twice**
    (nvl-t940): `a stream source did not stop in time; the stream ended without it` one second
    after the reader left and again about 15 seconds later, for the same call (the same
