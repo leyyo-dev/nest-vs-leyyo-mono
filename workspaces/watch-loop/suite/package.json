@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-watch-loop",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Save to running, NestJS next to Leyyo: the watch command of each scaffold started in a temporary folder, a handler body, a DTO field, a new route, a new file and a type error saved, and what each loop serves, refuses and lets through",
   "keywords": [

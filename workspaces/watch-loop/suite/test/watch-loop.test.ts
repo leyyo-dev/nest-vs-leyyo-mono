@@ -96,19 +96,26 @@ describe.skipIf(!IS_ENABLED)('save to running: the watch loop', () => {
     for (const row of ROW_NAMES) {
       assert.equal(seen(row, 'file-forgotten').isServed, false, row);
       assert.equal(seen(row, 'file-forgotten').after.status, 404, row);
-      // The SWC rows name the file as compiled; no other line of any row names it.
-      const rest = seen(row, 'file-forgotten').log.replaceAll(/^Successfully compiled.*$/gm, '');
+      // The SWC rows name the file as compiled, the access lines of Leyyo the path asked for
+      // (`/wheels`, 404); no other line of any row names it.
+      const rest = seen(row, 'file-forgotten')
+        .log.replaceAll(/^Successfully compiled.*$/gm, '')
+        .replaceAll(/^.*"logger":"leyyo\.http\.Access".*$/gm, '');
       assert.doesNotMatch(rest, /wheel/i, row);
     }
     assert.match(seen('leyyo', 'file-forgotten').log, /"message":"application started"/);
     assert.match(seen('nest', 'file-forgotten').log, /Found 0 errors\./);
   });
 
-  test('[nvl-t893] a type error saved, Leyyo: `npm run dev` serves the code and says nothing; `tsc --noEmit` of `npm run check` is what reports it', () => {
+  test('[nvl-t893] a type error saved, Leyyo: `npm run dev` serves the code and warns of the error beside it (since @leyyo/cli 2.0.177); `tsc --noEmit` of `npm run check` reports it too', () => {
     const leyyo = seen('leyyo', 'type-error');
     assert.equal(leyyo.isServed, true);
     assert.match(leyyo.after.body, /Roadster three-\d+/);
-    assert.doesNotMatch(leyyo.log, /TS2322|not assignable|"level":"error"/);
+    // Up to @leyyo/cli 2.0.176 the loop said nothing (nvl-1057).
+    assert.match(
+      leyyo.log,
+      /leyyo\.cli\.Gen {2}type error, served as it is {2}.*file="?src\/bike\.controller\.ts:\d+:\d+"? ts=TS2322 message="Type 'string' is not assignable to type 'number'\."/,
+    );
     assert.notEqual(watched.leyyo.typeCheck.code, 0);
     assert.match(
       watched.leyyo.typeCheck.output,
@@ -173,18 +180,17 @@ describe.skipIf(!IS_ENABLED)('save to running: the watch loop', () => {
     assert.match(seen('nest-swc-check', 'dto-forgotten').log, /error TS2353/);
   });
 
-  test('[nvl-t898] a syntax error saved, Leyyo: the application is stopped and nothing answers on the port until the next save; the log names the file and the place, and the loop starts the application again once the file is fixed', () => {
+  test('[nvl-t898] a syntax error saved, Leyyo: the loop prints it with file and place, restarts nothing, and the application of before keeps answering (since @leyyo/cli 2.0.177)', () => {
     const leyyo = seen('leyyo', 'syntax-error');
     assert.equal(leyyo.isServed, false);
-    assert.equal(leyyo.after.status, 0);
+    // Up to @leyyo/cli 2.0.176 the application was stopped and nothing answered (nvl-1057).
+    assert.equal(leyyo.after.status, 200);
+    assert.match(leyyo.after.body, /"name":"Roadster"/);
     assert.match(
       leyyo.log,
-      /src\/bike\.controller\.ts:\d+:\d+: ERROR: Expected "\}" but found "\]"/,
+      /leyyo\.cli\.Gen {2}syntax error, the running command is kept {2}.*file="?src\/bike\.controller\.ts:\d+:\d+"? ts=TS\d+/,
     );
-    assert.match(
-      leyyo.log,
-      /leyyo\.cli\.Gen {2}the command ended; it starts again on the next change {2}run="node [^"]+" code=1/,
-    );
+    assert.doesNotMatch(leyyo.log, /the command ended; it starts again on the next change/);
     // That it came back is asserted by the loop itself after every edit (`loops.ts`).
   });
 

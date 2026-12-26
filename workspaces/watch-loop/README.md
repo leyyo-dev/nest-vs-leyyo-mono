@@ -58,17 +58,17 @@ Where the topic stops: the one-off build and type check (`leyyo gen` + `tsc` aga
 Every cell is asserted by the suite on the real watch command. "Served" means a request got the
 new behaviour with nothing else typed.
 
-| The save                                       | Leyyo `npm run dev`                                                                                                                  | NestJS `npm run start:dev`                                                                 | NestJS, SWC                          | NestJS, SWC with `--type-check`              | Test               |
-| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------ | ------------------------------------ | -------------------------------------------- | ------------------ |
-| A handler body                                 | served                                                                                                                               | served                                                                                     | served                               | served                                       | nvl-t888           |
-| A field added to the DTO and returned          | served                                                                                                                               | served                                                                                     | served                               | served                                       | nvl-t889           |
-| A new route in the controller                  | served; the watcher first writes `src/assets/leyyo/types.json` again                                                                 | served                                                                                     | served                               | served                                       | nvl-t890           |
-| A new file with a controller, registered       | served                                                                                                                               | served                                                                                     | served                               | served                                       | nvl-t891           |
-| The new file, registered nowhere               | restarts, 404; no line names the file                                                                                                | restarts, 404; no line names the file                                                      | the same                             | the same, `Found 0 issues`                   | nvl-t892           |
-| A type error (`const gears: number = 'three'`) | **served; nothing is said**                                                                                                          | **refused**: `error TS2322` printed, no restart, the application of before keeps answering | served; nothing is said              | served, and `error TS2322` printed beside it | nvl-t893 to t895   |
-| A field returned that the DTO does not declare | TypeScript accepts it; the answer leaves the field out and the log warns `undeclared output fields were dropped`, `keys: ["colour"]` | **refused**: `error TS2353`, the application of before keeps answering                     | the field is served; nothing is said | the field is served, `error TS2353` printed  | nvl-t896, nvl-t897 |
-| A syntax error                                 | **the application is down**: nothing answers on the port until the next save; the error names file, line and column                  | the error is printed, the application of before keeps answering                            | the same                             | the same                                     | nvl-t898, nvl-t899 |
-| How the application is replaced                | a new process; the running one gets SIGTERM and its shutdown runs                                                                    | a new process                                                                              | a new process                        | a new process                                | nvl-t902           |
+| The save                                       | Leyyo `npm run dev`                                                                                                                                                                                                   | NestJS `npm run start:dev`                                                                 | NestJS, SWC                          | NestJS, SWC with `--type-check`              | Test               |
+| ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ------------------------------------ | -------------------------------------------- | ------------------ |
+| A handler body                                 | served                                                                                                                                                                                                                | served                                                                                     | served                               | served                                       | nvl-t888           |
+| A field added to the DTO and returned          | served                                                                                                                                                                                                                | served                                                                                     | served                               | served                                       | nvl-t889           |
+| A new route in the controller                  | served; the watcher first writes `src/assets/leyyo/types.json` again                                                                                                                                                  | served                                                                                     | served                               | served                                       | nvl-t890           |
+| A new file with a controller, registered       | served                                                                                                                                                                                                                | served                                                                                     | served                               | served                                       | nvl-t891           |
+| The new file, registered nowhere               | restarts, 404; no line names the file                                                                                                                                                                                 | restarts, 404; no line names the file                                                      | the same                             | the same, `Found 0 issues`                   | nvl-t892           |
+| A type error (`const gears: number = 'three'`) | **served**, and since `@leyyo/cli` 2.0.177 a warning `type error, served as it is` names the file and `TS2322` beside it                                                                                              | **refused**: `error TS2322` printed, no restart, the application of before keeps answering | served; nothing is said              | served, and `error TS2322` printed beside it | nvl-t893 to t895   |
+| A field returned that the DTO does not declare | TypeScript accepts it; the answer leaves the field out and the log warns `undeclared output fields were dropped`, `keys: ["colour"]`                                                                                  | **refused**: `error TS2353`, the application of before keeps answering                     | the field is served; nothing is said | the field is served, `error TS2353` printed  | nvl-t896, nvl-t897 |
+| A syntax error                                 | since `@leyyo/cli` 2.0.177 the error is logged (`syntax error, the running command is kept`, file, line and column) and the application of before keeps answering; up to 2.0.176 nothing answered until the next save | the error is printed, the application of before keeps answering                            | the same                             | the same                                     | nvl-t898, nvl-t899 |
+| How the application is replaced                | a new process; the running one gets SIGTERM and its shutdown runs                                                                                                                                                     | a new process                                                                              | a new process                        | a new process                                | nvl-t902           |
 
 The messages, as printed:
 
@@ -80,9 +80,14 @@ The messages, as printed:
 - Leyyo, the same field (nvl-t896), a warning of the running application:
   `"message":"undeclared output fields were dropped","fields":{"key":"leyyo.core.dto.output.dropped","type":"veloshop.BikeDto","keys":["colour"],"fix":"Declare the fields in the DTO of the answer, or leave them out of what the handler returns."}`.
   `tsc --noEmit` passes on that code: `HttpList.of([...])` takes the object as it is.
-- Leyyo, a syntax error (nvl-t898):
-  `src/bike.controller.ts:15:72: ERROR: Expected "}" but found "]"`, then
-  `WARN leyyo.cli.Gen the command ended; it starts again on the next change run="node --env-file-if-exists=.env --import tsx src/main.ts" code=1`.
+- Leyyo, a type error (nvl-t893), since `@leyyo/cli` 2.0.177, beside the served code:
+  `WARN leyyo.cli.Gen type error, served as it is workspace=. file="src/bike.controller.ts:15:11" ts=TS2322 message="Type 'string' is not assignable to type 'number'."`
+  (up to 2.0.176 nothing).
+- Leyyo, a syntax error (nvl-t898), since `@leyyo/cli` 2.0.177:
+  `ERROR leyyo.cli.Gen syntax error, the running command is kept workspace=. file="src/bike.controller.ts:…" ts=TS…`
+  with the parser's message, and no restart. Up to 2.0.176 tsx failed on the file
+  (`src/bike.controller.ts:15:72: ERROR: Expected "}" but found "]"`) and the loop said
+  `the command ended; it starts again on the next change`.
 - NestJS, a syntax error (nvl-t899): `error TS1005: ',' expected.` on tsc, `x Expected ',', got ']'`
   with the lines around it on SWC.
 
@@ -302,17 +307,22 @@ what the command can tell apart.
 
 - **A type error: NestJS is ahead as scaffolded.** `nest start --watch` type-checks every save,
   prints `error TS2322` and keeps the last good application answering (nvl-t894). `npm run dev`
-  of the Leyyo scaffold runs the code through tsx, which checks no types: the wrong code is served
-  and nothing is said (nvl-t893), until the editor, `npm run check` or the build says it. A Leyyo
-  project has no watch command that type-checks; it would take a second terminal with
-  `tsc --noEmit --watch`.
+  of the Leyyo scaffold runs the code through tsx, which checks no types: the wrong code is
+  served. Since `@leyyo/cli` 2.0.177 the loop type-checks beside it (an incremental TypeScript
+  watch, `--no-type-check` to turn it off) and warns `type error, served as it is` with the file
+  and `TS2322` (nvl-t893), as the SWC row with `--type-check` does; up to 2.0.176 nothing was said.
+  Refusing the restart, as the default NestJS loop does, is not taken: it would wait for the
+  check before every restart.
 - **A field the DTO does not declare: NestJS is ahead at compile time, Leyyo at run time.** The
   default NestJS loop refuses the object with `error TS2353` (nvl-t897). TypeScript accepts the
   Leyyo code, and the application drops the field and warns by name (nvl-t896); on the SWC rows
   NestJS sends the undeclared field with no word.
-- **A syntax error: NestJS is ahead.** All three NestJS rows print the error and keep the
-  application of before answering (nvl-t899). The Leyyo loop has already stopped the application
-  when tsx fails on the file: nothing answers on the port until the next save (nvl-t898).
+- **A syntax error: equal since `@leyyo/cli` 2.0.177.** All three NestJS rows print the error and
+  keep the application of before answering (nvl-t899). The Leyyo loop now parses the saved files
+  before it restarts: it logs `syntax error, the running command is kept` with the file, line and
+  column, restarts nothing, and the application of before answers (nvl-t898). Up to 2.0.176 it
+  had stopped the application when tsx failed on the file, and nothing answered until the next
+  save.
 - **No generated file to keep current: NestJS is ahead.** The Leyyo loop runs `leyyo gen` before
   every restart and a new handler changes a committed file; skipped, the check fails and the
   route is a 500, both by name (nvl-t900, nvl-t901). NestJS has no such step.
