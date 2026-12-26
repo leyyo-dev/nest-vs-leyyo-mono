@@ -10,7 +10,7 @@ export interface ReportOptions {
 }
 
 registry.defineCategory(BACK_OFFICE);
-const reportDef = registry.define<ReportOptions>({
+const reportDef = registry.define<ReportOptions, 'method'>({
   fqn: FQN.of('Report'),
   targets: ['method'],
   category: BACK_OFFICE,

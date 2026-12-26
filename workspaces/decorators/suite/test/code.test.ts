@@ -6,7 +6,7 @@ import { sizeOf } from './code.ts';
 const DECORATORS = ['audited', 'report', 'export', 'roles', 'admin-only'];
 
 describe('code', () => {
-  test('[nvl-t179] the five decorators, with the category and the conflict: 38 lines in 5 files on Leyyo, 21 in 6 on NestJS', () => {
+  test('[nvl-t179] the five decorators, with the category and the conflict: 42 lines in 5 files on Leyyo (38 before the definitions named their targets as a type, `leyyo generate decorator` of @leyyo/cli 2.0.183), 21 in 6 on NestJS', () => {
     const leyyo = sizeOf(
       'leyyo',
       DECORATORS.map((d) => `decorators/${d}.ts`),
@@ -15,7 +15,7 @@ describe('code', () => {
       ...DECORATORS.map((d) => `decorators/${d}.decorator.ts`),
       'decorators/back-office.ts',
     ]);
-    assert.deepEqual(leyyo, { files: 5, lines: 38 });
+    assert.deepEqual(leyyo, { files: 5, lines: 42 });
     assert.deepEqual(nest, { files: 6, lines: 21 });
   });
 

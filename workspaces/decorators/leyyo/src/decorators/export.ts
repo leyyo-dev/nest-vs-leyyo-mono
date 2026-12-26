@@ -8,7 +8,11 @@ export interface ExportOptions {
 }
 
 const exportDef = registry
-  .define<ExportOptions>({ fqn: FQN.of('Export'), targets: ['method'], category: BACK_OFFICE })
+  .define<ExportOptions, 'method'>({
+    fqn: FQN.of('Export'),
+    targets: ['method'],
+    category: BACK_OFFICE,
+  })
   .conflicts(Report);
 
 /** Marks a method as a file the back office can download; a method is a report or an export. */

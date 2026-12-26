@@ -1,0 +1,11 @@
+// Mistake 1 kept out of the build (src/assets is read by no tool, `leyyo gen` included); the build
+// emits it with this file, without a type check, into dist/assets/unbuilt/on-class.
+{
+  "extends": "../../../../tsconfig.build.json",
+  "compilerOptions": {
+    "rootDir": "../../..",
+    "outDir": "../../../../dist"
+  },
+  "include": ["."],
+  "exclude": []
+}

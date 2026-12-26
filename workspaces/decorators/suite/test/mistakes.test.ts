@@ -22,7 +22,7 @@ const withRecords = (name: string): void => {
 
 describe('mistakes with the decorators of the team', () => {
   test(
-    '[nvl-t170] mistake 1, @Report on a class: both compile; NestJS starts and the lookup never lists it; Leyyo stops the import with leyyo.core.decorator.invalid-target',
+    '[nvl-t170] mistake 1, @Report on a class: NestJS compiles, starts and the lookup never lists it; Leyyo does not compile (TS1238, since its definition is typed by its targets as `leyyo generate decorator` writes it, @leyyo/cli 2.0.183), and what tsc emits anyway stops the import with leyyo.core.decorator.invalid-target',
     async () => {
       // The sources of both applications hold every built mistake of this file.
       const [nestCompile, leyyoCompile] = await Promise.all([
@@ -31,10 +31,22 @@ describe('mistakes with the decorators of the team', () => {
       ]);
       assert.deepEqual(nestCompile, { code: 0, output: '' });
       assert.deepEqual(leyyoCompile, { code: 0, output: '' });
+      // Leyyo's mistake is out of its sources (src/assets/unbuilt): its own tsconfig refuses it.
+      const leyyoMistake = await toolOf('leyyo', 'tsc', [
+        '-p',
+        'src/assets/unbuilt/on-class',
+        '--noEmit',
+      ]);
+      assert.notEqual(leyyoMistake.code, 0);
+      assert.equal(leyyoMistake.output.match(/error TS/g)?.length, 1);
+      assert.match(
+        leyyoMistake.output,
+        /shipping\.service\.ts\(6,2\): error TS1238: Unable to resolve signature of class decorator when called as an expression\./,
+      );
 
       const [nest, leyyo] = await Promise.all([
         runOf('nest', 'on-class.main', { requests }),
-        runOf('leyyo', 'on-class.main'),
+        runOf('leyyo', 'assets/unbuilt/on-class/main'),
       ]);
       assert.equal(nest.isListening, true);
       assert.match(nest.output, /Nest application successfully started/);
@@ -51,7 +63,10 @@ describe('mistakes with the decorators of the team', () => {
         leyyo.output,
         /fix: 'Move @velo\.shop\.Report to a method, or use a decorator meant for a class\.'/,
       );
-      assert.match(leyyo.output, /where: 'src\/on-class\/shipping\.service\.ts:7'/);
+      assert.match(
+        leyyo.output,
+        /where: 'src\/assets\/unbuilt\/on-class\/shipping\.service\.ts:7'/,
+      );
     },
     TEST_TIMEOUT_MS,
   );

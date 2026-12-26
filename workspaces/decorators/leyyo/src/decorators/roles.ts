@@ -2,7 +2,7 @@ import { registry } from '@leyyo/core';
 import { FQN } from '../shop/namespace.ts';
 
 /** The definition of `@Roles`; `@AdminOnly` is an alias of it. */
-export const rolesDef = registry.define<readonly string[]>({
+export const rolesDef = registry.define<readonly string[], 'class' | 'method'>({
   fqn: FQN.of('Roles'),
   targets: ['class', 'method'],
 });
