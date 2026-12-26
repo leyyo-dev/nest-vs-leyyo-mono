@@ -312,7 +312,11 @@ DTO for the answer, a config section for the stock server and the three files of
   params (nvl-t493).
 - **The request in the line**: nestjs-pino logs the method, the URL, the query, the headers and
   the address of the caller with every line of a request (nvl-t495); Leyyo's line has the method,
-  the route and the path.
+  the route and the path. Kept so on purpose (2026-12-26, nvl-1037): the headers carry the
+  token and the cookies, the query and the address are personal data under the GDPR, and every
+  line of a request would repeat them; the route template and the correlation id find the
+  request's lines, and a value a team needs goes on the line through the schema (`to.field`,
+  `to.label` of `@leyyo/log-ecs`).
 - **Lines of the application**: NestJS writes fewer (161 against 198).
 
 ## Findings on the Leyyo side
