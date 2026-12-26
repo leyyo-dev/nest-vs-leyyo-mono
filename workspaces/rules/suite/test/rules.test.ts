@@ -4,7 +4,7 @@
 // a controller class), then `@nestjsx/crud` and `@dataui/crud` as the community rows. Every
 // application is started from its build as a process of its own, and each scenario asserts what
 // it really answered.
-import { afterAll, beforeAll, describe, test } from 'vitest';
+import { afterAll, beforeAll, describe, onTestFinished, test } from 'vitest';
 import { strict as assert } from 'node:assert';
 import { readFile } from 'node:fs/promises';
 import type { ShopApp, ShopReply, ShopRequest } from '@leyyo/nest-vs-leyyo-shared/testing';
@@ -730,6 +730,30 @@ describe('the routes as each side lists them', () => {
         }
       }
       assert.deepEqual((fromNest['components'] as Json)['schemas'], {});
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  test(
+    '[nvl-t1138] the route list at start on a developer machine (NODE_ENV=development, which `npm run dev` of `leyyo new` runs in): Leyyo logs a line per route too, 15 in all; under the suites (NODE_ENV=test) and on a deployed service only the count',
+    async () => {
+      const dev = await apps.start('leyyo', 'main', { NODE_ENV: 'development' });
+      onTestFinished(() => dev.stop());
+      const lines = dev.output
+        .split('\n')
+        .filter((l) => l.startsWith('{'))
+        .map((l) => JSON.parse(l) as { message?: string; fields?: Record<string, unknown> });
+      const routes = lines
+        .filter((l) => l.message === 'route')
+        .map(
+          (l) =>
+            `${String(l.fields?.['method'])} ${String(l.fields?.['path']).replace(':id', '{id}')}`,
+        );
+      assert.deepEqual(routes.sort(), EXPECTED);
+      assert.equal(
+        lines.find((l) => l.message === 'http server listening')?.fields?.['routes'],
+        15,
+      );
     },
     TEST_TIMEOUT_MS,
   );

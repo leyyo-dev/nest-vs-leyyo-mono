@@ -2659,8 +2659,9 @@ the Scoreboard has a row per criterion.
   (nvl-t216); NestJS's default (100 KB) is ten times tighter than Leyyo's (1 MiB), so the array
   is stopped by both in about 3 ms (nvl-t218) and **100,000 keys only by NestJS**: 413 in 2.0 ms
   against Leyyo's 422 after 67.5 ms with its event loop blocked (nvl-t221).
-- **Rules**, the route list: NestJS logs every route of a mixin at start; Leyyo logs a count, and
-  its build manifest lists the five routes of the rule for each controller on it, typed with the
+- **Rules**, the route list: NestJS logs every route of a mixin at start; Leyyo does too on a
+  developer machine (`NODE_ENV=development`, nvl-t1138) and logs a count elsewhere, and its build
+  manifest lists the five routes of the rule for each controller on it, typed with the
   rule's own expressions (`arrayType(toNode(o.dto))`) instead of the DTOs of the area; up to
   `@leyyo/cli-manifest` 2.0.109 it listed them with no route (nvl-t135). Leyyo also warns once per
   list route that answers a plain array (`leyyo.server.route.output.list`, since `@leyyo/server`
