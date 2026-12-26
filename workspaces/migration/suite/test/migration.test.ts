@@ -381,7 +381,7 @@ describe.skipIf(HOST === undefined)('migration', () => {
   );
 
   test(
-    '[nvl-t669] a migration that fails at its second statement leaves nothing of its first on either side; both name the migration that failed, TypeORM also prints the statement',
+    '[nvl-t669] a migration that fails at its second statement leaves nothing of its first on either side; both name the migration that failed and print the statement that failed',
     async () => {
       const nest = await releaseTwo('nest');
       const nestEnded = await journey.typeorm(nestBroken, nest, 'migration:run');
@@ -390,7 +390,7 @@ describe.skipIf(HOST === undefined)('migration', () => {
         nestEnded.output,
         /Migration "StockAndBroken1764900000000" failed, error: relation "bikes_missing" does not exist/,
       );
-      // TypeORM also prints the statement that failed; Leyyo's lines do not have it.
+      // TypeORM prints the statement that failed; Leyyo too since @leyyo/sql-migrate 2.0.36.
       assert.match(
         nestEnded.output,
         /query failed: ALTER TABLE "bikes_missing" ADD "stock" integer/,
@@ -431,7 +431,25 @@ describe.skipIf(HOST === undefined)('migration', () => {
         op: 'transaction',
       });
       assert.equal(step[0].error.causes?.[0]?.message, 'relation "bikes_missing" does not exist');
-      assert.doesNotMatch(leyyoEnded.output, /ALTER TABLE/);
+      // The statement before it: its number, its line in the file and its text, literals masked.
+      const statement = logLines(leyyoEnded.output).filter(
+        (l) => l.message === 'a statement of a step failed',
+      );
+      assert.equal(statement.length, 1, leyyoEnded.output);
+      const { origin: statementOrigin, ...where } = statement[0]?.fields ?? {};
+      assert.equal(statementOrigin, origin);
+      assert.deepEqual(where, {
+        connection: 'main',
+        driver: 'postgres',
+        kind: 'migration',
+        version: 3,
+        name: 'stock_and_broken',
+        statement: 2,
+        statements: 2,
+        line: 3,
+        text: 'ALTER TABLE bikes_missing ADD COLUMN stock integer',
+      });
+      assert.equal(statement[0]?.level, 'error');
       // The task's own line follows and points back to it instead of repeating the error.
       const failed = logLines(leyyoEnded.output).find((l) => l.message === 'task failed');
       assert.equal(failed?.level, 'error');
