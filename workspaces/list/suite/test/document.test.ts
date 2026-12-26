@@ -310,20 +310,23 @@ describe('the OpenAPI document of a list', () => {
       // @leyyo/doc-openapi 2.0.47 (nvl-1031): a condition on the first field with an operator of its
       // type; before, the enums alone paired `between` with `false` and the route answered 422.
       const body = at(leyyo, 'paths', '/customers/filter', 'post', 'requestBody');
-      const example = at(body, 'content', 'application/json', 'example') as Record<string, unknown>;
+      const bodyExample = at(body, 'content', 'application/json', 'example') as Record<
+        string,
+        unknown
+      >;
       assert.deepEqual(
-        [example['where'], example['orderBy']],
+        [bodyExample['where'], bodyExample['orderBy']],
         [
           [{ name: 'givenName', op: 'starts', values: ['a'] }],
           [{ name: 'givenName', direction: 'asc' }],
         ],
       );
-      assert.equal((await filter(shop.leyyo, example)).status, 200);
+      assert.equal((await filter(shop.leyyo, bodyExample)).status, 200);
       // Nothing else of the operation names a field of the list: the JSDoc of the contract is not
       // in it.
       assert.doesNotMatch(
         JSON.stringify(at(leyyo, 'paths', '/customers/filter')).replace(
-          JSON.stringify(example),
+          JSON.stringify(bodyExample),
           '',
         ),
         /givenName"?[,\]]|address\.city/,
@@ -370,25 +373,6 @@ describe('the OpenAPI document of a list', () => {
         'isMember',
         'joinedAt',
       ]);
-      // The document's own example names only the list's fields and operators since
-      // `@leyyo/common-http` 2.0.94 (random texts before), but the sample pairs them at random (an
-      // operator a field's type does not take, values of another type), so the route still
-      // refuses it.
-      const example = at(
-        leyyo,
-        'paths',
-        '/customers/filter',
-        'post',
-        'requestBody',
-        'content',
-        'application/json',
-        'example',
-      );
-      const conditions = (objectOf(example)['where'] as unknown[]).flatMap((c) =>
-        'or' in objectOf(c) ? (objectOf(c)['or'] as unknown[]) : [c],
-      );
-      assert.ok(conditions.every((c) => FIELDS.includes(String(objectOf(c)['name']))));
-      assert.equal((await filter(shop.leyyo, example)).status, 422);
 
       const ofNest = objectOf(at(nest, 'components', 'schemas'));
       assert.deepEqual(at(ofNest, 'FilterConditionDto', 'properties', 'name'), {
