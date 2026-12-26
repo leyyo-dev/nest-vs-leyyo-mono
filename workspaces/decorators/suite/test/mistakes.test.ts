@@ -199,7 +199,7 @@ describe('mistakes with the decorators of the team', () => {
   );
 
   test(
-    '[nvl-t175] mistake 3, @Report twice on one method: NestJS never says so and keeps the upper one; Leyyo stops the import with leyyo.core.decorator.repeated',
+    '[nvl-t175] mistake 3, @Report twice on one method: NestJS never says so and keeps the upper one; Leyyo fails the start with leyyo.core.decorator.repeated, which names the class and the method (since @leyyo/core 2.0.303; the import before, naming the method only)',
     async () => {
       const [nest, leyyo] = await Promise.all([
         runOf('nest', 'twice.main', { requests }),
@@ -222,21 +222,20 @@ describe('mistakes with the decorators of the team', () => {
       );
 
       assert.equal(leyyo.code, 1);
-      assert.match(
-        leyyo.output,
-        /DeveloperError: @velo\.shop\.Report can be used only once on monthlyInvoices\n/,
+      // Since `@leyyo/core` 2.0.303 a repeat waits for the start's checks as a conflict does
+      // (nvl-1021), and the link of the class names it.
+      const failed = loggedErrorOf(leyyo.output, 'application start failed');
+      assert.equal(failed?.code, 'leyyo.core.decorator.repeated');
+      assert.equal(
+        failed.message,
+        '@velo.shop.Report can be used only once on InvoicesService.monthlyInvoices',
       );
-      assert.match(leyyo.output, /'\$code': 'leyyo\.core\.decorator\.repeated'/);
-      assert.match(
-        leyyo.output,
-        /fix: 'Keep one @velo\.shop\.Report \(or one of its aliases\) on monthlyInvoices and merge the options into it\.'/,
+      assert.equal(
+        failed.params['fix'],
+        'Keep one @velo.shop.Report (or one of its aliases) on InvoicesService.monthlyInvoices and merge the options into it.',
       );
-      // The message and its params name the method, not its class; the file is in `where`.
-      assert.doesNotMatch(
-        leyyo.output,
-        /DeveloperError: .*InvoicesService|target: '.*InvoicesService/,
-      );
-      assert.match(leyyo.output, /where: 'src\/twice\/invoices\.service\.ts:10'/);
+      // `where` is the line of the class (`export class InvoicesService`).
+      assert.equal(failed.where, 'src/twice/invoices.service.ts:6');
     },
     TEST_TIMEOUT_MS,
   );

@@ -76,7 +76,7 @@ means the process started, logged no error or warning, and answered its lookups.
 | 2 on a class with no class decorator                 | Leyyo                              | start   | the method only: `@velo.shop.Export and @velo.shop.Report cannot be used together: monthlyInvoices` | nvl-t174 |
 |                                                      | NestJS, checks written by hand     | import  | `@Report and @Export cannot be used together: InvoicePrinter.monthlyInvoices`                       | nvl-t174 |
 | 3: `@Report` twice on one method                     | NestJS                             | never   | starts; the upper one wins (`daily` over `monthly`)                                                 | nvl-t175 |
-|                                                      | Leyyo                              | import  | `@velo.shop.Report can be used only once on monthlyInvoices`                                        | nvl-t175 |
+|                                                      | Leyyo                              | start   | `@velo.shop.Report can be used only once on InvoicesService.monthlyInvoices`                        | nvl-t175 |
 |                                                      | NestJS, checks written by hand     | import  | the team's own: `@Report can be used only once on InvoicesService.monthlyInvoices`                  | nvl-t176 |
 | 4: a role given to `@AdminOnly`, which fixed it      | NestJS                             | compile | `TS2554: Expected 0 arguments, but got 1.`; run all the same, the role is ignored                   | nvl-t177 |
 |                                                      | Leyyo                              | compile | `TS2554: Expected 0 arguments, but got 1.`; run all the same, the role is ignored                   | nvl-t177 |
@@ -170,19 +170,22 @@ NestJS: the second write of the metadata replaces the first; decorators run from
 upper, so the method is a daily report, and nothing says the other was dropped (nvl-t175). A
 check at the start cannot find it, since one value is left; it has to be made in the decorator.
 
-Leyyo: a definition is `repeat: 'once'` unless it says `multiple`; the import stops (nvl-t175):
+Leyyo: a definition is `repeat: 'once'` unless it says `multiple`; the start fails (nvl-t175):
 
 ```text
-DeveloperError: @velo.shop.Report can be used only once on monthlyInvoices
-  hint: "@velo.shop.Report is defined with repeat: 'once'; its aliases count as the same decorator."
-  fix: 'Keep one @velo.shop.Report (or one of its aliases) on monthlyInvoices and merge the options into it.'
-  '$code': 'leyyo.core.decorator.repeated'
-  where: 'src/twice/invoices.service.ts:10'
+application start failed
+  leyyo.core.DeveloperError: @velo.shop.Report can be used only once on InvoicesService.monthlyInvoices
+  code: leyyo.core.decorator.repeated
+  fix: Keep one @velo.shop.Report (or one of its aliases) on InvoicesService.monthlyInvoices and merge the options into it.
+  where: src/twice/invoices.service.ts:6
 ```
 
-The message and its params name the method without its class (nvl-t175), like the conflict of
-mistake 2 and unlike the wrong target of mistake 1; the class is in `where`, the line of the
-method in the source file.
+with a `hint`. Since `@leyyo/core` 2.0.303 a repeat is found at the import and held until the
+start's checks, like the conflict of mistake 2 (nvl-1021): the first decorator stays, and the
+link of the class by its class decorator names the class and the method; `where` is the class's
+line. Up to 2.0.302 the import stopped on it alone, with the method without its class
+(`monthlyInvoices`) and the method's line (10). The team's own check on NestJS names both
+(nvl-t176).
 
 ### 4: the alias used against what it narrowed
 
