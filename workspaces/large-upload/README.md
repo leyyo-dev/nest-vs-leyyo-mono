@@ -381,6 +381,12 @@ it started and 4.3 when it ended. Leyyo on `@leyyo/core` 2.0.277, `@leyyo/server
   1.7 s and 3.7 s of processor time against 791 ms and 1.6 s, 2.2 and 2.3 times (4.3 times).
   Per chunk of 8 MiB that is about 29 ms of processor time against about 13 ms. What is left is
   how the store writes: each byte goes to a chunk file, a part file and the object.
+- **The digest of a chunk is a CRC-32 since `@leyyo/file-chunked` 0.2.37** (2026-12-26). A
+  profile of 25 chunks of 8 MiB (200 MB) into the folder bucket put half of Leyyo's processor
+  time in the upload window in the SHA-256 that tells the repeat of the last chunk apart (84 ms
+  of 161); a CRC-32 takes about 7 ms of it. The table above is from before; it is measured again
+  when the machine is quiet. Tried and not kept: parts the size of the route's chunk (13 against
+  11 ms a chunk), since a tus client picks its own chunk size.
 - **Leyyo is ahead in memory now.** The peak RSS is 261 MiB and 325 MiB on Leyyo, 368 MiB and
   412 MiB on tus.
 - **A small request no longer waits on Leyyo.** 1 ms (1 ms to 3 ms) against 2 ms on tus; it was
@@ -609,7 +615,8 @@ it (`@leyyo/server` 2.0.86, `@leyyo/file-chunked` 0.2.14).
    of the two processes showed a physical footprint of 89 MiB on Leyyo and 91 MiB on tus, and
    the difference in the `MALLOC_MEDIUM` regions, 303 MiB resident of which 5 MiB are dirty on
    Leyyo, 92 MiB of which 6 MiB on tus: pages the allocator freed and the system has not taken
-   back. They come from holding a chunk whole: `readBytes` of `dist/server/body.js` of
+   back. They came from holding a chunk whole (since 2026-12-17 `@ChunkedUpload` streams the body,
+   `StreamBody()`, and the store takes it as it arrives): `readBytes` of `dist/server/body.js` of
    `@leyyo/server` gathers the body and joins it (`Buffer.concat`, 8 MiB), and the part cutter
    of `@leyyo/file-chunked` fills a part of 5 MiB; `@tus/server` pipes the request into its
    file. In 2.0.80 `readBody` also copied the chunk once more for `body`
