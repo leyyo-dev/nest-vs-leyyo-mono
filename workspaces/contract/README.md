@@ -295,8 +295,8 @@ reaches the caller with its name, message and params (nvl-t157, nvl-t158).
 - **Equal on a new error at compile time: all three.** None notices (nvl-t156).
 - **Equal in the `catch`: all three.** Two `if`s tell the two errors apart on every row
   (nvl-t150).
-- **The renamed field at run time: nestia tells the caller more.** Its 500 names the field;
-  Leyyo's 502 says `Internal error` and keeps the field for the log (nvl-t153).
+- **The renamed field at run time: nestia tells the caller more in production.** Its 500 names
+  the field; Leyyo's 502 says `Internal error` and keeps the field for the log (nvl-t153). In `development` the 502 names it too since `@leyyo/core` 2.0.305: `chain` lists the hidden error and its causes, down to `Expected leyyo.core.Integer at $.quantity, got undefined` (nvl-t1135); outside `development` it stays without detail, so another service's contract never reaches an outside caller (CWE-209).
 - **The NestJS rows lint as written.** The Leyyo sources pass plain objects where the contract
   names a DTO class, as the Leyyo READMEs do (`orders.one({ orderId: 7 })`), and
   `@typescript-eslint/no-unsafe-class-instance-assignment` of this repository's preset reports
@@ -309,9 +309,9 @@ reaches the caller with its name, message and params (nvl-t157, nvl-t158).
 
 - **Lint**, as above: the documented way to call a remote and to answer from a controller is an
   error of `strictTypeChecked` of typescript-eslint 8.72.
-- **The renamed field** costs the caller of the desk a 502 with no detail; the reason is in the
-  log, as a warning about `available` and a `Suppressed:` line in the stack of the error
-  (nvl-t153).
+- **The renamed field** costs the caller of the desk a 502 with no detail outside `development`;
+  the reason is in the log, as a warning about `available` and a `Suppressed:` line in the stack
+  of the error (nvl-t153). In `development` the answer carries it as `chain` (nvl-t1135).
 
 ## Where Leyyo is ahead
 

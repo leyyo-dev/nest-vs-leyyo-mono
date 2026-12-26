@@ -155,6 +155,8 @@ describe('the server renames a field of an answer', () => {
         message: 'Internal error',
         params: {},
       });
+      // Not in development, so no `chain` (nvl-t1135).
+      assert.equal((replies.leyyo.reply.body as { chain?: unknown }).chain, undefined);
       assert.match(
         replies.leyyo.output,
         /"name":"leyyo\.http\.HttpClientBodyError","group":"connection","message":"GET http:\/\/127\.0\.0\.1:\d+\/stock\/gravel-one answered a body that cannot be read"/,
@@ -178,6 +180,32 @@ describe('the server renames a field of an answer', () => {
           expected: 'number',
           message: 'Response body data is not following the promised type.',
         },
+      });
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  test(
+    '[nvl-t1135] the same rename with the desk in development: the 502 names the field in `chain` (since @leyyo/core 2.0.305); in production it stays without detail',
+    async () => {
+      const reply = await withPair(
+        'leyyo',
+        'renamed',
+        async ({ desk }) => bikeAt(desk, 'gravel-one'),
+        '',
+        { DEPLOY_ENV: 'development' },
+      );
+      assert.equal(reply.status, 502);
+      assert.partialDeepStrictEqual(reply.body, {
+        name: 'leyyo.core.InternalError',
+        message: 'Internal error',
+        chain: [
+          { name: 'leyyo.http.HttpClientBodyError' },
+          {
+            message: 'Input is not valid',
+            items: [{ message: 'Expected leyyo.core.Integer at $.quantity, got undefined' }],
+          },
+        ],
       });
     },
     TEST_TIMEOUT_MS,

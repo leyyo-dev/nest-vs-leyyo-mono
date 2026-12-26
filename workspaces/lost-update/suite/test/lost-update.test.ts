@@ -932,11 +932,20 @@ describe.skipIf(HOST === undefined)('a lost update on PostgreSQL', () => {
           ]);
           for (const reply of [plain, viaEntity]) {
             assert.equal(reply.status, 504);
+            // The application runs in development: since @leyyo/core 2.0.305 the hidden 504 says
+            // what it hides (`chain`), the SQL timeout and the driver's cancel (nvl-1020).
             assert.deepEqual(stable(reply), {
               name: 'leyyo.core.GatewayTimeoutError',
               message: 'Gateway timeout',
               params: {},
               status: 504,
+              chain: [
+                {
+                  name: 'leyyo.sql.SqlTimeoutError',
+                  message: 'SQL database main did not finish the statement in time (execute)',
+                },
+                { name: 'error', message: 'canceling statement due to statement timeout' },
+              ],
             });
           }
           assert.equal(saved.status, 500);

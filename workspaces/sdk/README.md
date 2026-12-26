@@ -341,7 +341,9 @@ nvl-t154, nvl-t155).
 - **Equal in the happy path and in the `if`: all three.** One `if` in the `catch` tells "out of
   stock" on every row, and the three answers are the same (nvl-t362).
 - **The renamed field at run time: nestia tells the caller more.** Its 500 names the field;
-  Leyyo's 502 says `Internal error` and keeps the field for the log (nvl-t376), as in
+  Leyyo's 502 says `Internal error` and keeps the field for the log (nvl-t376); in `development`
+  its `chain` names the field since `@leyyo/core` 2.0.305 (as nvl-t1135 of `workspaces/contract`
+  shows; this sample runs in production), as in
   `workspaces/contract`.
 - **Equal under the lint of this repository: Leyyo and the shared library.** Both pass a plain
   object where their package names a DTO class, both got
@@ -364,7 +366,8 @@ nvl-t154, nvl-t155).
 => number' is not assignable to type 'number'` (seen while writing, not by the suite). A time
   limit from the config goes on the provider, for every client of the service, or into
   `HTTP_CLIENT_TIMEOUT_MS`.
-- **The renamed field** costs the caller of `orders` a 502 without a detail (nvl-t376).
+- **The renamed field** costs the caller of `orders` a 502 without a detail outside
+  `development` (nvl-t376); in `development` the answer's `chain` names it.
 - **The services an error went through do not pass as started** (nvl-t366), since `@leyyo/core`
   2.0.165. Before it every error body listed them, to every caller; now a body has `services` only
   for a caller the service trusts, and a service does not trust the service that calls it over
