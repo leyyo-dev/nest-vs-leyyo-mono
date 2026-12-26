@@ -252,7 +252,7 @@ describe('rename', { timeout: TEST_TIMEOUT_MS }, () => {
     );
   });
 
-  test("[nvl-t531] the class of a DTO inside another: on NestJS every use follows and the schema of the OpenAPI document takes the new name; on Leyyo the FQN follows the class, @Field('velo.shop.Extra[]') does not: the build passes and the start is refused with leyyo.core.handler.unknown-type, which names the handler, the field and the stale FQN, and the new FQN only when the new name keeps the word (BikeExtra is named, AddOn is not) (until the start resolved the type names of its handlers, common-1746, it started and answered the first request with a 500)", async () => {
+  test("[nvl-t531] the class of a DTO inside another: on NestJS every use follows and the schema of the OpenAPI document takes the new name; on Leyyo the FQN follows the class, @Field('velo.shop.Extra[]') does not: the build passes and the start is refused with leyyo.core.handler.unknown-type, which names the handler, the field and the stale FQN, and the new FQN only when the new name keeps the word (BikeExtra is named, AddOn is not); with the plugin of cli-ts the string follows and it answers as before (until the start resolved the type names of its handlers, common-1746, it started and answered the first request with a 500)", async () => {
     const [nestPlan, leyyoPlan] = await Promise.all([
       nest.rename(nest.place('src/extra.dto.ts', 'class ExtraDto', 'ExtraDto')),
       leyyo.rename(leyyo.place('src/extra.ts', 'class Extra', 'Extra')),
@@ -293,6 +293,29 @@ describe('rename', { timeout: TEST_TIMEOUT_MS }, () => {
       /@Field\('velo\.shop\.Extra\[\]'\)\n {2}extras!: BikeExtra\[\];/,
     );
     assertUnknownExtra(await refusedStart(keptCopy), ['velo.shop.BikeExtra']);
+
+    // With its tsserver plugin (@leyyo/cli-ts 2.0.49, nvl-1039) the rename renames the class name
+    // in the string too, and the application answers as before, as NestJS's.
+    const pluginCopy = new AppCopy('leyyo', 'class-plugin', ['@leyyo/cli-ts']);
+    const plugin = new TsServer(pluginCopy.folder);
+    try {
+      await plugin.open('src/main.ts');
+      const pluginPlan = await plugin.rename(plugin.place('src/extra.ts', 'class Extra', 'Extra'));
+      assert.deepEqual(placesOf(pluginPlan.edits), { 'extra.ts': 1, 'reserve-bike.ts': 3 });
+      pluginCopy.apply(pluginPlan, 'AddOn');
+      assert.match(
+        pluginCopy.text('src/reserve-bike.ts'),
+        /@Field\('velo\.shop\.AddOn\[\]'\)\n {2}extras!: AddOn\[\];/,
+      );
+    } finally {
+      await plugin.stop();
+    }
+    try {
+      const pluginRun = await started(pluginCopy, {}, (app) => app.send(reservation()));
+      assert.deepEqual(pluginRun, { status: 201, body: ANSWER });
+    } finally {
+      pluginCopy.remove();
+    }
   });
 
   test("[nvl-t532] a field of the config: on NestJS the string key 'shop.currency' does not follow and the currency of the answer is empty, with no log; on Leyyo every use follows and the key of the environment moves to SHOP_CURRENCY_CODE, with a warning at the start", async () => {
