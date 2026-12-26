@@ -165,20 +165,24 @@ on one field of the input DTO on Leyyo (nvl-t108).
 NestJS starts and logs nothing about it. `POST /bikes/gravel-one/reviews` with `{ "id": "from-body",
 "comment": "fast" }` answers 201 with `bikeId: 'gravel-one'`: the path wins, silently.
 
-Leyyo stops at the import:
+Leyyo refuses to start (since `@leyyo/core` 2.0.302 the conflict waits for the start's checks,
+nvl-1016; before, the import stopped on it alone):
 
 ```text
-DeveloperError: @leyyo.http.Path and @leyyo.http.Body cannot be used together: id
-  fix: 'Remove @leyyo.http.Path or @leyyo.http.Body from id.'
-  '$code': 'leyyo.core.decorator.conflict'
-  where: 'src/conflict/review.dto.ts:11'
+application start failed
+  leyyo.core.DeveloperError: @leyyo.http.Path and @leyyo.http.Body cannot be used together: velo.shop.NewReview.id
+  code: leyyo.core.decorator.conflict
+  fix: Remove @leyyo.http.Path or @leyyo.http.Body from velo.shop.NewReview.id; an inherited one is cleared with @ClearProto.
+  where: src/conflict/review.dto.ts:7
 ```
 
-with a `hint`; `where` is again the line of the source, the field `id` under its two decorators
-(a line of the emitted file before `@leyyo/core` 2.0.202). Since `@leyyo/core` 2.0.160 the
-conflict is refused when the second decorator is applied, before the class has its name: the
-message names the field (`id`) and no longer its class (`velo.shop.NewReview.id` before); the
-class is found only through `where`, which points at the field in its file, and the stack.
+with a `hint`; `where` is the line of the source, the class `NewReviewDto` (a line of the emitted
+file before `@leyyo/core` 2.0.202). The check of the class, made when its class decorator links
+it, names the class and the field (`velo.shop.NewReview.id`). From `@leyyo/core` 2.0.160 to
+2.0.301 the conflict was refused when the second decorator was applied, before the class had its
+name: the message named the field alone (`id`) and `where` the field's line (11). Since 2.0.302
+it is held and comes with the start's other problems, in one error (see "Five mistakes in one
+application"); a class with no class decorator is still named by its member only.
 
 A second pair, `@Get` and `@Post` on one handler, is a mistake only on NestJS: it maps the GET,
 answers `Cannot POST /bikes/gravel-one` (404) and logs no warning; Leyyo mounts both routes and
@@ -411,7 +415,8 @@ the records every entry point warned of them on a developer machine, in the log 
 | Mistake                               | Leyyo writes                                                                           |
 | ------------------------------------- | -------------------------------------------------------------------------------------- |
 | 1: a provider nobody registered       | `leyyo.core.di.no-provider`                                                            |
-| 2, 3, 10 (stopped at the import)      | nothing, and no warning either: the import stops before anything can write             |
+| 2, 10 (stopped at the import)         | nothing, and no warning either: the import stops before anything can write             |
+| 3: two decorators that contradict     | `leyyo.core.decorator.conflict` (since `@leyyo/core` 2.0.302; at the import before)    |
 | 4: a field with no decorator          | nothing                                                                                |
 | 5: a route declared twice             | `leyyo.server.route.duplicate`, one entry; its JSON names `leyyo.http.duplicate-route` |
 | 6: the environment                    | nothing, and no warning either: the config fails to load first                         |
@@ -421,8 +426,9 @@ the records every entry point warned of them on a developer machine, in the log 
 | 9: the same with `@RawOutput()`       | `leyyo.core.handler.circular-output`                                                   |
 | Five at once, the conflict fixed      | nothing: the config fails to load first                                                |
 
-Four of the ten mistakes reach the file (1, 5 and both rows of 9); on `@leyyo/core` 2.0.160 only
-the route declared twice did. The two warnings at a request (mistakes 4 and 8) and the wrong
+Five of the ten mistakes reach the file (1, 3, 5 and both rows of 9); on `@leyyo/core` 2.0.160 only
+the route declared twice did, and up to 2.0.301 mistake 3 stopped the import before the file was
+written. The two warnings at a request (mistakes 4 and 8) and the wrong
 environment are still log lines only. NestJS writes no such file for mistakes 1 and 3 to 10; its
 mistake 2 does not compile.
 
@@ -433,14 +439,14 @@ wrong environment keys (`SHOP_CURRENCY` missing, `SHOP_MAX_ITEMS=many`, `SHOP_ST
 the provider of mistake 1 and the conflict of mistake 3. After every start the suite fixes what
 that start reported and starts again (nvl-t123, nvl-t124).
 
-| Start                | NestJS (class-validator and Joi alike)     | Leyyo                                         |
-| -------------------- | ------------------------------------------ | --------------------------------------------- |
-| 1                    | the three keys, in the order of the schema | the conflict, at the import                   |
-| 2                    | the provider                               | the three keys and the provider, in one error |
-| 3                    | runs                                       | runs                                          |
-| Reported             | 4 of 5; the conflict is still in it        | 5 of 5                                        |
-| In start 1           | 3                                          | 1                                             |
-| Starts until it runs | 3                                          | 3 (4 before `@leyyo/core` 2.0.295)            |
+| Start                | NestJS (class-validator and Joi alike)     | Leyyo                                                    |
+| -------------------- | ------------------------------------------ | -------------------------------------------------------- |
+| 1                    | the three keys, in the order of the schema | the three keys, the conflict and the provider, one error |
+| 2                    | the provider                               | runs                                                     |
+| 3                    | runs                                       |                                                          |
+| Reported             | 4 of 5; the conflict is still in it        | 5 of 5                                                   |
+| In start 1           | 3                                          | 5 (1 before `@leyyo/core` 2.0.302)                       |
+| Starts until it runs | 3                                          | 2 (3 before 2.0.302, 4 before 2.0.295)                   |
 
 Both report all wrong keys of the environment in one start:
 
@@ -458,13 +464,16 @@ SHOP_MAX_ITEMS: Expected leyyo.core.Integer at $.maxItems, got string
 SHOP_STOCK_PORT: Must be a port number (1-65535)
 ```
 
-(Leyyo, count 3). NestJS stops at the first kind that fails. On `@leyyo/core` 2.0.295 the Leyyo
-start runs its class checks after a config that does not load and reports both in one
-`leyyo.core.StartCheckError` ("The start found 2 problems": the `ConfigLoadError` with the three
-keys, then `leyyo.core.di.no-provider` for `StockService`); on 2.0.216 the provider took a start of
-its own. NestJS is ahead on the first start (3 against 1); both run at the third start, where
-NestJS was ahead before (3 against 4), and Leyyo reports the fifth, which NestJS runs with (the
-path wins, as in mistake 3).
+(Leyyo, count 3). NestJS stops at the first kind that fails. Since `@leyyo/core` 2.0.302 the
+Leyyo start reports all five in one `leyyo.core.StartCheckError` ("The start found 3 problems":
+the `ConfigLoadError` with the three keys, `leyyo.core.decorator.conflict` for
+`velo.shop.NewReview.id`, then `leyyo.core.di.no-provider` for `StockService`), and the fixed
+application runs at the second start. A conflict of decorators is found at the import, but it is
+held until the start's checks, which report it with the others (nvl-1016). Up to 2.0.301 the
+conflict stopped the import alone, and the rest came in a second start (since 2.0.295 in one
+`StartCheckError`; on 2.0.216 the provider took a start of its own). Leyyo is now ahead on every
+row: 5 against 3 on the first start, 2 starts against 3, and the fifth mistake, which NestJS runs
+with (the path wins, as in mistake 3).
 
 ## Code
 

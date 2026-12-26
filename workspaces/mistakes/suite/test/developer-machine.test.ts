@@ -105,7 +105,8 @@ describe('on a developer machine', () => {
           'provider.main': ['leyyo.core.di.no-provider'],
           // Stopped at the import, before the code that writes the file runs.
           'wrong-target.main': [],
-          'conflict.main': [],
+          // Since `@leyyo/core` 2.0.302 the conflict fails the start, which writes it (nvl-1016).
+          'conflict.main': ['leyyo.core.decorator.conflict'],
           // The dropped field is a log line only.
           'dto-field.main': [],
           // One mistake, one entry since `@leyyo/server` 2.0.103: the warning, which names the

@@ -4,7 +4,7 @@ import { describe, test } from 'vitest';
 import { strict as assert } from 'node:assert';
 import { fileURLToPath } from 'node:url';
 import { ESLint } from 'eslint';
-import { get, post, runOf, TEST_TIMEOUT_MS, toolOf } from './runs.ts';
+import { get, loggedErrorOf, post, runOf, TEST_TIMEOUT_MS, toolOf } from './runs.ts';
 
 describe('decorators', () => {
   // The lint config a `leyyo new` project gets finds mistake 2 before anything runs; the root
@@ -87,7 +87,7 @@ describe('decorators', () => {
   // The id of a review said to come from the path and from the body: `@Path() @Body()` on the
   // DTO field on Leyyo, `@Param('id') @Body('id')` on the parameter on NestJS.
   test(
-    '[nvl-t108] mistake 3: two sources on one input never surface on NestJS (the path wins silently); Leyyo stops the import with leyyo.core.decorator.conflict, which names the field and not its class; its where is the line of the field in the source',
+    '[nvl-t108] mistake 3: two sources on one input never surface on NestJS (the path wins silently); Leyyo fails the start with leyyo.core.decorator.conflict, which names the class and the field (since @leyyo/core 2.0.302; the import failed on it before, naming the field only)',
     async () => {
       const [nest, leyyo] = await Promise.all([
         runOf('nest', 'conflict.main', {
@@ -102,24 +102,25 @@ describe('decorators', () => {
       assert.doesNotMatch(nest.output, /ERROR|WARN/);
 
       assert.equal(leyyo.code, 1);
-      assert.match(
-        leyyo.output,
-        /DeveloperError: @leyyo\.http\.Path and @leyyo\.http\.Body cannot be used together: id\n/,
+      // Since `@leyyo/core` 2.0.302 the conflict waits for the start's checks (nvl-1016), and the
+      // check of the class names it: `velo.shop.NewReview.id`, not `id` as at the import.
+      const failed = loggedErrorOf(leyyo.output, 'application start failed');
+      assert.equal(failed?.code, 'leyyo.core.decorator.conflict');
+      assert.equal(
+        failed.message,
+        '@leyyo.http.Path and @leyyo.http.Body cannot be used together: velo.shop.NewReview.id',
       );
-      assert.match(leyyo.output, /target: 'id',/);
-      assert.match(leyyo.output, /'\$code': 'leyyo\.core\.decorator\.conflict'/);
-      assert.match(leyyo.output, /hint: 'The two decorators are declared as conflicting/);
+      assert.equal(failed.params['target'], 'velo.shop.NewReview.id');
       assert.match(
-        leyyo.output,
-        /fix: 'Remove @leyyo\.http\.Path or @leyyo\.http\.Body from id\.'/,
+        String(failed.params['hint']),
+        /^The two decorators are declared as conflicting/,
       );
-      // Refused when the second decorator is applied, before the class has its name: the class
-      // (`NewReviewDto`, `velo.shop.NewReview`) is in no line of the output, only its file is.
-      assert.doesNotMatch(leyyo.output, /NewReview/);
-      // As in mistake 2, `where` is the line of the source: the field (line 11, `id!: string;`)
-      // under its two decorators.
-      assert.match(leyyo.output, /where: 'src\/conflict\/review\.dto\.ts:11'/);
-      assert.doesNotMatch(leyyo.output, /where: 'dist\//);
+      assert.equal(
+        failed.params['fix'],
+        'Remove @leyyo.http.Path or @leyyo.http.Body from velo.shop.NewReview.id; an inherited one is cleared with @ClearProto.',
+      );
+      // `where` is the line of the source: the class (line 7, `export class NewReviewDto`).
+      assert.equal(failed.where, 'src/conflict/review.dto.ts:7');
     },
     TEST_TIMEOUT_MS,
   );

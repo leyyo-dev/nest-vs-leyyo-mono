@@ -170,7 +170,7 @@ describe('a cycle through eager resolution', () => {
         assert.match(plain.output, /"message":"application started"/);
         assert.equal(
           plain.output.match(
-            /"level":"warn","logger":"leyyo\.core\.InjectRecords","message":"the application runs without types\.json of leyyo gen","fields":\{"file":"assets\/leyyo\/types\.json","environment":"production","reason":"no inject\(\) cycles"\}/g,
+            /"level":"warn","logger":"leyyo\.core\.InjectRecords","message":"the application runs without types\.json of leyyo gen","fields":\{"file":"assets\/leyyo\/types\.json","lookedIn":"[^"]*\/\.run-eager-bare\/leyyo\/dist\/assets","environment":"production","reason":"no inject\(\) cycles"\}/g,
           )?.length,
           1,
         );

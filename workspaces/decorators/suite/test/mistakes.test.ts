@@ -5,7 +5,7 @@ import { cpSync } from 'node:fs';
 import { join } from 'node:path';
 import { apps } from './apps.ts';
 import { BACK_OFFICE, listsOf, LOOKUPS, sorted } from './lookups.ts';
-import { runOf, TEST_TIMEOUT_MS, toolOf } from './runs.ts';
+import { loggedErrorOf, runOf, TEST_TIMEOUT_MS, toolOf } from './runs.ts';
 
 const requests = LOOKUPS;
 const UNBUILT = (name: string): string => `unbuilt/${name}/assets/unbuilt/${name}/main`;
@@ -86,7 +86,7 @@ describe('mistakes with the decorators of the team', () => {
   );
 
   test(
-    '[nvl-t172] mistake 2, @Report and @Export on one method: NestJS never says so and lists the method as both; Leyyo stops the import with leyyo.core.decorator.conflict, which names the method and not its class',
+    '[nvl-t172] mistake 2, @Report and @Export on one method: NestJS never says so and lists the method as both; Leyyo fails the start with leyyo.core.decorator.conflict, which names the class and the method (since @leyyo/core 2.0.302; the import failed on it before, naming the method only)',
     async () => {
       const [nest, leyyo] = await Promise.all([
         runOf('nest', 'conflict.main', { requests }),
@@ -114,22 +114,20 @@ describe('mistakes with the decorators of the team', () => {
       );
 
       assert.equal(leyyo.code, 1);
-      assert.match(
-        leyyo.output,
-        /DeveloperError: @velo\.shop\.Export and @velo\.shop\.Report cannot be used together: monthlyInvoices\n/,
+      // Since `@leyyo/core` 2.0.302 the conflict waits for the start's checks (nvl-1016); the
+      // check of the class at its link names it, where the import named the method alone.
+      const failed = loggedErrorOf(leyyo.output, 'application start failed');
+      assert.equal(failed?.code, 'leyyo.core.decorator.conflict');
+      assert.equal(
+        failed.message,
+        '@velo.shop.Export and @velo.shop.Report cannot be used together: InvoicesService.monthlyInvoices',
       );
-      assert.match(leyyo.output, /'\$code': 'leyyo\.core\.decorator\.conflict'/);
-      assert.match(
-        leyyo.output,
-        /fix: 'Remove @velo\.shop\.Export or @velo\.shop\.Report from monthlyInvoices\.'/,
+      assert.equal(
+        failed.params['fix'],
+        'Remove @velo.shop.Export or @velo.shop.Report from InvoicesService.monthlyInvoices; an inherited one is cleared with @ClearProto.',
       );
-      // Refused when the second decorator is applied, before the class decorator runs: the
-      // message and its params name the method, not its class; the file is in `where`.
-      assert.doesNotMatch(
-        leyyo.output,
-        /DeveloperError: .*InvoicesService|target: '.*InvoicesService/,
-      );
-      assert.match(leyyo.output, /where: 'src\/conflict\/invoices\.service\.ts:11'/);
+      // `where` is the line of the class (`export class InvoicesService`).
+      assert.equal(failed.where, 'src/conflict/invoices.service.ts:7');
     },
     TEST_TIMEOUT_MS,
   );
@@ -173,7 +171,7 @@ describe('mistakes with the decorators of the team', () => {
 
   // `InvoicePrinter` has no class decorator and is in no module; only its method is decorated.
   test(
-    '[nvl-t174] mistake 2 on a class with no class decorator: both stop the import, Leyyo with leyyo.core.decorator.conflict as on a service, NestJS with the check written by hand',
+    '[nvl-t174] mistake 2 on a class with no class decorator: both refuse to run: NestJS stops the import with the check written by hand, Leyyo fails the start with leyyo.core.decorator.conflict (at the import up to @leyyo/core 2.0.301), naming the method only',
     async () => {
       const [nest, leyyo] = await Promise.all([
         runOf('nest', 'conflict.checked.plain.main'),
@@ -186,14 +184,16 @@ describe('mistakes with the decorators of the team', () => {
       );
 
       assert.equal(leyyo.code, 1);
-      assert.match(
-        leyyo.output,
-        /DeveloperError: @velo\.shop\.Export and @velo\.shop\.Report cannot be used together: monthlyInvoices\n/,
+      const failed = loggedErrorOf(leyyo.output, 'application start failed');
+      assert.equal(failed?.code, 'leyyo.core.decorator.conflict');
+      assert.equal(
+        failed.message,
+        '@velo.shop.Export and @velo.shop.Report cannot be used together: monthlyInvoices',
       );
-      assert.match(leyyo.output, /'\$code': 'leyyo\.core\.decorator\.conflict'/);
-      // The class is named by the file of `where` only.
+      // No class decorator links the class, so the error is the one held when the second
+      // decorator was applied: the class is named by the file of `where` only.
       assert.doesNotMatch(leyyo.output, /InvoicePrinter/);
-      assert.match(leyyo.output, /where: 'src\/conflict-plain\/invoice-printer\.ts:9'/);
+      assert.equal(failed.where, 'src/conflict-plain/invoice-printer.ts:9');
     },
     TEST_TIMEOUT_MS,
   );

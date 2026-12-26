@@ -60,28 +60,29 @@ the lookup can see:
 ## The four mistakes
 
 "Compile" is `tsc`; "import" is the moment Node.js loads the compiled files, before a line of
-the framework's start runs, and ends the process with exit code 1 before it listens; "never"
+the framework's start runs, and ends the process with exit code 1 before it listens; "start"
+is the framework's start, which also ends the process with exit code 1 before it listens; "never"
 means the process started, logged no error or warning, and answered its lookups.
 
-| Mistake                                              | Side                               | When    | What it says, or what happens                                                                  | Test     |
-| ---------------------------------------------------- | ---------------------------------- | ------- | ---------------------------------------------------------------------------------------------- | -------- |
-| 1: `@Report` on a class                              | NestJS                             | never   | starts; the lookup of the back office does not list it                                         | nvl-t170 |
-|                                                      | Leyyo                              | import  | `@velo.shop.Report cannot be used on a class (ShippingService); allowed: method`               | nvl-t170 |
-|                                                      | NestJS, typed as `MethodDecorator` | compile | `TS1238` and `TS1270`                                                                          | nvl-t171 |
-|                                                      | Leyyo, typed as a method decorator | compile | `TS1238`                                                                                       | nvl-t171 |
-| 2: `@Report` and `@Export`, either-or, on one method | NestJS                             | never   | starts; the method is listed as a report and as an export                                      | nvl-t172 |
-|                                                      | Leyyo                              | import  | `@velo.shop.Export and @velo.shop.Report cannot be used together: monthlyInvoices`             | nvl-t172 |
-|                                                      | NestJS, checks written by hand     | import  | the team's own: `@Report and @Export cannot be used together: InvoicesService.monthlyInvoices` | nvl-t173 |
-| 2 on a class with no class decorator                 | Leyyo                              | import  | the same: `@velo.shop.Export and @velo.shop.Report cannot be used together: monthlyInvoices`   | nvl-t174 |
-|                                                      | NestJS, checks written by hand     | import  | `@Report and @Export cannot be used together: InvoicePrinter.monthlyInvoices`                  | nvl-t174 |
-| 3: `@Report` twice on one method                     | NestJS                             | never   | starts; the upper one wins (`daily` over `monthly`)                                            | nvl-t175 |
-|                                                      | Leyyo                              | import  | `@velo.shop.Report can be used only once on monthlyInvoices`                                   | nvl-t175 |
-|                                                      | NestJS, checks written by hand     | import  | the team's own: `@Report can be used only once on InvoicesService.monthlyInvoices`             | nvl-t176 |
-| 4: a role given to `@AdminOnly`, which fixed it      | NestJS                             | compile | `TS2554: Expected 0 arguments, but got 1.`; run all the same, the role is ignored              | nvl-t177 |
-|                                                      | Leyyo                              | compile | `TS2554: Expected 0 arguments, but got 1.`; run all the same, the role is ignored              | nvl-t177 |
-| 4: `@AdminOnly`, meant for methods, on a class       | NestJS                             | never   | starts; the class is listed with the role `admin`                                              | nvl-t178 |
-|                                                      | Leyyo                              | import  | `@velo.shop.AdminOnly cannot be used on a class (CouriersService); allowed: method`            | nvl-t178 |
-|                                                      | NestJS, typed as `MethodDecorator` | compile | `TS1238` and `TS1270`                                                                          | nvl-t171 |
+| Mistake                                              | Side                               | When    | What it says, or what happens                                                                       | Test     |
+| ---------------------------------------------------- | ---------------------------------- | ------- | --------------------------------------------------------------------------------------------------- | -------- |
+| 1: `@Report` on a class                              | NestJS                             | never   | starts; the lookup of the back office does not list it                                              | nvl-t170 |
+|                                                      | Leyyo                              | import  | `@velo.shop.Report cannot be used on a class (ShippingService); allowed: method`                    | nvl-t170 |
+|                                                      | NestJS, typed as `MethodDecorator` | compile | `TS1238` and `TS1270`                                                                               | nvl-t171 |
+|                                                      | Leyyo, typed as a method decorator | compile | `TS1238`                                                                                            | nvl-t171 |
+| 2: `@Report` and `@Export`, either-or, on one method | NestJS                             | never   | starts; the method is listed as a report and as an export                                           | nvl-t172 |
+|                                                      | Leyyo                              | start   | `@velo.shop.Export and @velo.shop.Report cannot be used together: InvoicesService.monthlyInvoices`  | nvl-t172 |
+|                                                      | NestJS, checks written by hand     | import  | the team's own: `@Report and @Export cannot be used together: InvoicesService.monthlyInvoices`      | nvl-t173 |
+| 2 on a class with no class decorator                 | Leyyo                              | start   | the method only: `@velo.shop.Export and @velo.shop.Report cannot be used together: monthlyInvoices` | nvl-t174 |
+|                                                      | NestJS, checks written by hand     | import  | `@Report and @Export cannot be used together: InvoicePrinter.monthlyInvoices`                       | nvl-t174 |
+| 3: `@Report` twice on one method                     | NestJS                             | never   | starts; the upper one wins (`daily` over `monthly`)                                                 | nvl-t175 |
+|                                                      | Leyyo                              | import  | `@velo.shop.Report can be used only once on monthlyInvoices`                                        | nvl-t175 |
+|                                                      | NestJS, checks written by hand     | import  | the team's own: `@Report can be used only once on InvoicesService.monthlyInvoices`                  | nvl-t176 |
+| 4: a role given to `@AdminOnly`, which fixed it      | NestJS                             | compile | `TS2554: Expected 0 arguments, but got 1.`; run all the same, the role is ignored                   | nvl-t177 |
+|                                                      | Leyyo                              | compile | `TS2554: Expected 0 arguments, but got 1.`; run all the same, the role is ignored                   | nvl-t177 |
+| 4: `@AdminOnly`, meant for methods, on a class       | NestJS                             | never   | starts; the class is listed with the role `admin`                                                   | nvl-t178 |
+|                                                      | Leyyo                              | import  | `@velo.shop.AdminOnly cannot be used on a class (CouriersService); allowed: method`                 | nvl-t178 |
+|                                                      | NestJS, typed as `MethodDecorator` | compile | `TS1238` and `TS1270`                                                                               | nvl-t171 |
 
 ### 1: the method decorator on a class
 
@@ -137,29 +138,29 @@ both.
 NestJS has no place to say that two decorators exclude each other. The application starts and
 the lookup lists the method twice, as a report and as an export (nvl-t172).
 
-Leyyo: the definition of `@Export` says `.conflicts(Report)`; the import stops (nvl-t172):
+Leyyo: the definition of `@Export` says `.conflicts(Report)`; the start fails (nvl-t172):
 
 ```text
-DeveloperError: @velo.shop.Export and @velo.shop.Report cannot be used together: monthlyInvoices
-  hint: 'The two decorators are declared as conflicting (def.conflicts), on the same target or inherited from a parent.'
-  fix: 'Remove @velo.shop.Export or @velo.shop.Report from monthlyInvoices.'
-  '$code': 'leyyo.core.decorator.conflict'
-  where: 'src/conflict/invoices.service.ts:11'
+application start failed
+  leyyo.core.DeveloperError: @velo.shop.Export and @velo.shop.Report cannot be used together: InvoicesService.monthlyInvoices
+  code: leyyo.core.decorator.conflict
+  fix: Remove @velo.shop.Export or @velo.shop.Report from InvoicesService.monthlyInvoices; an inherited one is cleared with @ClearProto.
+  where: src/conflict/invoices.service.ts:7
 ```
 
-Since `@leyyo/core` 2.0.160 the conflict is refused when the second decorator is applied, no
-longer when a class decorator links the class. Two things follow:
+with a `hint`. Since `@leyyo/core` 2.0.302 the conflict is found at the import and held until the
+start's checks, which report it together with their other problems (nvl-1016; see
+`workspaces/mistakes`, "Five mistakes in one application"). The check of the class, made when its
+class decorator links it, names the class and the method; `where` is the class's line. Up to
+2.0.301 the import stopped on it alone, when the second decorator was applied; the message then
+named the method without its class (`monthlyInvoices`) and `where` the method's line (11).
 
-- `InvoicePrinter` has no class decorator, only the two decorators on its method: its import
-  stops with the same error (nvl-t174). Up to 2.0.159 that application started, logged nothing
-  and answered its lookups. The check written by hand on NestJS runs inside the decorator too and
-  stops the import for this class as well (nvl-t174): equal.
-- The message and its params name the method without its class (`monthlyInvoices`;
-  `InvoicesService.monthlyInvoices` up to 2.0.159), since the class has no name yet when a member
-  decorator runs; the class is in `where`, the line of the method in the source file
-  (`src/conflict/invoices.service.ts:11`; `src/conflict-plain/invoice-printer.ts:9` for the plain
-  class, nvl-t172, nvl-t174). The team's own message on
-  NestJS names both (nvl-t173).
+- `InvoicePrinter` has no class decorator, only the two decorators on its method: its start fails
+  with the conflict held when the second decorator was applied (nvl-t174), which names the method
+  only (`monthlyInvoices`); the class is in `where`, `src/conflict-plain/invoice-printer.ts:9`. Up
+  to 2.0.159 that application started, logged nothing and answered its lookups. The check written
+  by hand on NestJS runs inside the decorator and stops the import for this class as well
+  (nvl-t174): equal, both refuse to run. The team's own message on NestJS names both (nvl-t173).
 
 ### 3: the same decorator twice on one member
 

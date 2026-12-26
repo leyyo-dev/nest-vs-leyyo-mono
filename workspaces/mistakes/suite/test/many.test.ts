@@ -33,7 +33,7 @@ const BIKE = { id: 'city-e', name: 'City E', priceCents: 159_800, currency: 'EUR
 
 describe('five mistakes at once', () => {
   test(
-    '[nvl-t123] one start: Leyyo reports one of the five (the conflict, at the import), NestJS three (the keys of the environment, in their order), with class-validator and with Joi',
+    '[nvl-t123] one start: Leyyo reports all five in one error (the keys, the conflict, the service; since @leyyo/core 2.0.302, one before: the conflict at the import), NestJS three (the keys of the environment, in their order), with class-validator and with Joi',
     async () => {
       const [leyyo, nest, joi] = await Promise.all([
         runOf('leyyo', 'many.naive.main', { env: WRONG_ENV }),
@@ -41,8 +41,25 @@ describe('five mistakes at once', () => {
         runOf('nest', 'many.joi.main', { env: WRONG_ENV }),
       ]);
       assert.equal(leyyo.code, 1);
-      assert.deepEqual(reportedBy(leyyo), ['conflict']);
-      assert.match(leyyo.output, /'\$code': 'leyyo\.core\.decorator\.conflict'/);
+      // Since `@leyyo/core` 2.0.302 a conflict found at the import waits for the start's checks
+      // (nvl-1016); up to 2.0.301 the import failed on it alone.
+      assert.deepEqual(reportedBy(leyyo), [
+        'currency',
+        'maxItems',
+        'stockPort',
+        'conflict',
+        'provider',
+      ]);
+      const failed = loggedErrorOf(leyyo.output, 'application start failed');
+      assert.equal(failed?.name, 'leyyo.core.StartCheckError');
+      assert.deepEqual(
+        (failed.items ?? []).map((i) => i.name),
+        ['leyyo.core.ConfigLoadError', 'leyyo.core.DeveloperError', 'leyyo.core.DeveloperError'],
+      );
+      assert.deepEqual(
+        (failed.items ?? []).map((i) => i.code),
+        [undefined, 'leyyo.core.decorator.conflict', 'leyyo.core.di.no-provider'],
+      );
 
       assert.equal(nest.code, 1);
       assert.deepEqual(reportedBy(nest), ['currency', 'maxItems', 'stockPort']);
@@ -62,32 +79,31 @@ describe('five mistakes at once', () => {
   );
 
   test(
-    '[nvl-t124] fix what was reported and start again: Leyyo runs at the third start with all five reported (1, 4: the keys and the service in one error); NestJS runs at the third with four reported (3, 1) and the conflict still in it',
+    '[nvl-t124] fix what was reported and start again: Leyyo runs at the second start with all five reported in the first (since @leyyo/core 2.0.302; at the third before, 1 then 4); NestJS runs at the third with four reported (3, 1) and the conflict still in it',
     async () => {
       const requests = [get('/bikes/city-e')];
-      // Leyyo: the conflict, then the three keys and the service in one error. Since
-      // `@leyyo/core` 2.0.295 the start runs the class checks after a config that does not load
-      // and reports both in one StartCheckError; on 2.0.216 the service took a start of its own.
+      // Leyyo: the keys, the conflict and the service in one error, then it runs. Up to
+      // `@leyyo/core` 2.0.301 the conflict failed the import alone and the rest came in a second
+      // start (since 2.0.295 in one StartCheckError; on 2.0.216 the service took a third).
       const leyyo = [
         await runOf('leyyo', 'many.naive.main', { env: WRONG_ENV }),
-        await runOf('leyyo', 'many.fixed-conflict.main', { env: WRONG_ENV }),
         await runOf('leyyo', 'many.fixed.main', { env: RIGHT_ENV, requests }),
       ];
       assert.deepEqual(leyyo.map(reportedBy), [
-        ['conflict'],
-        ['currency', 'maxItems', 'stockPort', 'provider'],
+        ['currency', 'maxItems', 'stockPort', 'conflict', 'provider'],
         [],
       ]);
-      const failed = loggedErrorOf(leyyo[1]?.output ?? '', 'application start failed');
+      const failed = loggedErrorOf(leyyo[0]?.output ?? '', 'application start failed');
       assert.equal(failed?.name, 'leyyo.core.StartCheckError');
-      assert.equal(failed.message, 'The start found 2 problems');
-      const [config, provider] = failed.items ?? [];
+      assert.equal(failed.message, 'The start found 3 problems');
+      const [config, conflict, provider] = failed.items ?? [];
       assert.equal(config?.name, 'leyyo.core.ConfigLoadError');
       assert.equal(config.params['count'], 3);
       assert.equal(
         config.params['fix'],
         'Correct these keys (environment, .env or the config files); the fix of each says whether it may be left unset:\nSHOP_CURRENCY: Expected leyyo.core.PlainText at $.currency, got undefined\nSHOP_MAX_ITEMS: Expected leyyo.core.Integer at $.maxItems, got string\nSHOP_STOCK_PORT: Must be a port number (1-65535)',
       );
+      assert.equal(conflict?.code, 'leyyo.core.decorator.conflict');
       assert.equal(provider?.code, 'leyyo.core.di.no-provider');
       assert.equal(
         provider.message,
@@ -95,9 +111,9 @@ describe('five mistakes at once', () => {
       );
       assert.deepEqual(
         leyyo.map((run) => run.isListening),
-        [false, false, true],
+        [false, true],
       );
-      assert.deepEqual(leyyo[2]?.replies, [{ status: 200, body: BIKE }]);
+      assert.deepEqual(leyyo[1]?.replies, [{ status: 200, body: BIKE }]);
 
       // NestJS: the three keys in one error, then the service; then it runs.
       const nest = [

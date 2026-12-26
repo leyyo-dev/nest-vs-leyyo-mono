@@ -163,3 +163,21 @@ export const toolOf = (
       resolve({ code, output });
     });
   });
+
+/** An error as a JSON line of the Leyyo log carries it. */
+export interface LoggedError {
+  readonly code?: string;
+  readonly where?: string;
+  readonly message: string;
+  readonly params: Readonly<Record<string, unknown>>;
+}
+
+/** The error of the Leyyo log line with the given message (the start's failure, nvl-1016). */
+export const loggedErrorOf = (output: string, message: string): LoggedError | undefined => {
+  for (const line of output.split('\n')) {
+    if (line.startsWith('{') && line.includes(`"message":"${message}"`)) {
+      return (JSON.parse(line) as { error?: LoggedError }).error;
+    }
+  }
+  return undefined;
+};

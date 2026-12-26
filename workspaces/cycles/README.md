@@ -278,7 +278,8 @@ types.json of leyyo gen and runs in production", and the fix
 the file. Else build with leyyo gen (npm run build runs it) and ship dist/assets/leyyo/types.json
 with the application.` (nvl-t101). A process of a test runner (`NODE_ENV=test`) is not checked.
 With the reason set the start logs one `warn` line, `the application runs without types.json of
-leyyo gen`, with the file, the environment and the reason, and listens; up to core 2.0.282 every
+leyyo gen`, with the file, the folder it looked in (`lookedIn`, since core 2.0.300), the environment
+and the reason, and listens; up to core 2.0.282 every
 such start listened without a word. On a developer machine (`IS_LOCAL=true`) it starts with one
 more block, also written to `.TODO.md`:
 
