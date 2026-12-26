@@ -376,7 +376,7 @@ describe.skipIf(HOST === undefined)('signup-email', () => {
   );
 
   test(
-    '[nvl-t603] an English customer gets the same subject and HTML on every row; NestJS adds a text part, nothing is logged for a sent mail',
+    '[nvl-t603] an English customer gets the same subject, HTML and text part on every row (Leyyo since @leyyo/email 0.1.37; HTML only before), nothing is logged for a sent mail',
     async () => {
       const seen = await onRows(ROWS, (stage) => mailOf(stage, ADA));
       for (const row of ROWS) {
@@ -389,12 +389,13 @@ describe.skipIf(HOST === undefined)('signup-email', () => {
           row,
         );
       }
-      assert.equal(seen.leyyo.mail.text, undefined);
-      assert.equal(seen.leyyoLocale.mail.text, undefined);
-      assert.equal(
-        seen.nest.mail.text?.replaceAll('\r\n', '\n'),
-        'Hello Ada!\n\nYour account is ready. Your first rental is 10% off.\n\nRide safe.',
-      );
+      for (const row of ROWS) {
+        assert.equal(
+          seen[row].mail.text?.replaceAll('\r\n', '\n'),
+          'Hello Ada!\n\nYour account is ready. Your first rental is 10% off.\n\nRide safe.',
+          row,
+        );
+      }
       // No row writes a line about the job or the mail that went well.
       for (const row of LEYYO_ROWS) {
         const lines = logLines(seen[row].output).filter(
@@ -666,7 +667,7 @@ describe.skipIf(HOST === undefined)('signup-email', () => {
   );
 
   test(
-    '[nvl-t613] the server takes the mail and drops the connection before its answer: two mails on every row; with one Message-ID on NestJS, with two on Leyyo',
+    '[nvl-t613] the server takes the mail and drops the connection before its answer: two mails with one Message-ID on every row (Leyyo since @leyyo/email 0.1.36, idempotencyKey; two before)',
     async () => {
       const seen = await onRows(ROWS, (stage) =>
         failing(stage, 'drop', 1, (s) => s.messages.length > 1),
@@ -678,11 +679,10 @@ describe.skipIf(HOST === undefined)('signup-email', () => {
       }
       const ids = (row: Row): string[] =>
         seen[row].state.messages.map((m) => readMail(m).messageId);
-      for (const row of LEYYO_ROWS) {
-        assert.notEqual(ids(row)[0], ids(row)[1], row);
+      for (const row of ROWS) {
+        assert.equal(ids(row)[0], ids(row)[1], row);
+        assert.match(ids(row)[0] ?? '', /^<.+@velo\.example>$/, row);
       }
-      assert.equal(ids('nest')[0], ids('nest')[1]);
-      assert.match(ids('nest')[0] ?? '', /^<.+@velo\.example>$/);
     },
     TEST_TIMEOUT_MS,
   );

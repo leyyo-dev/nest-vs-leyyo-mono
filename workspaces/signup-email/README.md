@@ -87,7 +87,7 @@ maxDelay: '1s' } }`; its default is 20 attempts, from one second doubling to fiv
 |                                                                    | Leyyo                                                                                                                                                                                                 | Leyyo with i18n-locale                                                                                                 | NestJS                                                                 |
 | ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
 | `POST /customers` while the SMTP server does not answer (nvl-t602) | 201, customer saved                                                                                                                                                                                   | 201, customer saved                                                                                                    | 201, customer saved                                                    |
-| English customer (nvl-t603)                                        | subject `Welcome to Velo, Zofia`, HTML only                                                                                                                                                           | the same                                                                                                               | the same subject and HTML, plus a `text/plain` part made from the HTML |
+| English customer (nvl-t603)                                        | subject `Welcome to Velo, Zofia`, HTML and a text part written from it (HTML only up to `@leyyo/email` 0.1.36)                                                                                        | the same                                                                                                               | the same subject and HTML, plus a `text/plain` part made from the HTML |
 | Turkish customer (nvl-t604)                                        | `Velo'ya hoş geldin, Zofia`, `Merhaba Zofia!`                                                                                                                                                         | the same                                                                                                               | the same                                                               |
 | a text the Turkish file lacks (nvl-t605)                           | mails the English `Ride safe.`; one warning names the key, `tr` and `shownIn: en` (the key `<p>footer</p>` up to `@leyyo/common-i18n` 2.0.62; nothing logged up to `@leyyo/template` 2.0.17)          | mails the English `Ride safe.`; one warning names the key, `tr` and `shownIn: en` (since 2.0.18; nothing up to 2.0.17) | mails the English `Ride safe.`; logs a warning                         |
 | German customer, no texts (nvl-t606)                               | the English mail; one warning per text, four with the subject (the keys `<h1>greeting</h1><p>body</p><p>footer</p>` up to `@leyyo/common-i18n` 2.0.62; nothing logged up to `@leyyo/template` 2.0.17) | the English mail; nothing logged                                                                                       | the English mail; nothing logged                                       |
@@ -132,7 +132,7 @@ template engine `&lt;b&gt;Zofia&lt;/b&gt;`.
 | `451` for good (nvl-t609)                                     | four tries, then in `listFailed`: reason `leyyo.email.EmailUnavailableError`, attempts 4                                                                                                                                                                              | four tries, then in `OutboxDeadLetters.list`: reason `exhausted`, attempts 4, the last error's text    |
 | the log line of the last try (nvl-t609)                       | `a job failed and is not tried again` with `"attempt":4,"isFinal":true` (since `@leyyo/queue` 2.0.65)                                                                                                                                                                 | `Dead-lettered customer.signed-up <id> after 4 attempt(s) (exhausted)`                                 |
 | `550` on the recipient (nvl-t610)                             | one try, then failed and logged as given up (`leyyo.email.EmailRejectedError`), since `@leyyo/queue` 2.0.72; four tries up to 2.0.71. In `listFailed`: attempts 1 and the reason `leyyo.email.EmailRejectedError` since `@leyyo/queue-pgboss` 2.0.45 (none on 2.0.44) | one try, then dead-lettered with reason `rejected` and the last error's text                           |
-| the server takes the mail and drops the connection (nvl-t613) | the customer gets two mails with two `Message-ID`s                                                                                                                                                                                                                    | the customer gets two mails with one `Message-ID`                                                      |
+| the server takes the mail and drops the connection (nvl-t613) | the customer gets two mails with one `Message-ID`, from the outbox event (`idempotencyKey`, `@leyyo/email` 0.1.36; two before)                                                                                                                                        | the customer gets two mails with one `Message-ID`                                                      |
 | a wrong SMTP port in the environment (nvl-t615)               | starts, 201, four tries, failed (`leyyo.email.EmailUnavailableError`)                                                                                                                                                                                                 | starts, 201, four tries, dead-lettered (`exhausted`, `MailConnectionError: …`)                         |
 
 A failed try on Leyyo (nvl-t608), the parts of its JSON line the suite reads:
@@ -183,8 +183,10 @@ out since `@leyyo/core` 2.0.180, so the route is as it was written for 2.0.70.
 
 The duplicate after a dropped connection is the same on both sides: SMTP gives no way to ask
 whether a message was taken. NestJS passes the outbox message's id as `idempotencyKey`, which
-becomes the `Message-ID`, so a mail server or a reader can drop the copy; `@leyyo/email` makes a
-new `Message-ID` on each try.
+becomes the `Message-ID`, so a mail server or a reader can drop the copy. The Leyyo worker does
+the same with one line, `idempotencyKey: job.headers['event-id'] ?? job.id` (the outbox event, or
+the job's own id when it was added directly); `@leyyo/email` 0.1.36 makes the `Message-ID` from
+it and the domain of the sender. Up to 0.1.35 every try had a new one.
 
 ## A process is killed
 
@@ -312,11 +314,11 @@ Files and lines without blank lines and comments, of `src/` of each application.
 |                         | Leyyo | Leyyo with i18n-locale | NestJS |
 | ----------------------- | ----- | ---------------------- | ------ |
 | TypeScript files        | 12    | 12                     | 10     |
-| TypeScript lines        | 190   | 193                    | 215    |
+| TypeScript lines        | 192   | 195                    | 215    |
 | template and text files | 3     | 3                      | 3      |
 | template and text lines | 18    | 18                     | 14     |
 
-The parts, in lines: on Leyyo the DTOs 38, the controller 35, the dispatcher 11, the worker 24, the
+The parts, in lines: on Leyyo the DTOs 38, the controller 35, the dispatcher 11, the worker 26, the
 store 14, the list of failed mails 21, the start and setup files 47; on NestJS the module 55, the
 entity and the DTO 23, the controller 12, the service 31, the mailable 21, the handler 32, the list
 of failed mails 22, the environment and the start 19. The Leyyo application reads its connections
@@ -358,8 +360,6 @@ topic therefore depended on class-validator `^0.14.4`, a copy of its own.
 - Ahead: a worker killed while sending is replaced on the defaults (a lease of 30 seconds); Leyyo
   needs `QUEUE_PGBOSS_HEARTBEAT_SECONDS`, otherwise the job waits for its timeout of 15 minutes
   (nvl-t612).
-- Ahead: the copies of a mail sent twice carry one `Message-ID` (nvl-t613).
-- Ahead: the mail has a text part next to the HTML without a line of code (nvl-t603).
 - Ahead in the parts, equal in the outcome: one store. Leyyo's job crosses two (the outbox table,
   then pg-boss), and a relay that dies between its add and its delete adds the job a second time
   a minute later; a third table of the queue (`leyyo_event`) is what lets the worker drop that
@@ -372,7 +372,8 @@ topic therefore depended on class-validator `^0.14.4`, a copy of its own.
   and a log line that says the mail is given up (nvl-t609; NestJS was ahead on the line up to
   `@leyyo/queue` 2.0.64, whose last line read `"attempt":4,"isFinal":false` like the ones before
   it); the mail of a killed web process sent later (nvl-t611); two copies after a dropped
-  connection (nvl-t613); an invalid address refused (nvl-t614); a wrong SMTP port found only at the
+  connection, with one `Message-ID` since `@leyyo/email` 0.1.36 (nvl-t613); a text part beside the
+  HTML since 0.1.37 (nvl-t603); an invalid address refused (nvl-t614); a wrong SMTP port found only at the
   first mail (nvl-t615); the customer and the mail written in one transaction, and nothing saved
   when that write fails (nvl-t617; NestJS was ahead up to `@leyyo/queue` 2.0.66, which had no
   outbox: the customer was saved, the request answered 503 and no mail followed); the outbox table
@@ -389,7 +390,8 @@ topic therefore depended on class-validator `^0.14.4`, a copy of its own.
   once a second: 32 to 900 ms); one mail after a relay died between its add and its delete
   (nvl-t619; NestJS, which has no second store to cross, was ahead up to `@leyyo/queue` 2.0.72,
   whose worker ran both jobs: two mails).
-- Leyyo ahead: fewer lines (193 against 215; 191 with the queue's own outbox of 2.0.67); the retry
+- Leyyo ahead: fewer lines (192 against 215, two of them for one `Message-ID` over the tries since
+  2026-12-26; 191 with the queue's own outbox of 2.0.67); the retry
   limit of four is its default, where NestJS needed a `retry` option for the same run; a worker
   method without a known output stops the start; a forgotten outbox line is warned about in
   development and refused in production (nvl-t621); a language without texts is warned about per
@@ -418,8 +420,11 @@ here`) ends the tries of its job at the first one (nvl-t610), as every error of 
    as its `reason`, as the README of the queue lists it; on 2.0.44 it had none, and the sample's
    route, which writes `j.reason ?? ''` into a `leyyo.core.PlainText`, answered 500 for the list
    on `@leyyo/core` 2.0.176 (an empty text is taken on output since 2.0.180).
-4. A retried mail gets a new `Message-ID` on each try, so two delivered copies cannot be matched
-   (nvl-t613).
+4. Fixed in `@leyyo/email` 0.1.36 and 0.1.37 (nvl-1043): a retried mail got a new `Message-ID` on
+   each try, so two delivered copies could not be matched (nvl-t613), and a mail of HTML had no
+   text part (nvl-t603). The worker now gives `idempotencyKey` (one line, as NestJS gives
+   `idempotencyKey`), and a message with HTML only gets a text part written from it, the same
+   text NestJS sends (`text: false` sends the HTML alone).
 5. On its defaults a job of a killed worker waits for `QUEUE_PGBOSS_JOB_TIMEOUT_MS` (15 minutes,
    read in the README, not run); the suite passes only with `QUEUE_PGBOSS_HEARTBEAT_SECONDS=10`
    (nvl-t612).

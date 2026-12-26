@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-signup-email-leyyo",
-  "version": "1.0.9",
+  "version": "1.0.10",
   "private": true,
   "description": "An e-mail after sign-up: the Leyyo application of the topic",
   "keywords": [
@@ -41,7 +41,7 @@
     "@leyyo/common-http": "^2.0.65",
     "@leyyo/common-i18n": "^2.0.55",
     "@leyyo/core": "^2.0.160",
-    "@leyyo/email": "^0.1.24",
+    "@leyyo/email": "^0.1.37",
     "@leyyo/email-smtp": "^0.1.19",
     "@leyyo/i18n-locale": "^2.0.18",
     "@leyyo/outbox": "^2.0.2",
