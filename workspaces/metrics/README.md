@@ -266,6 +266,17 @@ line of either shop names a metric.
 - **The name of the label set is the team's**: on NestJS a team picks its own metric names and
   labels for every part; on Leyyo the names of the built-in families are fixed.
 
+Both kept as they are (decided 2026-12-26, nvl-1050, by the session that works the nvl items):
+
+- **The made-up requests are counted on purpose.** A scan or a broken client shows up as a rise of
+  `route=""`, `status="404"`, which a dashboard and an alert can see; on the NestJS side those
+  requests are in no metric. The price is bounded: one series per method and status, with every
+  method outside the HTTP methods in `_OTHER`, so no path a client makes up adds a series.
+- **The names of the built-in families stay fixed.** A family is named after what it measures, never
+  after a service (`http_server_requests_total` in every service, told apart by the `service`
+  label), so one query, dashboard or alert covers every service and every library that counts it;
+  a name per team would split them. A team's own metrics keep the names it picks.
+
 ## Findings against Leyyo
 
 1. **Fixed: `broker_consumer_lag_messages` and `queue_jobs_waiting` carry a sample at 0**
