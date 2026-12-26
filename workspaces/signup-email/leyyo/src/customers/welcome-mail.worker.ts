@@ -27,7 +27,7 @@ export class WelcomeMailWorker {
     const html = await mailTemplates.render('emails/welcome', { name: data.name });
     await this._email.send({
       to: { address: data.email, name: data.name },
-      subject: texts.find(ROOT, 'subject', { params: { name: data.name } }) ?? 'Welcome to Velo',
+      subject: texts.show(ROOT, 'subject', { params: { name: data.name } }),
       html,
     });
   }

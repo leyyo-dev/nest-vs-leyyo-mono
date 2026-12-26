@@ -423,15 +423,17 @@ describe.skipIf(HOST === undefined)('signup-email', () => {
   );
 
   test(
-    '[nvl-t605] a text the Turkish file lacks: plain Leyyo mails the key "footer", Leyyo with i18n-locale and NestJS the English text; every row warns once and names the text and the language',
+    '[nvl-t605] a text the Turkish file lacks: every row mails the English text (plain Leyyo since @leyyo/common-i18n 2.0.63, the key before), warns once and names the text and the language',
     async () => {
       const seen = await onRows(ROWS, (stage) => mailOf(stage, ZOFIA));
-      assert.match(seen.leyyo.mail.html, /<p>footer<\/p>$/);
-      assert.match(seen.leyyoLocale.mail.html, /<p>Ride safe\.<\/p>$/);
-      assert.match(seen.nest.mail.html, /<p>Ride safe\.<\/p>$/);
+      // Since `@leyyo/common-i18n` 2.0.63 `texts.show` gives the default language's text before
+      // the key (nvl-1043); up to 2.0.62 the plain row mailed `<p>footer</p>`.
+      for (const row of ['leyyo', 'leyyoLocale', 'nest'] as const) {
+        assert.match(seen[row].mail.html, /<p>Ride safe\.<\/p>$/, row);
+      }
       // Since `@leyyo/template` 2.0.18; up to 2.0.17 neither Leyyo row logged a line.
       assert.deepEqual(warningsNaming(seen.leyyo.output, ['footer', '"tr"']), [
-        textMissing('footer', 'tr'),
+        textMissing('footer', 'tr', 'en'),
       ]);
       assert.deepEqual(warningsNaming(seen.leyyoLocale.output, ['footer', '"tr"']), [
         textMissing('footer', 'tr', 'en'),
@@ -445,26 +447,22 @@ describe.skipIf(HOST === undefined)('signup-email', () => {
   );
 
   test(
-    '[nvl-t606] a German customer, a language without texts: plain Leyyo mails the keys, Leyyo with i18n-locale and NestJS the English mail; plain Leyyo warns once for each of the three texts, the two other rows log nothing',
+    '[nvl-t606] a German customer, a language without texts: every row mails the English mail (plain Leyyo since @leyyo/common-i18n 2.0.63, the keys before); plain Leyyo warns once for each of the four texts, the two other rows log nothing',
     async () => {
       const hans = { email: 'hans.meier@example.com', name: 'Hans', language: 'de' };
       const seen = await onRows(ROWS, (stage) => mailOf(stage, hans));
-      // The subject of the plain row is the text the worker falls back to itself (`?? '…'`).
-      assert.equal(seen.leyyo.mail.subject, 'Welcome to Velo');
-      assert.equal(
-        seen.leyyo.mail.html.replaceAll('\r\n', '\n'),
-        '<h1>greeting</h1>\n<p>body</p>\n<p>footer</p>',
-      );
-      for (const row of ['leyyoLocale', 'nest'] as const) {
+      // Since `@leyyo/common-i18n` 2.0.63 (nvl-1043) the plain row mails the default language too;
+      // up to 2.0.62 it mailed the keys (`<h1>greeting</h1>`) and the worker's own subject.
+      for (const row of ['leyyo', 'leyyoLocale', 'nest'] as const) {
         assert.equal(seen[row].mail.subject, 'Welcome to Velo, Hans', row);
         assert.match(seen[row].mail.html, /^<h1>Hello Hans!<\/h1>/, row);
       }
-      // Since `@leyyo/template` 2.0.18; up to 2.0.17 the plain row logged no line either. The
-      // subject is no text of the template (`texts.find` in the worker) and is not warned about.
+      // The plain row warns once per text, the subject included (`texts.show` in the worker since
+      // 2026-12-26, `texts.find` with a subject of its own before).
       const words = ['subject', 'greeting', 'body', 'footer', '"de"'];
       assert.deepEqual(
         warningsNaming(seen.leyyo.output, words),
-        ['greeting', 'body', 'footer'].map((key) => textMissing(key, 'de')),
+        ['greeting', 'body', 'footer', 'subject'].map((key) => textMissing(key, 'de', 'en')),
       );
       assert.deepEqual(warningsNaming(seen.leyyoLocale.output, words), []);
       assert.doesNotMatch(seen.nest.output, /WARN|ERROR/);

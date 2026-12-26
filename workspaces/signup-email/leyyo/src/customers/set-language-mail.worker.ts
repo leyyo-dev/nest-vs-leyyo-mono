@@ -23,9 +23,7 @@ export class SetLanguageMailWorker {
     const html = await mailTemplates.render('emails/welcome', { name: data.name });
     await this._email.send({
       to: { address: data.email, name: data.name },
-      subject:
-        texts.find('velo.shop.WelcomeMail', 'subject', { params: { name: data.name } }) ??
-        'Welcome to Velo',
+      subject: texts.show('velo.shop.WelcomeMail', 'subject', { params: { name: data.name } }),
       html,
     });
   }
