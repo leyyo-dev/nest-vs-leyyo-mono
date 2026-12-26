@@ -85,14 +85,14 @@ The service also logs a line of its own, `reserving stock`, before it calls the 
 
 ## What the caller gets
 
-| What                                       | NestJS, default, `json: true`, nestjs-pino                                              | nestjs-pino, tuned | nestjs-cls and a filter                         | Leyyo                                                                     | Test                       |
-| ------------------------------------------ | --------------------------------------------------------------------------------------- | ------------------ | ----------------------------------------------- | ------------------------------------------------------------------------- | -------------------------- |
-| The body of the 500                        | `{"statusCode":500,"message":"Internal server error"}`                                  | the same           | the same and `"correlation"`                    | `name`, `message`, `params: {}`, `status`, `time`, `correlation`          | nvl-t483, t499, t501       |
-| Anything of the failure in it              | no                                                                                      | no                 | no                                              | no                                                                        | nvl-t483, t499, t501       |
-| The id as a header                         | no                                                                                      | `Correlation-Id`   | `Correlation-Id`                                | `Correlation-Id`                                                          | nvl-t488, t499, t501       |
-| The id in the body                         | no                                                                                      | no                 | yes                                             | yes                                                                       | nvl-t488, t499, t501       |
-| An HTTP error of status 500 from a service | the message the service wrote: `"Checkout failed: the stock store is unreachable"`      | the same           | `"Internal server error"` (the filter hides it) | `leyyo.core.InternalError`, `"Internal error"`                            | nvl-t492, t498, t501       |
-| An HTTP error of status 503 from a service | `"Checkout is paused: the stock store is unreachable"`, `"error":"Service Unavailable"` | the same           | status 503, `"Internal server error"`           | status 503, `leyyo.core.ServiceUnavailableError`, `"Service unavailable"` | nvl-t492, t494, t498, t501 |
+| What                                       | NestJS, default, `json: true`, nestjs-pino                                              | nestjs-pino, tuned | nestjs-cls and a filter                         | Leyyo                                                                                                                                      | Test                       |
+| ------------------------------------------ | --------------------------------------------------------------------------------------- | ------------------ | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------- |
+| The body of the 500                        | `{"statusCode":500,"message":"Internal server error"}`                                  | the same           | the same and `"correlation"`                    | `name`, `message`, `params: {}`, `status`, `time`, `correlation`                                                                           | nvl-t483, t499, t501       |
+| Anything of the failure in it              | no                                                                                      | no                 | no                                              | no                                                                                                                                         | nvl-t483, t499, t501       |
+| The id as a header                         | no                                                                                      | `Correlation-Id`   | `Correlation-Id`                                | `Correlation-Id`                                                                                                                           | nvl-t488, t499, t501       |
+| The id in the body                         | no                                                                                      | no                 | yes                                             | yes                                                                                                                                        | nvl-t488, t499, t501       |
+| An HTTP error of status 500 from a service | the message the service wrote: `"Checkout failed: the stock store is unreachable"`      | the same           | `"Internal server error"` (the filter hides it) | `leyyo.core.InternalError`, `"Internal error"`                                                                                             | nvl-t492, t498, t501       |
+| An HTTP error of status 503 from a service | `"Checkout is paused: the stock store is unreachable"`, `"error":"Service Unavailable"` | the same           | status 503, `"Internal server error"`           | status 503, `velo.shop.CheckoutPausedError` and its message (`isShown`, since 2026-12-26; `leyyo.core.ServiceUnavailableError` without it) | nvl-t492, t494, t498, t501 |
 
 The answer of the default row carries `X-Powered-By: Express`; Leyyo's has no such header, and
 its status line is `500 leyyo.core.InternalError` (nvl-t483). Until `@leyyo/core` 2.0.165 Leyyo's
@@ -240,7 +240,8 @@ Correlation-Id: nvl-corr-482
   level 50 (nvl-t498). Leyyo logs the HTTP error of a service like any other failure, at `error`
   with its chain, and answers the name of the status with no message of the application:
   `leyyo.core.InternalError` for the 500 and, since `@leyyo/core` 2.0.165,
-  `leyyo.core.ServiceUnavailableError` for the 503 (nvl-t492).
+  `leyyo.core.ServiceUnavailableError` for a 503; the sample's 503 is marked `isShown` since
+  2026-12-26 and answers its own name and message (nvl-t492, nvl-1037).
 - **Leyyo checks the id it is given.** An id of 2,000 characters and one with quotes and angle
   brackets are replaced by a new UUID; `genReqId` and the `idGenerator` of nestjs-cls, written as
   their READMEs write them, put both into the log and the answer as they came (nvl-t500,
@@ -297,12 +298,15 @@ DTO for the answer, a config section for the stock server and the three files of
 - **What the caller of a 500 gets**: equal, nothing of the failure (nvl-t483). NestJS's body is
   two fields; Leyyo's adds the id and the time. Since `@leyyo/core` 2.0.165 it no longer names the
   service to a caller outside the platform (`services` is left out by default).
-- **A 503 meant for the caller**: ahead. `ServiceUnavailableException('Checkout is paused: …')`
-  reaches the caller with its message and `"error":"Service Unavailable"`; Leyyo answers the
-  status 503 with `leyyo.core.ServiceUnavailableError` and `"Service unavailable"` since
-  `@leyyo/core` 2.0.165 (`leyyo.core.InternalError` before), so the name tells "try again" from
-  "broken" on both sides, and the message of the application ("Checkout is paused") reaches the
-  caller on NestJS only (nvl-t492).
+- **A 503 meant for the caller**: equal since 2026-12-26 (nvl-1037).
+  `ServiceUnavailableException('Checkout is paused: …')` reaches the caller with its message and
+  `"error":"Service Unavailable"`; the Leyyo sample's `CheckoutPausedError` says the same with one
+  option, `@ErrorDef({ …, isShown: true })`, and reaches the caller as
+  `velo.shop.CheckoutPausedError` with its message and its params (`orderId`), nothing of its
+  cause (nvl-t492). Without `isShown` a 5xx answers by its status only
+  (`leyyo.core.ServiceUnavailableError`, `"Service unavailable"`, since `@leyyo/core` 2.0.165), so
+  a message written for the log never reaches a caller by mistake; up to 2026-12-26 the sample had
+  no `isShown` and this row was NestJS's.
 - **The cause forgotten**: equal, lost on both sides without a warning (nvl-t491).
 - **No email in the line without marking anything**: `json: true` has none, because it has no
   params (nvl-t493).
@@ -321,7 +325,8 @@ DTO for the answer, a config section for the stock server and the three files of
    `HTTP/1.1 503 leyyo.core.ServiceUnavailableError` and
    `{"name":"leyyo.core.ServiceUnavailableError","message":"Service unavailable","params":{},"status":503,…}`
    (`leyyo.core.InternalError` and `"Internal error"` before), so a caller reads "try again" from
-   the name; the message and the params of the application's error stay hidden (nvl-t492). The
+   the name; the message and the params of the application's error stay hidden unless the class
+   says `isShown: true`, which the sample's 503 does since 2026-12-26 (nvl-t492, nvl-1037). The
    README of `@leyyo/core` says so; the README of `@leyyo/server` 2.0.75 still says that a 5xx
    answers `leyyo.core.InternalError`.
 3. Fixed in `@leyyo/core` 2.0.165: the answer of a 500 no longer names the service to every

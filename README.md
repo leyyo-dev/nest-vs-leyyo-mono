@@ -2738,7 +2738,7 @@ the Scoreboard has a row per criterion.
 - **Testing, making a token** (nvl-t470): three lines against eight; the NestJS test asks the application's `JwtService`, the Leyyo test signs with jose and repeats the issuer, the audience, the expiry and `typ: at+jwt`.
 - **Testing, a role without a token** (nvl-t473): `overrideGuard` is documented on NestJS; Leyyo documents no way.
 - **Testing, the runner's config** (nvl-t462): 7 lines with `unplugin-swc` against 25 lines of an esbuild plugin written out.
-- **A 503 meant for the caller**: `ServiceUnavailableException('Checkout is paused: …')` reaches the caller with its message; Leyyo answers status 503 as `leyyo.core.ServiceUnavailableError`, `Service unavailable` since `@leyyo/core` 2.0.165 (`leyyo.core.InternalError` before), so the name says "try again" on both sides and the application's message reaches the caller on NestJS only (nvl-t492).
+- **A 503 meant for the caller**: equal since 2026-12-26 (nvl-1037). `ServiceUnavailableException('Checkout is paused: …')` reaches the caller with its message; Leyyo's error class says the same with `@ErrorDef({ isShown: true })` and answers its name, message and params, nothing of its cause. Without `isShown` a 5xx answers by its status only, `leyyo.core.ServiceUnavailableError` (nvl-t492).
 - **No email in the line without marking a field**: `json: true` logs no params of an error, so no email either (nvl-t493).
 - **The request in the line**: nestjs-pino logs the method, the URL, the query, the headers and the caller's address with every line of a request (nvl-t495).
 - **Lines of the application**: NestJS writes fewer (161 against 198, `workspaces/trace`).

@@ -300,7 +300,7 @@ describe('a 500 in production, the documented defaults', () => {
     assert.equal(leyyo.step('bare').reply.status, 500);
   });
 
-  test('[nvl-t492] the failure thrown as an HTTP error of status 500 or 503 with its cause: NestJS logs nothing and answers the message of the exception; Leyyo logs the chain and answers by the status, `leyyo.core.InternalError` for the 500 and `leyyo.core.ServiceUnavailableError` for the 503, with no message of the application', () => {
+  test('[nvl-t492] the failure thrown as an HTTP error of status 500 or 503 with its cause: NestJS logs nothing and answers the message of the exception; Leyyo logs the chain, answers the 500 by its status (`leyyo.core.InternalError`, no message of the application) and the 503 marked `isShown` with its own name, message and params', () => {
     const nBroken = nest.step('broken');
     assert.equal(nBroken.log, '');
     assert.deepEqual(nBroken.reply.body, {
@@ -328,8 +328,10 @@ describe('a 500 in production, the documented defaults', () => {
         'paused',
         503,
         'velo.shop.CheckoutPausedError',
-        'leyyo.core.ServiceUnavailableError',
-        'Service unavailable',
+        // Meant for the caller (`isShown`, nvl-1037): its own name and message; up to then the
+        // sample's error had no `isShown` and answered `leyyo.core.ServiceUnavailableError`.
+        'velo.shop.CheckoutPausedError',
+        'Checkout is paused: the stock store is unreachable',
       ],
     ] as const) {
       const line = failed(name);
@@ -345,8 +347,13 @@ describe('a 500 in production, the documented defaults', () => {
       assert.equal(reply.statusText, hidden);
       const { time, ...body } = reply.body as Record<string, unknown>;
       assert.equal(typeof time, 'number');
-      assert.deepEqual(body, { name: hidden, message, params: {}, status, correlation: GIVEN_ID });
-      assert.deepEqual(internalsIn(reply.text), []);
+      const { params, ...rest } = body;
+      assert.deepEqual(rest, { name: hidden, message, status, correlation: GIVEN_ID });
+      // A shown error sends its params; the 500 sends none.
+      assert.deepEqual(Object.keys(params as object), name === 'paused' ? ['orderId'] : []);
+      // The shown 503 carries the words of its own message ("stock store") and nothing of its
+      // cause: no ECONNREFUSED, no address, no stack.
+      assert.deepEqual(internalsIn(reply.text), name === 'paused' ? ['stock store'] : []);
     }
   });
 });
