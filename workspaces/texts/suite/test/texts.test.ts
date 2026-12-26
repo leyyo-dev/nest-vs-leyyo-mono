@@ -315,7 +315,7 @@ describe('texts in the language of the caller', () => {
   );
 
   test(
-    '[nvl-t434] a plural: "1 bike left" and "5 bikes left" on every row; nestjs-i18n picks the form itself, the Leyyo rows and the hand-written row pick it with Intl.PluralRules in their own code',
+    '[nvl-t434] a plural: "1 bike left" and "5 bikes left" on every row; nestjs-i18n and the Leyyo rows (since @leyyo/common-i18n 2.0.65) pick the form themselves, the hand-written row picks it with Intl.PluralRules in its own code',
     async () => {
       const left = (answers: PerRow<Answer>): PerRow<unknown> =>
         each(answers, (a) => (a.body as { left: unknown }).left);

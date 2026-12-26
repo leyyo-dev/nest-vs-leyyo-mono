@@ -25,13 +25,11 @@ export class StockNotes {
   /** The note of a bike, every text in the language of the call or the default one. */
   of(line: StockLine): StockNote {
     const locale = callLanguage.locale;
-    // Leyyo has no plural forms: the form is a variation of the key, picked with `Intl`.
-    const form = new Intl.PluralRules(locale).select(line.available);
     const price = new Intl.NumberFormat(locale, { style: 'currency', currency: 'EUR' });
     const day = new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone: 'UTC' });
     return {
       locale,
-      left: texts.show(ROOT, `left#${form}`, { params: { count: line.available } }),
+      left: texts.show(ROOT, 'left', { params: { count: line.available } }),
       price: texts.show(ROOT, 'price', { params: { price: price.format(line.price) } }),
       restock: texts.show(ROOT, 'restock', { params: { day: day.format(line.restockOn) } }),
       delivery: texts.show(ROOT, 'delivery'),

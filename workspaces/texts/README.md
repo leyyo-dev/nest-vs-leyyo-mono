@@ -141,11 +141,11 @@ the caller at all. A key with no Turkish text compiles: only the English files a
 `GET /stock/:sku/note` answers texts that a service two levels below the controller writes
 (`StockController` → `StockService` → the notes service); nobody hands it the language.
 
-| What                                           | Leyyo (both rows)                                                                                        | NestJS, by hand                                                                                                                             | NestJS with @nestjs/i18n                                                                                                            | NestJS with nestjs-i18n                                                       | Test               |
-| ---------------------------------------------- | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ------------------ |
-| the language two levels deep                   | `callLanguage.locale` and `texts.show` read the call; the services are singletons                        | the notes service is `Scope.REQUEST` and injects `REQUEST`; it and the service above it are made again for every request: 3 requests, 3 + 3 | `I18nService` and `I18nContext` read the call; the services are made 1 time                                                         | `I18nContext.current()`; the services are made 1 time                         | nvl-t433, nvl-t834 |
-| a plural: `1 bike left`, `5 bikes left`        | right; the team picks the form: `Intl.PluralRules` and a variation of the key (`left#one`, `left#other`) | right; the team picks the form: `Intl.PluralRules` and two keys                                                                             | right; the package picks it: `{ "one": …, "other": … }` and `args: { count }`; without `count` the call does not compile (nvl-t838) | right; the package picks it: `{ "one": …, "other": … }` and `args: { count }` | nvl-t434, nvl-t835 |
-| a price and a date: `€1.249,50`, `5 Mart 2027` | right; `Intl.NumberFormat` and `Intl.DateTimeFormat` in the team's code                                  | the same                                                                                                                                    | right; `i18n.formatNumber` and `i18n.formatDate` of the package, in the language of the call                                        | the same                                                                      | nvl-t435, nvl-t835 |
+| What                                           | Leyyo (both rows)                                                                                               | NestJS, by hand                                                                                                                             | NestJS with @nestjs/i18n                                                                                                            | NestJS with nestjs-i18n                                                       | Test               |
+| ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ------------------ |
+| the language two levels deep                   | `callLanguage.locale` and `texts.show` read the call; the services are singletons                               | the notes service is `Scope.REQUEST` and injects `REQUEST`; it and the service above it are made again for every request: 3 requests, 3 + 3 | `I18nService` and `I18nContext` read the call; the services are made 1 time                                                         | `I18nContext.current()`; the services are made 1 time                         | nvl-t433, nvl-t834 |
+| a plural: `1 bike left`, `5 bikes left`        | right; built in since `@leyyo/common-i18n` 2.0.65: `left#one`, `left#other` in the file, `count` picks the form | right; the team picks the form: `Intl.PluralRules` and two keys                                                                             | right; the package picks it: `{ "one": …, "other": … }` and `args: { count }`; without `count` the call does not compile (nvl-t838) | right; the package picks it: `{ "one": …, "other": … }` and `args: { count }` | nvl-t434, nvl-t835 |
+| a price and a date: `€1.249,50`, `5 Mart 2027` | right; `Intl.NumberFormat` and `Intl.DateTimeFormat` in the team's code                                         | the same                                                                                                                                    | right; `i18n.formatNumber` and `i18n.formatDate` of the package, in the language of the call                                        | the same                                                                      | nvl-t435, nvl-t835 |
 
 - No row formats numbers or dates in a text: the team formats the value and hands the string to
   the text. Four rows call `Intl` with the locale of the call; `@nestjs/i18n` has
@@ -163,8 +163,8 @@ services, setup) and its text files.
 
 | Row                             | Code                | Text files        | Written only for the texts                                                                                                                                                        |
 | ------------------------------- | ------------------- | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Leyyo                           | 16 files, 220 lines | 2 files, 31 lines | 3 lines: the import of `@leyyo/common-i18n`, the import of `CallerLanguage` and `pipeline.use(...)`; 1 line for the plural form                                                   |
-| Leyyo with `@leyyo/i18n-locale` | 16 files, 223 lines | 2 files, 31 lines | 3 lines more: the import, `locales.configure`, `locales.attach`                                                                                                                   |
+| Leyyo                           | 16 files, 219 lines | 2 files, 31 lines | 3 lines: the import of `@leyyo/common-i18n`, the import of `CallerLanguage` and `pipeline.use(...)`                                                                               |
+| Leyyo with `@leyyo/i18n-locale` | 16 files, 222 lines | 2 files, 31 lines | 3 lines more: the import, `locales.configure`, `locales.attach`                                                                                                                   |
 | NestJS, by hand                 | 12 files, 230 lines | 2 files, 22 lines | 4 files, 86 lines: `texts.service.ts`, `language.ts`, `shop.exception.ts`, `texts.filter.ts`; a `message` option per decorator; 1 line for the plural                             |
 | NestJS with @nestjs/i18n        | 9 files, 161 lines  | 6 files, 34 lines | the module options (4 lines), the pipe (1 line), `translations.ts` for the typed keys (1 file, 13 lines), `i18n.t(...)` where each exception is thrown; nothing on the decorators |
 | NestJS with nestjs-i18n         | 8 files, 145 lines  | 6 files, 34 lines | the module options (7 lines), the pipe and the filter (2 lines), `i18nValidationMessage` per decorator, `i18n.t(...)` where each exception is thrown                              |
@@ -212,11 +212,12 @@ classes are four lines each and hold no text key; the key is the class.
   2.0.64 (a caller of a language the application has no texts in gets the default language, its
   formats and no `Content-Language`, as the nestjs-i18n row). Up to then it answered no text, then
   English texts in German formats under `Content-Language: de`.
-- **Ahead: plurals** (nvl-t434, nvl-t835). nestjs-i18n and `@nestjs/i18n` have them (`one`,
-  `other`, and `zero`, `two`, `few`, `many` by `Intl.PluralRules`); Leyyo has none, the team
-  picks a variation of the key itself.
+- **Equal: plurals** (nvl-t434, nvl-t835; 2026-12-26). nestjs-i18n and `@nestjs/i18n` have them
+  (`one`, `other`, and `zero`, `two`, `few`, `many` by `Intl.PluralRules`); Leyyo has them since
+  `@leyyo/common-i18n` 2.0.65: the forms are keys of the file (`left#one`, `left#other`) and a
+  number in `count` picks one. Up to then the team picked the variation of the key itself.
 - **Ahead: less code with a package**: 8 files and 145 lines with nestjs-i18n, 9 files and 161
-  lines with `@nestjs/i18n` (typed keys included), against 16 and 220.
+  lines with `@nestjs/i18n` (typed keys included), against 16 and 219.
 - **Equal: built-in validation messages** (nvl-t428, nvl-t829). Nobody ships Turkish; every row
   mixes English into a Turkish answer until the team writes the text.
 - **Equal: unfilled placeholders pass without a log line** on every row (nvl-t431, nvl-t832), and
@@ -285,8 +286,8 @@ classes are four lines each and hold no text key; the key is the class.
 4. **A placeholder nobody fills reaches the caller as `{{expiredOn}}`**, with no log line
    (nvl-t431); the hand-written and the nestjs-i18n row leave a hole, also silently, and
    `@nestjs/i18n` serves `{expiredOn}`, also silently (nvl-t832).
-5. **No plural forms and no formats in texts** (nvl-t434, nvl-t435): `{{count}}` is written as it
-   is; the form and the format are the team's code.
+5. **No formats in texts** (nvl-t435): a price or a date is formatted by the team's code. Plural
+   forms are built in since `@leyyo/common-i18n` 2.0.65 (nvl-t434, 2026-12-26).
 
 ## Not measured
 
