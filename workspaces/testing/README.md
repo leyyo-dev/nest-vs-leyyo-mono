@@ -24,7 +24,10 @@ supertest 7.3.2, class-validator 0.15.1, `unplugin-swc` 2.0.0 with `@swc/core` 1
 30.5.2 for `useMocker`, and as the community row Suites (`@suites/unit` 4.1.3,
 `@suites/doubles.vitest` 4.1.3, `@suites/di.nestjs` 4.0.3); `@leyyo/core` 2.0.167, `@leyyo/server`
 2.0.77, `@leyyo/security` 2.0.31, `@leyyo/security-jwt` 2.0.19 (jose 6.2.19), `@leyyo/test` 2.0.36,
-esbuild 0.28.2.
+esbuild 0.28.2. The Leyyo side was rewritten and re-run on 2026-12-26 (nvl-1036) on `@leyyo/core`
+2.0.308, `@leyyo/security` 2.0.60, `@leyyo/security-jwt` 2.0.28 and `@leyyo/test` 2.0.49, with the
+four test helpers built for this topic: a strict test application, `jwtTesting.token`, a stand-in
+security provider and the Vitest config of `@leyyo/test/vitest-config`.
 
 The tokens are signed with a key made at run time (`randomBytes(32)`); no secret is written down.
 
@@ -51,11 +54,13 @@ defined` without it), a `.d.ts` with a type reference for its `Mocked` type, and
   repository's lint a `void` before `mockResolvedValue` (`no-floating-promises`: its `Mocked` type
   makes the call look like a promise).
 - **Leyyo** as the READMEs of `@leyyo/test`, `@leyyo/security` and `@leyyo/security-jwt` tell:
-  `vitestKit.mockOf(Class)` and `vitestKit.useTestApp({ overrides })` for the unit test,
-  `app().inject(...)` for the e2e test, a provider that extends `JwtSecurityProvider` and answers
-  `loadPermissions` from the `roles` claim of the token (a shop with an IAM would ask it there), the
-  token signed with the `jose` that `@leyyo/security-jwt` exports. Vitest runs the standard
-  decorators through an esbuild plugin written in `vitest.config.ts`.
+  `vitestKit.mockOf(Class)` and `vitestKit.useTestApp({ classes, strict: true, overrides })` for the
+  unit test, `app().inject(...)` for the e2e test, a provider that extends `JwtSecurityProvider`
+  and answers `loadPermissions` from the `roles` claim of the token (a shop with an IAM would ask it
+  there), the token made by `jwtTesting.token({ roles })` of `@leyyo/security-jwt/testing`. Vitest
+  runs the standard decorators through `leyyoVitest.config()` of `@leyyo/test/vitest-config`, the
+  file `leyyo new` writes. Until 2026-12-26 the sample used the global container, a token signed
+  with jose claim by claim and an esbuild plugin written out (25 lines); those numbers are in git.
 
 ## The unit test (nvl-48)
 
@@ -63,22 +68,22 @@ Four tests on each side (velo-t1 to velo-t4): the confirmed order has the clock'
 and a mail goes out, a missing order is a not-found error, a mail that fails does not undo the
 confirmation (the service catches it and logs a warning).
 
-| What                                                 | NestJS, `useValue` (documented)                                        | NestJS, `useMocker` (documented)      | Suites (community)                             | Leyyo, README form                       | Test               |
-| ---------------------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------- | ---------------------------------------------- | ---------------------------------------- | ------------------ |
-| The four tests pass                                  | yes                                                                    | yes                                   | yes                                            | yes                                      | nvl-t462, nvl-t463 |
-| Lines of the test file                               | 58                                                                     | 65                                    | 54                                             | 58                                       | nvl-t462, nvl-t463 |
-| Lines before the first test (fixture, mocks, setup)  | 22                                                                     | 28                                    | 18                                             | 17                                       | nvl-t462, nvl-t463 |
-| Lines per mocked dependency                          | 2                                                                      | 2                                     | 2                                              | 2                                        | nvl-t462, nvl-t463 |
-| Method names of the dependencies written in the mock | 4, by hand, on 3 lines (`find`, `save`, `send`, `now`)                 | none                                  | none                                           | none                                     | nvl-t462           |
-| Mock typed by the dependency's class                 | no                                                                     | yes (`Mocked` of jest-mock)           | yes (`Mocked` of Suites)                       | yes                                      | nvl-t465           |
-| A dependency that is not mocked                      | the module does not compile; the message names the class and its index | a mock that answers `undefined`       | a mock (as the fourth dependency below)        | the real one runs; the test passes       | nvl-t464           |
-| A method of a dependency renamed: type check         | passes                                                                 | fails (TS2339)                        | fails (TS2339)                                 | fails (TS2339)                           | nvl-t465           |
-| A method of a dependency renamed: the run            | 1 of 4 fails; "a mail that fails" passes although no mail call is made | 2 of 4 fail                           | 1 of 4 fails; "a mail that fails" passes too   | 2 of 4 fail                              | nvl-t466           |
-| A fourth dependency added: type check                | passes                                                                 | passes                                | passes                                         | passes                                   | nvl-t467           |
-| A fourth dependency added: the run                   | 4 of 4 fail, each naming the new class                                 | 4 pass, the new one is a mock         | 4 pass, the new one is a mock                  | 4 pass, the **real** new one runs        | nvl-t467, nvl-t468 |
-| Answers given to a mock, in the next test            | still there                                                            | not run (new mocks before every test) | not run (new mocks before every test)          | still there                              | nvl-t469           |
-| Calls of a mock, in the next test                    | gone                                                                   |                                       |                                                | gone                                     | nvl-t469           |
-| Vitest config                                        | 7 lines, `unplugin-swc` and `@swc/core`                                | the same, and `jest-mock`             | the same, three packages, `globals`, a `.d.ts` | 25 lines (an esbuild plugin written out) | nvl-t462           |
+| What                                                 | NestJS, `useValue` (documented)                                        | NestJS, `useMocker` (documented)      | Suites (community)                             | Leyyo, README form (`strict`)          | Test               |
+| ---------------------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------- | ---------------------------------------------- | -------------------------------------- | ------------------ |
+| The four tests pass                                  | yes                                                                    | yes                                   | yes                                            | yes                                    | nvl-t462, nvl-t463 |
+| Lines of the test file                               | 58                                                                     | 65                                    | 54                                             | 60                                     | nvl-t462, nvl-t463 |
+| Lines before the first test (fixture, mocks, setup)  | 22                                                                     | 28                                    | 18                                             | 19                                     | nvl-t462, nvl-t463 |
+| Lines per mocked dependency                          | 2                                                                      | 2                                     | 2                                              | 2                                      | nvl-t462, nvl-t463 |
+| Method names of the dependencies written in the mock | 4, by hand, on 3 lines (`find`, `save`, `send`, `now`)                 | none                                  | none                                           | none                                   | nvl-t462           |
+| Mock typed by the dependency's class                 | no                                                                     | yes (`Mocked` of jest-mock)           | yes (`Mocked` of Suites)                       | yes                                    | nvl-t465           |
+| A dependency that is not mocked                      | the module does not compile; the message names the class and its index | a mock that answers `undefined`       | a mock (as the fourth dependency below)        | strict: the start fails and names it   | nvl-t464           |
+| A method of a dependency renamed: type check         | passes                                                                 | fails (TS2339)                        | fails (TS2339)                                 | fails (TS2339)                         | nvl-t465           |
+| A method of a dependency renamed: the run            | 1 of 4 fails; "a mail that fails" passes although no mail call is made | 2 of 4 fail                           | 1 of 4 fails; "a mail that fails" passes too   | 2 of 4 fail                            | nvl-t466           |
+| A fourth dependency added: type check                | passes                                                                 | passes                                | passes                                         | passes                                 | nvl-t467           |
+| A fourth dependency added: the run                   | 4 of 4 fail, each naming the new class                                 | 4 pass, the new one is a mock         | 4 pass, the new one is a mock                  | 4 of 4 fail, the start names the class | nvl-t467, nvl-t468 |
+| Answers given to a mock, in the next test            | still there                                                            | not run (new mocks before every test) | not run (new mocks before every test)          | still there                            | nvl-t469           |
+| Calls of a mock, in the next test                    | gone                                                                   |                                       |                                                | gone                                   | nvl-t469           |
+| Vitest config                                        | 7 lines, `unplugin-swc` and `@swc/core`                                | the same, and `jest-mock`             | the same, three packages, `globals`, a `.d.ts` | 2 lines, `leyyoVitest.config()`        | nvl-t462           |
 
 Per dependency both documented forms take two lines: the line that makes the mock and the line that
 hands it to the container.
@@ -110,11 +115,18 @@ Nest can't resolve dependencies of the OrderService (OrderRepository, ?, Clock).
 
 With `useMocker`: `Cannot read properties of undefined (reading 'toISOString')`.
 
-On Leyyo the test application sees every class the test file loaded, "as in production", so a
-dependency the test forgot is the real one, silently. `classes` narrows the container to the listed
-classes; a missing provider then shows when its `@Inject` accessor is first read, not at the start
-of the test application, so code that catches errors around that read (the mail of this service)
-turns it into a log line (`the confirmation mail was not sent`) and the test still passes.
+On Leyyo a test application without `classes` sees every class the test file loaded, "as in
+production", so a dependency the test forgot is the real one, silently (velo-t20, the file
+`test/variants/unmocked.test.ts`). `classes` narrows the container to the listed classes; without
+`strict` a missing provider shows when its `@Inject` accessor is first read, so code that catches
+errors around that read (the mail of this service) turns it into a log line and the test still
+passes (velo-t34). With `strict: true` (`@leyyo/test` 2.0.49, the form the sample uses now) the
+start checks every `@Inject` of the classes it sees and fails with
+`leyyo.core.di.no-provider`, naming the class and the accessor, as the NestJS module does:
+
+```text
+DeveloperError: No provider for StockClient, required by the @Inject accessor OrderService._stock
+```
 
 ### A method renamed: `MailSender.send` becomes `sendMail` (nvl-t465, nvl-t466)
 
@@ -140,13 +152,14 @@ step says so: `useValue` takes any value.
 
 ### A fourth dependency: `StockClient` (nvl-t467, nvl-t468)
 
-| Form                             | The four unchanged tests                                                                                |
-| -------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| NestJS, `useValue`               | all four fail in `beforeEach`, each with the message below                                              |
-| NestJS, `useMocker`              | all four pass; `reserve()` is a mock                                                                    |
-| Suites                           | all four pass; `reserve()` is a mock                                                                    |
-| Leyyo, README form               | all four pass; the real `StockClient` reserved the bike (velo-t40)                                      |
-| Leyyo, `classes: [OrderService]` | `DeveloperError` `leyyo.core.di.no-provider` at its first use: `No provider for StockClient` (velo-t41) |
+| Form                          | The four unchanged tests                                                                                |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------- |
+| NestJS, `useValue`            | all four fail in `beforeEach`, each with the message below                                              |
+| NestJS, `useMocker`           | all four pass; `reserve()` is a mock                                                                    |
+| Suites                        | all four pass; `reserve()` is a mock                                                                    |
+| Leyyo, README form (`strict`) | the start of the file's application fails and names the class; the four do not run                      |
+| Leyyo, without `classes`      | all four pass; the real `StockClient` reserved the bike (velo-t40)                                      |
+| Leyyo, `classes`, no `strict` | `DeveloperError` `leyyo.core.di.no-provider` at its first use: `No provider for StockClient` (velo-t41) |
 
 ```text
 Nest can't resolve dependencies of the OrderService (OrderRepository, MailSender, Clock, ?). Please make sure that the argument StockClient at index [3] is available in the RootTestModule module.
@@ -157,26 +170,26 @@ Nest can't resolve dependencies of the OrderService (OrderRepository, MailSender
 Four tests on each side (velo-t5 to velo-t8): a manager confirms an order, a call without a token,
 a caller with another role, a body without the note.
 
-| What                                        | NestJS (documented)                                                                            | Leyyo                                                                        | Test               |
-| ------------------------------------------- | ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- | ------------------ |
-| The four tests pass                         | yes                                                                                            | yes                                                                          | nvl-t470           |
-| Lines of the test file                      | 59                                                                                             | 51                                                                           | nvl-t470           |
-| Lines before the first test                 | 15                                                                                             | 18                                                                           | nvl-t470           |
-| Making a token                              | 3 lines: the application's `JwtService` signs; issuer, audience, lifetime come from the module | 8 lines: jose, claim by claim (`typ: at+jwt`, issuer, audience, expiry)      | nvl-t470           |
-| The key                                     | `process.env.JWT_SECRET`, set before the module is built                                       | `config: { SECURITY_JWT_SECRET }` of the test application                    | nvl-t470           |
-| Giving a role                               | a `roles` claim in the payload                                                                 | a `roles` claim in the payload                                               | nvl-t470           |
-| A role without a token                      | `overrideGuard` with a guard that sets the user (velo-t38)                                     | no documented way; not built here                                            | nvl-t473           |
-| No token                                    | 401 `{"message":"Unauthorized","statusCode":401}`                                              | 401 `leyyo.core.UnauthorizedError`                                           | nvl-t470, nvl-t471 |
-| Another role                                | 403 `Forbidden resource`                                                                       | 403 `leyyo.core.ForbiddenError`                                              | nvl-t470, nvl-t471 |
-| A token of another key, an expired token    | 401, 401                                                                                       | 401, 401                                                                     | nvl-t472           |
-| A body without the note, in the built app   | 400 `note must be a string`                                                                    | 422 `leyyo.core.ValidationError`                                             | nvl-t471           |
-| The same body in the e2e test               | 400 only when the test repeats `useGlobalPipes` of `main.ts`; 201 without it (velo-t35)        | 422; the test repeats nothing                                                | nvl-t470, nvl-t473 |
-| A port is opened                            | yes: supertest listens on port 0 for the request (velo-t30)                                    | no (velo-t30)                                                                | nvl-t472           |
-| A handler called without HTTP               | the controller's method: no token, no role, no validation (velo-t32)                           | `app().call(...)`: 401, 403 and the validation error as over HTTP (velo-t32) | nvl-t472           |
-| One provider replaced in the e2e test       | `overrideProvider(MailSender).useValue(...)`                                                   | `overrides: [{ key: MailSender, provider: { useValue } }]`                   | nvl-t477           |
-| One application for the file: the next test | finds the order the first one confirmed                                                        | finds the order the first one confirmed                                      | nvl-t475           |
-| One application per test                    | `beforeEach`: a fresh one                                                                      | `per: 'test'`: a fresh one                                                   | nvl-t475           |
-| The e2e tests after the two changes above   | pass unchanged                                                                                 | pass unchanged                                                               | nvl-t476           |
+| What                                        | NestJS (documented)                                                                            | Leyyo                                                                                                    | Test               |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | ------------------ |
+| The four tests pass                         | yes                                                                                            | yes                                                                                                      | nvl-t470           |
+| Lines of the test file                      | 59                                                                                             | 43                                                                                                       | nvl-t470           |
+| Lines before the first test                 | 15                                                                                             | 11                                                                                                       | nvl-t470           |
+| Making a token                              | 3 lines: the application's `JwtService` signs; issuer, audience, lifetime come from the module | 1 line: `jwtTesting.token({ roles })`; issuer, audience, `typ`, lifetime come from the attached provider | nvl-t470           |
+| The key                                     | `process.env.JWT_SECRET`, set before the module is built                                       | `config: { SECURITY_JWT_SECRET }` of the test application                                                | nvl-t470           |
+| Giving a role                               | a `roles` claim in the payload                                                                 | a `roles` claim in the payload                                                                           | nvl-t470           |
+| A role without a token                      | `overrideGuard` with a guard that sets the user (velo-t38)                                     | `TestSecurityProvider` with `isStandIn: true` in `setup` (velo-t42)                                      | nvl-t473           |
+| No token                                    | 401 `{"message":"Unauthorized","statusCode":401}`                                              | 401 `leyyo.core.UnauthorizedError`                                                                       | nvl-t470, nvl-t471 |
+| Another role                                | 403 `Forbidden resource`                                                                       | 403 `leyyo.core.ForbiddenError`                                                                          | nvl-t470, nvl-t471 |
+| A token of another key, an expired token    | 401, 401                                                                                       | 401, 401                                                                                                 | nvl-t472           |
+| A body without the note, in the built app   | 400 `note must be a string`                                                                    | 422 `leyyo.core.ValidationError`                                                                         | nvl-t471           |
+| The same body in the e2e test               | 400 only when the test repeats `useGlobalPipes` of `main.ts`; 201 without it (velo-t35)        | 422; the test repeats nothing                                                                            | nvl-t470, nvl-t473 |
+| A port is opened                            | yes: supertest listens on port 0 for the request (velo-t30)                                    | no (velo-t30)                                                                                            | nvl-t472           |
+| A handler called without HTTP               | the controller's method: no token, no role, no validation (velo-t32)                           | `app().call(...)`: 401, 403 and the validation error as over HTTP (velo-t32)                             | nvl-t472           |
+| One provider replaced in the e2e test       | `overrideProvider(MailSender).useValue(...)`                                                   | `overrides: [{ key: MailSender, provider: { useValue } }]`                                               | nvl-t477           |
+| One application for the file: the next test | finds the order the first one confirmed                                                        | finds the order the first one confirmed                                                                  | nvl-t475           |
+| One application per test                    | `beforeEach`: a fresh one                                                                      | `per: 'test'`: a fresh one                                                                               | nvl-t475           |
+| The e2e tests after the two changes above   | pass unchanged                                                                                 | pass unchanged                                                                                           | nvl-t476           |
 
 ### What the e2e test sets up by hand (nvl-t473, nvl-t474)
 
@@ -215,24 +228,22 @@ application made in `beforeAll` keeps its state like Leyyo's (velo-t27).
 
 ## Where NestJS is ahead or equal
 
-- **A dependency that is not mocked** (nvl-t464): the documented NestJS test does not start and
-  names the class and its index; the Leyyo test of the README form runs the real one and passes.
-  With a real mail server or a remote client behind it, the Leyyo unit test would reach it.
-- **A fourth dependency** (nvl-t467): every documented NestJS test fails with the name of the new
-  class until its mock is added; the Leyyo tests pass with the real `StockClient` running. The cost
-  on the NestJS side is one edit per test file that builds the module; with `useMocker` or Suites
-  it is none, and then the new dependency is a silent mock.
-- **Making a token** (nvl-t470): three lines against eight. The NestJS test asks the application's
-  `JwtService`, so the issuer, the audience and the lifetime are not repeated; the Leyyo test
-  repeats them and must know `typ: at+jwt`. No README of `@leyyo/test` or `@leyyo/security-jwt`
-  has a token helper for tests.
-- **A role without a token** (nvl-t473): `overrideGuard` is documented; Leyyo documents no way to
-  call a protected route as a role without a signed token.
-- **The runner's config** (nvl-t462): 7 lines against 25, at the price of two more packages.
+- **Equal since 2026-12-26 (nvl-1036)**:
+  - a dependency that is not mocked (nvl-t464) and a fourth dependency (nvl-t467): both fail
+    before a test runs and name the class; Leyyo only with `strict: true` (opt-in, the README form
+    of `@leyyo/test`), without it the real class runs, as before;
+  - a role without a token (nvl-t473): `overrideGuard` on NestJS, a stand-in `TestSecurityProvider`
+    on Leyyo (velo-t42), each a documented form.
+- **Ahead: the unit test file** (nvl-t462): 58 against 60; Leyyo's two lines more are `classes`
+  and `strict`.
 - **Equal**: two lines per mocked dependency; 401 and 403; the refusal of a wrong key and of an
   expired token; replacing one provider in the e2e test; a mock's answers staying for the next
   test; the application of a file keeping its state; the e2e tests passing unchanged after both
   changes; no compile error on either side when the fourth dependency comes.
+
+Where Leyyo is ahead since 2026-12-26: the e2e file takes 43 lines against 59 and its token one
+line against three (nvl-t470); the runner's config takes 2 lines against 7, with no SWC packages
+(nvl-t462).
 
 Where Leyyo is ahead: its documented mock is made from the class and typed by it, so no method
 name is written in the mock. A renamed method is a compile error on Leyyo and on NestJS's
@@ -244,25 +255,20 @@ it opens no port; and a handler called without HTTP goes through the same checks
 
 ## Findings against Leyyo
 
-1. The README form of the unit test runs every dependency the test did not replace as the real one,
-   silently: the mail sender (velo-t20) and a dependency added later (velo-t40) (nvl-t464,
-   nvl-t467).
-2. With `classes`, a missing provider is not found when the test application starts but at the
-   first read of its accessor; inside a `try` of the application it becomes a log line and the test
-   passes (velo-t34, nvl-t464). The start of a real application names such an accessor (the
-   `mistakes` topic, nvl-t106).
+1. `strict` is opt-in: a test application without it runs every dependency the test did not
+   replace as the real one, silently: the mail sender (velo-t20) and a dependency added later
+   (velo-t40) (nvl-t464, nvl-t467). Opt-in on purpose, so tests that rely on the real classes keep
+   running (decided 2026-12-24).
+2. With `classes` and without `strict`, a missing provider is found at the first read of its
+   accessor, not at the start; inside a `try` of the application it becomes a log line and the test
+   passes (velo-t34, nvl-t464).
 3. A security provider attached on import serves one test application per file; the next one
    fails with `leyyo.security.provider.none` (velo-t33, nvl-t474). The README of `@leyyo/security`
    shows the attach call at the top level and does not say where it must stand for tests.
-4. Signing a test token takes eight lines and the knowledge of `typ: at+jwt`; there is no helper
-   (nvl-t470).
-5. `Promise<OrderDto>` with an object literal, the handler form of the READMEs, fails this
+4. `Promise<OrderDto>` with an object literal, the handler form of the READMEs, fails this
    repository's lint (`This object literal is used where an instance of class OrderDto is
 expected`, `@typescript-eslint/no-unsafe-class-instance-assignment`); the handler returns an
    interface instead.
-6. Vitest needs a transform for the standard decorators; `@leyyo/test/vitest` has
-   `vitestConditions` but no plugin, so the 25 lines of `vitest.config.ts` are the project's own
-   (nvl-t462).
 
 ## Not measured
 

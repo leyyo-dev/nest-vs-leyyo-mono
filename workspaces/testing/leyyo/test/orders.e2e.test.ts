@@ -1,27 +1,19 @@
 // The e2e test of the protected route as the READMEs of @leyyo/test and @leyyo/security-jwt tell:
 // the whole shop in a test application, requests to its in-memory HTTP server, tokens signed with
-// a key made for this run.
+// a key made for this run by the provider's own test tokens.
 import { strict as assert } from 'node:assert';
 import { randomBytes } from 'node:crypto';
 import { ForbiddenError, UnauthorizedError, ValidationError } from '@leyyo/core';
-import { jose } from '@leyyo/security-jwt';
+import { jwtTesting } from '@leyyo/security-jwt/testing';
 import { testKit } from '@leyyo/test';
 import { vitestKit } from '@leyyo/test/vitest';
 import { describe, test } from 'vitest';
 import '../src/shop.ts';
-import { TOKEN_AUDIENCE, TOKEN_ISSUER } from '../src/shop/shop-security.setup.ts';
 
 const SECRET = randomBytes(32).toString('hex');
 
 /** A token of the shop's issuer for a caller with these roles. */
-const tokenOf = (...roles: string[]): Promise<string> =>
-  new jose.SignJWT({ roles })
-    .setProtectedHeader({ alg: 'HS256', typ: 'at+jwt' })
-    .setSubject('u-1')
-    .setIssuer(TOKEN_ISSUER)
-    .setAudience(TOKEN_AUDIENCE)
-    .setExpirationTime('5m')
-    .sign(new TextEncoder().encode(SECRET));
+const tokenOf = (...roles: string[]): Promise<string> => jwtTesting.token({ roles });
 
 describe('POST /orders/:id/confirm', () => {
   const app = vitestKit.useTestApp({ config: { SECURITY_JWT_SECRET: SECRET } });

@@ -35,11 +35,13 @@ describe('an e2e test of a protected route', () => {
 
       const leyyoCount = countOf('leyyo', E2E);
       const nestCount = countOf('nest', E2E);
-      assert.deepEqual([leyyoCount.lines, leyyoCount.setup], [51, 18]);
+      assert.deepEqual([leyyoCount.lines, leyyoCount.setup], [43, 11]);
       assert.deepEqual([nestCount.lines, nestCount.setup], [59, 15]);
-      // The token: Leyyo signs it with jose, claim by claim; NestJS asks the JwtService of the
-      // application, which knows the key, the issuer, the audience and the lifetime.
-      assert.equal(leyyoCount.naming(/^(const tokenOf|new jose|\.set|\.sign)/), 8);
+      // The token: Leyyo asks `jwtTesting.token` of `@leyyo/security-jwt/testing` (since 2.0.27),
+      // NestJS the JwtService of the application; both take the key, the issuer, the audience
+      // and the lifetime from what the application attached.
+      assert.equal(leyyoCount.naming(/^(const tokenOf|new jose|\.set|\.sign)/), 1);
+      assert.equal(leyyoCount.naming(/jwtTesting\.token/), 1);
       assert.equal(nestCount.naming(/tokenOf|\bjwt\b/), 3);
       // The setup the NestJS test repeats from main.ts.
       assert.equal(nestCount.naming(/useGlobalPipes/), 1);
@@ -122,9 +124,15 @@ describe('an e2e test of a protected route', () => {
   );
 
   test(
-    '[nvl-t473] what the e2e test sets up by hand: without the pipe of main.ts the NestJS test accepts the body the built application refuses; the guards can be overridden',
+    '[nvl-t473] what the e2e test sets up by hand: without the pipe of main.ts the NestJS test accepts the body the built application refuses; the guards can be overridden, and a Leyyo stand-in gives a role without a token',
     async () => {
-      const nest = await runTests(NEST, 'test/variants/setup.e2e.test.ts');
+      const [nest, leyyo] = await Promise.all([
+        runTests(NEST, 'test/variants/setup.e2e.test.ts'),
+        runTests(LEYYO, 'test/variants/stand-in.e2e.test.ts'),
+      ]);
+      // velo-t42: `TestSecurityProvider` with `isStandIn: true`, attached in `setup`, takes the
+      // place of the shop's JWT provider: no token is the manager (201), a mechanic 403.
+      assert.deepEqual([leyyo.code, leyyo.passed, leyyo.failed], [0, ['velo-t42'], []]);
       // velo-t35: no `useGlobalPipes` in the test, 201 for a body without the note.
       // velo-t36: `overrideGuard(AuthGuard)` alone, 403 for every call (the role guard has no user).
       // velo-t37: both guards overridden, 201 without a token.

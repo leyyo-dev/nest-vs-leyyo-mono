@@ -110,7 +110,16 @@ export const runTests = async (folder: string, ...files: string[]): Promise<Side
     ? ['-c', 'vitest.variants.config.ts']
     : [];
   const { code, output } = await run(
-    [VITEST, 'run', ...config, ...files, '--reporter=json', `--outputFile=${report}`],
+    // The default reporter too: a hook's error is in its output only, never in the report.
+    [
+      VITEST,
+      'run',
+      ...config,
+      ...files,
+      '--reporter=default',
+      '--reporter=json',
+      `--outputFile.json=${report}`,
+    ],
     folder,
   );
   let tests: SideTest[] = [];

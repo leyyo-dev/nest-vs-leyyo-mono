@@ -36,7 +36,7 @@ describe('a unit test of a service with three dependencies', () => {
 
       const leyyoCount = countOf('leyyo', UNIT);
       const nestCount = countOf('nest', UNIT);
-      assert.deepEqual([leyyoCount.lines, leyyoCount.setup], [58, 17]);
+      assert.deepEqual([leyyoCount.lines, leyyoCount.setup], [60, 19]);
       assert.deepEqual([nestCount.lines, nestCount.setup], [58, 22]);
       // Per dependency: the line that makes the mock and the line that hands it to the container.
       for (const pattern of [/\borders\b/, /\bmail\b/, /\bclock\b/]) {
@@ -46,9 +46,13 @@ describe('a unit test of a service with three dependencies', () => {
       // Leyyo's mock is made from the class; the documented NestJS mock names each method it needs.
       assert.equal(leyyoCount.naming(/vi\.fn\(\)/), 0);
       assert.equal(nestCount.naming(/vi\.fn\(\)/), 3);
-      // What makes Vitest run each side's decorators: an esbuild plugin written out (Leyyo), the
-      // SWC plugin of the documentation's recipe (NestJS, two more packages).
-      assert.equal(countOf('leyyo', 'vitest.config.ts').lines, 25);
+      // Leyyo's test application is strict and sees only the service (`classes`, `strict`), as
+      // NestJS's testing module sees only its providers.
+      assert.equal(leyyoCount.naming(/^\s*(classes: \[OrderService\]|strict: true),$/), 2);
+      // What makes Vitest run each side's decorators: the config of `@leyyo/test/vitest-config`
+      // (Leyyo, since 2.0.46), the SWC plugin of the documentation's recipe (NestJS, two more
+      // packages).
+      assert.equal(countOf('leyyo', 'vitest.config.ts').lines, 2);
       assert.equal(countOf('nest', 'vitest.config.ts').lines, 7);
     },
     TEST_TIMEOUT_MS,
@@ -117,8 +121,8 @@ describe('a unit test of a service with three dependencies', () => {
     test('[nvl-t465] the type check stops the Leyyo test, the `useMocker` test and the Suites test; the documented `useValue` test compiles', () => {
       assert.notEqual(leyyoCheck.code, 0);
       assert.deepEqual(errorsOf(leyyoCheck, UNIT), [
-        `${UNIT}(47,27): error TS2339: Property 'send' does not exist on type 'Mocked<MailSender>'.`,
-        `${UNIT}(62,10): error TS2339: Property 'send' does not exist on type 'Mocked<MailSender>'.`,
+        `${UNIT}(49,27): error TS2339: Property 'send' does not exist on type 'Mocked<MailSender>'.`,
+        `${UNIT}(64,10): error TS2339: Property 'send' does not exist on type 'Mocked<MailSender>'.`,
       ]);
       assert.notEqual(nestCheck.code, 0);
       assert.deepEqual(errorsOf(nestCheck, UNIT), []);
@@ -181,7 +185,7 @@ describe('a unit test of a service with three dependencies', () => {
       ]);
     }, TEST_TIMEOUT_MS);
 
-    test('[nvl-t467] every documented NestJS test fails and names the new class; the Leyyo tests pass with the real one running; neither side has a compile error', () => {
+    test('[nvl-t467] every NestJS test and every strict Leyyo test fails and names the new class; neither side has a compile error', () => {
       assert.deepEqual([leyyoCheck.code, nestCheck.code], [0, 0]);
       assert.deepEqual([nest.passed, nest.failed], [[], FOUR]);
       for (const id of FOUR) {
@@ -190,8 +194,16 @@ describe('a unit test of a service with three dependencies', () => {
           "Error: Nest can't resolve dependencies of the OrderService (OrderRepository, MailSender, Clock, ?). Please make sure that the argument StockClient at index [3] is available in the RootTestModule module.",
         );
       }
-      assert.deepEqual([leyyo.code, leyyo.passed, leyyo.failed], [0, FOUR, []]);
-      // velo-t40: the real stock client reserved the bike in the unit test. velo-t41: with
+      // Leyyo's strict test application fails its start the same way (since @leyyo/test 2.0.49).
+      assert.deepEqual([leyyo.code, leyyo.passed, leyyo.failed], [1, [], FOUR]);
+      // The start of the file's application fails in its hook, so the four never run (the report
+      // has them skipped) and the hook's error names the class once.
+      assert.ok(
+        leyyo.output.includes(
+          'DeveloperError: No provider for StockClient, required by the @Inject accessor OrderService._stock',
+        ),
+      );
+      // Without `strict` (test/variants/fourth.test.ts): velo-t40: the real stock client reserved the bike in the unit test. velo-t41: with
       // `classes: [OrderService]` the same three mocks end in `No provider for StockClient`.
       assert.deepEqual([leyyoStrict.passed, leyyoStrict.failed], [['velo-t40', 'velo-t41'], []]);
     });

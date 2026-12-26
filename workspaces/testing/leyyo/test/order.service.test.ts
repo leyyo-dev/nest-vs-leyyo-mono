@@ -1,5 +1,5 @@
-// The unit test of OrderService as the README of @leyyo/test tells: a test application whose three
-// dependencies are replaced with mocks made from their classes.
+// The unit test of OrderService as the README of @leyyo/test tells: a strict test application of
+// the service alone, whose three dependencies are mocks made from their classes.
 import { strict as assert } from 'node:assert';
 import { NotFoundError } from '@leyyo/core';
 import { testKit } from '@leyyo/test';
@@ -23,6 +23,8 @@ describe('OrderService', () => {
   const mail = vitestKit.mockOf(MailSender);
   const clock = vitestKit.mockOf(Clock);
   const app = vitestKit.useTestApp({
+    classes: [OrderService],
+    strict: true,
     overrides: [
       { key: OrderRepository, provider: { useValue: orders } },
       { key: MailSender, provider: { useValue: mail } },
