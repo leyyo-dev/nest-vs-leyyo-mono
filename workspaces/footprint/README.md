@@ -56,6 +56,22 @@ Node.js 26.12.1, macOS arm64, Apple M3 Max; leyyo CLI 2.0.64 from the cli-mono b
 | Leyyo (`leyyo new`) | 2.0.136      | 5 + 16                   | 29             | 197           | 7.3 MB (981 files)    | 164.5 MB (6,743 files)  | 148 ms (146–203)            | 116 MB           |
 | NestJS (`nest new`) | 12.6.3       | 6 + 16                   | 99             | 337           | 11.1 MB (4,389 files) | 140.3 MB (10,253 files) | 209 ms (203–214)            | 118 MB           |
 
+Sizes again on 2026-12-27 (Node.js 24.22.1, the same machine; `leyyo new` of `@leyyo/create` 2.0.125
+with `@leyyo/core` 2.0.317, `nest new` of `@nestjs/cli` 12.1.0 with `@nestjs/core` 12.7.6). Only the
+installs: the machine was busy (a load of 3 to 6), so the timing columns above were not run again.
+
+| Application         | Direct deps (prod + dev) | Packages, prod | Packages, all | `node_modules`, prod  | `node_modules`, all     |
+| ------------------- | ------------------------ | -------------- | ------------- | --------------------- | ----------------------- |
+| Leyyo (`leyyo new`) | 6 + 16                   | 31             | 262           | 11.2 MB (1,235 files) | 169.7 MB (9,600 files)  |
+| NestJS (`nest new`) | 6 + 16                   | 99             | 351           | 11.3 MB (4,396 files) | 147.4 MB (10,698 files) |
+
+- **At runtime the two are equal in size**, 11.2 against 11.3 MB. Leyyo's grew from 7.3 MB: the core is
+  7.0 MB, of which 3.2 MB are its source maps (they carry the sources, so the `where` of an error
+  is a line of the source; `src` is not shipped) and 1.5 MB its declarations.
+- **With the dev tooling Leyyo is 22 MB larger.** Vite 8 with rolldown (22.7 MB) is on both sides.
+  Leyyo's own share is the build: `@leyyo/build` and `@leyyo/cli-runner` bring `@leyyo/cli-manifest`
+  and ts-morph (12.5 MB), and esbuild (10.4 MB) and tsx come for the bundle and `npm run dev`.
+
 Since 2.0.135 `@leyyo/core` ships as bundled ES modules (a file per `exports` entry, the worker and
 their shared chunks, instead of a file per source file): its import went from 63 ms to 25 ms, and
 the production install lost 417 files. On 2026-11-28, with core 2.0.131 and 5 cold starts on a busy
