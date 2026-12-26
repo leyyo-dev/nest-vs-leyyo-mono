@@ -350,6 +350,13 @@ of `@leyyo/app-infra` gives:
   (`leyyo.core.ServiceUnavailableError`, nvl-t687). Routes that need the database answer 503,
   the others keep serving. A team that wants NestJS's behaviour sets `INFRA_CRITICAL_REQUIRED=true`
   and gets 503 `DOWN` from the first probe (nvl-t689); that row is equal.
+- **A connection opens on its first use, not before the process listens.** A process that never
+  uses a connection opens nothing: a deploy task, a function invocation or a worker that serves
+  only other routes. The config of every connection is still read and checked at the start, so a
+  missing or malformed key stops it (`ConfigLoadError`) though nothing connects; what shows later
+  is only what needs the database itself (a wrong password, a host that does not answer), on the
+  first readiness probe (nvl-t687). `SQL_POSTGRES_EAGER=true` opens it at start and does not
+  listen without it, as the TypeORM row (nvl-t690, nvl-t691).
 
 ## Findings against Leyyo
 
