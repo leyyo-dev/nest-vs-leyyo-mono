@@ -72,16 +72,16 @@ are printed as they are (`@nestjs/common/services/console-logger.service.d.ts:10
 start the same applications with it, one option and the names Leyyo marks: the three `@Pii`
 fields, the two `@Secret` fields.
 
-| Place (Part A, the log)                                      | NestJS, `redact` (3 names)                                                                                                  | Leyyo                                     |
-| ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
-| the record as the line, inside an object, in a list          | masked (`[REDACTED]`)                                                                                                       | masked                                    |
-| the values copied out, under `email`, `contact`, `reference` | `contact`, `reference` clear                                                                                                | masked                                    |
-| a plain row of the store, no DTO                             | masked                                                                                                                      | email, phone masked; the tax number clear |
-| the values written into the text of the line                 | clear                                                                                                                       | clear                                     |
-| a 409 (any)                                                  | not logged                                                                                                                  | not logged                                |
-| a 500 with the record and `reference` in its params          | the record masked, `reference` clear                                                                                        | masked                                    |
-| the chain of three errors                                    | the params of every cause masked; the email clear in the message, the stack and the body's `message` of the innermost cause | masked at every level, in the stack too   |
-| **what the caller of a 409 gets**                            | **the values in clear** (`redact` is the log only)                                                                          | **masked**                                |
+| Place (Part A, the log)                                      | NestJS, `redact` (3 names)                                                                                                  | Leyyo                                                                                               |
+| ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| the record as the line, inside an object, in a list          | masked (`[REDACTED]`)                                                                                                       | masked                                                                                              |
+| the values copied out, under `email`, `contact`, `reference` | `contact`, `reference` clear                                                                                                | masked                                                                                              |
+| a plain row of the store, no DTO                             | masked                                                                                                                      | masked with `LOG_PII_KEYS=taxNo` (1 name; email, phone by default); without it the tax number clear |
+| the values written into the text of the line                 | clear                                                                                                                       | clear                                                                                               |
+| a 409 (any)                                                  | not logged                                                                                                                  | not logged                                                                                          |
+| a 500 with the record and `reference` in its params          | the record masked, `reference` clear                                                                                        | masked                                                                                              |
+| the chain of three errors                                    | the params of every cause masked; the email clear in the message, the stack and the body's `message` of the innermost cause | masked at every level, in the stack too                                                             |
+| **what the caller of a 409 gets**                            | **the values in clear** (`redact` is the log only)                                                                          | **masked**                                                                                          |
 
 | Place (Part B)                                                                | NestJS, `redact` (2 names)                | Leyyo, `@Secret` |
 | ----------------------------------------------------------------------------- | ----------------------------------------- | ---------------- |
@@ -93,8 +93,9 @@ fields, the two `@Secret` fields.
 | a text, `JSON.stringify`, an uncaught error                                   | clear                                     | clear            |
 
 So the sentence "NestJS has nothing in the framework" of the first rows does not hold for the log:
-one documented option masks by name at every depth, the causes included, and on a plain row of
-the store it masks the tax number that Leyyo leaves in clear until `LOG_PII_KEYS` names it. What
+one documented option masks by name at every depth, the causes included. On a plain row of the
+store both mask the tax number once it is named: three names in `redact`, one in `LOG_PII_KEYS`
+(Leyyo knows `email` and `phone` by default; nvl-t224). What
 stays Leyyo's: a value is masked by what it is, not by the key it sits under (`contact`,
 `reference`, `credential`, the address), the answer of a 409 is masked too, the texts of the
 causes are masked in the stack, and `@Secret` takes the values out of `process.env`, the children
@@ -415,16 +416,19 @@ the files of `shop/` (the namespace, the server's place, its start).
 ## Where NestJS is ahead or equal
 
 - **Masking by name in the log**: equal with `redact` (nvl-t1102, nvl-t1103): at every depth, in
-  a list, in the params of an error and of its causes. On a plain row that is no DTO NestJS is
-  ahead: the tax number is masked by its name, which Leyyo leaves in clear (nvl-t1102).
+  a list, in the params of an error and of its causes. On a plain row that is no DTO both mask
+  the tax number once it is named, three names in `redact` against one in `LOG_PII_KEYS`
+  (nvl-t1102, nvl-t224).
 
 - **A value inside a text**: equal. No row masks it, in a log line, in the message of an error or
   in the answer (nvl-t225, nvl-t237).
 - **A 4xx is not logged**: equal on the defaults (nvl-t226). nestjs-pino logs it with its body,
   which is more to read after a failure and more to mask (nvl-t229).
 - **A 500 tells the caller nothing**: equal (nvl-t227, nvl-t236).
-- **A plain row that is no DTO**: nestjs-pino with three paths masks its `taxNo` by the key;
-  Leyyo writes it in clear until the key is named in `LOG_PII_KEYS` (nvl-t224, nvl-t230).
+- **A plain row that is no DTO**: equal on the same yardstick (2026-12-26, nvl-1023). nestjs-pino
+  masks its `taxNo` once the key is one of its three paths, Leyyo once it is named in
+  `LOG_PII_KEYS` (one name: `email` and `phone` are masked by their key names by default); named
+  in neither, both write it in clear (nvl-t224, nvl-t230).
 - **The caller's own value in a 409**: NestJS answers the email as it was sent, Leyyo masks it; a
   client that shows it from the error is served by NestJS (nvl-t226).
 - **A failed start**: equal, no value printed (nvl-t238).
