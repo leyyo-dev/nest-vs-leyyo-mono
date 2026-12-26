@@ -339,6 +339,18 @@ has none for its 13.5 to 27 s (nvl-t690); liveness answers during that time on t
 500 (nvl-t687, nvl-t693); the probe's
 answer names no host (nvl-t693); and health is one import against 37 lines.
 
+## Left as it is, on purpose
+
+Decided 2026-12-26 (nvl-1047, by the session that works the nvl items), on the reason the README
+of `@leyyo/app-infra` gives:
+
+- **Readiness is `DEGRADED` with 200 on the defaults while a required database is down.** The
+  database is shared by every pod: a readiness that answers 503 for it takes every pod out of the
+  service at once, and the callers get no answer instead of a 503 that names the outage
+  (`leyyo.core.ServiceUnavailableError`, nvl-t687). Routes that need the database answer 503,
+  the others keep serving. A team that wants NestJS's behaviour sets `INFRA_CRITICAL_REQUIRED=true`
+  and gets 503 `DOWN` from the first probe (nvl-t689); that row is equal.
+
 ## Findings against Leyyo
 
 1. **Fixed in `@leyyo/core` 2.0.163: a required connection whose first open failed is tried again
