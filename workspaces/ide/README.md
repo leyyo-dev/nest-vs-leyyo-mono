@@ -189,9 +189,12 @@ the old key is still in the environment, NestJS does not.
 **The path parameter** (nvl-t533). On NestJS the parameter of the handler and the string of
 `@Param('bikeId')` are apart: the parameter is renamed in two places and nothing changes. On
 Leyyo the `@Path()` field of the DTO is linked to `:bikeId` of the route by its name; the rename
-leaves the route behind, the start logs a warning and the route is closed:
+leaves the route behind, the start logs a warning and the route is closed. With the tsserver
+plugin (`@leyyo/cli-ts`) the editor underlines the route decorator as an error before the start,
+since `@leyyo/server` 2.0.166:
 
 ```
+error at @Post('/:bikeId/reservations'): BikesController.reserve reads the path parameter bike, but POST /bikes/:bikeId/reservations has no :bike (it has :bikeId): the start closes the route and it answers 500 (leyyo.http.path-param)
 "code":"leyyo.server.route.param.unknown","message":"BikesController.reserve reads the path parameter bike, but POST /bikes/:bikeId/reservations has no :bike"
 "message":"a closed route was called"      → 500 leyyo.core.InternalError
 ```
@@ -326,7 +329,8 @@ in the declaration are only used as types. Use \`import type\`` (`consistent-typ
 3. The type names of `@Field('…')` are neither completed nor checked in the editor without
    `@leyyo/cli-ts` (nvl-t537); with it they are both since 2026-12-24 (nvl-t538).
 4. A renamed `@Path()` field leaves the route string behind; the start goes on with the warning
-   `leyyo.server.route.param.unknown` and the route answers 500 (nvl-t533).
+   `leyyo.server.route.param.unknown` and the route answers 500 (nvl-t533). With `@leyyo/cli-ts`
+   the editor underlines the route as an error since `@leyyo/server` 2.0.166 (nvl-t533).
 5. A renamed config field moves the key of the environment (`SHOP_CURRENCY` to
    `SHOP_CURRENCY_CODE`); the warning `leyyo.core.config.unmatched` comes only while the old key
    is still set (nvl-t532).

@@ -11,7 +11,7 @@ import type {
 } from '@leyyo/nest-vs-leyyo-shared/testing';
 import { AppCopy } from './copies.ts';
 import { errorsAfter, serverOf, TEST_TIMEOUT_MS } from './servers.ts';
-import type { RenameEdit, TsServer } from './ts-server.ts';
+import { TsServer, type RenameEdit } from './ts-server.ts';
 
 /** A reservation of two bikes with a lock; `quantity` is the name of the field of the amount. */
 const reservation = (quantity = 'quantity'): ShopRequest => ({
@@ -372,6 +372,31 @@ describe('rename', { timeout: TEST_TIMEOUT_MS }, () => {
       /"message":"BikesController\.reserve reads the path parameter bike, but POST \/bikes\/:bikeId\/reservations has no :bike"/,
     );
     assert.match(leyyoRun.output, /"message":"a closed route was called"/);
+
+    // With its tsserver plugin (@leyyo/cli-ts) the editor says it before the start, at the route,
+    // since @leyyo/server 2.0.166 (nvl-1039).
+    const pluginCopy = new AppCopy('leyyo', 'path-plugin', ['@leyyo/cli-ts']);
+    const plugin = new TsServer(pluginCopy.folder);
+    try {
+      await plugin.open('src/main.ts');
+      const said = await plugin.edited(
+        'src/reserve-bike.ts',
+        'bikeId!: string',
+        'bike!: string',
+        () => plugin.diagnostics('src/bikes.controller.ts'),
+      );
+      assert.deepEqual(said, [
+        {
+          line: 17,
+          code: 97000,
+          text: 'BikesController.reserve reads the path parameter bike, but POST /bikes/:bikeId/reservations has no :bike (it has :bikeId): the start closes the route and it answers 500 (leyyo.http.path-param)',
+          category: 'error',
+          source: 'leyyo',
+        },
+      ]);
+    } finally {
+      await plugin.stop();
+    }
   });
 
   test("[nvl-t534] the token: NestJS's 'PRICE_LIST' cannot be renamed, and changed by hand at the provider only it compiles and stops the start; Leyyo's PRICE_LIST follows in its five places and the application answers", async () => {
