@@ -258,7 +258,7 @@ describe('secrets of the environment', () => {
         assert.equal(error.name, 'leyyo.core.ConfigLoadError');
         assert.equal(
           error.params.fix,
-          'Correct these keys (environment, .env or the config files); the fix of each says whether it may be left unset:\nSTORE_POOL_SIZE: Expected leyyo.core.Integer at $.poolSize, got string',
+          'Correct these keys (the environment, a .env file read with --env-file, or the config files); the fix of each says whether it may be left unset:\nSTORE_POOL_SIZE: must be a value of leyyo.core.Integer',
         );
         // The field has a default (5), and the fix of the key says so.
         assert.equal(

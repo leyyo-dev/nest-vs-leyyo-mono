@@ -170,7 +170,7 @@ describe('config values after the start', () => {
       );
       assert.match(runs.zod.output, /"message": "Invalid input: expected number, received NaN"/);
       assert.deepEqual(leyyoKeysOf(runs.leyyo), [
-        'SHOP_CACHE_TTL_MS: Expected leyyo.core.Integer at $.cacheTtlMs, got string',
+        'SHOP_CACHE_TTL_MS: must be a value of leyyo.core.Integer',
       ]);
     },
     TEST_TIMEOUT_MS,
@@ -223,9 +223,7 @@ describe('config values after the start', () => {
         leyyo: 'stopped',
       });
       assert.match(maybe.joi.output, /SHOP_IS_PREVIEW: "SHOP_IS_PREVIEW" must be a boolean/);
-      assert.deepEqual(leyyoKeysOf(maybe.leyyo), [
-        'SHOP_IS_PREVIEW: Expected boolean at $.isPreview, got string',
-      ]);
+      assert.deepEqual(leyyoKeysOf(maybe.leyyo), ['SHOP_IS_PREVIEW: must be a value of boolean']);
     },
     TEST_TIMEOUT_MS,
   );

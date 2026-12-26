@@ -101,7 +101,7 @@ describe('five mistakes at once', () => {
       assert.equal(config.params['count'], 3);
       assert.equal(
         config.params['fix'],
-        'Correct these keys (environment, .env or the config files); the fix of each says whether it may be left unset:\nSHOP_CURRENCY: Expected leyyo.core.PlainText at $.currency, got undefined\nSHOP_MAX_ITEMS: Expected leyyo.core.Integer at $.maxItems, got string\nSHOP_STOCK_PORT: Must be a port number (1-65535)',
+        'Correct these keys (the environment, a .env file read with --env-file, or the config files); the fix of each says whether it may be left unset:\nSHOP_CURRENCY: required, not set (a value of leyyo.core.PlainText)\nSHOP_MAX_ITEMS: must be a value of leyyo.core.Integer\nSHOP_STOCK_PORT: Must be a port number (1-65535)',
       );
       assert.equal(conflict?.code, 'leyyo.core.decorator.conflict');
       assert.equal(provider?.code, 'leyyo.core.di.no-provider');

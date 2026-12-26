@@ -38,7 +38,7 @@ describe('the environment', () => {
       assert.match(String(error.params['hint']), /every key that does not fit is listed/);
       assert.equal(
         error.params['fix'],
-        'Correct these keys (environment, .env or the config files); the fix of each says whether it may be left unset:\nSHOP_CURRENCY: Expected leyyo.core.PlainText at $.currency, got undefined',
+        'Correct these keys (the environment, a .env file read with --env-file, or the config files); the fix of each says whether it may be left unset:\nSHOP_CURRENCY: required, not set (a value of leyyo.core.PlainText)',
       );
       const item = error.items?.[0];
       assert.equal(item?.name, 'leyyo.core.ConfigValueError');
@@ -73,7 +73,7 @@ describe('the environment', () => {
       const error = loggedErrorOf(leyyo.output, 'application start failed');
       assert.match(
         String(error?.params['fix']),
-        /\nSHOP_MAX_ITEMS: Expected leyyo\.core\.Integer at \$\.maxItems, got string$/,
+        /\nSHOP_MAX_ITEMS: must be a value of leyyo\.core\.Integer$/,
       );
       for (const run of [nest, joi, leyyo]) {
         assert.doesNotMatch(run.output, /many/);

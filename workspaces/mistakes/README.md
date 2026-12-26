@@ -250,11 +250,11 @@ is written to `.TODO.md` once, under the key of the warning; its JSON names the 
 `SHOP_CURRENCY` (a text) and `SHOP_MAX_ITEMS` (an integer of at least 1), both required. All
 three rows fail the start with exit code 1 and name the key (nvl-t113, nvl-t114).
 
-| Row                     | `SHOP_CURRENCY` missing                                                     | `SHOP_MAX_ITEMS=many`                                                        |
-| ----------------------- | --------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| NestJS, class-validator | `- property SHOP_CURRENCY has failed the following constraints: isString`   | `- property SHOP_MAX_ITEMS has failed the following constraints: min, isInt` |
-| NestJS, Joi             | `Config validation error: SHOP_CURRENCY: "SHOP_CURRENCY" is required`       | `"SHOP_MAX_ITEMS" must be a number`                                          |
-| Leyyo                   | `SHOP_CURRENCY: Expected leyyo.core.PlainText at $.currency, got undefined` | `SHOP_MAX_ITEMS: Expected leyyo.core.Integer at $.maxItems, got string`      |
+| Row                     | `SHOP_CURRENCY` missing                                                   | `SHOP_MAX_ITEMS=many`                                                        |
+| ----------------------- | ------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| NestJS, class-validator | `- property SHOP_CURRENCY has failed the following constraints: isString` | `- property SHOP_MAX_ITEMS has failed the following constraints: min, isInt` |
+| NestJS, Joi             | `Config validation error: SHOP_CURRENCY: "SHOP_CURRENCY" is required`     | `"SHOP_MAX_ITEMS" must be a number`                                          |
+| Leyyo                   | `SHOP_CURRENCY: required, not set (a value of leyyo.core.PlainText)`      | `SHOP_MAX_ITEMS: must be a value of leyyo.core.Integer`                      |
 
 The class-validator row starts with `ERROR [ExceptionHandler] Error: An instance of
 EnvironmentVariables has failed the validation:`. Leyyo's error is `leyyo.core.ConfigLoadError`,
@@ -464,8 +464,8 @@ SHOP_STOCK_PORT: "SHOP_STOCK_PORT" must be a valid port
 (Joi) and
 
 ```text
-SHOP_CURRENCY: Expected leyyo.core.PlainText at $.currency, got undefined
-SHOP_MAX_ITEMS: Expected leyyo.core.Integer at $.maxItems, got string
+SHOP_CURRENCY: required, not set (a value of leyyo.core.PlainText)
+SHOP_MAX_ITEMS: must be a value of leyyo.core.Integer
 SHOP_STOCK_PORT: Must be a port number (1-65535)
 ```
 

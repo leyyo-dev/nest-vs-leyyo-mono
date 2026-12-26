@@ -245,10 +245,7 @@ describe.skipIf(!IS_ENABLED)('zero to the first endpoint', () => {
     assert.notEqual(leyyo.badPortCode, undefined);
     assert.notEqual(leyyo.badPortCode, 0);
     assert.match(leyyo.badPortLog, /leyyo\.core\.ConfigLoadError \[developer\]/);
-    assert.match(
-      leyyo.badPortLog,
-      /(?<!SERVER_)PORT: Expected leyyo\.core\.Integer at \$\.port, got string/,
-    );
+    assert.match(leyyo.badPortLog, /(?<!SERVER_)PORT: must be a value of leyyo\.core\.Integer/);
   });
 
   test('[nvl-t517] `PORT=abc`, NestJS: the application starts, listening on a socket file named `abc`', () => {

@@ -348,7 +348,7 @@ The failed start, with the password pasted into `STORE_POOL_SIZE`:
 ```text
 NestJS  ERROR [ExceptionHandler] Error: An instance of EnvironmentVariables has failed the validation:
          - property STORE_POOL_SIZE has failed the following constraints: min, isInt
-Leyyo   STORE_POOL_SIZE: Expected leyyo.core.Integer at $.poolSize, got string
+Leyyo   STORE_POOL_SIZE: must be a value of leyyo.core.Integer
 ```
 
 The crash, on both sides the print of Node.js and no line of the framework (Leyyo's adds

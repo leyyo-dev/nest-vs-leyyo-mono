@@ -166,7 +166,7 @@ describe('config checked at the start', () => {
           /"SHOP_PORT"\s+\],\s+"message": "Invalid input: expected number, received NaN"/,
         );
         assert.deepEqual(leyyoKeysOf(runs.leyyo), [
-          'SHOP_PORT: Expected leyyo.core.Integer at $.port, got string',
+          'SHOP_PORT: must be a value of leyyo.core.Integer',
         ]);
         // A key with a default: its fix says it may be left unset.
         assert.ok(
@@ -199,9 +199,7 @@ describe('config checked at the start', () => {
         runs.zod.output,
         /"message": "Invalid option: expected one of \\"EUR\\"\|\\"TRY\\""/,
       );
-      assert.deepEqual(leyyoKeysOf(runs.leyyo), [
-        "SHOP_CURRENCY: Expected 'EUR' | 'TRY' at $.currency, got string",
-      ]);
+      assert.deepEqual(leyyoKeysOf(runs.leyyo), ["SHOP_CURRENCY: must be one of 'EUR' | 'TRY'"]);
     },
     TEST_TIMEOUT_MS,
   );

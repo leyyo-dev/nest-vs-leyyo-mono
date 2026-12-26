@@ -182,14 +182,14 @@ Leyyo            "message":"application start failed" … "error":{"name":"leyyo
 
 The wrong values, the sentence per key:
 
-| Given                         | Joi                                                                | class-validator (the constraints) | zod                                                     | Leyyo                                                     | Test     |
-| ----------------------------- | ------------------------------------------------------------------ | --------------------------------- | ------------------------------------------------------- | --------------------------------------------------------- | -------- |
-| `SHOP_PORT=abc`               | `"SHOP_PORT" must be a number`                                     | `max, min, isInt`                 | `Invalid input: expected number, received NaN`          | `Expected leyyo.core.Integer at $.port, got string`       | nvl-t447 |
-| `SHOP_CURRENCY=USD`           | `"SHOP_CURRENCY" must be one of [EUR, TRY]`                        | `isIn`                            | `Invalid option: expected one of "EUR"\|"TRY"`          | `Expected 'EUR' \| 'TRY' at $.currency, got string`       | nvl-t448 |
-| `SHOP_SUPPLIER_URL=supplier`  | `"SHOP_SUPPLIER_URL" must be a valid uri`                          | `isUrl`                           | `Invalid URL`                                           | `Must be a URL`                                           | nvl-t449 |
-| `SHOP_CACHE_TTL_MS=30s`       | `"SHOP_CACHE_TTL_MS" must be a number`                             | `isInt`                           | `Invalid input: expected number, received NaN`          | `Expected leyyo.core.Integer at $.cacheTtlMs, got string` | nvl-t455 |
-| `SHOP_IS_PREVIEW=maybe`       | `"SHOP_IS_PREVIEW" must be a boolean`                              | passes, `true`                    | `Invalid option: expected one of "true"\|"1"\|"yes"\|…` | `Expected boolean at $.isPreview, got string`             | nvl-t461 |
-| `SHOP_SUPPLIER_KEY` no `-key` | `"SHOP_SUPPLIER_KEY" fails to match the required pattern: /-key$/` | `matches`                         | `Invalid string: must match pattern /-key$/`            | `Must match /-key$/`                                      | nvl-t456 |
+| Given                         | Joi                                                                | class-validator (the constraints) | zod                                                     | Leyyo                                   | Test     |
+| ----------------------------- | ------------------------------------------------------------------ | --------------------------------- | ------------------------------------------------------- | --------------------------------------- | -------- |
+| `SHOP_PORT=abc`               | `"SHOP_PORT" must be a number`                                     | `max, min, isInt`                 | `Invalid input: expected number, received NaN`          | `must be a value of leyyo.core.Integer` | nvl-t447 |
+| `SHOP_CURRENCY=USD`           | `"SHOP_CURRENCY" must be one of [EUR, TRY]`                        | `isIn`                            | `Invalid option: expected one of "EUR"\|"TRY"`          | `must be one of 'EUR' \| 'TRY'`         | nvl-t448 |
+| `SHOP_SUPPLIER_URL=supplier`  | `"SHOP_SUPPLIER_URL" must be a valid uri`                          | `isUrl`                           | `Invalid URL`                                           | `Must be a URL`                         | nvl-t449 |
+| `SHOP_CACHE_TTL_MS=30s`       | `"SHOP_CACHE_TTL_MS" must be a number`                             | `isInt`                           | `Invalid input: expected number, received NaN`          | `must be a value of leyyo.core.Integer` | nvl-t455 |
+| `SHOP_IS_PREVIEW=maybe`       | `"SHOP_IS_PREVIEW" must be a boolean`                              | passes, `true`                    | `Invalid option: expected one of "true"\|"1"\|"yes"\|…` | `must be a value of boolean`            | nvl-t461 |
+| `SHOP_SUPPLIER_KEY` no `-key` | `"SHOP_SUPPLIER_KEY" fails to match the required pattern: /-key$/` | `matches`                         | `Invalid string: must match pattern /-key$/`            | `Must match /-key$/`                    | nvl-t456 |
 
 - **Without a schema nothing stops.** The application starts with three keys missing and with
   every wrong value, and writes no line about any of them (nvl-t446 to nvl-t449). With
@@ -202,8 +202,9 @@ The wrong values, the sentence per key:
   allowed values too. class-validator gives the names of its constraints, and for a missing key
   the constraint the key would have failed (`isUrl`, `matches`). Leyyo says "required, not set"
   and the type for a missing key since `@leyyo/core` 2.0.308 (up to 2.0.307 "Expected
-  leyyo.core.PlainText at $.supplierUrl, got undefined"), and its type and the path of the field
-  for a value that does not fit.
+  leyyo.core.PlainText at $.supplierUrl, got undefined"), and "must be one of 'EUR' | 'TRY'" or
+  "must be a value of <type>" for a value that does not fit since 2.0.310 (up to 2.0.309 its type
+  and the path of the field, "... at $.currency, got string"). None prints the value.
 - **Only Leyyo adds what to do**, per key: "Set SHOP_SUPPLIER_URL to a value of
   leyyo.core.PlainText." for a required key (nvl-t446), and "…, or leave it unset for the field's
   default." for a key that has one (nvl-t447). Up to `@leyyo/core` 2.0.159 the sentence offered
@@ -325,8 +326,9 @@ every answer and the files of `shop/` (the namespace, the guard, the server's st
 - **Keys missing or wrong at the start, with Joi, class-validator or zod**: equal. Exit code 1,
   every key of the start named at once, no value printed (nvl-t446 to nvl-t449, nvl-t455,
   nvl-t456).
-- **The sentences**: Joi is ahead on a wrong value: "must be one of [EUR, TRY]" says more than the
-  type and path Leyyo gives (nvl-t448). For a missing key they are equal since `@leyyo/core`
+- **The sentences**: equal on a wrong value since `@leyyo/core` 2.0.310 (2026-12-26, nvl-1034):
+  "must be one of [EUR, TRY]" against "must be one of 'EUR' | 'TRY'", where Leyyo gave the type
+  and the path, "got string" of a value that is always text (nvl-t448). For a missing key they are equal since `@leyyo/core`
   2.0.308 (2026-12-26, nvl-1034): "is required" against "required, not set (a value of
   leyyo.core.PlainText)", where Leyyo said "Expected leyyo.core.PlainText at $.supplierUrl, got
   undefined" before (nvl-t446). Only
