@@ -150,8 +150,11 @@ The messages:
   its FQN at definition (e.g. @Fqn)" (on the units row: "Unit velo.shop.RentalsUnit lists
   velo.shop.RentalsService, ..."). The class has its `@Fqn`; `tsc` emits a decorated class as an
   inner `var RentalsController = class {`, esbuild renames that variable to `RentalsController2`
-  and the class takes its name from it, and `@Fqn(FQN)` takes the name of the class. The message does not name the bundler or
-  `keepNames`, and nothing fails at the build or at the start. The READMEs of `@leyyo/core` and of
+  and the class takes its name from it, and `@Fqn(FQN)` takes the name of the class. Since
+  `@leyyo/core` 2.0.304 the message says so: "... but its module defines
+  velo.shop.RentalsController2: a bundler renamed the class (esbuild without keepNames), and its
+  FQN took the new name", with `keepNames: true` as its fix (nvl-1055); up to 2.0.303 it named
+  neither the bundler nor `keepNames`. Nothing fails at the build or at the start. The READMEs of `@leyyo/core` and of
   the `@leyyo/server` packages name the `createRequire` banner for a bundle of one's own, not
   `keepNames`. Known since nvl-9 (`workspaces/lazy`); unchanged on `@leyyo/core` 2.0.167.
 - **NestJS without `keepNames`** (nvl-t866): it works. Its log lines carry the renamed classes:
@@ -1537,9 +1540,9 @@ outside and does not say where the time or the memory goes.
    with every module loaded at the start; on 2026-12-10 it was 3.5 to 13.5 ms (6.8 ms) and 3.3 to
    11.1 ms (5.2 ms). On the lazy rows from a bundle: 16.7 to 20.8 ms against 13.1 to 16.1 ms, the
    ranges apart; as plain files equal.
-7. **A bundle without `keepNames`** answers every area of the lazy rows with 500 and a message that
-   does not name the cause (nvl-t865, "What the suite asserts"); not timed, listed here so the list
-   is whole.
+7. **A bundle without `keepNames`** answers every area of the lazy rows with 500 (nvl-t865, "What
+   the suite asserts"); since `@leyyo/core` 2.0.304 the message names the renamed class and
+   `keepNames`. Not timed, listed here so the list is whole.
 
 On one vCPU (the two runs of 2026-12-11 on `@leyyo/core` 2.0.184 and `@leyyo/server` 2.0.92, one
 per limit; "What the one-vCPU runs say"), the same findings read:

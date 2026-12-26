@@ -610,7 +610,7 @@ describe('first minute: what a bundle needs', () => {
   );
 
   test(
-    '[nvl-t865] a Leyyo bundle without keepNames starts, answers /ping, and answers every lazy area with 500 and unit.entry-missing',
+    '[nvl-t865] a Leyyo bundle without keepNames starts, answers /ping, and answers every lazy area with 500 and unit.entry-missing, which names the renamed class and keepNames since core 2.0.304',
     async () => {
       for (const row of [LEYYO_LAZY, LEYYO_UNITS]) {
         const started = await start(row, await bundleAs(row, 'renamed', BANNER));
@@ -622,7 +622,12 @@ describe('first minute: what a bundle needs', () => {
           const missing = /"code":"leyyo\.core\.unit\.entry-missing"/;
           const output = await outputMatching(started, missing);
           assert.match(output, missing);
-          assert.match(output, /but its module defines no target with that FQN/);
+          // Since @leyyo/core 2.0.304 (nvl-1055); before, "its module defines no target with that FQN".
+          assert.match(
+            output,
+            /but its module defines [\w.]+2: a bundler renamed the class \(esbuild without keepNames\)/,
+          );
+          assert.match(output, /keepNames: true/);
         } finally {
           stop(started);
         }
