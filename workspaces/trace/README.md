@@ -366,3 +366,22 @@ DTO for the answer, a config section for the stock server and the three files of
   in the request dump of nestjs-pino (`workspaces/mistakes`).
 - What `well-formed` means for a correlation id on Leyyo beyond the two ids sent, and an id sent
   as `X-Correlation-Id` or `X-Request-Id`.
+
+## Left as it is, on purpose
+
+Decided 2026-12-27 (nvl-1037, by the session that works the nvl items):
+
+- **The lines of the application** (185 against 161). The 24 lines are:
+  - the answer as a DTO class next to its interface, with `@Output` on each of the four handlers.
+    An object literal where an instance of a class is expected is refused by
+    `@typescript-eslint/no-unsafe-class-instance-assignment`, so the handler returns the
+    interface, and `@Output` checks the shape (as in `workspaces/secrets`);
+  - the place of each field (`@Path`, `@Query`), which NestJS writes as parameters of the
+    handler;
+  - `@Pii()` on the two addresses, which nestjs-pino writes as `redact` paths;
+  - the package guard, the namespace and the `@Fqn` of each DTO;
+  - an error class per kind: four files of 4 lines against two of 12.
+
+  Each is a design choice of Leyyo that the other topics measure apart: the answer checked
+  against its type, personal data masked where it is declared, one class per kind of error.
+  Leyyo's lines are not cut by giving any of them up.
