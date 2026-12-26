@@ -85,7 +85,7 @@ Lines without blanks and comments.
 | NestJS, hand-written    | 48 lines in 4 files: `als.module.ts` (10), `tenant.context.ts` (14), the middleware in `shop.module.ts` (14), `tenant-cache.interceptor.ts` (10)                                                   | `tenant: this.tenant.id` in its condition, else it crosses (nvl-t246) | `tenant: this.tenant.id`, else the body decides (nvl-t254)              | `@UseInterceptors(TenantCacheInterceptor)` instead of `CacheInterceptor`, else it crosses (nvl-t251) | `als.run`, else what `TenantContext` does without a store (nvl-t257) |
 | NestJS, MikroORM filter | 33 lines in 4 files: `@Filter` on the entity (5), `tenant-filter.interceptor.ts` (17), its `APP_INTERCEPTOR` provider (1), and the cache interceptor of the hand-written row (10)                  | nothing                                                               | the tenant by hand (2 lines in `add`), else the body decides (nvl-t255) | the same interceptor, else it crosses (nvl-t252)                                                     | `em.setFilterParams`, else it is refused (nvl-t258)                  |
 
-The whole applications: Leyyo 242 lines in 13 files; NestJS hand-written 259 lines in 11 files;
+The whole applications: Leyyo 229 lines in 12 files (242 in 13 until `PORT` took the place of the config file `prj.config.ts`, `@leyyo/server` 2.0.112); NestJS hand-written 259 lines in 11 files;
 NestJS with the filter 212 lines in 8 files of its own, plus the DTO and the cache interceptor it
 shares with the hand-written row (19 lines).
 

@@ -272,7 +272,7 @@ Lines without blank lines and comments.
 
 | What                                                        | NestJS                                                              | Leyyo               |
 | ----------------------------------------------------------- | ------------------------------------------------------------------- | ------------------- |
-| The application (controller, service, store, errors, start) | 161 lines, 9 files (and 17 of the shared bootstrap)                 | 198 lines, 14 files |
+| The application (controller, service, store, errors, start) | 161 lines, 9 files (and 17 of the shared bootstrap)                 | 185 lines, 13 files |
 | The id read, made and answered                              | default: no feature; nestjs-pino: 6 lines (`genReqId`), header only | 0                   |
 | The handler and the route in the line of the 500            | default: no feature; built: 91 lines, 4 files, 1 package            | 0                   |
 | The two emails masked in the log                            | nestjs-pino: 4 paths, 1 line                                        | 2 lines (`@Pii()`)  |
@@ -317,7 +317,7 @@ DTO for the answer, a config section for the stock server and the three files of
   line of a request would repeat them; the route template and the correlation id find the
   request's lines, and a value a team needs goes on the line through the schema (`to.field`,
   `to.label` of `@leyyo/log-ecs`).
-- **Lines of the application**: NestJS writes fewer (161 against 198).
+- **Lines of the application**: NestJS writes fewer (161 against 185; 198 in 14 files until `PORT` took the place of the config file `prj.config.ts`, `@leyyo/server` 2.0.112).
 
 ## Findings on the Leyyo side
 

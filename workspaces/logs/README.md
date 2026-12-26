@@ -323,8 +323,8 @@ Lines without blank lines and comments, of `src/`:
 
 | What                                  | NestJS, `json: true` | nestjs-pino and ECS | Leyyo |
 | ------------------------------------- | -------------------- | ------------------- | ----- |
-| The two services, files               | 18                   | 19                  | 27    |
-| The two services, lines               | 308                  | 342                 | 362   |
+| The two services, files               | 18                   | 19                  | 26    |
+| The two services, lines               | 308                  | 342                 | 351   |
 | Of them, for the log                  | 14 (the two entries) | 48                  | 18    |
 | Lines that pass or log the id by hand | 12                   | 12                  | 0     |
 | Lines that mask personal data         | 0                    | 2 (`redact`)        | 3     |
@@ -335,7 +335,7 @@ one logger writes its call directly, the same number of lines in either form.
 
 Leyyo's 18 lines are `log-setup.ts` (11) and `template.main.ts` (7), the entry that prints the
 template. Its file count is higher because a config, an error, a remote and a setup service are
-a file each. Four of Leyyo's 362 lines are new with `@leyyo/scheduler` 2.0.62: the entry of the
+a file each. Four of Leyyo's 351 lines (362 in 27 files until `PORT` took the place of the stock service's config file `prj.config.ts`, `@leyyo/server` 2.0.112) are new with `@leyyo/scheduler` 2.0.62: the entry of the
 stock service states why the runs of its job may be kept in memory
 (`schedulers.attachMemory('main', { memory: { reason } })`). Without them the service does not
 start with `NODE_ENV=production` (`leyyo.scheduler.memory-refused`; it started and warned

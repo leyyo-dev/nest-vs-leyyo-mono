@@ -320,14 +320,15 @@ Lines without blank lines and comments, both services of a side.
 
 | What                                                                                                                     | Files | Lines |
 | ------------------------------------------------------------------------------------------------------------------------ | ----- | ----- |
-| Leyyo, the whole application (`leyyo/src/`)                                                                              | 40    | 544   |
+| Leyyo, the whole application (`leyyo/src/`), written by hand                                                             | 39    | 521   |
+| Leyyo, generated: `src/gen/stock-service.numbers.ts` of `@leyyo/grpc`                                                    | 1     | 19    |
 | NestJS, what the rows share (`nest/src/shop/`)                                                                           | 15    | 197   |
 | NestJS, as documented (`nest/src/hand/` and its two entries)                                                             | 16    | 335   |
 | NestJS, `Scope.REQUEST`, three hops (`nest/src/scoped/` and its two entries; it also uses two files of `hand`, 24 lines) | 11    | 211   |
 | NestJS, nestjs-cls (`nest/src/cls/` and its two entries)                                                                 | 19    | 433   |
 
 For the same nine hops the documented NestJS row is 532 lines in 31 files (plus a 16-line
-`.proto`), the nestjs-cls row 630 in 34, Leyyo 544 in 40: the same size. Four of Leyyo's lines
+`.proto`), the nestjs-cls row 630 in 34, Leyyo 521 in 39 written by hand (540 in 40 with the generated numbers of the `.proto`; 544 before `PORT` took the place of the config, `@leyyo/server` 2.0.112): the same size. Four of Leyyo's lines
 are new with `@leyyo/scheduler` 2.0.62: the entry of the orders service states why the runs of its
 one job may be kept in memory (`schedulers.attachMemory('main', { memory: { reason } })`); without
 them the service does not start with `NODE_ENV=production` (finding 7). What differs is how much
@@ -373,7 +374,7 @@ Decided 2026-12-26 (nvl-1049, by the session that works the nvl items):
 - **The language reaches every hop of every NestJS row**, because the code of each call sends it
   (nvl-t756). Leyyo as started stops it at service A; two settings carry it to four of the seven
   later hops (nvl-t754, nvl-t755).
-- **The total is the same size**: 532 lines on the documented row, 544 on Leyyo.
+- **The total is the same size**: 532 lines on the documented row, 521 written by hand on Leyyo (540 with the 19 generated).
 - **The scheduler starts in production without a word on NestJS.** `ScheduleModule.forRoot()`
   keeps its timers in the memory of the process and says nothing; Leyyo with a memory store
   refuses to start outside development and test until a reason is stated (four lines, or
