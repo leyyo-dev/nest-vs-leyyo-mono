@@ -196,7 +196,8 @@ it, names the class and the field (`velo.shop.NewReview.id`). From `@leyyo/core`
 2.0.301 the conflict was refused when the second decorator was applied, before the class had its
 name: the message named the field alone (`id`) and `where` the field's line (11). Since 2.0.302
 it is held and comes with the start's other problems, in one error (see "Five mistakes in one
-application"); a class with no class decorator is still named by its member only.
+application"); since 2.0.315 a class with no class decorator is named too
+(`InvoicePrinter.monthlyInvoices`, decorators nvl-t174).
 
 A second pair, `@Get` and `@Post` on one handler, is a mistake only on NestJS: it maps the GET,
 answers `Cannot POST /bikes/gravel-one` (404) and logs no warning; Leyyo mounts both routes and
