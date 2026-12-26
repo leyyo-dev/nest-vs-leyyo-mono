@@ -337,27 +337,35 @@ describe('texts in the language of the caller', () => {
   );
 
   test(
-    '[nvl-t436] a text that is no error and has no Turkish: the plain Leyyo row finds none and the field is left out; with @leyyo/i18n-locale and on both NestJS rows the English text is served',
+    '[nvl-t436] a text that is no error and has no Turkish: every row serves the English text (the plain Leyyo row since it reads with `texts.show`, nvl-1033)',
     async () => {
       const answers = await notes('city-e', 'tr');
       const english = 'Delivered in three working days';
       assert.deepEqual(
         each(answers, (a) => (a.body as { delivery?: unknown }).delivery),
-        { leyyo: undefined, locale: english, hand: english, i18n: english },
+        { leyyo: english, locale: english, hand: english, i18n: english },
       );
     },
     TIMEOUT_MS,
   );
 
   test(
-    '[nvl-t437] a caller that asks for German: the plain Leyyo row runs the call in German, finds no text at all and says Content-Language: de; with @leyyo/i18n-locale and on both NestJS rows the call runs in English',
+    '[nvl-t437] a caller that asks for German: the plain Leyyo row runs the call in German, so its English texts carry German formats and Content-Language: de; with @leyyo/i18n-locale and on both NestJS rows the call runs in English',
     async () => {
       const answers = await notes('city-e', 'de-DE');
       assert.deepEqual(
         each(answers, (a) => a.status),
         same(200),
       );
-      assert.deepEqual(answers.leyyo.body, { locale: 'de' });
+      // Up to the sample's `texts.find` (nvl-1033) the body had no text at all: `{ locale: 'de' }`.
+      assert.deepEqual(answers.leyyo.body, {
+        locale: 'de',
+        left: '1 bike left',
+        // `Intl` puts a no-break space before the euro sign.
+        price: 'Price: 1.249,50\u00a0€',
+        restock: 'More arrive on 5. März 2027',
+        delivery: 'Delivered in three working days',
+      });
       assert.equal(answers.leyyo.contentLanguage, 'de');
       const english = {
         locale: 'en',
