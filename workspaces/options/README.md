@@ -41,9 +41,11 @@ is the price: one line more in the application, four fewer in the package.
 
 ## On the Scoreboard
 
-| Id                          | Criterion                                                             | Ahead | Margin | Figure                                     | Tests     |
-| --------------------------- | --------------------------------------------------------------------- | ----- | ------ | ------------------------------------------ | --------- |
-| options-two-feature-modules | a configured package used by two feature modules, as documented (A19) | equal | -      | one price list, one connection vs the same | nvl-t1128 |
+| Id                          | Criterion                                                             | Ahead | Margin | Figure                                                                                                                                                | Tests     |
+| --------------------------- | --------------------------------------------------------------------- | ----- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
+| options-two-feature-modules | a configured package used by two feature modules, as documented (A19) | equal | -      | one price list, one connection vs the same                                                                                                            | nvl-t1128 |
+| options-code-value          | a code value (a function) given to the package                        | equal | -      | 11 lines in the package, 2 in the app (`container.provide` of a token) vs 15 and 1 (`forRoot`); both answer 134                                       | nvl-t1142 |
+| options-code-value-missing  | the code value left out                                               | leyyo | clear  | start refused naming the token, the accessor and the `container.provide(...)` line vs start refused naming `CONFIGURABLE_MODULE_OPTIONS[<random id>]` | nvl-t1143 |
 
 ## Tests
 
