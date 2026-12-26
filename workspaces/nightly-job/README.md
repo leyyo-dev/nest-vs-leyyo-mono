@@ -369,6 +369,19 @@ asks of the resources a lock guards.
   a reason is stated. Until `@leyyo/scheduler` 2.0.58 this row was equal: two reports and no
   warning on both sides (finding 1 of the first measurement).
 
+## Left as it is, on purpose
+
+Decided 2026-12-26 (nvl-1042, by the session that works the nvl items):
+
+- **A night whose pod dies is lost on the defaults; the takeover is opt-in.** A takeover runs the
+  job a second time from the start, and the scheduler cannot know what the first run had already
+  done: a report mailed twice, payouts sent twice. Only the job knows it can run twice, so it says
+  so with `delivery: 'at-least-once'` (nvl-t588). Without it the night is lost on both sides; NestJS
+  logs nothing, while Leyyo closes the record as `abandoned` and warns, so the loss is seen
+  (nvl-t587).
+- **No run on a run is not behind**: NestJS's `waitForCompletion: true` keeps it inside one pod,
+  and two pods still run at once; Leyyo's default holds across the pods (nvl-t591).
+
 ## Findings against Leyyo
 
 1. **A stated reason is all the memory store asks for** (nvl-t585). With
