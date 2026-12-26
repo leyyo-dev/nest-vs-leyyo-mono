@@ -55,18 +55,15 @@ describe.skipIf(!IS_ENABLED)('zero to the first endpoint', () => {
     assert.equal(createName.attemptWroteProject, false);
   });
 
-  test('[nvl-t503] Leyyo: `npm create @leyyo velo-shop` writes 24 files, installs nothing and prints the next four steps', () => {
+  test('[nvl-t503] Leyyo: `npm create @leyyo velo-shop` writes 24 files, installs the packages itself (26 with the lock and the records of `leyyo gen`) and prints the next three steps', () => {
     assert.equal(leyyo.create.code, 0, leyyo.create.output);
-    assert.equal(leyyo.scaffold.length, 24);
+    // Since `@leyyo/create` 2.0.122 the command runs `npm install` after `git init`, as
+    // `nest new` installs (nvl-1038); up to 2.0.121 `npm install` was the next step it printed.
+    assert.equal(leyyo.scaffold.length, 26);
     assert.match(leyyo.create.output, /created {2}dir=\S+velo-shop files=24/);
     const steps = [...leyyo.create.output.matchAll(/next {2}step="([^"]+)"/g)].map((m) => m[1]);
-    assert.deepEqual(steps, [
-      'cd velo-shop',
-      'npm install',
-      'npm run dev',
-      'curl http://localhost:8040/hello',
-    ]);
-    assert.equal(leyyo.scaffold.includes('package-lock.json'), false);
+    assert.deepEqual(steps, ['cd velo-shop', 'npm run dev', 'curl http://localhost:8040/hello']);
+    assert.equal(leyyo.scaffold.includes('package-lock.json'), true);
     assert.equal(leyyo.install.code, 0, leyyo.install.output);
   });
 
@@ -81,14 +78,14 @@ describe.skipIf(!IS_ENABLED)('zero to the first endpoint', () => {
   });
 
   test('[nvl-t505] the code of each new project: files and lines without blanks and comments', () => {
-    assert.deepEqual(leyyo.source, { files: 5, lines: 35 });
+    assert.deepEqual(leyyo.source, { files: 5, lines: 36 });
     assert.deepEqual(leyyo.tests, { files: 1, lines: 13 });
     assert.deepEqual(nest.source, { files: 4, lines: 45 });
     assert.deepEqual(nest.tests, { files: 2, lines: 42 });
   });
 
-  test('[nvl-t506] the packages of each new project: 5 and 16 named by Leyyo, 6 and 16 by NestJS; NestJS installs more packages, the folders are of one size', () => {
-    assert.deepEqual([leyyo.installed.runtime, leyyo.installed.development], [5, 16]);
+  test('[nvl-t506] the packages of each new project: 6 and 16 named by Leyyo, 6 and 16 by NestJS; NestJS installs more packages, the folders are of one size', () => {
+    assert.deepEqual([leyyo.installed.runtime, leyyo.installed.development], [6, 16]);
     assert.deepEqual([nest.installed.runtime, nest.installed.development], [6, 16]);
     // The numbers move with every release of a dependency; the README holds those of the run.
     assert.equal(leyyo.installed.packages > 150 && leyyo.installed.packages < 400, true);
@@ -104,7 +101,8 @@ describe.skipIf(!IS_ENABLED)('zero to the first endpoint', () => {
       leyyo.install.output,
       /written {2}workspace=\. file=src\/assets\/leyyo\/types\.json/,
     );
-    assert.equal(leyyo.scaffold.includes('src/assets/leyyo/types.json'), false);
+    // Written by the install the command runs itself, so it is among the files it leaves.
+    assert.equal(leyyo.scaffold.includes('src/assets/leyyo/types.json'), true);
     assert.equal(leyyo.firstCheck.code, 0, leyyo.firstCheck.output);
     assert.doesNotMatch(leyyo.firstCheck.output, /leyyo\.cli\.gen\.open|out of date/);
     assert.match(leyyo.firstCheck.output, /Test Files {2}1 passed \(1\)/);
@@ -178,7 +176,11 @@ describe.skipIf(!IS_ENABLED)('zero to the first endpoint', () => {
   test('[nvl-t511] Leyyo: right after the generator, with nothing written by hand, `GET /bikes` answers 500: the generated `list` rejects, and the log names the method that is not written', () => {
     assert.equal(leyyo.stub.status, 500);
     assert.match(leyyo.stub.body, /"name":"leyyo\.core\.InternalError"/);
-    assert.doesNotMatch(leyyo.stub.body, /not written/);
+    // `npm run dev` runs in `development`, where the answer carries the hidden error's chain
+    // since `@leyyo/core` 2.0.305 (nvl-1020): it names the method, never outside development.
+    assert.deepEqual((JSON.parse(leyyo.stub.body) as { chain?: unknown }).chain, [
+      { name: 'leyyo.core.DeveloperError', message: 'BikeController.list is not written yet' },
+    ]);
     assert.match(leyyo.stubLog, /\[veloshop\.bike\.not-implemented, developer\]/);
     assert.match(leyyo.stubLog, /: BikeController\.list is not written yet\n/);
   });
@@ -283,7 +285,7 @@ describe.skipIf(!IS_ENABLED)('zero to the first endpoint', () => {
       steps.every((ms) => Number.isInteger(ms) && ms > 0),
       true,
     );
-    assert.equal(LEYYO_CREATE_VERSION, '2.0.65');
+    assert.equal(LEYYO_CREATE_VERSION, '2.0.122');
     assert.equal(NEST_CLI_VERSION, '12.0.15');
   });
 });

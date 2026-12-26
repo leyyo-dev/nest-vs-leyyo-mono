@@ -19,7 +19,7 @@ import {
 } from './shell.ts';
 
 /** The release of `@leyyo/create` the journey runs; the counts of the scenarios belong to it. */
-export const LEYYO_CREATE_VERSION = '2.0.65';
+export const LEYYO_CREATE_VERSION = '2.0.122';
 
 /** What the names `create-leyyo` resolve to, read from the registries without running them. */
 interface CreateName {
@@ -45,7 +45,7 @@ interface HandWritten {
 export interface LeyyoJourney {
   readonly createName: CreateName;
   readonly create: Ran;
-  /** Files of the new project before `npm install`. */
+  /** Files of the new project, written and installed by the command. */
   readonly scaffold: readonly string[];
   readonly source: CodeSize;
   readonly tests: CodeSize;
@@ -194,7 +194,9 @@ export const runLeyyoJourney = async (work: string): Promise<LeyyoJourney> => {
   const main = `${project}/src/main.ts`;
   const controller = `${project}/src/bike.controller.ts`;
 
-  const install = await run(project, 'npm', ['install']);
+  // Since `@leyyo/create` 2.0.122 (cli 2.0.180, nvl-1038) the command installs the packages
+  // itself, after `git init`, as `nest new` does; its output holds that of `npm install`.
+  const install = create;
   const installed = await installedOf(project);
   const firstCheck = await run(project, 'npm', ['run', 'check']);
   const firstTest = await run(project, 'npm', ['test']);

@@ -40,6 +40,14 @@ and the generator wrote it, the project's own `npm run check` failed in Prettier
 nvl-t515); 2.0.65 lists it. The counts of installed packages and the wall clock below are those
 of 2026-12-04.
 
+Again on 2026-12-26 with `@leyyo/create` 2.0.122 (`@leyyo/cli` 2.0.180), which installs the
+packages itself after `git init`, as `nest new` does (nvl-1038): the `npm install` step is gone,
+and the files the command leaves are 26 (the 24 it writes, the lock and `src/assets/leyyo/types.json`
+of the `prepare` script). The new project names six runtime packages (`@leyyo/app-web` joined the
+five) and its code is one line longer. `GET /bikes` of `npm run dev` answers its 500 with the
+`chain` of the hidden error since `@leyyo/core` 2.0.305 (development only, nvl-1020), so the
+caller reads `BikeController.list is not written yet` too (nvl-t511). The NestJS side as above.
+
 ## The shape of the topic
 
 One workspace, `suite`: this topic has no hand-written application, the two applications are
@@ -74,20 +82,20 @@ below ran. When `create-leyyo` 2.x is on npm the two are one command.
 What a developer types, in order. A prompt is a question the command asks at a terminal; the
 suite answers each with a flag.
 
-| Step                 | Leyyo                                                                           | NestJS                                                                        |
-| -------------------- | ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| The tool             | nothing to install                                                              | `npm i -g @nestjs/cli` (the suite: `npx @nestjs/cli@12.0.15`)                 |
-| The project          | `npm create @leyyo velo-shop`                                                   | `nest new velo-shop`, 1 prompt (the package manager)                          |
-|                      | `cd velo-shop`                                                                  | `cd velo-shop`                                                                |
-| The packages         | `npm install`                                                                   | done by `nest new`                                                            |
-| The application      | `npm run dev`                                                                   | `npm run start:dev` (`nest new` prints `npm run start`, which does not watch) |
-| **The first 200**    | `GET /hello`: `"Hello from Leyyo!"` (nvl-t508)                                  | `GET /`: `Hello World!` (nvl-t508)                                            |
-| The endpoint         | `npx leyyo generate resource Bike --no-remote`                                  | `nest generate resource bikes`, 2 prompts (the transport, CRUD entry points)  |
-| `GET /bikes` now     | **500**; the log: `BikeController.list is not written yet` (nvl-t509, nvl-t511) | **200** `This action returns all bikes` (nvl-t510)                            |
-| By hand              | the body of `list` and its import, 2 lines in `src/bike.controller.ts`          | nothing                                                                       |
-| **`GET /bikes` 200** | `{"items":[{"id":"b-1","name":"Roadster"}],"pagination":{}}` (nvl-t512)         | `This action returns all bikes` (nvl-t510)                                    |
-| Commands typed       | 5                                                                               | 5 (4 with `npx`), and 3 prompts                                               |
-| Lines by hand        | 2 added in 1 file, 4 of the stub removed (nvl-t512)                             | 0 (nvl-t510)                                                                  |
+| Step                 | Leyyo                                                                                                       | NestJS                                                                        |
+| -------------------- | ----------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| The tool             | nothing to install                                                                                          | `npm i -g @nestjs/cli` (the suite: `npx @nestjs/cli@12.0.15`)                 |
+| The project          | `npm create @leyyo velo-shop`                                                                               | `nest new velo-shop`, 1 prompt (the package manager)                          |
+|                      | `cd velo-shop`                                                                                              | `cd velo-shop`                                                                |
+| The packages         | done by `npm create @leyyo` (since 2.0.122)                                                                 | done by `nest new`                                                            |
+| The application      | `npm run dev`                                                                                               | `npm run start:dev` (`nest new` prints `npm run start`, which does not watch) |
+| **The first 200**    | `GET /hello`: `"Hello from Leyyo!"` (nvl-t508)                                                              | `GET /`: `Hello World!` (nvl-t508)                                            |
+| The endpoint         | `npx leyyo generate resource Bike --no-remote`                                                              | `nest generate resource bikes`, 2 prompts (the transport, CRUD entry points)  |
+| `GET /bikes` now     | **500**; the log and the `chain` of the body: `BikeController.list is not written yet` (nvl-t509, nvl-t511) | **200** `This action returns all bikes` (nvl-t510)                            |
+| By hand              | the body of `list` and its import, 2 lines in `src/bike.controller.ts`                                      | nothing                                                                       |
+| **`GET /bikes` 200** | `{"items":[{"id":"b-1","name":"Roadster"}],"pagination":{}}` (nvl-t512)                                     | `This action returns all bikes` (nvl-t510)                                    |
+| Commands typed       | 4 (5 up to `@leyyo/create` 2.0.121)                                                                         | 5 (4 with `npx`), and 3 prompts                                               |
+| Lines by hand        | 2 added in 1 file, 4 of the stub removed (nvl-t512)                                                         | 0 (nvl-t510)                                                                  |
 
 Since `@leyyo/cli` 2.0.110 the generator adds `import './bike.controller.ts';` to `src/main.ts`
 itself (`changed file=src/main.ts`), so the route is there once the watcher has restarted. Up to
@@ -114,30 +122,30 @@ validation, the document and a client.
 
 ## What each scaffolder writes
 
-| What                      | Leyyo                                                                            | NestJS                                                                                                       | Test               |
-| ------------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------ |
-| Files of the new project  | 24                                                                               | 63, of them 44 agent skills (22 in `.agents/skills`, the same 22 in `.claude/skills`)                        | nvl-t503, nvl-t504 |
-| Without agent files       | 21 (`AGENTS.md`, `CLAUDE.md`, `.cursor/rules/leyyo.mdc` apart)                   | 17 (`AGENTS.md`, `CLAUDE.md` and the skills apart)                                                           | nvl-t503, nvl-t504 |
-| Application code          | 5 files, 35 lines (one is the generated `leyyo.lazy.gen.ts`, 1 line)             | 4 files, 45 lines                                                                                            | nvl-t505           |
-| Tests                     | 1 file, 13 lines                                                                 | 2 files, 42 lines (a unit test and an e2e test on supertest)                                                 | nvl-t505           |
-| Installs the packages     | no: `npm install` is the next step it prints                                     | yes                                                                                                          | nvl-t503, nvl-t504 |
-| `git init`                | yes, with a commit hook folder (`.githooks`)                                     | yes                                                                                                          | by hand            |
-| Next steps printed        | `cd velo-shop`, `npm install`, `npm run dev`, `curl http://localhost:8040/hello` | `cd velo-shop`, `npm run start`                                                                              | nvl-t503, nvl-t504 |
-| Wired to a hosted service | nothing                                                                          | `@nestjs/observe` in `AppModule` with placeholder keys; it logs that no telemetry is sent until it is linked | by hand            |
-| Scripts                   | `dev`, `build`, `start`, `test`, `lint`, `format` (a check), `check`, `fix`      | `start`, `start:dev`, `start:prod`, `build`, `deploy`, `test`, `test:e2e`, `lint`, `format` (it writes)      | by hand            |
+| What                      | Leyyo                                                                         | NestJS                                                                                                       | Test               |
+| ------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------ |
+| Files of the new project  | 24                                                                            | 63, of them 44 agent skills (22 in `.agents/skills`, the same 22 in `.claude/skills`)                        | nvl-t503, nvl-t504 |
+| Without agent files       | 21 (`AGENTS.md`, `CLAUDE.md`, `.cursor/rules/leyyo.mdc` apart)                | 17 (`AGENTS.md`, `CLAUDE.md` and the skills apart)                                                           | nvl-t503, nvl-t504 |
+| Application code          | 5 files, 36 lines (one is the generated `leyyo.lazy.gen.ts`, 1 line)          | 4 files, 45 lines                                                                                            | nvl-t505           |
+| Tests                     | 1 file, 13 lines                                                              | 2 files, 42 lines (a unit test and an e2e test on supertest)                                                 | nvl-t505           |
+| Installs the packages     | yes, after `git init` (since 2.0.122; up to 2.0.121 the next step it printed) | yes                                                                                                          | nvl-t503, nvl-t504 |
+| `git init`                | yes, with a commit hook folder (`.githooks`)                                  | yes                                                                                                          | by hand            |
+| Next steps printed        | `cd velo-shop`, `npm run dev`, `curl http://localhost:8040/hello`             | `cd velo-shop`, `npm run start`                                                                              | nvl-t503, nvl-t504 |
+| Wired to a hosted service | nothing                                                                       | `@nestjs/observe` in `AppModule` with placeholder keys; it logs that no telemetry is sent until it is linked | by hand            |
+| Scripts                   | `dev`, `build`, `start`, `test`, `lint`, `format` (a check), `check`, `fix`   | `start`, `start:dev`, `start:prod`, `build`, `deploy`, `test`, `test:e2e`, `lint`, `format` (it writes)      | by hand            |
 
 Lines are code lines: no blank lines, no comments.
 
 ### The packages
 
-| What                      | Leyyo                                                                                                     | NestJS                                                   | Test     |
-| ------------------------- | --------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- | -------- |
-| `dependencies`            | 5                                                                                                         | 6                                                        | nvl-t506 |
-| `devDependencies`         | 16                                                                                                        | 16                                                       | nvl-t506 |
-| Packages installed (lock) | 249                                                                                                       | 387                                                      | nvl-t506 |
-| `node_modules` (`du -sk`) | 173 MB                                                                                                    | 170 MB                                                   | nvl-t506 |
-| Run by `npm install`      | the `prepare` script: `leyyo gen`, which writes `src/assets/leyyo/types.json`, and the hook folder of git | nothing of the project                                   | nvl-t507 |
-| Added by the generator    | none                                                                                                      | `@nestjs/mapped-types` (`"*"`), installed by the command | nvl-t510 |
+| What                      | Leyyo                                                                                                                                      | NestJS                                                   | Test     |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------- | -------- |
+| `dependencies`            | 6 (`@leyyo/app-web`, `common-http`, `core`, `security`, `server`, `server-node`)                                                           | 6                                                        | nvl-t506 |
+| `devDependencies`         | 16                                                                                                                                         | 16                                                       | nvl-t506 |
+| Packages installed (lock) | 315 (2026-12-26)                                                                                                                           | 387                                                      | nvl-t506 |
+| `node_modules` (`du -sk`) | 205 MB (2026-12-26)                                                                                                                        | 170 MB                                                   | nvl-t506 |
+| Run by `npm install`      | the `prepare` script (in the install of `npm create`): `leyyo gen`, which writes `src/assets/leyyo/types.json`, and the hook folder of git | nothing of the project                                   | nvl-t507 |
+| Added by the generator    | none                                                                                                                                       | `@nestjs/mapped-types` (`"*"`), installed by the command | nvl-t510 |
 
 The counts of installed packages and the megabytes are those of four runs on 2026-12-03 and four
 on 2026-12-04, three of them with `@leyyo/create` 2.0.52 (the same in each); they move with every
@@ -212,18 +220,34 @@ writing the two lines; the NestJS sum has no hand-written line to wait for.
   itself (nvl-t509); up to 2.0.110 it failed with `leyyo.cli.gen.open` unless `npm run dev` was
   running or `leyyo gen` ran. NestJS's own lint and Prettier rows are in the table above
   (nvl-t515).
-- **Fewer steps to the first 200: NestJS, by one.** `nest new` installs the packages; the Leyyo
-  scaffolder leaves `npm install` as a step (nvl-t503, nvl-t504). NestJS asks one prompt, and
-  needs its CLI installed or `npx`.
-- **The size on disk: equal.** 173 MB and 170 MB; NestJS installs 387 packages, Leyyo 249
-  (nvl-t506).
-- **The code of the new project: equal.** 35 lines in 5 files against 45 in 4; NestJS writes
+- **Fewer steps to the first 200: equal.** Both scaffolders install the packages themselves: `nest
+new` always did, `npm create @leyyo` since 2.0.122 (`@leyyo/cli` 2.0.180, nvl-1038; up to 2.0.121
+  `npm install` was a step of its own, so NestJS was one step ahead), with `--no-install` to leave
+  it out (nvl-t503, nvl-t504). NestJS asks one prompt, and needs its CLI installed or `npx`.
+- **The size on disk: equal.** 173 MB and 170 MB on 2026-12-04, 205 MB and 178 MB on 2026-12-26;
+  NestJS installs 387 packages, Leyyo 249 (403 and 315 on 2026-12-26) (nvl-t506).
+- **The code of the new project: equal.** 36 lines in 5 files against 45 in 4; NestJS writes
   three times the test code, with an e2e test over HTTP (nvl-t505).
 - **A resource registered nowhere: equal.** Both generators register what they write (nvl-t509,
   nvl-t510). On NestJS `--skip-import` leaves a route that is a 404 while build and tests pass
   (nvl-t518); up to `@leyyo/cli` 2.0.109 that was the default of the Leyyo generator.
 - **Waiting: equal.** Both are at the first 200 of their own endpoint in about ten seconds of
   machine time (9.0 to 12.4 s on Leyyo, 6.5 to 10.1 s on NestJS in the three runs).
+
+## Left as it is, on purpose
+
+Two of the steps on the Leyyo side stay, decided on 2026-12-26 (nvl-1038, by the session that
+works the nvl items):
+
+- **The generated handlers answer 500 until they are written** (nvl-t511, nvl-t512). A generated
+  `list` that answered 200 with an empty or invented list would look done and ship; the stub
+  rejects with a developer error that names the method, in the log and, in `development`, in the
+  `chain` of the answer. NestJS's generated route answers 200 with `This action returns all
+bikes`, a text no client can use.
+- **A built route that says nothing of who may call it is closed** (nvl-t513). `@Public()` is the
+  one line that opens it, and the TODO line of the generator stands where it goes. NestJS serves
+  the five generated routes to everyone and says nothing (nvl-t514). Opening them by default would
+  make every forgotten route public in production.
 
 ## Not measured
 

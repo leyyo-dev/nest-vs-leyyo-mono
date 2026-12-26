@@ -152,6 +152,12 @@ its developer did not give it a signal of its own. The `@leyyo/http` README says
 that never aborts for work that must outlive the call"); the suite runs that form (nvl-t543,
 nvl-t547).
 
+The default stays (decided 2026-12-26, nvl-1040, by the session that works the nvl items): a call
+canceled with its caller frees the connection, the downstream's work and the pool at once, on
+every route, with nothing written; the call that must go on is the rarer one, and it is the one
+that says so, in one line. Turned the other way, every route would have to remember the signal to
+stop the work for nobody, as on the NestJS side (the first row of the table above).
+
 ## The community row: nestjs-abort-controller
 
 `nestjs-abort-controller` 1.3.1 gives a per-request signal (`AbortControllerModule.forRoot()`,
