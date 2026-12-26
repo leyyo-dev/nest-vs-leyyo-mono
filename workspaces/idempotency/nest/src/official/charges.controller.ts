@@ -23,6 +23,16 @@ export class ChargesController {
     return this.ledgerService.charge(dto.orderId, dto.amountCents);
   }
 
+  /**
+   * Charges the card for an order and keeps a 5xx too: a failure after the charge is answered
+   * again, never charged twice (nvl-1041).
+   */
+  @Post('charges/kept')
+  @Idempotent({ storeIf: () => true })
+  chargeKept(@Body() dto: ChargeDto): Promise<Charge> {
+    return this.ledgerService.charge(dto.orderId, dto.amountCents);
+  }
+
   /** Pays an order back; a key is optional. */
   @Post('refunds')
   @Idempotent()

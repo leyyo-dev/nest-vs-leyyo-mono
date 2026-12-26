@@ -164,6 +164,23 @@ describe('idempotency: the same POST again', () => {
   );
 
   test(
+    '[nvl-t1136] the same failure after the charge on a route that keeps a 5xx (Leyyo keepServerErrors, NestJS storeIf): the retry gets the 500 again and the card is charged once',
+    async () => {
+      await withShops(ROWS, async (leyyo, nest) => {
+        for (const shop of [leyyo, nest]) {
+          await nextCharge(shop, 'late');
+          const failed = await post(shop, { key: 'pay-1', path: '/charges/kept' });
+          assert.equal(failed.status, 500);
+          const retry = await post(shop, { key: 'pay-1', path: '/charges/kept' });
+          assert.deepEqual([retry.status, retry.replayed], [500, 'true']);
+          assert.deepEqual(await ledger(shop), { charges: 1, refunds: 0 });
+        }
+      });
+    },
+    TIMEOUT_MS,
+  );
+
+  test(
     '[nvl-t567] a key whose first request was refused by the handler with 402: Leyyo and NestJS keep the 402 and answer it again without running the handler; the hand-written interceptor keeps no error, its retry runs and charges',
     async () => {
       await withShops(ROWS, async (leyyo, nest, hand) => {

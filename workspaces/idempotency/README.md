@@ -132,7 +132,10 @@ Two rows need a word:
   the provider derived from the user and the idempotency key, `storeIf` to keep a 5xx of that
   handler, a transactional outbox). The README of `@leyyo/caller-idempotency` says since 0.1.12
   that "a retry after a failure that came after a side effect runs it again; keep such work
-  behind an outbox or make it idempotent itself"; `@Idempotent` has no option like `storeIf`.
+  behind an outbox or make it idempotent itself". Each has an option that keeps the 5xx of a
+  route: `@Idempotent({ keepServerErrors: true })` (since `@leyyo/caller-idempotency` 0.1.21) and
+  `@Idempotent({ storeIf: () => true })`; with it the retry gets the 500 again and the card is
+  charged once, on both (`POST /charges/kept`, nvl-t1136).
 - **A validation error** (nvl-t568) is the one place where the two packages answer a caller
   differently. In NestJS the pipes run inside the interceptor, so the 400 belongs to the key: a
   client that corrects its body has to send a new key. In Leyyo the input is validated before
@@ -218,7 +221,7 @@ given and cannot be checked, and what a memory store loses (a restart, a second 
 | attach the lock store, or state its reason | forgotten: the start fails with `leyyo.lock.memory-refused` and its fix, alone when the keys have a reason, as a cause of the one `MultipleError` when they have none (nvl-t575; since 0.1.16, both in one error since 0.1.17. With 0.1.15 and a reason for the keys the start passed and **every call with a key answered 500**). Forgotten next to a durable store of the keys: read as the same check (`locks.get()` in the verify hook), not run | no lock store of its own                                                                                                                             |
 | keep the keys of two users apart           | done from the caller's identity, nothing to write (nvl-t576)                                                                                                                                                                                                                                                                                                                                                                                         | forgotten: **one user gets another user's stored answer**; a warning in the log, and the request still answers (nvl-t576)                            |
 | make the client send a key                 | `required: true`, else a request without a key is unprotected (nvl-t569)                                                                                                                                                                                                                                                                                                                                                                             | the same; an empty header counts as no key (nvl-t570)                                                                                                |
-| a failure after the side effect            | silent on both: the retry runs again (nvl-t566)                                                                                                                                                                                                                                                                                                                                                                                                      | silent on both; the chapter tells what to do                                                                                                         |
+| a failure after the side effect            | silent on both by default: the retry runs again (nvl-t566); one option keeps the 5xx on both (nvl-t1136)                                                                                                                                                                                                                                                                                                                                             | silent on both; the chapter tells what to do                                                                                                         |
 
 ## Code
 
@@ -289,10 +292,11 @@ downloads in that week, one maintainer, with its peer `@nathapp/nestjs-common` 5
   start (on 2.0.196 the two refusals stood in the stack with no code, no fix and neither
   variable). Gone since 0.1.16: with the reason of the keys alone the application started and
   answered 500 to every call with a key; it does not start now (nvl-t575).
-- **Ahead: the failure after the side effect has an option**, `storeIf` of the route, and three
-  documented ways around it; the Leyyo README names the gap and an outbox since 0.1.12 and has
-  no option (nvl-t566 measures the default, which is the same on both; `storeIf` was read, not
-  run).
+- **Equal: the failure after the side effect has an option on both**, `keepServerErrors` and
+  `storeIf` of the route (nvl-t1136, run on both since 2026-12-26; this row read "no option" for
+  Leyyo before, written before `keepServerErrors` was in the package). The default is a second
+  charge on both (nvl-t566). NestJS's chapter gives three ways around it, the Leyyo README the
+  option and an outbox.
 - **Different, not better or worse**: a validation error belongs to the key in NestJS and not in
   Leyyo (nvl-t568); a key belongs to the caller in NestJS and to the caller and the route in Leyyo
   (nvl-t571).

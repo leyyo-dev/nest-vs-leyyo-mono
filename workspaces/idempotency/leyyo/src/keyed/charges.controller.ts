@@ -32,6 +32,18 @@ export class ChargesController {
     return this._ledger.charge(input.orderId, input.amountCents);
   }
 
+  /**
+   * Charges the card for an order and keeps a 5xx too: a failure after the charge is answered
+   * again, never charged twice (nvl-1041).
+   */
+  @Post('/charges/kept')
+  @Idempotent({ keepServerErrors: true })
+  @Input(ChargeInput)
+  @Output(ChargeDto)
+  chargeKept(input: ChargeInput): Promise<ChargeRecord> {
+    return this._ledger.charge(input.orderId, input.amountCents);
+  }
+
   /** Pays an order back; a key is optional. */
   @Post('/refunds')
   @Idempotent()
