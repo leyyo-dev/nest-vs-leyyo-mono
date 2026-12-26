@@ -472,6 +472,21 @@ So on the defaults NestJS is still sooner (5.6 against 1.7 ms, the loop blocked 
 0.5 ms) but by about a twelfth of the gap above; Leyyo's peak RSS is lower. The table above is
 measured again alone, by the protocol.
 
+An array past `INPUT_MAX_ITEMS` (10,000) inside a field is still parsed first and refused at its
+field, on purpose (decided 2026-12-26 by the session that works the nvl items, nvl-1018, not by the
+user yet). The body limit (1 MiB by default) bounds what such an array can cost: `JSON.parse` of a
+body of 1 MiB that is one array in one field took a median of 2.6 ms with 524,282 numbers, 2.8 ms
+with 349,521 empty texts, 6.5 ms with as many empty arrays and 7.8 ms with as many empty objects
+(21 runs each, Node.js 24, 2026-12-26 at a load average of 32, so upper bounds). A valid body of
+the same size costs about as much (4.9 ms for 131,070 objects of one field), and 40,000 keys at the
+root take 7.2 ms with the list of their keys. The keys at the root were worth a scan of their own
+(25 ms of a blocked loop for 100,000 keys, about 75 µs scanned) because a body within the limit
+could cost several times a valid one; an array costs what its bytes cost. A scan of every array at
+every depth would be a JSON tokenizer of its own, about 1 ns a byte (1 ms a MiB) on every large
+body, to save at most about 6 ms on a refused one. NestJS refuses a body of 1 MiB on its defaults (413, a body limit of 100 KB); with a larger body
+limit it has no limit on items at all: `class-validator` walks every element of a
+`@ValidateNested({ each: true })` array, or none without it, unless the DTO says `@ArrayMaxSize`.
+
 - **Defaults: NestJS is ahead.** Its body limit stops the 0.85 MB before parsing, in 2.0 ms with
   the loop free. Leyyo's limit lets it in and its key limit refuses it after 67.5 ms, with the
   event loop blocked for 65.8 ms and 50 MB more RSS: −3,275% in time, −1,740% in CPU, −25% in
