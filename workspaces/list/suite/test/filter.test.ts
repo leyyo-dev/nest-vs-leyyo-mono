@@ -247,7 +247,7 @@ describe('the filter and the sort of a list', () => {
       // A body of the wrong shape is the input check of each side, before any filter code.
       assert.deepEqual(await answers({ where: 'points' }), {
         leyyo:
-          '422 leyyo.core.ValidationError {"type":"leyyo.http.HttpFilterRequest"} [leyyo.core.TypeMismatchError $.where]',
+          '422 leyyo.core.ValidationError {"type":"velo.shop.CustomerFilter"} [leyyo.core.TypeMismatchError $.where]',
         nest: '400 ["where must be an array","each value in nested property where must be either object or array"]',
         naive:
           '400 ["where must be an array","each value in nested property where must be either object or array"]',

@@ -7,13 +7,12 @@
     "leyyo.http": "@leyyo/common-http"
   },
   "versions": {
-    "@leyyo/common-http": "2.0.89"
+    "@leyyo/common-http": "2.0.93"
   },
   "merged": true,
   "types": {},
   "handlers": {
     "velo.shop.CustomerApi.filter": {
-      "input": "leyyo.http.HttpFilterRequest",
       "output": "leyyo.http.HttpList<velo.shop.CustomerDto>"
     },
     "velo.shop.CustomerApi.list": {

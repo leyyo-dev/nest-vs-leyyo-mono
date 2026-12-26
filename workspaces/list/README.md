@@ -39,6 +39,12 @@ On 2026-12-25 with `@leyyo/core` 2.0.295, `@leyyo/server` 2.0.153 on `@leyyo/ser
   defaults (20 and 0), and the `x-leyyo` pipes are gone from it; up to 2.0.88 both were marked
   required with no default (nvl-t398, nvl-t399).
 
+On 2026-12-26 with `@leyyo/core` 2.0.298, `@leyyo/server` 2.0.155 and `@leyyo/common-http` 2.0.94
+(nvl-1031): the contract declares its filter with `httpListFilter.requestOf(FQN.of('CustomerFilter'),
+{ givenName: { type: 'text' }, ... })`, so the document lists the names, operators and directions
+as enums (nvl-t400); the filter answers as before (nvl-t388 to nvl-t394), and the contract is 9
+lines longer (nvl-t401).
+
 ## The rows
 
 A stored customer has `id`, `givenName`, `email`, `address` (`city`, `country`), `points`,
@@ -114,17 +120,17 @@ up to `@leyyo/common-http` 2.0.87, when the filter answered 400). NestJS: `@ApiP
 `nestjs-paginate`: its `@PaginatedSwaggerDocs(CustomerEntity, config)` and `@ApiProperty` on the
 entity.
 
-| In the document                          | Leyyo (`/infra/openapi.json`, 3.1)                                                                                                                                                                                                                                         | NestJS (`/docs-json`, 3.0)                                                            | `nestjs-paginate`                                                               | Test     |
-| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | -------- |
-| `limit`, `offset`                        | integers with `minimum`, `maximum`, `default`; optional (since `@leyyo/common-http` 2.0.89; `required: true` and no `default` before)                                                                                                                                      | integers with `minimum`, `maximum`, `default`; optional                               | `page` and `limit` as `number`; default and maximum in the description          | nvl-t398 |
-| The route without them                   | answers with 20 and 0, as documented (the document was wrong about `required` up to 2.0.88)                                                                                                                                                                                | answers with 20 and 0, as documented                                                  | answers the first page, as described                                            | nvl-t399 |
-| `limit=101`                              | answers with 100: above the documented `maximum`, corrected, and since 2.0.89 nothing in the document says so (the `pipes` of an `x-leyyo` extension did before)                                                                                                           | 400, as documented                                                                    | answers with 100, as described                                                  | nvl-t399 |
-| The filter body                          | `query`, `where`, `orderBy` typed; **`name`, `op` and `direction` are any text**; an item of `where` is `oneOf` a condition and a group `{ or: [conditions] }` (since `@leyyo/common-http` 2.0.68)                                                                         | `query`, `where` (conditions only), `orderBy`; `name`, `op` and `direction` are enums | one query parameter per allowed column, its operators listed in the description | nvl-t400 |
-| The body is optional                     | yes, and the document says so                                                                                                                                                                                                                                              | yes; **the document says `required: true`**                                           | –                                                                               | nvl-t399 |
-| Which operator a field takes             | not there                                                                                                                                                                                                                                                                  | not there                                                                             | per column, in prose                                                            | nvl-t400 |
-| The document's own example of the filter | random texts as `name` and `op`: **the route answers it with a 422**                                                                                                                                                                                                       | none                                                                                  | `filter.points=$btw:John Doe`                                                   | nvl-t400 |
-| The answer                               | `items` of `velo.shop.CustomerDto` and `pagination` (`limit`, `offset`, `total`, `more`, and `nextPageToken` since `@leyyo/common-http` 2.0.87), by `$ref`; an optional `actions` (any texts; on `@leyyo/common-http` 2.0.71, not on 2.0.69), which this route never sends | the same by `allOf`, from the hand-written decorator                                  | `data`, `meta`, `links`, by `allOf`                                             | nvl-t400 |
-| The errors                               | 422 `leyyo.core.ValidationError`, with its schema (and 400 `leyyo.core.BadRequestError` up to 2.0.87)                                                                                                                                                                      | 400 without a schema                                                                  | none, also with `throwOnInvalidFilter`                                          | nvl-t400 |
+| In the document                          | Leyyo (`/infra/openapi.json`, 3.1)                                                                                                                                                                                                                                                                                                  | NestJS (`/docs-json`, 3.0)                                                            | `nestjs-paginate`                                                               | Test     |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | -------- |
+| `limit`, `offset`                        | integers with `minimum`, `maximum`, `default`; optional (since `@leyyo/common-http` 2.0.89; `required: true` and no `default` before)                                                                                                                                                                                               | integers with `minimum`, `maximum`, `default`; optional                               | `page` and `limit` as `number`; default and maximum in the description          | nvl-t398 |
+| The route without them                   | answers with 20 and 0, as documented (the document was wrong about `required` up to 2.0.88)                                                                                                                                                                                                                                         | answers with 20 and 0, as documented                                                  | answers the first page, as described                                            | nvl-t399 |
+| `limit=101`                              | answers with 100: above the documented `maximum`, corrected, and since 2.0.89 nothing in the document says so (the `pipes` of an `x-leyyo` extension did before)                                                                                                                                                                    | 400, as documented                                                                    | answers with 100, as described                                                  | nvl-t399 |
+| The filter body                          | `query`, `where`, `orderBy` typed; `name`, `op` and `direction` are enums of the list's fields, the operators of their types and `asc` / `desc` (since `@leyyo/common-http` 2.0.94, `requestOf`; any text before); an item of `where` is `oneOf` a condition and a group `{ or: [conditions] }` (since `@leyyo/common-http` 2.0.68) | `query`, `where` (conditions only), `orderBy`; `name`, `op` and `direction` are enums | one query parameter per allowed column, its operators listed in the description | nvl-t400 |
+| The body is optional                     | yes, and the document says so                                                                                                                                                                                                                                                                                                       | yes; **the document says `required: true`**                                           | –                                                                               | nvl-t399 |
+| Which operator a field takes             | not there                                                                                                                                                                                                                                                                                                                           | not there                                                                             | per column, in prose                                                            | nvl-t400 |
+| The document's own example of the filter | the list's names and operators, paired at random (`between` with `false` on a text field): **the route answers it with a 422** (random texts up to 2.0.93)                                                                                                                                                                          | none                                                                                  | `filter.points=$btw:John Doe`                                                   | nvl-t400 |
+| The answer                               | `items` of `velo.shop.CustomerDto` and `pagination` (`limit`, `offset`, `total`, `more`, and `nextPageToken` since `@leyyo/common-http` 2.0.87), by `$ref`; an optional `actions` (any texts; on `@leyyo/common-http` 2.0.71, not on 2.0.69), which this route never sends                                                          | the same by `allOf`, from the hand-written decorator                                  | `data`, `meta`, `links`, by `allOf`                                             | nvl-t400 |
+| The errors                               | 422 `leyyo.core.ValidationError`, with its schema (and 400 `leyyo.core.BadRequestError` up to 2.0.87)                                                                                                                                                                                                                               | 400 without a schema                                                                  | none, also with `throwOnInvalidFilter`                                          | nvl-t400 |
 
 ### Code
 
@@ -138,9 +144,9 @@ store, the Leyyo setup (`shop/`) and the NestJS `main.ts` are in no row.
 | The allowed fields and their operators | 8 of the controller's lines                     | 1 file, 19 lines                                     | the config, 33 lines of the 117 |
 | Filter, sort and page                  | – (`httpListFilter`)                            | 1 file, 85 lines                                     | – (`paginate()`)                |
 | Operator and values against the type   | – (`httpListFilter`)                            | 1 file, 33 lines                                     | – (the config)                  |
-| Contract, controller, service, module  | 2 files, 65 lines (contract 30, controller 35)  | 3 files, 74 lines                                    | controller and module           |
+| Contract, controller, service, module  | 2 files, 73 lines (contract 39, controller 34)  | 3 files, 74 lines                                    | controller and module           |
 | The envelope in the document           | –                                               | 1 file, 18 lines                                     | –                               |
-| **The list**                           | **4 files, 96 lines**                           | **15 files, 337 lines**                              | **5 files, 117 lines**          |
+| **The list**                           | **4 files, 104 lines**                          | **15 files, 337 lines**                              | **5 files, 117 lines**          |
 | Document setup                         | 1 file, 9 lines                                 | 1 file, 6 lines                                      | the same file                   |
 
 Of the 337 NestJS lines, 27 are `@Api...` decorators and 18 the envelope decorator; without the
@@ -375,9 +381,14 @@ a 400 (`params: { field: "where.0.or", count: 1 }`). The NestJS rows were writte
 as a wrong condition, with a 400; an OR there would be more lines of the DTO and of the service,
 which were not written.
 
-The allowed fields are in the controller's map and in the JSDoc of the contract method; neither
-reaches the document, and the example it generates for the body has random texts for `name`, `op`
-and `direction`, which the route answers with a 400. The NestJS document has
+Since `@leyyo/common-http` 2.0.94 the contract names the allowed fields with the types of their
+values (`httpListFilter.requestOf`), and the document lists them, the operators of those types and
+`asc` / `desc` as enums; the controller still gives the same names with their readers to `apply`,
+so a name is written twice, as on the NestJS row (the constants and the service). The values are
+read as text and refused by `apply`, so a refusal is the same `ChoiceMismatchError` as before.
+The example the document generates takes the names and operators from the enums but pairs them at
+random, and the route answers it with a 422. Up to 2.0.93 the names were only in the controller's
+map and the contract's JSDoc, and the example had random texts. The NestJS document has
 `"enum": ["givenName", "address.city", ...]` for `name`, the 20 operators for `op` and
 `["asc", "desc"]` for `direction`, because the row passes the same constants to `@IsIn` and to
 `@ApiProperty({ enum })`. It says `requestBody.required: true` for a body the route does not
@@ -421,8 +432,10 @@ $.where[0].name (field of the list)`, with the list in `params.allowed` too; bef
 - **Equal (was ahead up to `@leyyo/common-http` 2.0.88): the document of the paging parameters.**
   Optional with their defaults, as the route behaves, on both sides; before 2.0.89 the Leyyo
   document marked `limit` and `offset` required and had no default (nvl-t398, nvl-t399).
-- **Ahead: the document of the filter.** Fields, operators and directions are enums in the
-  NestJS document; any text in Leyyo's, whose generated example the route refuses (nvl-t400).
+- **Equal since 2026-12-26 (was ahead): the enums of the filter.** Fields, operators and
+  directions are enums in both documents (Leyyo since `@leyyo/common-http` 2.0.94, nvl-t400). Left
+  on Leyyo's side: its generated example pairs a field with an operator its type does not take, so
+  the route refuses it; the NestJS document has no example.
 - **Equal (was ahead up to `@leyyo/common-http` 2.0.87): one error form.** Every refusal of the
   NestJS row is a 400 with `message`; every refusal of Leyyo's is a 422 with an item at its path
   (`$.where[0].op`), for the shape and for the filter alike; up to 2.0.87 the filter answered 400
@@ -445,9 +458,12 @@ $.where[0].name (field of the list)`, with the list in `params.allowed` too; bef
 2. The document's `maximum: 100` is not what the route refuses: `limit=101` is answered with 100.
    Up to 2.0.88 the `pipes` of the `x-leyyo` extension hinted at it; since 2.0.89 they are no
    longer in the document, so nothing there says it (nvl-t398, nvl-t399).
-3. The filter's `name`, `op` and `direction` are plain texts in the document, and the allowed
-   fields of a list are in it nowhere; the generated example of the body is refused by the route
-   (nvl-t400).
+3. Fixed in part in `@leyyo/common-http` 2.0.94: the filter's `name`, `op` and `direction` are
+   enums in the document when the contract declares its filter with `httpListFilter.requestOf`;
+   up to 2.0.93 they were plain texts and the allowed fields were in it nowhere. Left: the
+   generated example of the body pairs a field with an operator its type does not take, and the
+   route refuses it; the field names are written twice, in the contract with their types and in
+   the controller with their readers (nvl-t400, nvl-t401).
 4. Fixed in `@leyyo/common-http` 2.0.88: a refused filter names the allowed fields, operators or
    directions; up to 2.0.87 it said `"message": "Bad Request"` with no list (nvl-t388,
    nvl-t390).
@@ -467,7 +483,7 @@ $.where[0].name (field of the list)`, with the list in `params.allowed` too; bef
 
 ## Where Leyyo is ahead
 
-- The list is 4 files and 96 lines against 15 files and 337; the 118 lines that filter, sort,
+- The list is 4 files and 104 lines against 15 files and 337; the 118 lines that filter, sort,
   page and check are not written (nvl-t401).
 - The three things the first-written NestJS row leaves out cannot be left out: the range is in
   `PageQuery`, the field map is an argument of the helper, the check per type is inside it

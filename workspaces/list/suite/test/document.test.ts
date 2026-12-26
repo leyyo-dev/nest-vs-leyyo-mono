@@ -186,8 +186,8 @@ describe('the OpenAPI document of a list', () => {
               type: 'array',
               items: {
                 oneOf: [
-                  { $ref: '#/components/schemas/leyyo.http.HttpFilterCondition' },
-                  { $ref: '#/components/schemas/leyyo.http.HttpFilterGroup' },
+                  { $ref: '#/components/schemas/velo.shop.CustomerFilterCondition' },
+                  { $ref: '#/components/schemas/velo.shop.CustomerFilterGroup' },
                 ],
               },
               // At most 100 conditions and 10 orders since `@leyyo/common-http` 2.0.90 (nvl-t397).
@@ -195,28 +195,57 @@ describe('the OpenAPI document of a list', () => {
             },
             orderBy: {
               type: 'array',
-              items: { $ref: '#/components/schemas/leyyo.http.HttpFilterOrder' },
+              items: { $ref: '#/components/schemas/velo.shop.CustomerFilterOrder' },
               maxItems: 10,
             },
           },
         },
       );
-      assert.deepEqual(schemas['leyyo.http.HttpFilterCondition'], {
+      assert.deepEqual(schemas['velo.shop.CustomerFilterCondition'], {
         type: 'object',
         properties: {
-          name: { type: 'string', minLength: 1 },
-          op: { type: 'string', minLength: 1 },
+          // The list's own names and the operators of their types, as enums, since
+          // `httpListFilter.requestOf` of `@leyyo/common-http` 2.0.94 (nvl-1031); before, any text.
+          name: { type: 'string', minLength: 1, enum: FIELDS },
+          op: {
+            type: 'string',
+            minLength: 1,
+            enum: [
+              'eq',
+              'not-eq',
+              'null',
+              'not-null',
+              'undefined',
+              'not-undefined',
+              'gt',
+              'gte',
+              'lt',
+              'lte',
+              'between',
+              'not-between',
+              'in',
+              'not-in',
+              'starts',
+              'not-starts',
+              'ends',
+              'not-ends',
+              'contains',
+              'not-contains',
+              'true',
+              'false',
+            ],
+          },
           // At most 1000 values per condition since `@leyyo/common-http` 2.0.90.
           values: { type: 'array', items: {}, maxItems: 1000 },
         },
         required: ['name', 'op'],
       });
-      assert.deepEqual(schemas['leyyo.http.HttpFilterGroup'], {
+      assert.deepEqual(schemas['velo.shop.CustomerFilterGroup'], {
         type: 'object',
         properties: {
           or: {
             type: 'array',
-            items: { $ref: '#/components/schemas/leyyo.http.HttpFilterCondition' },
+            items: { $ref: '#/components/schemas/velo.shop.CustomerFilterCondition' },
             minItems: 2,
             maxItems: 100,
           },
@@ -245,9 +274,9 @@ describe('the OpenAPI document of a list', () => {
       assert.deepEqual(grouped, [
         '200 01 04 06 08 11 15 16 21 22',
         '200 01 04 16 22',
-        '422 leyyo.core.ValidationError {"type":"leyyo.http.HttpFilterRequest"} [leyyo.core.RuleViolationError $.where[0].or]',
+        '422 leyyo.core.ValidationError {"type":"velo.shop.CustomerFilter"} [leyyo.core.RuleViolationError $.where[0].or]',
         '422 leyyo.core.ValidationError {} [leyyo.core.ChoiceMismatchError $.where[0].or[1].op]',
-        '422 leyyo.core.ValidationError {"type":"leyyo.http.HttpFilterRequest"} [leyyo.core.TypeMismatchError $.where[0].or[1].name, leyyo.core.TypeMismatchError $.where[0].or[1].op]',
+        '422 leyyo.core.ValidationError {"type":"velo.shop.CustomerFilter"} [leyyo.core.TypeMismatchError $.where[0].or[1].name, leyyo.core.TypeMismatchError $.where[0].or[1].op]',
       ]);
       // The first answer is the customers of the one condition and of the other, each asked alone.
       const alone = await Promise.all(
@@ -267,9 +296,15 @@ describe('the OpenAPI document of a list', () => {
         errorOf(await filter(shop.naive, group)),
         '400 ["where.0.name must be a string","where.0.op must be a string"]',
       );
-      assert.deepEqual(at(schemas['leyyo.http.HttpFilterOrder'], 'properties', 'direction'), {
+      assert.deepEqual(at(schemas['velo.shop.CustomerFilterOrder'], 'properties', 'name'), {
         type: 'string',
         minLength: 1,
+        enum: FIELDS,
+      });
+      assert.deepEqual(at(schemas['velo.shop.CustomerFilterOrder'], 'properties', 'direction'), {
+        type: 'string',
+        minLength: 1,
+        enum: ['asc', 'desc'],
       });
       // Nothing of the operation names a field of the list: the JSDoc of the contract is not in it.
       assert.doesNotMatch(
@@ -318,7 +353,10 @@ describe('the OpenAPI document of a list', () => {
         'isMember',
         'joinedAt',
       ]);
-      // The document's own example of the filter is not a filter the route takes.
+      // The document's own example names only the list's fields and operators since
+      // `@leyyo/common-http` 2.0.94 (random texts before), but the sample pairs them at random (an
+      // operator a field's type does not take, values of another type), so the route still
+      // refuses it.
       const example = at(
         leyyo,
         'paths',
@@ -329,6 +367,10 @@ describe('the OpenAPI document of a list', () => {
         'application/json',
         'example',
       );
+      const conditions = (objectOf(example)['where'] as unknown[]).flatMap((c) =>
+        'or' in objectOf(c) ? (objectOf(c)['or'] as unknown[]) : [c],
+      );
+      assert.ok(conditions.every((c) => FIELDS.includes(String(objectOf(c)['name']))));
       assert.equal((await filter(shop.leyyo, example)).status, 422);
 
       const ofNest = objectOf(at(nest, 'components', 'schemas'));
@@ -438,9 +480,11 @@ describe('the OpenAPI document of a list', () => {
       {
         dtos: '2 files, 31 lines',
         // 32 and 98 up to `@leyyo/common-http` 2.0.87: the contract declared `@Throws(BadRequestError)`.
-        contract: '1 files, 30 lines',
-        controller: '1 files, 35 lines',
-        all: '4 files, 96 lines',
+        // 30, 35 and 96 up to 2.0.93: the contract now declares its filter with the types of its
+        // fields (`httpListFilter.requestOf`, nvl-1031), which the controller repeats with readers.
+        contract: '1 files, 39 lines',
+        controller: '1 files, 34 lines',
+        all: '4 files, 104 lines',
         document: '1 files, 9 lines',
       },
     );
