@@ -2,7 +2,8 @@
 import { afterAll, beforeAll, describe, test } from 'vitest';
 import { strict as assert } from 'node:assert';
 import { linesOf, serverOf, TEST_TIMEOUT_MS } from './servers.ts';
-import type { TsServer } from './ts-server.ts';
+import { AppCopy } from './copies.ts';
+import { TsServer } from './ts-server.ts';
 
 describe('references', { timeout: TEST_TIMEOUT_MS }, () => {
   let nest: TsServer;
@@ -40,7 +41,7 @@ describe('references', { timeout: TEST_TIMEOUT_MS }, () => {
     ]);
   });
 
-  test("[nvl-t527] a DTO inside another: NestJS names the class in its decorators and all are found; Leyyo's @Field('velo.shop.Extra[]') is a string and is not", async () => {
+  test("[nvl-t527] a DTO inside another: NestJS names the class in its decorators and all are found; Leyyo's @Field('velo.shop.Extra[]') is a string and is found only with the plugin of cli-ts", async () => {
     const [nestHits, leyyoHits] = await Promise.all([
       nest.references(nest.place('src/extra.dto.ts', 'class ExtraDto', 'ExtraDto')),
       leyyo.references(leyyo.place('src/extra.ts', 'class Extra', 'Extra')),
@@ -65,6 +66,29 @@ describe('references', { timeout: TEST_TIMEOUT_MS }, () => {
     assert.deepEqual(linesOf(await leyyo.references(name)), [
       "reserve-bike.ts: @Field('velo.shop.Extra[]')",
     ]);
+
+    // With its tsserver plugin (@leyyo/cli-ts 2.0.48, nvl-1039) the string is a reference of the
+    // class, and from the string the definition is the class: all 4 uses, as NestJS's 5.
+    const pluginCopy = new AppCopy('leyyo', 'fqn-references-plugin', ['@leyyo/cli-ts']);
+    const plugin = new TsServer(pluginCopy.folder);
+    try {
+      await plugin.open('src/main.ts');
+      const hits = await plugin.references(plugin.place('src/extra.ts', 'class Extra', 'Extra'));
+      assert.deepEqual(linesOf(hits).sort(), [
+        'extra.ts: export class Extra {',
+        "reserve-bike.ts: @Field('velo.shop.Extra[]')",
+        'reserve-bike.ts: extras!: Extra[];',
+        "reserve-bike.ts: import type { Extra } from './extra.ts';",
+      ]);
+      const inString = plugin.place('src/reserve-bike.ts', "'velo.shop.Extra[]'", 'Extra');
+      assert.deepEqual(linesOf(await plugin.definition(inString)), [
+        'extra.ts: export class Extra {',
+      ]);
+      assert.equal(linesOf(await plugin.references(inString)).length, 4);
+    } finally {
+      await plugin.stop();
+      pluginCopy.remove();
+    }
   });
 
   test('[nvl-t528] a field of the DTO and a method of the service: the same uses on both', async () => {

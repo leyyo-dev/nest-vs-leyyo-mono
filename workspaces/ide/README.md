@@ -51,7 +51,7 @@ a build.
 | From an address to its handler                                      | the route string is no symbol; the handler's name is                                                                                                                           | the same                                                                                                                                   | equal  | nvl-t525            |
 | **Find all references**                                             |                                                                                                                                                                                |                                                                                                                                            |        |                     |
 | The input DTO of a route                                            | all 5 uses                                                                                                                                                                     | all 6 uses, `@Input(ReserveBike)` among them                                                                                               | equal  | nvl-t526            |
-| A DTO inside another                                                | all 5 uses, `@Type(() => ExtraDto)` and `@ApiProperty({ type: [ExtraDto] })` among them                                                                                        | 3 uses; `@Field('velo.shop.Extra[]')` is a string and is not found                                                                         | NestJS | nvl-t527            |
+| A DTO inside another                                                | all 5 uses, `@Type(() => ExtraDto)` and `@ApiProperty({ type: [ExtraDto] })` among them                                                                                        | 3 uses; `@Field('velo.shop.Extra[]')` is a string and is not found; all 4 with `@leyyo/cli-ts` 2.0.48                                      | NestJS | nvl-t527            |
 | A field of the DTO, a method of the service                         | every use                                                                                                                                                                      | every use                                                                                                                                  | equal  | nvl-t528            |
 | **Rename symbol, then build and run**                               |                                                                                                                                                                                |                                                                                                                                            |        |                     |
 | A method of the service                                             | 2 places; answers as before                                                                                                                                                    | 2 places; answers as before                                                                                                                | equal  | nvl-t529            |
@@ -117,7 +117,10 @@ three are references. Leyyo names it as a type and as a string:
 extras!: Extra[];
 ```
 
-The string has no definition and no reference but itself. `@Field(Extra)` takes the class for a
+Without the plugin, the string has no definition and no reference but itself. With the tsserver
+plugin (`@leyyo/cli-ts` 2.0.48, nvl-1039) a string that names the class's FQN as a whole name, and
+`FQN.of('Extra')`, is a reference of the class, and from the string "go to definition" goes to the
+class: all 4 uses are found (nvl-t527). A rename still does not follow the string (nvl-t531). `@Field(Extra)` takes the class for a
 single value; the array is written as a type expression, a string (`leyyo fill` writes it from
 the TypeScript type).
 
@@ -309,7 +312,8 @@ Lines without blanks and comments. The start of NestJS also uses the `bootstrap`
   strings that are neither completed nor checked (nvl-t537).
 - A DTO inside another is a class in NestJS's decorators: every use is found (nvl-t527) and
   follows a rename, after which the application answers as before (nvl-t531). Leyyo's
-  `@Field('velo.shop.Extra[]')` is not found and does not follow; the application builds and
+  `@Field('velo.shop.Extra[]')` is found only with the tsserver plugin (`@leyyo/cli-ts` 2.0.48) and
+  does not follow; the application builds and
   refuses to start, naming the handler, the field and the stale FQN; it names the FQN the class
   has now only when the new name keeps the old one in it (`BikeExtra` yes, `AddOn` no).
 - A class under `import type` that a decorator needs is underlined on NestJS (TS1361); on Leyyo
