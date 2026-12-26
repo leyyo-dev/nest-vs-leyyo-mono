@@ -2,9 +2,11 @@
 // OpenAPI and AsyncAPI documents of each side make of them, and what a client generated from the
 // OpenAPI document gets. No broker runs: the documents are made from the code.
 import { strict as assert } from 'node:assert';
+import { spawnSync } from 'node:child_process';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { createClient } from '@hey-api/openapi-ts';
 import type { ShopApp } from '@leyyo/nest-vs-leyyo-shared/testing';
 import { afterAll, beforeAll, describe, test } from 'vitest';
@@ -364,6 +366,24 @@ describe('two Address classes Leyyo cannot tell apart', () => {
     } finally {
       await unnamed.stop();
     }
+  });
+
+  test('[nvl-t1144] without @Fqn, leyyo gen warns at build of the two Address classes and names both files (since @leyyo/cli-manifest 2.0.123)', () => {
+    // The warnings of leyyo gen go to stderr.
+    const run = spawnSync('npx', ['leyyo', 'gen'], {
+      cwd: fileURLToPath(new URL('../../leyyo', import.meta.url)),
+      env: { ...process.env, NO_COLOR: '1' },
+      encoding: 'utf8',
+    });
+    assert.equal(run.status, 0);
+    const output = run.stderr;
+    const warnings = output.split('\n').filter((l) => l.includes('has no FQN, and neither'));
+    assert.equal(warnings.length, 2);
+    assert.match(
+      warnings[0] ?? '',
+      /Address has no FQN, and neither has the Address of src\/unnamed\/shipping\/address\.ts: a document that reaches both is refused \(leyyo\.core\.contract\.name-clash\); give each @Fqn\(FQN\), or rename one .*file=src\/unnamed\/billing\/address\.ts:4/,
+    );
+    assert.match(warnings[1] ?? '', /file=src\/unnamed\/shipping\/address\.ts:4/);
   });
 
   test('[nvl-t273] without @Fqn the AsyncAPI document is refused too, and its message names the two fields', async () => {

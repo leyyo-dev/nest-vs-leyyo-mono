@@ -209,8 +209,15 @@ used:
 ```
 
 So the clash is refused, not written: no document with one `Address` for two classes leaves the
-application. It surfaces when a document is built (the first request of it), not at start and
-not at build time; the routes are not affected.
+application. In the running application it surfaces when a document is built (the first request
+of it), not at start; the routes are not affected. The build says it before that: `leyyo gen`
+(`@leyyo/cli-manifest` 2.0.123 and later) warns of two classes with `@Field` fields, one name and
+no FQN, each with the file of the other (nvl-t1144):
+
+```text
+WARN  leyyo.cli.Cli  Address has no FQN, and neither has the Address of src/unnamed/shipping/address.ts: a document that reaches both is refused (leyyo.core.contract.name-clash); give each @Fqn(FQN), or rename one  file=src/unnamed/billing/address.ts:4
+WARN  leyyo.cli.Cli  Address has no FQN, and neither has the Address of src/unnamed/billing/address.ts: a document that reaches both is refused (leyyo.core.contract.name-clash); give each @Fqn(FQN), or rename one  file=src/unnamed/shipping/address.ts:4
+```
 
 The fix: `@Fqn(FQN.of('billing.Address'))` and `@Fqn(FQN.of('shipping.Address'))`, 2 files, +3 −1
 lines each (the decorator, the import of the namespace, `Fqn` added to the import of
@@ -361,9 +368,12 @@ and the NestJS module are not counted in any row.
 
 ## Where NestJS is ahead or equal
 
-- **Equal: when it shows.** On both sides the two classes of one name are noticed when the
-  document is first built, not at start and not at build time (nvl-t265, nvl-t272). An
-  application whose document nobody asks for says nothing on either side.
+- **Leyyo ahead: when it shows.** NestJS notices the two classes of one name when the document
+  is first built, with one `WARN` line that names no file (nvl-t265). Leyyo's application does
+  too (nvl-t272), and since `@leyyo/cli-manifest` 2.0.123 `leyyo gen`, the first step of the
+  build, warns of the two classes without an FQN: one line per class, with its file and line
+  and the file of the other (nvl-t1144). An application whose document nobody asks for still
+  gets that warning at build time.
 - **Ahead: lines.** The fix is one line shorter per class (`@ApiSchema` against `@Fqn` and the
   import of the namespace), and a domain is 36 lines against 47.
 - **Equal: the body in the document.** With `@ApiSchema` the body of a route is a `$ref` to a
@@ -400,7 +410,8 @@ Decided 2026-12-26 (nvl-1025, by the session that works the nvl items):
 - **The OpenAPI clash named neither the routes nor the files** up to `@leyyo/doc-openapi` 2.0.45;
   since 2.0.46 it names the route and the member of each class
   (`at POST /billing/addresses (BillingController.keep)`), as the AsyncAPI message names the
-  fields (nvl-t272, nvl-t273). It still names no file. Before 2.0.36 the message named
+  fields (nvl-t272, nvl-t273). It names no file; `leyyo gen` names the files at build time
+  (nvl-t1144). Before 2.0.36 the message named
   `"Address.Response"`, a schema that is in no source and in no document.
 - **The caller of the document gets `Internal error`** outside `development`; the reason is in the
   log of the application (nvl-t272), and in the answer's `chain` on a developer machine
