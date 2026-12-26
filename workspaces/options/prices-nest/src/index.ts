@@ -38,3 +38,28 @@ export class PriceService implements OnModuleInit {
 /** The price list as a configurable module: `forRoot` and `forRootAsync` of the builder. */
 @Module({ providers: [PriceService], exports: [PriceService] })
 export class PricesModule extends ConfigurableModuleClass {}
+
+/** A code value the application gives: how a price is rounded. */
+export interface RoundingOptions {
+  /** Rounds a price, e.g. `Math.ceil`. */
+  round: (price: number) => number;
+}
+
+const rounding = new ConfigurableModuleBuilder<RoundingOptions>()
+  .setClassMethodName('forRoot')
+  .build();
+
+/** Prices of a third of the list price, rounded by the function of the application. */
+@Injectable()
+export class RoundedPrices {
+  constructor(@Inject(rounding.MODULE_OPTIONS_TOKEN) private readonly _options: RoundingOptions) {}
+
+  /** The rounded third of the list price of a model. */
+  price(model: string): { model: string; price: number } {
+    return { model, price: this._options.round((model.length * 100) / 3) };
+  }
+}
+
+/** The rounding as a configurable module: `forRoot({ round })`. */
+@Module({ providers: [RoundedPrices], exports: [RoundedPrices] })
+export class RoundingModule extends rounding.ConfigurableModuleClass {}

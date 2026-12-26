@@ -8,5 +8,10 @@
   "velo.shop.PricePath": "2.0.0",
   "velo.shop.PricePath.model": "2.0.0",
   "velo.shop.Quote": "2.0.0",
-  "velo.shop.Quote.price": "2.0.0"
+  "velo.shop.Quote.price": "2.0.0",
+  "velo.shop.Rounded": "2.0.0",
+  "velo.shop.Rounded.model": "2.0.0",
+  "velo.shop.Rounded.price": "2.0.0",
+  "velo.shop.RoundedPath": "2.0.0",
+  "velo.shop.RoundedPath.model": "2.0.0"
 }

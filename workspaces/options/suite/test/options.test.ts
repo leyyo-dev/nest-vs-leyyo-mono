@@ -107,4 +107,56 @@ describe('the options of a package', () => {
     },
     TEST_TIMEOUT_MS,
   );
+
+  test(
+    '[nvl-t1142] a code value, a function given to the package: NestJS passes it to `forRoot({ round })`, Leyyo provides the token of the package (`container.provide(PRICE_ROUNDING, { useValue })`); both answer the rounded price',
+    async () => {
+      const [leyyoApp, nestApp] = await Promise.all([
+        apps.start('leyyo', 'rounding.main', ENV),
+        apps.start('nest', 'rounding.main', ENV),
+      ]);
+      try {
+        // A third of 400, rounded up by `Math.ceil`.
+        const expected: [number, unknown] = [200, { model: 'city', price: 134 }];
+        assert.deepEqual(await getOf(leyyoApp, '/rounded/city'), expected);
+        assert.deepEqual(await getOf(nestApp, '/rounded/city'), expected);
+      } finally {
+        await Promise.all([leyyoApp.stop(), nestApp.stop()]);
+      }
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  test(
+    '[nvl-t1143] the code value left out: both refuse to start; NestJS names the class and a key of the builder with a random id, not `forRoot`; Leyyo the token, the accessor and the line that provides it',
+    async () => {
+      // `exit` passes the environment of the suite on.
+      process.env['PRICES_CURRENCY'] = ENV.PRICES_CURRENCY;
+      const [leyyoExit, nestExit] = await Promise.all([
+        apps.exit('leyyo', 'rounding-missing.main'),
+        apps.exit('nest', 'rounding-missing.main'),
+      ]).finally(() => {
+        delete process.env['PRICES_CURRENCY'];
+      });
+      assert.notEqual(nestExit.code, 0);
+      assert.match(nestExit.output, /can't resolve dependencies of the RoundedPrices \(\?\)/);
+      // The key is the builder's, with a random id; nothing says that `forRoot` is missing.
+      assert.match(
+        nestExit.output,
+        /argument "CONFIGURABLE_MODULE_OPTIONS\[[0-9a-f]+\]" at index \[0\]/,
+      );
+      assert.doesNotMatch(nestExit.output, /forRoot/);
+      assert.notEqual(leyyoExit.code, 0);
+      assert.match(
+        leyyoExit.output,
+        /No provider for Token\(nest-vs-leyyo\.prices\.PriceRounding\), required by the @Inject accessor RoundedPrices\._round/,
+      );
+      assert.match(
+        leyyoExit.output,
+        /container\.provide\(Token\(nest-vs-leyyo\.prices\.PriceRounding\), \{ useValue: \.\.\. \}\)/,
+      );
+      assert.doesNotMatch(leyyoExit.output, /PRICES_CURRENCY: required/);
+    },
+    TEST_TIMEOUT_MS,
+  );
 });

@@ -933,8 +933,11 @@ Where NestJS did not show the reported pitfall:
   "can't resolve" did not show with a second `@nestjs/common`; what broke is the exception filter,
   which turned the 404 of the package into a 500 (nvl-t1007). A second `@nestjs/core` is not measured.
 - A19, module options: equal once configured at the root; a feature module that imports the
-  configured package again makes a second instance on NestJS as first written (nvl-t1009); configured once in a core module, as documented, it is one instance, equal (nvl-t1128). NestJS is ahead on options
-  as code: a value that is not in the environment goes straight to `forRoot`.
+  configured package again makes a second instance on NestJS as first written (nvl-t1009); configured once in a core module, as documented, it is one instance, equal (nvl-t1128). A value that is code
+  (a function) goes to `forRoot` on NestJS and to the package's token on Leyyo
+  (`container.provide(PRICE_ROUNDING, { useValue })`, no provider, no `attach`): one line more in
+  the application, four fewer in the package; left out, Leyyo's start names the token and the line
+  that provides it, NestJS's a key of the builder with a random id (nvl-t1142, nvl-t1143).
 - A13, the raw body: equal once the raw body chapter is followed (`rawBody: true`, a guard of
   57 lines); without it the guard refuses every push silently, and a guard over the parsed JSON
   passes only a sender that writes JSON as `JSON.stringify` does (nvl-t1001). Leyyo runs a
@@ -3056,7 +3059,7 @@ key `nvl` (`node commands/next-id.cjs nvl N --kind t` in leyyo/common-mono).
 | nvl-t1000                                          | `workspaces/roles` (A20, a guard of a feature module)                                               |
 | nvl-t1001 to nvl-t1005                             | `workspaces/webhook` (A13)                                                                          |
 | nvl-t1006, nvl-t1007                               | `workspaces/duplicate` (A3)                                                                         |
-| nvl-t1008 to nvl-t1011                             | `workspaces/options` (A19)                                                                          |
+| nvl-t1008 to nvl-t1011, nvl-t1142, nvl-t1143       | `workspaces/options` (A19)                                                                          |
 
 ## Continuous integration
 

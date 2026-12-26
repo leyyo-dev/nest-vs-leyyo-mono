@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/nest-vs-leyyo-options-prices-leyyo",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Module options: the price list of another team on @leyyo/core",
   "keywords": [
