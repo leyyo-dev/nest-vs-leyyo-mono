@@ -28,5 +28,6 @@
   "velo.shop.PrjConfig.pod": "2.0.0",
   "velo.shop.TextsConfig": "2.0.0",
   "velo.shop.TextsConfig.serverUrl": "2.0.0",
+  "velo.shop.TextsConfig.watchFiles": "2.0.0",
   "velo.shop.TextsConfig.webhookSecret": "2.0.0"
 }

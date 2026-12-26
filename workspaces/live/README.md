@@ -85,6 +85,7 @@ answers the validation text. Both are asked with `Accept-Language: tr` and `en`.
 | ---------------------------------------- | --------------------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- | -------------------- |
 | Leyyo, webhook notice of the text server | yes, error and validation text, `tr` and `en` | no: the process that got the notice; the other keeps the old texts until told | the signature (401) and the shape of the notice (422) are; the texts are checked only for being strings | nvl-t290, t292, t293 |
 | NestJS with nestjs-i18n, file watch      | yes, error and validation text, `tr` and `en` | no: the process whose files changed                                           | only that the file is JSON                                                                              | nvl-t294, t295       |
+| Leyyo, file watch (`texts.watch()`)      | yes, error and validation text, `tr` and `en` | no: the process whose files changed                                           | only that the file is JSON                                                                              | nvl-t1141            |
 
 The todo expected a text that lost its placeholder to be refused. Neither side does it:
 
@@ -177,22 +178,25 @@ to write; none was built here.
 Lines without blanks and comments. Both applications share the same probe routes (`/logs/:run`,
 `/limits`, `PATCH /orders/:orderId`); the table counts what the changes while running need.
 
-| Row                                   | Leyyo                                                                                                                       | NestJS                                                                                                                         |
-| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| The hub transport (parts A and C)     | 1 file, 19 lines (`hub/hub-setup.service.ts`), 2 fields of `PrjConfig`                                                      | –                                                                                                                              |
-| A: levels                             | 2 lines of `main.ts` (`logLevels.install()`, `hubAreas.logger(logLevels)`), 2 env values                                    | global: 1 file, 9 lines. Per context, hand-written: 4 files, 58 lines. nestjs-pino: 3 files, 25 lines. All reach one process   |
-| B: texts                              | 3 files, 38 lines (`texts/`), 2 env values; the texts live on the text server                                               | 9 lines of `shop.module.ts`, 2 lines of `start.ts`, 1 option on the DTO's rule; 4 JSON files                                   |
-| C: config                             | 1 line of `main.ts`, 1 env value; the section 18 lines, the service with its three listeners 33 lines (`limits.service.ts`) | `ConfigService#set` behind a route and one `changes$` listener: 1 file, 24 lines (`config-changes.controller.ts`); one process |
-| The whole application                 | 20 files, 281 lines, 2 JSON files                                                                                           | 17 files, 206 lines over three entry points, 4 JSON files                                                                      |
-| The sender (suite, not an app's code) | `hook-server.ts` 118 lines, `text-server.ts` 78 lines                                                                       | none: the tests call the routes and write the files                                                                            |
+| Row                                   | Leyyo                                                                                                                                                      | NestJS                                                                                                                         |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| The hub transport (parts A and C)     | 1 file, 19 lines (`hub/hub-setup.service.ts`), 2 fields of `PrjConfig`                                                                                     | –                                                                                                                              |
+| A: levels                             | 2 lines of `main.ts` (`logLevels.install()`, `hubAreas.logger(logLevels)`), 2 env values                                                                   | global: 1 file, 9 lines. Per context, hand-written: 4 files, 58 lines. nestjs-pino: 3 files, 25 lines. All reach one process   |
+| B: texts                              | 3 files, 44 lines (`texts/`), 2 env values; the texts live on the text server (with `TEXTS_WATCH_FILES`: the files, read again by `texts.watch()`, 1 line) | 9 lines of `shop.module.ts`, 2 lines of `start.ts`, 1 option on the DTO's rule; 4 JSON files                                   |
+| C: config                             | 1 line of `main.ts`, 1 env value; the section 18 lines, the service with its three listeners 33 lines (`limits.service.ts`)                                | `ConfigService#set` behind a route and one `changes$` listener: 1 file, 24 lines (`config-changes.controller.ts`); one process |
+| The whole application                 | 20 files, 287 lines, 2 JSON files                                                                                                                          | 17 files, 206 lines over three entry points, 4 JSON files                                                                      |
+| The sender (suite, not an app's code) | `hook-server.ts` 118 lines, `text-server.ts` 78 lines                                                                                                      | none: the tests call the routes and write the files                                                                            |
 
 ## Where NestJS is ahead or equal
 
-- **Texts need less.** nestjs-i18n with `watch: true` changes texts while running with one option
-  and no server; on Leyyo the same takes a text server, a client, a webhook route and a secret
-  (nothing more since `@leyyo/i18n-webhook` 2.0.18: no store and no stated reason, nvl-t290).
-  Where the texts are files shipped to every pod (a mounted ConfigMap), the watch reaches every
-  pod with nothing more.
+- **Texts from files: equal** (nvl-t294, nvl-t1141; 2026-12-26). nestjs-i18n with `watch: true`
+  changes texts while running with one option and no server; Leyyo does the same with one line,
+  `texts.watch()` of `@leyyo/common-i18n` (the sample switches to it with `TEXTS_WATCH_FILES`, 6
+  lines with the switch). Both change the process whose files changed, error and validation
+  texts in both languages, in under a second; where the texts are files shipped to every pod (a
+  mounted ConfigMap), the watch reaches every pod with nothing more. Up to 2026-12-26 only the text
+  server's webhook was measured on Leyyo, which takes a text server, a client, a webhook route
+  and a secret (nothing more since `@leyyo/i18n-webhook` 2.0.18, nvl-t290).
 - **Placeholders: equal.** Neither side checks a changed text against its placeholders (nvl-t292,
   nvl-t295). An unfilled placeholder is rendered empty by nestjs-i18n and raw (`{{orderNo}}`) by
   Leyyo; the caller sees less noise on NestJS.

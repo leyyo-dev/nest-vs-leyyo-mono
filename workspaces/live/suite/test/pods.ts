@@ -44,8 +44,9 @@ export const startLeyyoPod = (
   text: TextServer,
   pod: string,
   env: Readonly<Record<string, string>> = {},
+  entry = 'main',
 ): Promise<ShopApp> =>
-  apps.start('leyyo', 'main', {
+  apps.start('leyyo', entry, {
     DEPLOY_ENV: 'staging',
     SERVER_SHOULD_CLOSE_UNSECURED_ROUTES: 'false',
     LOG_LEVEL: 'debug',
