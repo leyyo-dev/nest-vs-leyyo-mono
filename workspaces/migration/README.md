@@ -44,8 +44,8 @@ checksums, lock and transactions, the task and the setting for the start. There 
 the statements (since `@leyyo/cli` 2.0.167 `leyyo generate migration` names the next file of a
 connection, `src/assets/migrations/{tech}/{connection}/V{n}__{name}.sql`, and its statements are
 still written by hand; nvl-t666), no `down` and no task that goes back
-(nvl-t671), no command that lists what is pending or checks a schema against the code, and nothing
-like `synchronize`. The READMEs of leyyo/orm-mono (`@leyyo/orm-typeorm` and its siblings) say
+(nvl-t671), no command that checks a schema against the code, and nothing like `synchronize`;
+`leyyo migrate --dry-run` lists what is pending and applies nothing (nvl-t1145). The READMEs of leyyo/orm-mono (`@leyyo/orm-typeorm` and its siblings) say
 nothing about migrations; a team on one of those ORMs uses the ORM's own tool.
 
 ## The journey of release 2
@@ -79,12 +79,13 @@ one application it needs no flag.
 
 ## The application and a schema that is behind or ahead
 
-| Scenario                                                       | NestJS                                                                                                                                                                                                          | Leyyo                                                                                                                                                                                                                     | Tests    |
-| -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| Release 2 on the schema of release 1, nothing migrated         | starts (`Nest application successfully started`); the first `GET /bikes` is a 500 `Internal server error`, the log has `QueryFailedError: column Bike.priceCents does not exist`                                | starts (`application started`); the first `GET /bikes` is a 500 `leyyo.core.InternalError`, the log has `SQL database main could not run the statement (execute)` with the cause `column "price_cents" does not exist`    | nvl-t673 |
-| The same, migrating at start                                   | migrates, then listens; answers the bikes with their prices; the log has no line about the migration                                                                                                            | migrates, then listens (`Step applied` comes before `http server listening`); answers the bikes with their prices                                                                                                         | nvl-t674 |
-| Release 1 on the schema of release 2 (a rollback of the image) | starts; the first request is a 500, `column Bike.price does not exist`. `migration:run` of release 1 says `No migrations are pending` and nothing about the migration it does not know                          | starts; the first request is a 500, `column "price" does not exist`. With the migrations at start it warns `An applied step no longer exists` (version 2, `price_cents_currency`); without them nothing reads the history | nvl-t675 |
-| The entity changed and nobody wrote a migration                | `migration:generate --check` ends with exit code 1 and `Unexpected changes in database schema were found in check mode`, and with 0 once the schema matches; `migration:show` marks the pending migration `[ ]` | no model, so nothing to compare; a statement that names a missing column fails when it runs                                                                                                                               | nvl-t676 |
+| Scenario                                                       | NestJS                                                                                                                                                                                                          | Leyyo                                                                                                                                                                                                                     | Tests     |
+| -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
+| Release 2 on the schema of release 1, nothing migrated         | starts (`Nest application successfully started`); the first `GET /bikes` is a 500 `Internal server error`, the log has `QueryFailedError: column Bike.priceCents does not exist`                                | starts (`application started`); the first `GET /bikes` is a 500 `leyyo.core.InternalError`, the log has `SQL database main could not run the statement (execute)` with the cause `column "price_cents" does not exist`    | nvl-t673  |
+| The same, migrating at start                                   | migrates, then listens; answers the bikes with their prices; the log has no line about the migration                                                                                                            | migrates, then listens (`Step applied` comes before `http server listening`); answers the bikes with their prices                                                                                                         | nvl-t674  |
+| Release 1 on the schema of release 2 (a rollback of the image) | starts; the first request is a 500, `column Bike.price does not exist`. `migration:run` of release 1 says `No migrations are pending` and nothing about the migration it does not know                          | starts; the first request is a 500, `column "price" does not exist`. With the migrations at start it warns `An applied step no longer exists` (version 2, `price_cents_currency`); without them nothing reads the history | nvl-t675  |
+| The entity changed and nobody wrote a migration                | `migration:generate --check` ends with exit code 1 and `Unexpected changes in database schema were found in check mode`, and with 0 once the schema matches; `migration:show` marks the pending migration `[ ]` | no model, so nothing to compare; a statement that names a missing column fails when it runs                                                                                                                               | nvl-t676  |
+| Listing the pending steps                                      | `migration:show`: `[X] 1 CreateBikes1764000000000`, `[ ] PriceCentsCurrency1764800000000`, exit code 0                                                                                                          | `leyyo migrate --dry-run`: one `info` line `Step pending` with version 2, its name and its file; nothing applied, exit code 0                                                                                             | nvl-t1145 |
 
 Neither side checks at start whether the schema fits the code: the first failure is the first
 request that reads the changed table (nvl-t673).
@@ -137,9 +138,14 @@ Lines without blanks and comments, for what the migration of release 2 needs.
 - **A generator.** TypeORM writes a migration from the diff of the entities and the database
   (nvl-t662); Leyyo has none, every step is written by hand. The generated file has to be read:
   a rename comes as a drop and an add (nvl-t662, nvl-t664).
-- **Drift and pending checks.** `migration:generate --check` fails a CI job while the entities
-  and the schema differ, and `migration:show` lists what is pending (nvl-t676). Leyyo has no
-  command for either.
+- **A drift check.** `migration:generate --check` fails a CI job while the entities and the
+  schema differ (nvl-t676). Leyyo has nothing to compare: its steps are written by hand, with no
+  schema taken from the entities.
+- **Equal since `@leyyo/migrate` of 2026-12-16: the pending steps listed.** `migration:show`
+  marks the applied and the pending migrations (nvl-t676); `leyyo migrate --dry-run` logs one
+  `Step pending` line per pending step, with its version, name and file, and applies nothing.
+  Both end with exit code 0 while a step is pending, so neither fails a CI job by itself
+  (nvl-t1145).
 - **Going back.** `migration:revert` runs the `down` a team wrote (nvl-t671). Leyyo is forward
   only by design, as Flyway's community edition is; going back is a new step.
 - **Equal since `@leyyo/sql-migrate` 2.0.36: the failing statement is printed** (nvl-t669, 2026-12-26).
@@ -170,9 +176,10 @@ Lines without blanks and comments, for what the migration of release 2 needs.
    with the error's name and message and `alreadyLogged`. Up to 2.0.22 the output had only `SQL
 database main could not run the statement (transaction)` and the cause, and the step
    (`V003__stock_and_broken.sql`) was nowhere in it.
-2. **No generator, no `down`, no list of pending steps, no dry run** (nvl-t666, nvl-t671): what
-   the README says ("forward only") holds; a team coming from TypeORM loses `migration:generate`,
-   `--check`, `migration:show` and `migration:revert`.
+2. **No generator, no `down`** (nvl-t666, nvl-t671): what the README says ("forward only")
+   holds; a team coming from TypeORM loses `migration:generate`, `--check` and
+   `migration:revert`. `migration:show` has its counterpart in `leyyo migrate --dry-run` since
+   2026-12-16 (nvl-t1145).
 3. **`leyyo migrate` in the application's own folder of a monorepo** (nvl-t679) stops with
    `leyyo.cli.start.which-app`: `Several applications; pick one with -w: leyyo, nest, suite,
 leyyo, nest, suite, ...`. Up to `@leyyo/cli` 2.0.166 its fix read `Name one with -w: leyyo run

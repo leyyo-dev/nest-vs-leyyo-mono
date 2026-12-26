@@ -3000,80 +3000,80 @@ The scenarios keep the ids they had in leyyo/samples-mono, where they started as
 05.1 nest-pitfalls; numbers never change. New scenarios take `nvl-t` ids from the counter of the
 key `nvl` (`node commands/next-id.cjs nvl N --kind t` in leyyo/common-mono).
 
-| Ids                                                | Workspace                                                                                           |
-| -------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| samples-t1 to samples-t8                           | `workspaces/validation`                                                                             |
-| samples-t9 to samples-t12                          | `workspaces/output-routes`                                                                          |
-| samples-t13                                        | `workspaces/di`                                                                                     |
-| samples-t14                                        | `workspaces/websocket`                                                                              |
-| samples-t15 to samples-t17                         | `workspaces/messaging`                                                                              |
-| samples-t18                                        | `workspaces/cron`                                                                                   |
-| samples-t19                                        | `workspaces/shutdown`                                                                               |
-| samples-t20                                        | `workspaces/interceptor`                                                                            |
-| samples-t21                                        | `workspaces/cqrs`                                                                                   |
-| nvl-t1 to nvl-t5                                   | `workspaces/graphql`                                                                                |
-| nvl-t10 to nvl-t12                                 | `workspaces/lazy`                                                                                   |
-| nvl-t69 to nvl-t74                                 | `workspaces/lazy-curve`                                                                             |
-| nvl-t79, nvl-t80                                   | `workspaces/lazy`                                                                                   |
-| nvl-t81 to nvl-t87                                 | `workspaces/lazy-curve`                                                                             |
-| nvl-t89 to nvl-t104                                | `workspaces/cycles`                                                                                 |
-| nvl-t105 to nvl-t124                               | `workspaces/mistakes`                                                                               |
-| nvl-t125 to nvl-t138                               | `workspaces/rules`                                                                                  |
-| nvl-t145 to nvl-t160                               | `workspaces/contract`                                                                               |
-| nvl-t165 to nvl-t181                               | `workspaces/decorators`                                                                             |
-| nvl-t185 to nvl-t203                               | `workspaces/types`                                                                                  |
-| nvl-t206 to nvl-t221                               | `workspaces/input`                                                                                  |
-| nvl-t222 to nvl-t241                               | `workspaces/secrets`                                                                                |
-| nvl-t242 to nvl-t261                               | `workspaces/tenancy`                                                                                |
-| nvl-t262 to nvl-t276, nvl-t1144                    | `workspaces/api-docs`                                                                               |
-| nvl-t282 to nvl-t301                               | `workspaces/live`                                                                                   |
-| nvl-t302 to nvl-t318                               | `workspaces/conflict`                                                                               |
-| nvl-t322 to nvl-t338                               | `workspaces/rate-limit`                                                                             |
-| nvl-t342 to nvl-t361                               | `workspaces/crud`                                                                                   |
-| nvl-t362 to nvl-t379                               | `workspaces/sdk`                                                                                    |
-| nvl-t382 to nvl-t401                               | `workspaces/list`                                                                                   |
-| nvl-t402 to nvl-t418                               | `workspaces/roles`                                                                                  |
-| nvl-t422 to nvl-t438                               | `workspaces/texts`                                                                                  |
-| nvl-t442 to nvl-t461                               | `workspaces/config`                                                                                 |
-| nvl-t462 to nvl-t477                               | `workspaces/testing`                                                                                |
-| nvl-t482 to nvl-t501                               | `workspaces/trace`                                                                                  |
-| nvl-t502 to nvl-t519                               | `workspaces/first-endpoint` (nvl-t520, nvl-t521 unused)                                             |
-| nvl-t522 to nvl-t541                               | `workspaces/ide`                                                                                    |
-| nvl-t542 to nvl-t561                               | `workspaces/abort`                                                                                  |
-| nvl-t562 to nvl-t576                               | `workspaces/idempotency`                                                                            |
-| nvl-t582 to nvl-t597                               | `workspaces/nightly-job` (nvl-t598 to nvl-t601 unused)                                              |
-| nvl-t602 to nvl-t621                               | `workspaces/signup-email`                                                                           |
-| nvl-t622 to nvl-t641                               | `workspaces/soft-delete`                                                                            |
-| nvl-t642 to nvl-t659                               | `workspaces/history`                                                                                |
-| nvl-t662 to nvl-t679 (nvl-t680, nvl-t681 unused)   | `workspaces/migration`                                                                              |
-| nvl-t682 to nvl-t700 (nvl-t701 unused)             | `workspaces/db-down`                                                                                |
-| nvl-t702 to nvl-t721                               | `workspaces/lost-update`                                                                            |
-| nvl-t722 to nvl-t759                               | `workspaces/context`                                                                                |
-| nvl-t762 to nvl-t776 (nvl-t777 to nvl-t781 unused) | `workspaces/metrics`                                                                                |
-| nvl-t782 to nvl-t800 (nvl-t801 unused)             | `workspaces/logs`                                                                                   |
-| nvl-t802 to nvl-t821                               | `workspaces/upload`                                                                                 |
-| nvl-t823 to nvl-t838                               | `workspaces/texts` (the `@nestjs/i18n` row)                                                         |
-| nvl-t839 to nvl-t854                               | `workspaces/cold-start`                                                                             |
-| nvl-t855 to nvl-t870                               | `workspaces/first-minute`                                                                           |
-| nvl-t871 to nvl-t886                               | `workspaces/large-upload`                                                                           |
-| nvl-t887 to nvl-t902                               | `workspaces/watch-loop`                                                                             |
-| nvl-t903 to nvl-t918                               | `workspaces/hung-downstream`                                                                        |
-| nvl-t919 to nvl-t933 (nvl-t934 unused)             | `workspaces/slow-client`                                                                            |
-| nvl-t935 to nvl-t950                               | `workspaces/sse`                                                                                    |
-| nvl-t951 to nvl-t966                               | `workspaces/soak`                                                                                   |
-| nvl-t967 to nvl-t982                               | `workspaces/build-cost`                                                                             |
-| nvl-t983 to nvl-t986                               | `workspaces/large-upload` (the restart of the process)                                              |
-| nvl-t987, nvl-t988                                 | `workspaces/slow-client` (`GET /parts/labeled`: the catalog with a changed field, Leyyo and NestJS) |
-| nvl-t989, nvl-t990                                 | `workspaces/sse` (the push route: its queue turned off, a slow source)                              |
-| nvl-t991                                           | `workspaces/hung-downstream` (Leyyo on axios)                                                       |
-| nvl-t992                                           | `workspaces/first-minute` (the split bundle)                                                        |
-| nvl-t993                                           | `workspaces/messaging` (two partitions)                                                             |
-| nvl-t994 to nvl-t996                               | `workspaces/large-upload` (a stop in the middle of a chunk)                                         |
-| nvl-t997 to nvl-t999                               | `workspaces/websocket` (A29 and the message behind `auth`)                                          |
-| nvl-t1000                                          | `workspaces/roles` (A20, a guard of a feature module)                                               |
-| nvl-t1001 to nvl-t1005                             | `workspaces/webhook` (A13)                                                                          |
-| nvl-t1006, nvl-t1007                               | `workspaces/duplicate` (A3)                                                                         |
-| nvl-t1008 to nvl-t1011, nvl-t1142, nvl-t1143       | `workspaces/options` (A19)                                                                          |
+| Ids                                                         | Workspace                                                                                           |
+| ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| samples-t1 to samples-t8                                    | `workspaces/validation`                                                                             |
+| samples-t9 to samples-t12                                   | `workspaces/output-routes`                                                                          |
+| samples-t13                                                 | `workspaces/di`                                                                                     |
+| samples-t14                                                 | `workspaces/websocket`                                                                              |
+| samples-t15 to samples-t17                                  | `workspaces/messaging`                                                                              |
+| samples-t18                                                 | `workspaces/cron`                                                                                   |
+| samples-t19                                                 | `workspaces/shutdown`                                                                               |
+| samples-t20                                                 | `workspaces/interceptor`                                                                            |
+| samples-t21                                                 | `workspaces/cqrs`                                                                                   |
+| nvl-t1 to nvl-t5                                            | `workspaces/graphql`                                                                                |
+| nvl-t10 to nvl-t12                                          | `workspaces/lazy`                                                                                   |
+| nvl-t69 to nvl-t74                                          | `workspaces/lazy-curve`                                                                             |
+| nvl-t79, nvl-t80                                            | `workspaces/lazy`                                                                                   |
+| nvl-t81 to nvl-t87                                          | `workspaces/lazy-curve`                                                                             |
+| nvl-t89 to nvl-t104                                         | `workspaces/cycles`                                                                                 |
+| nvl-t105 to nvl-t124                                        | `workspaces/mistakes`                                                                               |
+| nvl-t125 to nvl-t138                                        | `workspaces/rules`                                                                                  |
+| nvl-t145 to nvl-t160                                        | `workspaces/contract`                                                                               |
+| nvl-t165 to nvl-t181                                        | `workspaces/decorators`                                                                             |
+| nvl-t185 to nvl-t203                                        | `workspaces/types`                                                                                  |
+| nvl-t206 to nvl-t221                                        | `workspaces/input`                                                                                  |
+| nvl-t222 to nvl-t241                                        | `workspaces/secrets`                                                                                |
+| nvl-t242 to nvl-t261                                        | `workspaces/tenancy`                                                                                |
+| nvl-t262 to nvl-t276, nvl-t1144                             | `workspaces/api-docs`                                                                               |
+| nvl-t282 to nvl-t301                                        | `workspaces/live`                                                                                   |
+| nvl-t302 to nvl-t318                                        | `workspaces/conflict`                                                                               |
+| nvl-t322 to nvl-t338                                        | `workspaces/rate-limit`                                                                             |
+| nvl-t342 to nvl-t361                                        | `workspaces/crud`                                                                                   |
+| nvl-t362 to nvl-t379                                        | `workspaces/sdk`                                                                                    |
+| nvl-t382 to nvl-t401                                        | `workspaces/list`                                                                                   |
+| nvl-t402 to nvl-t418                                        | `workspaces/roles`                                                                                  |
+| nvl-t422 to nvl-t438                                        | `workspaces/texts`                                                                                  |
+| nvl-t442 to nvl-t461                                        | `workspaces/config`                                                                                 |
+| nvl-t462 to nvl-t477                                        | `workspaces/testing`                                                                                |
+| nvl-t482 to nvl-t501                                        | `workspaces/trace`                                                                                  |
+| nvl-t502 to nvl-t519                                        | `workspaces/first-endpoint` (nvl-t520, nvl-t521 unused)                                             |
+| nvl-t522 to nvl-t541                                        | `workspaces/ide`                                                                                    |
+| nvl-t542 to nvl-t561                                        | `workspaces/abort`                                                                                  |
+| nvl-t562 to nvl-t576                                        | `workspaces/idempotency`                                                                            |
+| nvl-t582 to nvl-t597                                        | `workspaces/nightly-job` (nvl-t598 to nvl-t601 unused)                                              |
+| nvl-t602 to nvl-t621                                        | `workspaces/signup-email`                                                                           |
+| nvl-t622 to nvl-t641                                        | `workspaces/soft-delete`                                                                            |
+| nvl-t642 to nvl-t659                                        | `workspaces/history`                                                                                |
+| nvl-t662 to nvl-t679 (nvl-t680, nvl-t681 unused), nvl-t1145 | `workspaces/migration`                                                                              |
+| nvl-t682 to nvl-t700 (nvl-t701 unused)                      | `workspaces/db-down`                                                                                |
+| nvl-t702 to nvl-t721                                        | `workspaces/lost-update`                                                                            |
+| nvl-t722 to nvl-t759                                        | `workspaces/context`                                                                                |
+| nvl-t762 to nvl-t776 (nvl-t777 to nvl-t781 unused)          | `workspaces/metrics`                                                                                |
+| nvl-t782 to nvl-t800 (nvl-t801 unused)                      | `workspaces/logs`                                                                                   |
+| nvl-t802 to nvl-t821                                        | `workspaces/upload`                                                                                 |
+| nvl-t823 to nvl-t838                                        | `workspaces/texts` (the `@nestjs/i18n` row)                                                         |
+| nvl-t839 to nvl-t854                                        | `workspaces/cold-start`                                                                             |
+| nvl-t855 to nvl-t870                                        | `workspaces/first-minute`                                                                           |
+| nvl-t871 to nvl-t886                                        | `workspaces/large-upload`                                                                           |
+| nvl-t887 to nvl-t902                                        | `workspaces/watch-loop`                                                                             |
+| nvl-t903 to nvl-t918                                        | `workspaces/hung-downstream`                                                                        |
+| nvl-t919 to nvl-t933 (nvl-t934 unused)                      | `workspaces/slow-client`                                                                            |
+| nvl-t935 to nvl-t950                                        | `workspaces/sse`                                                                                    |
+| nvl-t951 to nvl-t966                                        | `workspaces/soak`                                                                                   |
+| nvl-t967 to nvl-t982                                        | `workspaces/build-cost`                                                                             |
+| nvl-t983 to nvl-t986                                        | `workspaces/large-upload` (the restart of the process)                                              |
+| nvl-t987, nvl-t988                                          | `workspaces/slow-client` (`GET /parts/labeled`: the catalog with a changed field, Leyyo and NestJS) |
+| nvl-t989, nvl-t990                                          | `workspaces/sse` (the push route: its queue turned off, a slow source)                              |
+| nvl-t991                                                    | `workspaces/hung-downstream` (Leyyo on axios)                                                       |
+| nvl-t992                                                    | `workspaces/first-minute` (the split bundle)                                                        |
+| nvl-t993                                                    | `workspaces/messaging` (two partitions)                                                             |
+| nvl-t994 to nvl-t996                                        | `workspaces/large-upload` (a stop in the middle of a chunk)                                         |
+| nvl-t997 to nvl-t999                                        | `workspaces/websocket` (A29 and the message behind `auth`)                                          |
+| nvl-t1000                                                   | `workspaces/roles` (A20, a guard of a feature module)                                               |
+| nvl-t1001 to nvl-t1005                                      | `workspaces/webhook` (A13)                                                                          |
+| nvl-t1006, nvl-t1007                                        | `workspaces/duplicate` (A3)                                                                         |
+| nvl-t1008 to nvl-t1011, nvl-t1142, nvl-t1143                | `workspaces/options` (A19)                                                                          |
 
 ## Continuous integration
 

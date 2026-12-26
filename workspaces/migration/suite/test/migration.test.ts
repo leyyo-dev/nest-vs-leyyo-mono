@@ -710,6 +710,37 @@ describe.skipIf(HOST === undefined)('migration', () => {
   );
 
   test(
+    '[nvl-t1145] pending steps listed without applying: `leyyo migrate --dry-run` against migration:show',
+    async () => {
+      const schema = await releaseOne('leyyo');
+      const bin = new URL('../../../../node_modules/.bin/leyyo', import.meta.url).pathname;
+      const dry = await journey.command('leyyo', schema, bin, [
+        'migrate',
+        '-w',
+        '@leyyo/nest-vs-leyyo-migration-leyyo',
+        '--dry-run',
+      ]);
+      assert.equal(dry.code, 0, dry.output);
+      const pending = logLines(dry.output).filter((l) => l.message === 'Step pending');
+      assert.deepEqual(
+        pending.map((l) => [l.level, l.fields?.['version'], l.fields?.['name']]),
+        [['info', 2, 'price_cents_currency']],
+      );
+      assert.deepEqual(appliedSteps(dry.output), []);
+      assert.deepEqual(await history(schema), [1]);
+      // migration:show marks the applied and the pending migrations; neither ends with an error
+      // code while one is pending.
+      const behind = await releaseOne('nest');
+      const show = await journey.typeorm('nest', behind, 'migration:show');
+      assert.equal(show.code, 0, show.output);
+      assert.match(show.output, /\[X\] 1 CreateBikes1764000000000/);
+      assert.match(show.output, /\[ \] PriceCentsCurrency1764800000000/);
+      assert.deepEqual(await journey.bikes(behind), RELEASE_1_BIKES);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  test(
     '[nvl-t677] NestJS: synchronize: true on the table with rows does not start; the log calls it a connection problem and the table is unchanged',
     async () => {
       const schema = await releaseOne('nest');
