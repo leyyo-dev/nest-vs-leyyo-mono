@@ -143,6 +143,18 @@ parameter of type 'FilterQuery<Bike>'`), so the team has to decide what a missin
 - **The NestJS rows ran on a real database engine**; the Leyyo row on the memory store of the
   package's testing entry, since no Leyyo entity store runs without a server.
 
+## Left as it is, on purpose
+
+Decided 2026-12-26 (nvl-1024, by the session that works the nvl items):
+
+- **No compile-time check of the tenant.** MikroORM's types stop `{ tenant: string | undefined }`
+  because the hand-written row writes the condition at every query, so each one has to decide what
+  a missing tenant is. On Leyyo no query names the tenant: the isolation reads it once, from the
+  reader (`() => shopCtx.tenantId`), for every read, write and job, and an `undefined` is refused
+  there, 403 for a call and an error by name for a job (nvl-t258). There is no call site left for
+  tsc to check, and a reader typed `() => string` would only move the same decision into the
+  reader, where a job or a public route has no tenant to give.
+
 ## Findings against Leyyo
 
 - `@Cacheable` without `context` crosses tenants, 200, no log line (nvl-t249). The README of
