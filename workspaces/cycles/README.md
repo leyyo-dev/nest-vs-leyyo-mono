@@ -38,77 +38,9 @@ Leyyo has no CommonJS build.
 | 5    | a cycle nothing stops at the import, so only the container can find it                                                           | `inject(Other)` in a field initializer on both             | `@Inject(TOKEN)` constructor parameters typed by interfaces |
 | 6    | two async factories: the ledger of the orders needs the payment gateway, the gateway the ledger                                  | `container.provide(..., { useFactory, deps })` on both     | `{ provide, useFactory, inject }` on both                   |
 
-Case 5 on NestJS with classes in the constructors is case 1: on ES modules the import stops before
-NestJS runs. To let NestJS's container see a cycle the services ask for each other by a string
-token and an interface; the Leyyo side keeps the classes, since `inject()` runs when an instance
-is constructed, after every file has loaded.
-
-The Leyyo services of case 5 are `@Injectable()` alone, as `leyyo generate service` writes a
-service and as the "Services that need each other" section of the `@leyyo/core` README writes
-them. The start reads cycles of `inject()` from what `leyyo gen` recorded (`injects` of
-`types.json`); on these versions it records a class without an FQN too, by its class name
-(`#OrdersService`). The case has a second Leyyo variant, `eager.named`: the same two services
-with `@Fqn(FQN)` on both and nothing else changed (nvl-t101).
-
-### Case 5 as its own application
-
-`leyyo gen` reads a package as one application, and the core matches a record such as
-`#OrdersService` to the one `@Injectable()` class of that name the process has loaded. `leyyo/`
-holds an `OrdersService` and a `PaymentsService` per variant: eleven classes of each name, none
-with an FQN. Since `@leyyo/cli-manifest` 2.0.82 `leyyo gen` records no `inject()` of a name that
-two classes without an FQN share in a package, and says so once per name (two variants in one
-application, nvl-t101):
-
-```
-WARN   leyyo.cli.Cli  2 classes without an FQN are named OrdersService (src/eager/fixed/orders.service.ts:6, src/eager/naive/orders.service.ts:6); their inject() reads are not recorded, so the start cannot check them for a cycle: give each an @Fqn  workspace=. file=src/eager/fixed/orders.service.ts:6 member=OrdersService
-```
-
-Run in a copy of `leyyo/` it prints that line for `OrdersService` and for `PaymentsService`
-("11 classes without an FQN are named ..."), ends with exit 0 and writes only the `injects` of
-`eager.named`, whose services have an FQN; with that file in the build the seven entry points
-without a cycle that share the names start (`two-services.fixed`, `two-services.both`,
-`ring.fixed`, `import-cycle.fixed`, `import-cycle.reordered`, `split`, `eager.fixed`), and
-`eager.named` fails its start with its own cycle (by hand, 2026-12-11). Before 2.0.82 the records
-of one variant were taken for the classes of every other: those seven failed their start with a
-`leyyo.core.di.cycle` they do not have, and the error of `eager.at-start` gave a line of
-`eager/naive` as its `where`.
-
-What the warning costs: such classes get no start check. `eager.naive` next to `eager.fixed`
-starts and answers 500 from the first request, as with no records at all, until each class has an
-`@Fqn` (nvl-t101). So the `types.json` of `leyyo/` (its build runs `leyyo gen` since
-2026-12-25) holds no `inject()` of case 5, and to show the start check on services
-that are `@Injectable()` alone the suite copies one variant of case 5 (its entry point, its
-folder, `src/shop`, `src/namespace.ts`, the package.json and the compiler settings) into
-`.run-*/leyyo` of the topic, runs `leyyo gen` and `npm run build` there and starts it from its
-own `dist/` (`suite/test/single-app.ts`); the copy is removed after the scenario. The copy
-without records takes `leyyo gen` out of its `build` script, as a developer who drops it.
-
-## Results
-
 "Import" is the moment Node.js loads the entry point's files, before either framework runs any of
 its code; "start" is `NestFactory.create` / `lifecycle.start()`. No variant fails to compile: `tsc`
 builds every one of them on both sides, which the suite does before its first scenario.
-
-| Case | Side                                                 | Starts?                                                                                                                                                           | Fails when                       | Who reports it, and how                                                                                                                | Fix                                                                                                                                                     | Code lines changed             | Test               |
-| ---- | ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ | ------------------ |
-| 1    | Leyyo                                                | no, exit 1                                                                                                                                                        | import                           | Node.js: `ReferenceError`; no Leyyo key, no hint                                                                                       | `lazyRef(() => OrdersService)` in the file that loads first                                                                                             | 1 file, +2 −2                  | nvl-t89, nvl-t90   |
-| 1    | NestJS                                               | no, exit 1                                                                                                                                                        | import                           | Node.js: `ReferenceError`; no line of NestJS                                                                                           | `forwardRef()` on both sides is not enough (still the `ReferenceError`); with `WrapperType<T>` on both it runs                                          | 2 files, +12 −4, and the type  | nvl-t89, nvl-t90   |
-| 1    | NestJS, CommonJS                                     | no, exit 1                                                                                                                                                        | start                            | NestJS: a log line (`circular import`), then `can't resolve dependencies ... index [0]` with the `import type` hint                    | `forwardRef()` on both sides                                                                                                                            | 2 files, +10 −4                | nvl-t92            |
-| 2    | Leyyo                                                | no, exit 1                                                                                                                                                        | import                           | Node.js: `ReferenceError`                                                                                                              | one `lazyRef` in the file that loads first (the inventory)                                                                                              | 1 file, +2 −2                  | nvl-t93, nvl-t94   |
-| 2    | NestJS                                               | no, exit 1                                                                                                                                                        | import                           | Node.js: `ReferenceError`                                                                                                              | `forwardRef()` and `WrapperType<T>` on the three sides                                                                                                  | 3 files, +18 −6, and the type  | nvl-t93, nvl-t94   |
-| 3    | Leyyo                                                | no, exit 1; yes when the payments are imported first                                                                                                              | import                           | Node.js: `ReferenceError`                                                                                                              | `lazyRef` in the payments                                                                                                                               | 1 file, +2 −2                  | nvl-t95, nvl-t96   |
-| 3    | NestJS                                               | no, exit 1; yes when the payments are imported first                                                                                                              | import                           | Node.js: `ReferenceError`                                                                                                              | `forwardRef()` and `WrapperType<T>` in the payments                                                                                                     | 1 file, +6 −2, and the type    | nvl-t95, nvl-t96   |
-| 3    | NestJS, CommonJS                                     | no, exit 1                                                                                                                                                        | start                            | NestJS: the log line and `index [0]` message of case 1                                                                                 | not run on this build                                                                                                                                   | –                              | nvl-t97            |
-| 4    | Leyyo                                                | yes                                                                                                                                                               | –                                | nothing to report: there are no modules                                                                                                | –                                                                                                                                                       | –                              | nvl-t98            |
-| 4    | NestJS                                               | no, exit 1                                                                                                                                                        | import                           | Node.js: `ReferenceError` in `payments.module.js`                                                                                      | `forwardRef()` on both `imports`                                                                                                                        | 2 files, +4 −4                 | nvl-t98, nvl-t99   |
-| 4    | NestJS, CommonJS                                     | no, exit 1                                                                                                                                                        | start                            | NestJS: `UndefinedModuleException`, the module, the index, `forwardRef()` and the scope                                                | not run on this build                                                                                                                                   | –                              | nvl-t98            |
-| 5    | Leyyo, `leyyo gen` run                               | no, exit 1                                                                                                                                                        | start, before the server listens | Leyyo: `application start failed` with `leyyo.core.di.cycle`: the chain, the line of the `inject()` (`where`) and a fix in class names | the accessor the error names, in `OrdersService`, answers; in `PaymentsService` it stops the import (`ReferenceError`), with `lazyRef` there it answers | 1 file, +3 −2                  | nvl-t100, nvl-t102 |
-| 5    | Leyyo, no records (`leyyo gen` never run)            | no, exit 1, in production (`leyyo.core.di.records.missing`, core 2.0.295); **yes** with `DI_RECORDS_MISSING_REASON` and on a developer machine (with the warning) | first request                    | Leyyo: 500 `Internal error` to the client; the log has `leyyo.core.di.cycle` with the chain and a fix                                  | the `@Inject` accessor the error names, in `OrdersService`                                                                                              | 1 file, +3 −2                  | nvl-t101, nvl-t102 |
-| 5    | Leyyo, no records, `eager: true`                     | no, exit 1                                                                                                                                                        | start                            | Leyyo: `application start failed` with the error of the first request                                                                  | as above                                                                                                                                                | (+1 −1 to get it at the start) | nvl-t101           |
-| 5    | Leyyo, `@Fqn(FQN)` on both services, `leyyo gen` run | no, exit 1                                                                                                                                                        | start, before the server listens | Leyyo: as the first row; the chain in FQNs, the fix in class names                                                                     | not run                                                                                                                                                 | (2 files, +6 −2)               | nvl-t101           |
-| 5    | NestJS, by token                                     | no, exit 1                                                                                                                                                        | start                            | NestJS: `CircularDependencyException`, one of the two classes, `forwardRef()`                                                          | `forwardRef(() => TOKEN)` on both sides                                                                                                                 | 2 files, +10 −4                | nvl-t100, nvl-t102 |
-| 6    | Leyyo                                                | no, exit 1                                                                                                                                                        | start                            | Leyyo: `leyyo.core.di.cycle` with the chain and which dep to drop                                                                      | drop one dep and read it through `container.get` when it is used                                                                                        | 2 files, +4 −5                 | nvl-t103, nvl-t104 |
-| 6    | NestJS                                               | no, exit 1                                                                                                                                                        | start                            | NestJS: `CircularDependencyException`, one of the two providers, "factories ... are not supported"                                     | `ModuleRef` in one factory, read when it is used                                                                                                        | 2 files, +7 −5                 | nvl-t103, nvl-t104 |
 
 "Code lines changed" is `git diff --numstat` between the folder of the variant as first written
 and the folder of its fix, blank lines and comments left out, as Prettier lays the code out (a
@@ -116,11 +48,18 @@ NestJS constructor with a decorated parameter takes four lines). "The type" is
 `src/shop/wrapper-type.ts` of the NestJS application, one line of code, a single file shared by all of
 its fixes.
 
-## The messages, as shown
+In the messages below, paths are shortened to the file; nothing else is changed.
 
-Paths are shortened to the file; nothing else is changed.
+### Case 1: two services in two files
 
-### Cases 1, 2 and 3 as first written, both sides (nvl-t89, nvl-t93, nvl-t95)
+Each side as first written: `@Inject(Other)` accessors on Leyyo, constructor parameters on
+NestJS.
+
+| Case | Side             | Starts?    | Fails when | Who reports it, and how                                                                                             | Fix                                                                                                            | Code lines changed            | Test             |
+| ---- | ---------------- | ---------- | ---------- | ------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | ----------------------------- | ---------------- |
+| 1    | Leyyo            | no, exit 1 | import     | Node.js: `ReferenceError`; no Leyyo key, no hint                                                                    | `lazyRef(() => OrdersService)` in the file that loads first                                                    | 1 file, +2 −2                 | nvl-t89, nvl-t90 |
+| 1    | NestJS           | no, exit 1 | import     | Node.js: `ReferenceError`; no line of NestJS                                                                        | `forwardRef()` on both sides is not enough (still the `ReferenceError`); with `WrapperType<T>` on both it runs | 2 files, +12 −4, and the type | nvl-t89, nvl-t90 |
+| 1    | NestJS, CommonJS | no, exit 1 | start      | NestJS: a log line (`circular import`), then `can't resolve dependencies ... index [0]` with the `import type` hint | `forwardRef()` on both sides                                                                                   | 2 files, +10 −4               | nvl-t92          |
 
 Leyyo, case 1 (`node dist/two-services.naive.main.js`); the decorator argument is read while the
 class is defined:
@@ -157,7 +96,7 @@ page shows it, the output is the same `ReferenceError` at the same `__metadata` 
 parameter has to stop naming the class too, with the `WrapperType<T>` of the "Common pitfalls" of
 the SWC recipe (`private readonly orders: WrapperType<OrdersService>`).
 
-### Cases 1 and 3 on a CommonJS build of NestJS (nvl-t92, nvl-t97)
+On a CommonJS build of NestJS (cases 1 and 3, nvl-t92, nvl-t97):
 
 ```text
 [Nest] 6836  - 12/03/2026, 5:11:37 PM     LOG [NestFactory] Starting Nest application...
@@ -180,7 +119,40 @@ The log line says "circular import"; the solutions of the error speak of `import
 `forwardRef` is in neither. On this build `forwardRef()` on both sides is the whole fix of case 1
 (nvl-t92).
 
-### Case 4 on NestJS (nvl-t98)
+### Case 2: a ring of three
+
+Orders → payments → inventory → orders, each side as in case 1. Both stop at the import with the
+`ReferenceError` of case 1 (see its messages); the file named is `inventory.service.js` on Leyyo
+and `payments.service.js` on NestJS (nvl-t93).
+
+| Case | Side   | Starts?    | Fails when | Who reports it, and how   | Fix                                                        | Code lines changed            | Test             |
+| ---- | ------ | ---------- | ---------- | ------------------------- | ---------------------------------------------------------- | ----------------------------- | ---------------- |
+| 2    | Leyyo  | no, exit 1 | import     | Node.js: `ReferenceError` | one `lazyRef` in the file that loads first (the inventory) | 1 file, +2 −2                 | nvl-t93, nvl-t94 |
+| 2    | NestJS | no, exit 1 | import     | Node.js: `ReferenceError` | `forwardRef()` and `WrapperType<T>` on the three sides     | 3 files, +18 −6, and the type | nvl-t93, nvl-t94 |
+
+### Case 3: a constant imported the other way
+
+Only the payments take the orders, but `orders.service.ts` imports `MIN_CHARGE_CENTS` of
+`payments.service.ts`. Both stop at the import with the `ReferenceError` of case 1 (see its
+messages), and both start when the payments are imported first (see "After a move"); on the
+CommonJS build NestJS prints the messages of case 1 on CommonJS (nvl-t95, nvl-t97).
+
+| Case | Side             | Starts?                                              | Fails when | Who reports it, and how                                | Fix                                                 | Code lines changed          | Test             |
+| ---- | ---------------- | ---------------------------------------------------- | ---------- | ------------------------------------------------------ | --------------------------------------------------- | --------------------------- | ---------------- |
+| 3    | Leyyo            | no, exit 1; yes when the payments are imported first | import     | Node.js: `ReferenceError`                              | `lazyRef` in the payments                           | 1 file, +2 −2               | nvl-t95, nvl-t96 |
+| 3    | NestJS           | no, exit 1; yes when the payments are imported first | import     | Node.js: `ReferenceError`                              | `forwardRef()` and `WrapperType<T>` in the payments | 1 file, +6 −2, and the type | nvl-t95, nvl-t96 |
+| 3    | NestJS, CommonJS | no, exit 1                                           | start      | NestJS: the log line and `index [0]` message of case 1 | not run on this build                               | –                           | nvl-t97          |
+
+### Case 4: two modules that import each other
+
+`OrdersModule` imports `PaymentsModule` and the other way round. Leyyo has no modules: the same
+two services and controller (`split`).
+
+| Case | Side             | Starts?    | Fails when | Who reports it, and how                                                                 | Fix                              | Code lines changed | Test             |
+| ---- | ---------------- | ---------- | ---------- | --------------------------------------------------------------------------------------- | -------------------------------- | ------------------ | ---------------- |
+| 4    | Leyyo            | yes        | –          | nothing to report: there are no modules                                                 | –                                | –                  | nvl-t98          |
+| 4    | NestJS           | no, exit 1 | import     | Node.js: `ReferenceError` in `payments.module.js`                                       | `forwardRef()` on both `imports` | 2 files, +4 −4     | nvl-t98, nvl-t99 |
+| 4    | NestJS, CommonJS | no, exit 1 | start      | NestJS: `UndefinedModuleException`, the module, the index, `forwardRef()` and the scope | not run on this build            | –                  | nvl-t98          |
 
 ES modules:
 
@@ -208,7 +180,27 @@ Scope [AppModule -> OrdersModule]
 Leyyo has no modules, so there is nothing to write wrong: `split.main` is the same controller and
 the same two services with no declaration of who may use whom, and it answers (nvl-t98).
 
-### Case 5 (nvl-t100, nvl-t101, nvl-t102)
+### Case 5: a cycle only the container can see
+
+Case 5 on NestJS with classes in the constructors is case 1: on ES modules the import stops before
+NestJS runs. To let NestJS's container see a cycle the services ask for each other by a string
+token and an interface; the Leyyo side keeps the classes, since `inject()` runs when an instance
+is constructed, after every file has loaded.
+
+The Leyyo services of case 5 are `@Injectable()` alone, as `leyyo generate service` writes a
+service and as the "Services that need each other" section of the `@leyyo/core` README writes
+them. The start reads cycles of `inject()` from what `leyyo gen` recorded (`injects` of
+`types.json`); on these versions it records a class without an FQN too, by its class name
+(`#OrdersService`). The case has a second Leyyo variant, `eager.named`: the same two services
+with `@Fqn(FQN)` on both and nothing else changed (nvl-t101).
+
+| Case | Side                                                 | Starts?                                                                                                                                                           | Fails when                       | Who reports it, and how                                                                                                                | Fix                                                                                                                                                     | Code lines changed             | Test               |
+| ---- | ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ | ------------------ |
+| 5    | Leyyo, `leyyo gen` run                               | no, exit 1                                                                                                                                                        | start, before the server listens | Leyyo: `application start failed` with `leyyo.core.di.cycle`: the chain, the line of the `inject()` (`where`) and a fix in class names | the accessor the error names, in `OrdersService`, answers; in `PaymentsService` it stops the import (`ReferenceError`), with `lazyRef` there it answers | 1 file, +3 −2                  | nvl-t100, nvl-t102 |
+| 5    | Leyyo, no records (`leyyo gen` never run)            | no, exit 1, in production (`leyyo.core.di.records.missing`, core 2.0.295); **yes** with `DI_RECORDS_MISSING_REASON` and on a developer machine (with the warning) | first request                    | Leyyo: 500 `Internal error` to the client; the log has `leyyo.core.di.cycle` with the chain and a fix                                  | the `@Inject` accessor the error names, in `OrdersService`                                                                                              | 1 file, +3 −2                  | nvl-t101, nvl-t102 |
+| 5    | Leyyo, no records, `eager: true`                     | no, exit 1                                                                                                                                                        | start                            | Leyyo: `application start failed` with the error of the first request                                                                  | as above                                                                                                                                                | (+1 −1 to get it at the start) | nvl-t101           |
+| 5    | Leyyo, `@Fqn(FQN)` on both services, `leyyo gen` run | no, exit 1                                                                                                                                                        | start, before the server listens | Leyyo: as the first row; the chain in FQNs, the fix in class names                                                                     | not run                                                                                                                                                 | (2 files, +6 −2)               | nvl-t101           |
+| 5    | NestJS, by token                                     | no, exit 1                                                                                                                                                        | start                            | NestJS: `CircularDependencyException`, one of the two classes, `forwardRef()`                                                          | `forwardRef(() => TOKEN)` on both sides                                                                                                                 | 2 files, +10 −4                | nvl-t100, nvl-t102 |
 
 NestJS, at the start (`node dist/eager.naive.main.js`):
 
@@ -340,7 +332,49 @@ The namespace of the package no longer has to be in `src/namespace.ts`: with it 
 src/shop/namespace.ts; move it to src/namespace.ts", ends with exit 0 and writes the `injects`
 (seen while writing nvl-t101; not kept as a test).
 
-### Case 6 (nvl-t103)
+#### Case 5 as its own application
+
+`leyyo gen` reads a package as one application, and the core matches a record such as
+`#OrdersService` to the one `@Injectable()` class of that name the process has loaded. `leyyo/`
+holds an `OrdersService` and a `PaymentsService` per variant: eleven classes of each name, none
+with an FQN. Since `@leyyo/cli-manifest` 2.0.82 `leyyo gen` records no `inject()` of a name that
+two classes without an FQN share in a package, and says so once per name (two variants in one
+application, nvl-t101):
+
+```
+WARN   leyyo.cli.Cli  2 classes without an FQN are named OrdersService (src/eager/fixed/orders.service.ts:6, src/eager/naive/orders.service.ts:6); their inject() reads are not recorded, so the start cannot check them for a cycle: give each an @Fqn  workspace=. file=src/eager/fixed/orders.service.ts:6 member=OrdersService
+```
+
+Run in a copy of `leyyo/` it prints that line for `OrdersService` and for `PaymentsService`
+("11 classes without an FQN are named ..."), ends with exit 0 and writes only the `injects` of
+`eager.named`, whose services have an FQN; with that file in the build the seven entry points
+without a cycle that share the names start (`two-services.fixed`, `two-services.both`,
+`ring.fixed`, `import-cycle.fixed`, `import-cycle.reordered`, `split`, `eager.fixed`), and
+`eager.named` fails its start with its own cycle (by hand, 2026-12-11). Before 2.0.82 the records
+of one variant were taken for the classes of every other: those seven failed their start with a
+`leyyo.core.di.cycle` they do not have, and the error of `eager.at-start` gave a line of
+`eager/naive` as its `where`.
+
+What the warning costs: such classes get no start check. `eager.naive` next to `eager.fixed`
+starts and answers 500 from the first request, as with no records at all, until each class has an
+`@Fqn` (nvl-t101). So the `types.json` of `leyyo/` (its build runs `leyyo gen` since
+2026-12-25) holds no `inject()` of case 5, and to show the start check on services
+that are `@Injectable()` alone the suite copies one variant of case 5 (its entry point, its
+folder, `src/shop`, `src/namespace.ts`, the package.json and the compiler settings) into
+`.run-*/leyyo` of the topic, runs `leyyo gen` and `npm run build` there and starts it from its
+own `dist/` (`suite/test/single-app.ts`); the copy is removed after the scenario. The copy
+without records takes `leyyo gen` out of its `build` script, as a developer who drops it.
+
+### Case 6: two async factories
+
+The ledger of the orders needs the payment gateway, the gateway the ledger:
+`container.provide(..., { useFactory, deps })` on Leyyo, `{ provide, useFactory, inject }` on
+NestJS.
+
+| Case | Side   | Starts?    | Fails when | Who reports it, and how                                                                            | Fix                                                              | Code lines changed | Test               |
+| ---- | ------ | ---------- | ---------- | -------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- | ------------------ | ------------------ |
+| 6    | Leyyo  | no, exit 1 | start      | Leyyo: `leyyo.core.di.cycle` with the chain and which dep to drop                                  | drop one dep and read it through `container.get` when it is used | 2 files, +4 −5     | nvl-t103, nvl-t104 |
+| 6    | NestJS | no, exit 1 | start      | NestJS: `CircularDependencyException`, one of the two providers, "factories ... are not supported" | `ModuleRef` in one factory, read when it is used                 | 2 files, +7 −5     | nvl-t103, nvl-t104 |
 
 NestJS: the message of case 5 with `inside "OrderLedger"`. Leyyo, at the start:
 
@@ -374,63 +408,54 @@ first: a new file that imports the payments before anything imports the orders. 
 A fix on one side is a fix for one load order. NestJS's documentation asks for `forwardRef()` on
 both sides, so its fix is the one that holds; Leyyo's holds when both accessors take a `lazyRef` (nvl-t91).
 
-## Where NestJS is ahead or equal
+## Leyyo ahead
 
-- **Cases 1, 2 and 3 as first written: equal.** Both stop at the import with the same
-  `ReferenceError` of Node.js, and neither framework adds a word (nvl-t89, nvl-t93, nvl-t95).
-- **Case 1 after a move: ahead.** The fix NestJS documents is on both sides and holds; the
-  smallest Leyyo fix, one `lazyRef`, breaks again (nvl-t91).
-- **Case 5: equal as first written, once `leyyo gen` has run; ahead without it.** NestJS creates
-  every provider at the start, so the cycle fails the start with nothing else needed. Leyyo
-  creates a service on first use and finds the cycle at the start from the records of
-  `leyyo gen`, on these versions also for services that are `@Injectable()` alone: both fail the
-  start (nvl-t100; NestJS was ahead here on `@leyyo/core` 2.0.167, where only a class with
-  `@Fqn` was recorded). A build without the generated file no longer starts in production since
-  `@leyyo/core` 2.0.295 (`leyyo.core.di.records.missing`); with `DI_RECORDS_MISSING_REASON` or on
-  a developer machine it starts and answers 500 from the first request on (nvl-t101).
-- **Case 5, the fix as the message gives it: equal.** `forwardRef()` on both sides, which
-  NestJS's message names, runs. Since `@leyyo/core` 2.0.202 the line of code of Leyyo's start
-  error names `OrdersService`, and typed there it runs (nvl-t100, nvl-t102); on 2.0.196 it named
-  `PaymentsService`, where it stops the import with a `ReferenceError`, and NestJS was ahead.
-- **Case 6: equal.** Both fail the start with a message of their own; NestJS's says that
-  factories cannot be circular, Leyyo's names the chain and the dep to drop (nvl-t103).
-- **CommonJS builds: ahead of both ES module rows.** There NestJS starts and reports cases 1, 3
-  and 4 itself, case 4 with the module, the index, `forwardRef()` and the scope (nvl-t92, nvl-t97,
-  nvl-t98). Leyyo has no such build to compare.
+- **Cases 1 to 3, the fix.** One call in one file (+2 −2) against a decorator and a wrapper type
+  per side on NestJS (+6 −2 per side); NestJS's "Circular dependency" page alone does not get an
+  ES module application running (nvl-t90).
+- **Case 4.** It cannot be written: Leyyo has no modules (nvl-t98).
+- **Cases 5 and 6, the message.** The cycle errors name the whole chain and a fix with the
+  classes of the application in it; NestJS names one class and, for factories, no way out
+  (nvl-t100, nvl-t103). The start error of case 5 also gives the file and the line of the
+  `inject()` in the source (`src/eager/naive/orders.service.ts:8`), and with `@Fqn` its fix is
+  still written in class names (nvl-t100, nvl-t101).
 
-## Where Leyyo is weaker than expected
+## NestJS ahead
 
-- **No Leyyo error for the most common cycle.** `@Inject(Other)` on both sides of two files
-  (cases 1 to 3) ends in Node.js's `ReferenceError`, with no `leyyo.core.` key, no hint and no
-  mention of `lazyRef` (nvl-t89, nvl-t93, nvl-t95).
-- **One `lazyRef` is a fix for one import order** (nvl-t91).
-- **A cycle through `inject()` is refused at the start only with the records of `leyyo gen` in
-  the build.** Since `@leyyo/core` 2.0.295 a build without them fails its start in production
-  (`leyyo.core.di.records.missing`), so it can no longer ship unnoticed; started anyway with
-  `DI_RECORDS_MISSING_REASON` (logged once with the reason) or on a developer machine (a warning),
-  it answers 500 from the first request on, with the right chain in the log (nvl-t101).
-- **Two classes of one name without an FQN get no start check.** Fixed in
-  `@leyyo/cli-manifest` 2.0.82 as far as the false cycle goes: before it, in a package whose
-  entry points load different `@Injectable()` classes of one name, the records of the one with
-  the cycle failed the start of the others with a cycle they do not have. Now `leyyo gen` warns
-  "2 classes without an FQN are named OrdersService (...); their inject() reads are not recorded,
-  so the start cannot check them for a cycle: give each an @Fqn" and records none of them: the
-  variant without a cycle starts and answers, and the one with the cycle starts too and answers
-  500 from the first request, until each class has an `@Fqn`. The warning is printed by
-  `leyyo gen` only; the start of the application says nothing (nvl-t101; see "Case 5 as its own
+- **Case 1 after a move.** The fix NestJS documents is on both sides and holds; the smallest Leyyo
+  fix, one `lazyRef`, is a fix for one import order and breaks again (nvl-t91).
+- **Case 5 without the records of `leyyo gen`.** NestJS creates every provider at the start, so the
+  cycle fails the start with nothing else needed. A Leyyo build without the generated file no
+  longer starts in production since `@leyyo/core` 2.0.295 (`leyyo.core.di.records.missing`), so
+  it can't ship unnoticed; started anyway, with `DI_RECORDS_MISSING_REASON` (logged once with the
+  reason) or on a developer machine (a warning), it answers 500 from the first request on, with
+  the right chain in the log (nvl-t101).
+- **Case 5, two classes of one name without an FQN.** `leyyo gen` of `@leyyo/cli-manifest` 2.0.82
+  records none of their `inject()` reads and warns ("2 classes without an FQN are named
+  OrdersService (...)"), so they get no start check: the variant with the cycle starts and
+  answers 500 from the first request until each class has an `@Fqn`. The warning is printed by
+  `leyyo gen` only; the start says nothing. Before 2.0.82 the records of one variant failed the
+  start of the others with a cycle they don't have (nvl-t101; see "Case 5 as its own
   application").
+- **Cases 1, 3 and 4 on a CommonJS build.** There NestJS starts and reports them itself, case 4
+  with the module, the index, `forwardRef()` and the scope (nvl-t92, nvl-t97, nvl-t98). Leyyo has
+  no CommonJS build to compare.
 
-## Where Leyyo is ahead
+## Equal
 
-- The fix of cases 1 to 3 is one call in one file (+2 −2) against a decorator and a wrapper type
-  per side on NestJS (+6 −2 per side), and NestJS's "Circular dependency" page alone does not get
-  an ES module application running (nvl-t90).
-- Case 4 cannot be written (nvl-t98).
-- The cycle errors of cases 5 and 6 name the whole chain and a fix with the classes of the
-  application in it; NestJS names one class and, for factories, no way out (nvl-t100, nvl-t103).
-  The start error of case 5 also gives the file and the line of the `inject()` in the source
-  (`src/eager/naive/orders.service.ts:8`), and with `@Fqn` its fix is still written in class
-  names (nvl-t100, nvl-t101).
+- **Cases 1, 2 and 3 as first written.** Both stop at the import with the same `ReferenceError` of
+  Node.js, and neither framework adds a word: no `leyyo.core.` key, hint or mention of `lazyRef`
+  on Leyyo, no `[Nest]` line on NestJS (nvl-t89, nvl-t93, nvl-t95).
+- **Case 5 as first written, once `leyyo gen` has run.** Both fail the start. Leyyo creates a
+  service on first use and finds the cycle at the start from the records of `leyyo gen`, also
+  for services that are `@Injectable()` alone (nvl-t100; NestJS was ahead on `@leyyo/core`
+  2.0.167, where only a class with `@Fqn` was recorded).
+- **Case 5, the fix as the message gives it.** `forwardRef()` on both sides, which NestJS's
+  message names, runs. Since `@leyyo/core` 2.0.202 the line of code of Leyyo's start error names
+  `OrdersService`, and typed there it runs (nvl-t100, nvl-t102); on 2.0.196 it named
+  `PaymentsService`, where it stops the import with a `ReferenceError`, and NestJS was ahead.
+- **Case 6.** Both fail the start with a message of their own; NestJS's says that factories
+  cannot be circular, Leyyo's names the chain and the dep to drop (nvl-t103).
 
 ## Code
 
