@@ -30,11 +30,13 @@ describe('decorators', () => {
 
   // `@Get` above the class, where `@Controller` was meant. TypeScript's legacy decorators are
   // typed by target, so NestJS's does not compile (the file is in src/assets/unbuilt, out of the
-  // build); the standard decorators of Leyyo are typed alike for every target, so it compiles and
-  // the class fails when it is defined. Since `@leyyo/cli` 2.0.178 `leyyo gen` refuses it too
-  // (build-cost nvl-t978), so it is out of the build on both sides, and compiled here alone.
+  // build). Leyyo's route decorators are typed by target too since `@leyyo/core` 2.0.313 and
+  // `@leyyo/common-http` 2.0.99 (nvl-1039): before, they were typed alike for every target, so the
+  // file compiled and the class failed only when it was defined. Since `@leyyo/cli` 2.0.178
+  // `leyyo gen` refuses it too (build-cost nvl-t978), so it is out of the build on both sides, and
+  // compiled here alone (the Leyyo build emits it with `--noCheck`, to run it).
   test(
-    '[nvl-t107] mistake 2: @Get on a class does not compile on NestJS (TS1238); on Leyyo it compiles and stops the import with leyyo.core.decorator.invalid-target, whose where is the line of the class in the source',
+    '[nvl-t107] mistake 2: @Get on a class does not compile on either side (TS1238; on Leyyo since core 2.0.313); emitted anyway, Leyyo stops the import with leyyo.core.decorator.invalid-target, whose where is the line of the class in the source',
     async () => {
       const [nestCompile, leyyoCompile] = await Promise.all([
         toolOf('nest', 'tsc', ['-p', 'src/assets/unbuilt/wrong-target']),
@@ -45,8 +47,13 @@ describe('decorators', () => {
         nestCompile.output,
         /bikes\.controller\.ts\(4,1\): error TS1238: Unable to resolve signature of class decorator when called as an expression\.\n {2}The runtime will invoke the decorator with 1 arguments, but the decorator expects 3\./,
       );
-      assert.equal(leyyoCompile.code, 0);
-      assert.equal(leyyoCompile.output, '');
+      assert.equal(leyyoCompile.code, 2);
+      assert.match(
+        leyyoCompile.output,
+        /bikes\.controller\.ts\(10,2\): error TS1238: Unable to resolve signature of class decorator when called as an expression\.\n {2}Argument of type 'ClassDecoratorContext<typeof BikesController>' is not assignable to parameter of type 'ClassMethodDecoratorContext</,
+      );
+      // That one error only.
+      assert.equal(leyyoCompile.output.match(/error TS/g)?.length, 1);
 
       // tsc emits despite the error; run anyway, both stop while the file is loaded.
       const [nest, leyyo] = await Promise.all([

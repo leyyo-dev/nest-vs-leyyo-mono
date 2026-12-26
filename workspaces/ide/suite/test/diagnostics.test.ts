@@ -25,7 +25,7 @@ describe('diagnostics', { timeout: TEST_TIMEOUT_MS }, () => {
     await Promise.all([nest.stop(), leyyo.stop()]);
   });
 
-  test('[nvl-t539] a decorator of the framework on the wrong target: NestJS underlines five of six, Leyyo five of seven: all but @Post on the class and @Controller on a method', async () => {
+  test('[nvl-t539] a decorator of the framework on the wrong target: NestJS underlines five of six, Leyyo seven of seven (five before core 2.0.313: all but @Post on the class and @Controller on a method)', async () => {
     const nestController = 'src/bikes.controller.ts';
     const nestRoute = "  @Post(':bikeId/reservations')";
     const first = (errors: string[]): string | undefined => errors[0];
@@ -83,14 +83,14 @@ describe('diagnostics', { timeout: TEST_TIMEOUT_MS }, () => {
       [],
     );
 
-    // On `@leyyo/core` 2.0.295 `@Input`, `@Injectable` and `@Field` are typed by their target
-    // (a method, a class, a field); `@Post` and `@Controller` take every target, so on the class
-    // and on a method they are not underlined.
+    // Since `@leyyo/core` 2.0.295 `@Input`, `@Injectable` and `@Field` are typed by their target
+    // (a method, a class, a field); since core 2.0.313, `@leyyo/common-http` 2.0.99 and
+    // `@leyyo/server` 2.0.167 `@Post` and `@Controller` too (a method, a class).
     const leyyoController = 'src/bikes.controller.ts';
     const leyyoRoute = "  @Post('/:bikeId/reservations')";
     assert.deepEqual(
       await errorsAfter(leyyo, leyyoController, '@Controller({', '@Post()\n@Controller({'),
-      [],
+      [CLASS],
     );
     assert.deepEqual(
       await errorsAfter(
@@ -103,7 +103,7 @@ describe('diagnostics', { timeout: TEST_TIMEOUT_MS }, () => {
     );
     assert.deepEqual(
       await errorsAfter(leyyo, leyyoController, leyyoRoute, `  @Controller()\n${leyyoRoute}`),
-      [],
+      [METHOD],
     );
     assert.deepEqual(
       await errorsAfter(

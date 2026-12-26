@@ -55,7 +55,7 @@ in).
 | 1: a provider nobody registered                    | NestJS                            | start         | yes   | no   | yes | yes | no  | –                         | no         | nvl-t106           |
 |                                                    | Leyyo                             | start         | yes   | no   | yes | yes | yes | –                         | yes        | nvl-t106, nvl-t122 |
 | 2: `@Get` on the class                             | NestJS                            | compile       | yes   | yes  | yes | no  | yes | –                         | no         | nvl-t107           |
-|                                                    | Leyyo                             | import        | yes   | yes  | yes | yes | yes | –                         | no         | nvl-t107           |
+|                                                    | Leyyo                             | compile       | yes   | yes  | yes | yes | yes | –                         | no         | nvl-t107           |
 | 3: two sources on one input                        | NestJS                            | never         | –     | –    | –   | –   | –   | 201, the path wins        | no         | nvl-t108           |
 |                                                    | Leyyo                             | import        | yes   | yes  | yes | yes | yes | –                         | no         | nvl-t108           |
 | 4: a field of the input with no decorator          | NestJS                            | never         | –     | –    | –   | –   | –   | 201, the value is dropped | no         | nvl-t110           |
@@ -132,8 +132,17 @@ bikes.controller.ts(4,1): error TS1238: Unable to resolve signature of class dec
 `TypeError: Cannot read properties of undefined (reading 'value')` in
 `@nestjs/common/decorators/http/request-mapping.decorator.js`, with no line of NestJS.
 
-Leyyo: `tsc` passes, a standard decorator has one signature for every target. The import stops,
-as Node.js prints an uncaught error (no log line of Leyyo):
+Leyyo: the project does not compile either, since `@leyyo/core` 2.0.313, `@leyyo/common-http` 2.0.99 and `@leyyo/server` 2.0.167 (nvl-1039): a
+route decorator is typed as a method decorator. Before, `tsc` passed, as a standard decorator had
+one signature for every target.
+
+```text
+bikes.controller.ts(10,2): error TS1238: Unable to resolve signature of class decorator when called as an expression.
+  Argument of type 'ClassDecoratorContext<typeof BikesController>' is not assignable to parameter of type 'ClassMethodDecoratorContext<unknown, (this: unknown, ...args: any) => any>'.
+```
+
+Emitted all the same (the build emits this file with `--noCheck` to run it), the import stops, as
+Node.js prints an uncaught error (no log line of Leyyo):
 
 ```text
 DeveloperError: @leyyo.http.Get cannot be used on a class (BikesController); allowed: method
@@ -155,9 +164,9 @@ the decorator, the class, the file and the line (`../build-cost`, nvl-t978). So 
 with the `tsconfig.json` beside it, and the run above is of what that emits.
 
 Without the lint, NestJS is ahead on the moment: compile time against import; with it, both find
-it before anything runs, NestJS in `tsc`, Leyyo in ESLint. Since `@leyyo/core` 2.0.290 a Leyyo
-decorator is typed by its targets too, so `tsc` refuses it as well; this repository moves to that
-core with the next update of its lock, and the row is measured again then. Both name the file and the line of
+it before anything runs, NestJS in `tsc`, Leyyo in ESLint. Since `@leyyo/core` 2.0.313, `@leyyo/common-http` 2.0.99 and `@leyyo/server` 2.0.167 a
+Leyyo route decorator is typed by its target too, so `tsc` refuses it as well (measured
+2026-12-26, nvl-t107): both find it at compile time, and only Leyyo's import names a fix. Both name the file and the line of
 the source: since `@leyyo/core` 2.0.202 Leyyo's `where` is read through the source map, the line
 of the class the decorator was put on (`export class BikesController`, line 12); before, it was
 a line of the emitted file in `dist/`.

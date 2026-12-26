@@ -396,6 +396,7 @@ describe('rename', { timeout: TEST_TIMEOUT_MS }, () => {
       ]);
     } finally {
       await plugin.stop();
+      pluginCopy.remove();
     }
   });
 
@@ -482,6 +483,7 @@ describe('rename', { timeout: TEST_TIMEOUT_MS }, () => {
       ]);
     } finally {
       await plugin.stop();
+      pluginCopy.remove();
     }
   });
 });
