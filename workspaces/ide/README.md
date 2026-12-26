@@ -361,6 +361,15 @@ of class \`StaticPriceList\` is expected, but was not created by its constructor
 application writes `container.provide<PriceList>(…)`. A DTO answered as an object literal
    fails the same rule on both sides; both services build the DTO.
 
+## Left as it is, on purpose
+
+- The editor features of Leyyo for its strings (the references, the definition and the rename of
+  a class named by its FQN, the path parameter, the module under `import type`) come from the
+  tsserver plugin `@leyyo/cli-ts`: one dev dependency and one line in `compilerOptions.plugins`
+  (`leyyo editor` writes it). NestJS needs nothing, as its decorators name classes, not strings;
+  Leyyo's strings are the price of a type expression in one decorator (`'velo.shop.Extra[]'`)
+  that is also the name in the contract. The rows give both: without the plugin and with it.
+
 ## Not measured
 
 - Editor extensions that are not loaded by tsserver (VS Code extensions for NestJS, the NestJS
