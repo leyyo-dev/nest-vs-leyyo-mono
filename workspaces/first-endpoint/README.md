@@ -226,13 +226,18 @@ new` always did, `npm create @leyyo` since 2.0.122 (`@leyyo/cli` 2.0.180, nvl-10
   it out (nvl-t503, nvl-t504). NestJS asks one prompt, and needs its CLI installed or `npx`.
 - **The size on disk: equal.** 173 MB and 170 MB on 2026-12-04, 205 MB and 178 MB on 2026-12-26;
   NestJS installs 387 packages, Leyyo 249 (403 and 315 on 2026-12-26) (nvl-t506).
-- **The code of the new project: equal.** 36 lines in 5 files against 45 in 4; NestJS writes
-  three times the test code, with an e2e test over HTTP (nvl-t505).
 - **A resource registered nowhere: equal.** Both generators register what they write (nvl-t509,
   nvl-t510). On NestJS `--skip-import` leaves a route that is a 404 while build and tests pass
   (nvl-t518); up to `@leyyo/cli` 2.0.109 that was the default of the Leyyo generator.
 - **Waiting: equal.** Both are at the first 200 of their own endpoint in about ten seconds of
   machine time (9.0 to 12.4 s on Leyyo, 6.5 to 10.1 s on NestJS in the three runs).
+
+## Where Leyyo is ahead
+
+- **The code of the new project, slightly.** 36 lines in 5 files against 45 in 4 (1.25x; 35
+  without the generated 1-line `leyyo.lazy.gen.ts`), both what the scaffolder writes; NestJS
+  writes three times the test code, with an e2e test over HTTP (nvl-t505). Called equal up to
+  2026-12-27, before the margin rule of the scoreboard was applied to it.
 
 ## Left as it is, on purpose
 
