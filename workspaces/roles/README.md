@@ -267,6 +267,20 @@ error TS2551: Property 'Admn' does not exist on type 'typeof Role'. Did you mean
   it (nvl-t412). Which default is safer is a judgement; the measured fact is that they differ.
 - **Passing the user down** needs no framework feature (nvl-t414).
 
+## Left as it is, on purpose
+
+Decided 2026-12-26 (nvl-1032, by the session that works the nvl items):
+
+- **A method cannot loosen the role of its class.** A role on the class and another on a method
+  are both asked (nvl-t412); NestJS's `getAllAndOverride` lets the method's replace the class's.
+  Adding only fails closed: a method written later under `@HasRole('admin')` keeps the admin rule
+  unless someone opens it on purpose with `@Public()` or moves it to a
+  class of its own. An override would let one decorator on a method quietly drop the class's rule,
+  which is the mistake the class-level rule is there to prevent.
+- **No warning about a job that cannot be registered**, because there is no such job: NestJS
+  warns that it drops the job that injects a request-scoped service (nvl-t416); a Leyyo job runs
+  with no user, as nestjs-cls's does. The warning makes up for a failure Leyyo does not have.
+
 ## Findings against Leyyo
 
 1. `@HasRole('admn')`: a role name nobody holds starts without a warning, and the route answers
