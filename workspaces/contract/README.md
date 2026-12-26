@@ -305,6 +305,19 @@ reaches the caller with its name, message and params (nvl-t157, nvl-t158).
 - **The hand-written client depends on nothing of its server.** Leyyo and nestia both ask the
   client to install the server's contract or SDK.
 
+## Left as it is, on purpose
+
+Decided 2026-12-26 (nvl-1020, by the session that works the nvl items):
+
+- **A plain object where a DTO class is named.** The DTO classes of a Leyyo contract are shapes:
+  the framework reads and checks the fields and never needs an instance, so its READMEs pass and
+  return object literals. `no-unsafe-class-instance-assignment` is only in `strictTypeChecked` of
+  typescript-eslint, which this repository uses; the `eslint.config.js` that `leyyo new` writes
+  uses `recommendedTypeChecked`, where the rule is off, so a new Leyyo application lints as the
+  READMEs write. A team on `strictTypeChecked` turns this one rule off for its controllers and
+  remotes with a reason, as the sample does; typing every DTO parameter with a mapped type of its
+  own instead would add a type to each call for no check at run time.
+
 ## Where Leyyo is weaker than expected
 
 - **Lint**, as above: the documented way to call a remote and to answer from a controller is an
