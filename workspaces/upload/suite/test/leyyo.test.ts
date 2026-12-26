@@ -366,7 +366,7 @@ describe('Leyyo: a file upload', () => {
   );
 
   test(
-    '[nvl-t808] Leyyo: a second file in the field is a 422, a file in an undeclared field is a 400 before a byte of it is kept; undeclared text fields are dropped, a form has at most 1000 parts',
+    '[nvl-t808] Leyyo: a second file in the field is a 413 as it comes, a file in an undeclared field is a 400 before a byte of it is kept; undeclared text fields are dropped, a form has at most 1000 parts',
     async () => {
       const known = await photoNames();
       const content = pngOf(50_000);
@@ -375,10 +375,12 @@ describe('Leyyo: a file upload', () => {
         '/photos/disk',
         formOf([...FIELDS, png('photo', content), png('photo', content)]),
       );
-      assert.equal(twice.status, 422);
+      // Since `@leyyo/common-http` 2.0.96 a field of one file takes one: the read stops at the
+      // second with 413 (nvl-1052); it was a 422 of the DTO after both were read whole.
+      assert.equal(twice.status, 413);
       assert.deepEqual(
-        (twice.body as Refusal).items?.map((i) => i.message),
-        ['Expected leyyo.http.HttpFile at $.photo, got array'],
+        [(twice.body as { name?: string }).name, (twice.body as { params?: unknown }).params],
+        ['leyyo.http.UploadCountError', { field: 'photo', maxCount: 1 }],
       );
       const none = await post(app, '/photos/disk', formOf(FIELDS));
       assert.equal(none.status, 422);
