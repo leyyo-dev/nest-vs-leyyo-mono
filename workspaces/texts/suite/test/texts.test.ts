@@ -199,6 +199,16 @@ describe('texts in the language of the caller', () => {
         each(answers, (a) => a.contentLanguage),
         { leyyo: 'en', locale: 'tr', hand: 'tr', i18n: null },
       );
+      // Both Leyyo rows say it in the log since @leyyo/common-i18n 2.0.60 (common-t2133).
+      for (const row of ['leyyo', 'locale'] as const) {
+        const output = await rows
+          .of(row)
+          .outputMatching(/a text is missing in the language of the call/);
+        assert.match(
+          output,
+          /"message":"a text is missing in the language of the call".*ReturnWindowClosedError/,
+        );
+      }
     },
     TIMEOUT_MS,
   );
