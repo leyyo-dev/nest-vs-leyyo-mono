@@ -2,7 +2,7 @@ import { Inject, Injectable, OnBootstrap } from '@leyyo/core';
 import { NodeHttpProvider } from '@leyyo/server-node';
 import { ServerDesk } from '../shop/server-desk.ts';
 
-/** How long a connection may stand without a byte in either direction, set by hand on Node's server. */
+/** How long a connection may stand without a byte in either direction (`socketTimeoutMs`). */
 const SOCKET_IDLE_MS = 3_000;
 /** How often the server looks for requests past their time limits, when the suite names it. */
 const CHECK_INTERVAL_MS = 1_000;
@@ -15,8 +15,8 @@ export class TightAppSetup {
 
   /**
    * The options of `.http(...)`: the limits and, when the suite asks for it, the interval of their
-   * check (`timeoutCheckMs`; a quarter of the smallest limit without it). What Leyyo has no option
-   * for is set by hand on `native` before it listens: the socket timeout of `node:http`.
+   * check (`timeoutCheckMs`; a quarter of the smallest limit without it) and the socket timeout
+   * (`socketTimeoutMs`, since `@leyyo/server` 2.0.164; it was set by hand on `native` before).
    */
   @OnBootstrap()
   attach(): void {
@@ -28,11 +28,9 @@ export class TightAppSetup {
         keepAliveTimeoutMs: 1_000,
         streamWriteStallMs: 2_000,
         ...(process.env['SHOP_FAST_CHECK'] === 'on' ? { timeoutCheckMs: CHECK_INTERVAL_MS } : {}),
+        ...(process.env['SHOP_SOCKET_IDLE'] === 'on' ? { socketTimeoutMs: SOCKET_IDLE_MS } : {}),
       })
       .attach();
-    if (process.env['SHOP_SOCKET_IDLE'] === 'on') {
-      provider.native.setTimeout(SOCKET_IDLE_MS);
-    }
     this._desk.server = provider.native;
   }
 }
