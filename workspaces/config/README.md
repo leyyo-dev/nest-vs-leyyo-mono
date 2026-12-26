@@ -355,6 +355,16 @@ every answer and the files of `shop/` (the namespace, the guard, the server's st
 - **Lines**: the Joi and the zod schema are shorter than the Leyyo section (15 and 18 lines
   against 27), and every NestJS application is shorter than the Leyyo one.
 
+## Left as it is, on purpose
+
+- **`config.get` refuses a read at import** (nvl-t452). At import the sources are not all read:
+  the config files, the settings of a ConfigMap and the overrides of a test come at the config
+  stage, so a value read earlier would be the environment's alone, the same line giving another
+  value by where the key is set, as NestJS's `undefined` for a key of the `.env` file shows. One
+  answer for every source is the refusal, with the line of the source and a fix that names
+  `@OnBootstrap` or a handler. A value a decorator needs at import is a constant of the code, or
+  an option the area reads at start.
+
 ## Findings on the Leyyo side
 
 1. The README of `@leyyo/core` has no section that tells how to write a config section: `@Config`,
