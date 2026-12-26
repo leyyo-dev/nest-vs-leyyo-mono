@@ -147,6 +147,19 @@ A `PATCH` of different fields loses nothing on any row, with no code for it: `up
 TypeORM and the statement of the Leyyo repository set only the given columns. The Leyyo repository
 builds that statement by hand (10 lines); TypeORM writes it.
 
+What a `PATCH { stock: 4 }` sends to PostgreSQL (the statement logs of both sides, nvl-t1140):
+
+| Row              | Statements                                                                                                                                                                                          |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| NestJS, `update` | `UPDATE "bikes" SET "stock" = $1 WHERE "id" = $2`, then the `SELECT` of the answer                                                                                                                  |
+| Leyyo, entity    | the `SELECT` of the record, then `UPDATE "entity_bikes" SET "value" = $1::jsonb, "cas" = $2 WHERE "cas" = $3 AND "key" = $4`: the whole record (model, price, stock, `_revision`, the audit fields) |
+
+Two statements on each side. TypeORM sends the one column; the entity sends its whole record, read
+first, and writes it only where its CAS is still the one read, so a writer that came between is
+read again and tried (nvl-t719). PostgreSQL writes a new version of the whole row either way; the
+entity sends more bytes for it, and keeps the fields in one `jsonb` value (the `document-entities`
+trade-off).
+
 ## A delete
 
 | Scenario                                       | Leyyo, entity                           | Check by hand, both sides         | Leyyo, statements      | NestJS, `save`                       | Test     |
@@ -349,7 +362,8 @@ only when they are served. With 2.0.41 the start asked for a provider with a sch
 - **Equal: without code both lose the update**, with two 200s (nvl-t702), and both lose sales in a
   handler that reads and writes (nvl-t713).
 - **Equal: a `PATCH` of different fields loses nothing** (nvl-t709). **Ahead: TypeORM writes that
-  statement**; the Leyyo repository builds it by hand.
+  statement**; the Leyyo repository builds it by hand. Of one field TypeORM sends that column, the
+  Leyyo entity its whole record under a CAS, two statements each (nvl-t1140, 2026-12-26).
 - **Equal: the check written by hand**: the same statement, the same 409 with the current version,
   one winner of 20 and no 500 (nvl-t708, nvl-t717); 67 lines against 64.
 - **Equal: the row lock**: 32 lines each, 20 of 20 sales, exactly 80 left (nvl-t715).

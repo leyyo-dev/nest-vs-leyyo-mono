@@ -455,6 +455,75 @@ describe.skipIf(HOST === undefined)('a lost update on PostgreSQL', () => {
     );
   });
 
+  test(
+    '[nvl-t1140] what a PATCH of one field writes: TypeORM sets that column; the Leyyo entity writes its whole record under a CAS',
+    async () => {
+      const [leyyoLogged, nestLogged] = await Promise.all([
+        apps.start('leyyo', 'main', {
+          DEPLOY_ENV: 'development',
+          SALE_PAUSE_MS: '0',
+          LOG_LEVEL: 'debug',
+          NO_COLOR: '1',
+        }),
+        apps.start('nest', 'main', { NVL_SQL_LOG: 'on', NO_COLOR: '1' }),
+      ]);
+      try {
+        const id = await seed();
+        const before = nestLogged.output.length;
+        assert.equal(
+          (await call(nestLogged, 'PATCH', `/saved/bikes/${String(id)}`, { stock: 4 })).status,
+          200,
+        );
+        const nestOut = nestLogged.output.slice(before);
+        const entity = await seedEntity();
+        const from = leyyoLogged.output.length;
+        assert.equal(
+          (await call(leyyoLogged, 'PATCH', `/entity/bikes/${entity.id}`, { stock: 4 })).status,
+          200,
+        );
+        const leyyoOut = leyyoLogged.output.slice(from);
+        // TypeORM: the given column only, then the read of the answer.
+        const nestStatements = nestOut
+          .split('\n')
+          .filter((l) => l.startsWith('query: '))
+          .map((l) => l.slice('query: '.length).split(' -- ')[0]);
+        assert.equal(nestStatements.length, 2, nestOut);
+        assert.equal(
+          nestStatements[0],
+          'UPDATE "nvl_lost_update"."bikes" SET "stock" = $1 WHERE "id" = $2',
+        );
+        assert.match(String(nestStatements[1]), /^SELECT .* FROM "nvl_lost_update"\."bikes"/);
+        // Leyyo: the record is read, then written whole (every field of the bike and the
+        // revision) where its CAS is still the one that was read; a CAS that moved is tried again.
+        const leyyoStatements = leyyoOut
+          .split('\n')
+          .filter((l) => l.startsWith('{'))
+          .map((l) => JSON.parse(l) as { message?: string; fields?: Record<string, unknown> })
+          .filter((l) => l.message === 'sql statement')
+          .map((l) => l.fields ?? {});
+        assert.equal(leyyoStatements.length, 2, leyyoOut);
+        assert.match(
+          String(leyyoStatements[0]?.['sql']),
+          /^SELECT .* FROM "nvl_lost_update"\."entity_bikes" d WHERE d\."key" = \$1$/,
+        );
+        assert.equal(
+          leyyoStatements[1]?.['sql'],
+          'UPDATE "nvl_lost_update"."entity_bikes" SET "value" = $1::jsonb, "cas" = $2 WHERE "cas" = $3 AND "key" = $4',
+        );
+        const written = JSON.parse(
+          String((leyyoStatements[1]?.['params'] as unknown[])[0]),
+        ) as Record<string, unknown>;
+        assert.deepEqual(
+          [written['model'], written['price'], written['stock'], written['_revision']],
+          ['Corvelli', 900, 4, 2],
+        );
+      } finally {
+        await Promise.all([leyyoLogged.stop(), nestLogged.stop()]);
+      }
+    },
+    TEST_TIMEOUT_MS,
+  );
+
   describe('a delete', () => {
     test(
       '[nvl-t710] a delete against a stale revision: 412 on the Leyyo entity route with If-Match, 409 on both hand-written rows, and the bike stays; the rows without a check delete it with 204',

@@ -26,6 +26,8 @@ import { VersionedBikesService } from './versioned/versioned-bikes.service.ts';
       entities: [Bike, VersionedBike],
       // The suite creates the table both sides write to.
       synchronize: false,
+      // The suite reads the statements of a PATCH (nvl-t1140); off otherwise, TypeORM's default.
+      ...(process.env['NVL_SQL_LOG'] === 'on' ? { logging: ['query' as const] } : {}),
       ...(DATABASE.statementTimeoutMs === undefined
         ? {}
         : { extra: { statement_timeout: Number(DATABASE.statementTimeoutMs) } }),
