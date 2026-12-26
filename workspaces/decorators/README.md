@@ -263,6 +263,15 @@ long here because each key is asked for providers and for controllers.
 - The lookups answer the same lists for the shop with no mistake in it (nvl-t165, nvl-t166).
 - Neither lists a decorated method of a plain class with no class decorator (nvl-t169).
 
+## Left as it is, on purpose
+
+- A Leyyo decorator is a definition: an FQN, its targets (as a list and, with an options type,
+  as a type), a category or a conflict, then a `factory` line. That is 42 lines for the five
+  against 21 for NestJS's `createDecorator`, which has no place for them; the 37 lines of checks
+  NestJS needs for the same (targets at compile, once per member, the conflict) bring it to 58.
+  The lines buy a compile error on a wrong target, a refused start that names the class for a
+  conflict or a repeat, and a lookup by category without a list of its own (nvl-1021).
+
 ## Not measured
 
 - Property, accessor, field and parameter decorators; only class and method decorators.
