@@ -128,7 +128,7 @@ entity.
 | The filter body                          | `query`, `where`, `orderBy` typed; `name`, `op` and `direction` are enums of the list's fields, the operators of their types and `asc` / `desc` (since `@leyyo/common-http` 2.0.94, `requestOf`; any text before); an item of `where` is `oneOf` a condition and a group `{ or: [conditions] }` (since `@leyyo/common-http` 2.0.68) | `query`, `where` (conditions only), `orderBy`; `name`, `op` and `direction` are enums | one query parameter per allowed column, its operators listed in the description | nvl-t400 |
 | The body is optional                     | yes, and the document says so                                                                                                                                                                                                                                                                                                       | yes; **the document says `required: true`**                                           | –                                                                               | nvl-t399 |
 | Which operator a field takes             | not there                                                                                                                                                                                                                                                                                                                           | not there                                                                             | per column, in prose                                                            | nvl-t400 |
-| The document's own example of the filter | the list's names and operators, paired at random (`between` with `false` on a text field): **the route answers it with a 422** (random texts up to 2.0.93)                                                                                                                                                                          | none                                                                                  | `filter.points=$btw:John Doe`                                                   | nvl-t400 |
+| The document's own example of the filter | a condition the route takes: `givenName starts a`, sorted by it (since `@leyyo/common-http` 2.0.98 and `@leyyo/doc-openapi` 2.0.47; up to then the names and operators paired at random, `between` with `false`, answered 422, and random texts up to 2.0.93)                                                                       | none                                                                                  | `filter.points=$btw:John Doe`                                                   | nvl-t400 |
 | The answer                               | `items` of `velo.shop.CustomerDto` and `pagination` (`limit`, `offset`, `total`, `more`, and `nextPageToken` since `@leyyo/common-http` 2.0.87), by `$ref`; an optional `actions` (any texts; on `@leyyo/common-http` 2.0.71, not on 2.0.69), which this route never sends                                                          | the same by `allOf`, from the hand-written decorator                                  | `data`, `meta`, `links`, by `allOf`                                             | nvl-t400 |
 | The errors                               | 422 `leyyo.core.ValidationError`, with its schema (and 400 `leyyo.core.BadRequestError` up to 2.0.87)                                                                                                                                                                                                                               | 400 without a schema                                                                  | none, also with `throwOnInvalidFilter`                                          | nvl-t400 |
 
@@ -386,8 +386,10 @@ values (`httpListFilter.requestOf`), and the document lists them, the operators 
 `asc` / `desc` as enums; the controller still gives the same names with their readers to `apply`,
 so a name is written twice, as on the NestJS row (the constants and the service). The values are
 read as text and refused by `apply`, so a refusal is the same `ChoiceMismatchError` as before.
-The example the document generates takes the names and operators from the enums but pairs them at
-random, and the route answers it with a 422. Up to 2.0.93 the names were only in the controller's
+The example of the body is one the route takes since `@leyyo/common-http` 2.0.98 and
+`@leyyo/doc-openapi` 2.0.47 (`httpListFilter.exampleOf`: a condition on the first field with an
+operator of its type, and a sort by it); before, it took the names and operators from the enums
+but paired them at random, and the route answered it with a 422. Up to 2.0.93 the names were only in the controller's
 map and the contract's JSDoc, and the example had random texts. The NestJS document has
 `"enum": ["givenName", "address.city", ...]` for `name`, the 20 operators for `op` and
 `["asc", "desc"]` for `direction`, because the row passes the same constants to `@IsIn` and to
@@ -433,9 +435,9 @@ $.where[0].name (field of the list)`, with the list in `params.allowed` too; bef
   Optional with their defaults, as the route behaves, on both sides; before 2.0.89 the Leyyo
   document marked `limit` and `offset` required and had no default (nvl-t398, nvl-t399).
 - **Equal since 2026-12-26 (was ahead): the enums of the filter.** Fields, operators and
-  directions are enums in both documents (Leyyo since `@leyyo/common-http` 2.0.94, nvl-t400). Left
-  on Leyyo's side: its generated example pairs a field with an operator its type does not take, so
-  the route refuses it; the NestJS document has no example.
+  directions are enums in both documents (Leyyo since `@leyyo/common-http` 2.0.94, nvl-t400).
+  Leyyo's example of the body is one its route takes since `@leyyo/doc-openapi` 2.0.47; the NestJS
+  document has no example.
 - **Equal (was ahead up to `@leyyo/common-http` 2.0.87): one error form.** Every refusal of the
   NestJS row is a 400 with `message`; every refusal of Leyyo's is a 422 with an item at its path
   (`$.where[0].op`), for the shape and for the filter alike; up to 2.0.87 the filter answered 400
@@ -460,9 +462,9 @@ $.where[0].name (field of the list)`, with the list in `params.allowed` too; bef
    longer in the document, so nothing there says it (nvl-t398, nvl-t399).
 3. Fixed in part in `@leyyo/common-http` 2.0.94: the filter's `name`, `op` and `direction` are
    enums in the document when the contract declares its filter with `httpListFilter.requestOf`;
-   up to 2.0.93 they were plain texts and the allowed fields were in it nowhere. Left: the
-   generated example of the body pairs a field with an operator its type does not take, and the
-   route refuses it; the field names are written twice, in the contract with their types and in
+   up to 2.0.93 they were plain texts and the allowed fields were in it nowhere. The example of
+   the body is one the route takes since `@leyyo/common-http` 2.0.98 and `@leyyo/doc-openapi`
+   2.0.47. Left: the field names are written twice, in the contract with their types and in
    the controller with their readers (nvl-t400, nvl-t401).
 4. Fixed in `@leyyo/common-http` 2.0.88: a refused filter names the allowed fields, operators or
    directions; up to 2.0.87 it said `"message": "Bad Request"` with no list (nvl-t388,

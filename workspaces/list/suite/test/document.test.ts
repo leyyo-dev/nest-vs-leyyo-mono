@@ -163,7 +163,7 @@ describe('the OpenAPI document of a list', () => {
   );
 
   test(
-    '[nvl-t400] the filter and the answer in the documents: Leyyo types the envelope and its error answer (422; a 400 too up to @leyyo/common-http 2.0.87) but leaves the field, the operator and the direction as any text, and its where takes a condition or a group of conditions joined with OR (since @leyyo/common-http 2.0.68), which the route runs and the NestJS rows refuse; its envelope has an optional actions (any texts; on @leyyo/common-http 2.0.71, not on 2.0.69) that this route never sends, asked with actions=true or not; the NestJS document lists them as enums, as written by hand; nestjs-paginate has one parameter per allowed column',
+    '[nvl-t400] the filter and the answer in the documents: Leyyo types the envelope and its error answer (422; a 400 too up to @leyyo/common-http 2.0.87) but leaves the field, the operator and the direction as any text, and its where takes a condition or a group of conditions joined with OR (since @leyyo/common-http 2.0.68), which the route runs and the NestJS rows refuse; its envelope has an optional actions (any texts; on @leyyo/common-http 2.0.71, not on 2.0.69) that this route never sends, asked with actions=true or not; the NestJS document lists them as enums, as written by hand; nestjs-paginate has one parameter per allowed column; the example of the Leyyo body is one its route takes (since @leyyo/doc-openapi 2.0.47)',
     async () => {
       const schemas = objectOf(at(leyyo, 'components', 'schemas'));
       assert.deepEqual(
@@ -306,9 +306,26 @@ describe('the OpenAPI document of a list', () => {
         minLength: 1,
         enum: ['asc', 'desc'],
       });
-      // Nothing of the operation names a field of the list: the JSDoc of the contract is not in it.
+      // The example of the body is one the route takes since @leyyo/common-http 2.0.98 and
+      // @leyyo/doc-openapi 2.0.47 (nvl-1031): a condition on the first field with an operator of its
+      // type; before, the enums alone paired `between` with `false` and the route answered 422.
+      const body = at(leyyo, 'paths', '/customers/filter', 'post', 'requestBody');
+      const example = at(body, 'content', 'application/json', 'example') as Record<string, unknown>;
+      assert.deepEqual(
+        [example['where'], example['orderBy']],
+        [
+          [{ name: 'givenName', op: 'starts', values: ['a'] }],
+          [{ name: 'givenName', direction: 'asc' }],
+        ],
+      );
+      assert.equal((await filter(shop.leyyo, example)).status, 200);
+      // Nothing else of the operation names a field of the list: the JSDoc of the contract is not
+      // in it.
       assert.doesNotMatch(
-        JSON.stringify(at(leyyo, 'paths', '/customers/filter')),
+        JSON.stringify(at(leyyo, 'paths', '/customers/filter')).replace(
+          JSON.stringify(example),
+          '',
+        ),
         /givenName"?[,\]]|address\.city/,
       );
       const answers = objectOf(at(leyyo, 'paths', '/customers/filter', 'post', 'responses'));
