@@ -314,10 +314,11 @@ describe('two Address classes Leyyo cannot tell apart', () => {
       assert.match(output, /"code":"leyyo\.core\.fqn\.missing"/);
       assert.match(output, /"code":"leyyo\.core\.contract\.name-clash"/);
       // Since @leyyo/doc-openapi 2.0.36 the body is a `$ref` too, so the clash is met at the
-      // schema name `Address` of the body; before, at the answer, as `Address.Response`.
+      // schema name `Address` of the body; before, at the answer, as `Address.Response`. Since
+      // 2.0.46 it names the route and the member of each (nvl-1025); before, neither.
       assert.ok(
         output.includes(
-          String.raw`"message":"OpenAPI: \"Address\" names two types, Address (a class without an FQN) and Address (a class without an FQN)"`,
+          String.raw`"message":"OpenAPI: \"Address\" names two types, Address (a class without an FQN) (at POST /billing/addresses (BillingController.keep)) and Address (a class without an FQN) (at POST /shipping/addresses (ShippingController.keep))"`,
         ),
         output,
       );

@@ -196,7 +196,7 @@ first, and the log has the warning and, per request, the error (JSON lines, shor
 "message":"Address reaches a contract (an API document, a schema or the wire) without an FQN, so it is named Address there"
 
 "code":"leyyo.core.contract.name-clash"
-"message":"OpenAPI: \"Address\" names two types, Address (a class without an FQN) and Address (a class without an FQN)"
+"message":"OpenAPI: \"Address\" names two types, Address (a class without an FQN) (at POST /billing/addresses (BillingController.keep)) and Address (a class without an FQN) (at POST /shipping/addresses (ShippingController.keep))"
 "hint":"A contract refers to a type by its name, so one name stands for one type; a number added to the second would change with the load order and hide the clash."
 "fix":"Give each class an FQN from the namespace of its own project, so their names differ:\n@Fqn(FQN)\nclass ...\nor rename one of them; a class the framework makes is named after its source (the entity, the base of a mapped type)."
 ```
@@ -381,11 +381,11 @@ and the NestJS module are not counted in any row.
 
 ## Where Leyyo is weaker than expected
 
-- **The OpenAPI clash names neither the routes nor the files.** The message says `"Address"
-names two types, Address (a class without an FQN) and Address (a class without an FQN)`
-  (nvl-t272); the AsyncAPI message of the same clash names both fields (nvl-t273). Before
-  `@leyyo/doc-openapi` 2.0.36 the message named `"Address.Response"`, a schema that is in no
-  source and in no document; since the body is a `$ref`, the clash is met at the name `Address`.
+- **The OpenAPI clash named neither the routes nor the files** up to `@leyyo/doc-openapi` 2.0.45;
+  since 2.0.46 it names the route and the member of each class
+  (`at POST /billing/addresses (BillingController.keep)`), as the AsyncAPI message names the
+  fields (nvl-t272, nvl-t273). It still names no file. Before 2.0.36 the message named
+  `"Address.Response"`, a schema that is in no source and in no document.
 - **The caller of the document gets `Internal error`.** The reason is only in the log of the
   application (nvl-t272).
 - **Two classes with one FQN are not `leyyo.core.contract.name-clash`.** They are refused earlier,
