@@ -175,9 +175,9 @@ zod              ERROR [ExceptionHandler] ZodError: [
 Leyyo            "message":"application start failed" … "error":{"name":"leyyo.core.ConfigLoadError","group":"developer",
                  "message":"Config could not be loaded","params":{"count":3,"hint":"The config is checked as a whole at start; …",
                  "fix":"Correct these keys (environment, .env or the config files); the fix of each says whether it may be left unset:
-                 SHOP_SUPPLIER_URL: Expected leyyo.core.PlainText at $.supplierUrl, got undefined
-                 SHOP_DB_PASSWORD: Expected leyyo.core.PlainText at $.dbPassword, got undefined
-                 SHOP_SUPPLIER_KEY: Expected leyyo.core.PlainText at $.supplierKey, got undefined"}, "items":[ … one ConfigValueError per key ]}
+                 SHOP_SUPPLIER_URL: required, not set (a value of leyyo.core.PlainText)
+                 SHOP_DB_PASSWORD: required, not set (a value of leyyo.core.PlainText)
+                 SHOP_SUPPLIER_KEY: required, not set (a value of leyyo.core.PlainText)"}, "items":[ … one ConfigValueError per key ]}
 ```
 
 The wrong values, the sentence per key:
@@ -200,8 +200,10 @@ The wrong values, the sentence per key:
   (nvl-t448, nvl-t449, nvl-t456).
 - **Joi's sentences are the plainest**: "is required", "must be one of [EUR, TRY]". zod names the
   allowed values too. class-validator gives the names of its constraints, and for a missing key
-  the constraint the key would have failed (`isUrl`, `matches`). Leyyo gives its type and the path
-  of the field; for a missing key it says "got undefined", not that the key is required.
+  the constraint the key would have failed (`isUrl`, `matches`). Leyyo says "required, not set"
+  and the type for a missing key since `@leyyo/core` 2.0.308 (up to 2.0.307 "Expected
+  leyyo.core.PlainText at $.supplierUrl, got undefined"), and its type and the path of the field
+  for a value that does not fit.
 - **Only Leyyo adds what to do**, per key: "Set SHOP_SUPPLIER_URL to a value of
   leyyo.core.PlainText." for a required key (nvl-t446), and "…, or leave it unset for the field's
   default." for a key that has one (nvl-t447). Up to `@leyyo/core` 2.0.159 the sentence offered
@@ -323,8 +325,11 @@ every answer and the files of `shop/` (the namespace, the guard, the server's st
 - **Keys missing or wrong at the start, with Joi, class-validator or zod**: equal. Exit code 1,
   every key of the start named at once, no value printed (nvl-t446 to nvl-t449, nvl-t455,
   nvl-t456).
-- **The sentences**: Joi is ahead. "is required" and "must be one of [EUR, TRY]" say more than
-  "Expected leyyo.core.PlainText at $.supplierUrl, got undefined" (nvl-t446, nvl-t448). Only
+- **The sentences**: Joi is ahead on a wrong value: "must be one of [EUR, TRY]" says more than the
+  type and path Leyyo gives (nvl-t448). For a missing key they are equal since `@leyyo/core`
+  2.0.308 (2026-12-26, nvl-1034): "is required" against "required, not set (a value of
+  leyyo.core.PlainText)", where Leyyo said "Expected leyyo.core.PlainText at $.supplierUrl, got
+  undefined" before (nvl-t446). Only
   Leyyo adds a fix per key; since `@leyyo/core` 2.0.160 it no longer offers a default a required
   key does not have (nvl-t446).
 - **An empty value**: Joi refuses `SHOP_PAGE_SIZE=` at the start; Leyyo takes the default without
@@ -361,8 +366,10 @@ every answer and the files of `shop/` (the namespace, the guard, the server's st
    their defaults", and each item "or leave it unset for the field's default", for required keys
    that have no default. Now the message says "the fix of each says whether it may be left
    unset", and only the item of a key with a default offers it (nvl-t446, nvl-t447).
-4. A missing required key is reported as a type mismatch, "Expected leyyo.core.PlainText at
-   $.supplierUrl, got undefined"; the word "required" or "missing" is not in it (nvl-t446).
+4. Corrected in `@leyyo/core` 2.0.308 (nvl-1034): up to 2.0.307 a missing required key was
+   reported as a type mismatch, "Expected leyyo.core.PlainText at $.supplierUrl, got undefined",
+   without the word "required" or "missing"; now it reads "required, not set (a value of
+   leyyo.core.PlainText)" (nvl-t446).
 5. Two `@Secret` fields of one section are masked two ways in one log line: `"[Redacted]"` for
    the field with a type only, `"***"` for the field that also has a rule (`@Matches`), whichever
    decorator is written first (nvl-t458).

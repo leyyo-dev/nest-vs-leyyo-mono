@@ -21,9 +21,9 @@ import {
 const CONFIG = [get('/probe/config')];
 
 const LEYYO_KEYS = [
-  'SHOP_SUPPLIER_URL: Expected leyyo.core.PlainText at $.supplierUrl, got undefined',
-  'SHOP_DB_PASSWORD: Expected leyyo.core.PlainText at $.dbPassword, got undefined',
-  'SHOP_SUPPLIER_KEY: Expected leyyo.core.PlainText at $.supplierKey, got undefined',
+  'SHOP_SUPPLIER_URL: required, not set (a value of leyyo.core.PlainText)',
+  'SHOP_DB_PASSWORD: required, not set (a value of leyyo.core.PlainText)',
+  'SHOP_SUPPLIER_KEY: required, not set (a value of leyyo.core.PlainText)',
 ];
 const HELD_MEMBER =
   'leyyo.core.Integer is part of number, so number | leyyo.core.Integer is number';
