@@ -375,6 +375,21 @@ only when they are served. With 2.0.41 the start asked for a provider with a sch
   the 412 with no code (nvl-t707, nvl-t717), and with `requireRevision` a 428 for a write that
   names no revision (nvl-t706); TypeORM has no such setting.
 
+## Left as it is, on purpose
+
+Decided 2026-12-26 (nvl-1048, by the session that works the nvl items):
+
+- **Past the repository's tries, a write that names no revision is refused, not written last.**
+  TypeORM's `update` takes every write and the last one wins, whatever it read: under load that
+  is the lost update this topic is about, written without a word. The entity routes try a write
+  again as many times as the repository has tries (5) and answer 409 to the ones that could not
+  land, so the client knows and can send it again (nvl-t716, nvl-t719). More tries would only
+  move the point where the load refuses.
+- **No `ETag` on every answer by default.** Express hashes every JSON body for a tag that no write
+  compares; Leyyo does work per request only for what somebody reads. The entity routes send the revision as a strong `ETag` and answer `If-None-Match`
+  with 304 (nvl-t707); `etag: true` of `@leyyo/server` adds the weak hash for the other GET
+  answers.
+
 ## Findings against Leyyo
 
 1. **Fixed in `@leyyo/entity-http` 2.0.44: an entity `DELETE` with a stale `?revision` is
