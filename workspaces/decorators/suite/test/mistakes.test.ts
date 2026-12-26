@@ -171,7 +171,7 @@ describe('mistakes with the decorators of the team', () => {
 
   // `InvoicePrinter` has no class decorator and is in no module; only its method is decorated.
   test(
-    '[nvl-t174] mistake 2 on a class with no class decorator: both refuse to run: NestJS stops the import with the check written by hand, Leyyo fails the start with leyyo.core.decorator.conflict (at the import up to @leyyo/core 2.0.301), naming the method only',
+    '[nvl-t174] mistake 2 on a class with no class decorator: both refuse to run: NestJS stops the import with the check written by hand, Leyyo fails the start with leyyo.core.decorator.conflict (at the import up to @leyyo/core 2.0.301), naming the class and the method (the method only before @leyyo/core 2.0.315)',
     async () => {
       const [nest, leyyo] = await Promise.all([
         runOf('nest', 'conflict.checked.plain.main'),
@@ -188,11 +188,11 @@ describe('mistakes with the decorators of the team', () => {
       assert.equal(failed?.code, 'leyyo.core.decorator.conflict');
       assert.equal(
         failed.message,
-        '@velo.shop.Export and @velo.shop.Report cannot be used together: monthlyInvoices',
+        '@velo.shop.Export and @velo.shop.Report cannot be used together: InvoicePrinter.monthlyInvoices',
       );
       // No class decorator links the class, so the error is the one held when the second
-      // decorator was applied: the class is named by the file of `where` only.
-      assert.doesNotMatch(leyyo.output, /InvoicePrinter/);
+      // decorator was applied; since @leyyo/core 2.0.315 its class is read from the compiled
+      // file at the static block that runs the decorators (nvl-1021).
       assert.equal(failed.where, 'src/conflict-plain/invoice-printer.ts:9');
     },
     TEST_TIMEOUT_MS,
