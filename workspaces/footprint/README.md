@@ -79,6 +79,12 @@ What the numbers say:
 - **Size:** in all (with the dev tooling) Leyyo is the larger, 164.5 MB against 140.3 MB: its
   template brings ESLint, Vitest 5, tsx and esbuild, NestJS's oxlint and Vitest 4. At runtime
   Leyyo is 7.3 MB against 11.1 MB.
+  Most of that gap was not tooling but `figlet` (21 MB, 330 fonts), which `@leyyo/cli` installed
+  for the README banner of a monorepo. Since `@leyyo/cli` 2.0.181 (`@leyyo/create` 2.0.123,
+  2026-12-26, nvl-1063) the banner's engine and its one font are bundled into the CLI (64 KB) and
+  figlet is no longer installed. Measured by hand that day (`du -sk node_modules` of a fresh
+  `npm create @leyyo velo`, not by this suite): 205 MB on create 2.0.122, 184 MB on 2.0.123;
+  `nest new` 178 MB in the first-endpoint run of the same day.
 - **Memory** at the first answer: 116 MB against 118 MB in this run, 130 MB against 116 MB on
   2026-11-28, 95 MB against 99 MB on 2026-11-27; it moves with what else the machine does, so
   rerun on a quiet machine before quoting it.
