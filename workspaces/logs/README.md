@@ -366,6 +366,20 @@ and nothing that tells the reader that every pod runs the job.
   the same 422 body of the stock service, and the 500 tells the caller nothing on both (nvl-t782);
   no row sends the customer's token to the stock service (nvl-t800).
 
+## Left as it is, on purpose
+
+Decided 2026-12-26 (nvl-1051, by the session that works the nvl items):
+
+- **The application's values and the causes stay one JSON text each** (`ctx.fields`,
+  `ctx.causes`), as `@leyyo/log-ecs` writes every value it has no mapping for. Written as fields,
+  each key of every service's objects and causes would become a field of the shared index: a key
+  that is a number in one service and a text in another fails the lines of the second (a mapping
+  conflict), and the count of fields grows with every service, toward Elasticsearch's limit of
+  1000 fields per index. What a team filters on, it maps once, by name (`to.field` and
+  `to.label` of the schema, typed by `buildTemplate()`), and those fields are keywords like the
+  pino row's. The pino row writes every key as a field and pays that risk in exchange for not
+  writing the mappings.
+
 ## Findings on Leyyo
 
 - Fixed since `@leyyo/app-otel` 2.0.18: `@Remote` over `@leyyo/http-fetch` with `@leyyo/app-otel`
