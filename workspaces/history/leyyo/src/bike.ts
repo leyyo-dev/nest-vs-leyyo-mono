@@ -1,10 +1,10 @@
 import { Field, Pii } from '@leyyo/core';
-import { Entity, Filterable, InHistory, Unique } from '@leyyo/entity';
+import { Entity, Filterable, IgnoreHistory, Unique } from '@leyyo/entity';
 import { FQN } from './namespace.ts';
 
 /**
- * A bike of the shop. `@InHistory` puts the values of a field into the events of its record; the
- * frame number is left without it, so its changes are named without their values.
+ * A bike of the shop. The values of every declared field go into the events of its record;
+ * `@IgnoreHistory` keeps the frame number out, so its changes are named without their values.
  */
 @Entity(FQN.of('Bike'))
 export class Bike {
@@ -12,16 +12,14 @@ export class Bike {
   id!: string;
   @Field('leyyo.core.PlainText')
   @Filterable()
-  @InHistory()
   model!: string;
   @Field('leyyo.core.Integer')
-  @InHistory()
   price!: number;
   @Field('leyyo.core.PlainText')
   @Unique()
+  @IgnoreHistory()
   frameNo!: string;
   @Field('leyyo.core.Email')
   @Pii()
-  @InHistory()
   ownerEmail!: string;
 }

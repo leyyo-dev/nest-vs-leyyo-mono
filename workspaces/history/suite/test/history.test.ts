@@ -376,7 +376,7 @@ describe.skipIf(HOST === undefined)('history', () => {
   );
 
   test(
-    '[nvl-t645] a field without `@InHistory`: Leyyo names the change and keeps neither value, and the created entry leaves the field out; both NestJS rows keep every column',
+    '[nvl-t645] a field with `@IgnoreHistory` (without `@InHistory` up to @leyyo/entity 2.0.152): Leyyo names the change and keeps neither value, and the created entry leaves the field out; both NestJS rows keep every column',
     async () => {
       const ids = await bikePerRow('frame');
       for (const row of ROWS) {
@@ -620,7 +620,7 @@ describe.skipIf(HOST === undefined)('history', () => {
   );
 
   test(
-    '[nvl-t654] the bike as it was between its two changes: no row has a read for it; the entries of both NestJS rows hold the whole row, those of Leyyo the `@InHistory` fields only',
+    '[nvl-t654] the bike as it was between its two changes: no row has a read for it; the entries of both NestJS rows hold the whole row, those of Leyyo every field but the one with `@IgnoreHistory`',
     async () => {
       const ids = await bikePerRow('past');
       for (const row of ROWS) {

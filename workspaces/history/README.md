@@ -39,12 +39,12 @@ with no name is the outbox `main`, as the README of `@leyyo/entity` now says.
 
 ## The rows
 
-| Row                | Application                                        | What it is                                                                                                                                                                                                                                      |
-| ------------------ | -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| NestJS, documented | `nest/dist/main.js`                                | `@nestjs/typeorm` with `@CreateDateColumn`, `@UpdateDateColumn`, `@VersionColumn`. The navigation of docs.nestjs.com has no page on a history or an audit log; there is no such feature to switch on                                            |
-| NestJS, subscriber | `nest/dist/subscriber.main.js`                     | a hand-written TypeORM subscriber (`afterInsert`, `afterUpdate`, `afterRemove`) that writes a row of `nest_bike_history` with the manager of the event; the user comes from `nestjs-cls`                                                        |
-| NestJS, package    | `nest/dist/audit.main.js`, `audit-patched.main.js` | the community package `@nest-toolbox/typeorm-audit-log` 1.8.3 (published 2026-11-15, peers NestJS 12, TypeORM 1.1): `@Auditable()`, `@AuditMask()`, `AuditLogService.findByEntity`                                                              |
-| Leyyo              | `leyyo/dist/main.js`                               | `@leyyo/entity` on `@leyyo/record-postgres`: system fields on every record, `@InHistory` and `@Pii` on fields, record events in the transactional outbox. A hand-written outbox handler keeps them as rows, and a hand-written route reads them |
+| Row                | Application                                        | What it is                                                                                                                                                                                                                                                                         |
+| ------------------ | -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| NestJS, documented | `nest/dist/main.js`                                | `@nestjs/typeorm` with `@CreateDateColumn`, `@UpdateDateColumn`, `@VersionColumn`. The navigation of docs.nestjs.com has no page on a history or an audit log; there is no such feature to switch on                                                                               |
+| NestJS, subscriber | `nest/dist/subscriber.main.js`                     | a hand-written TypeORM subscriber (`afterInsert`, `afterUpdate`, `afterRemove`) that writes a row of `nest_bike_history` with the manager of the event; the user comes from `nestjs-cls`                                                                                           |
+| NestJS, package    | `nest/dist/audit.main.js`, `audit-patched.main.js` | the community package `@nest-toolbox/typeorm-audit-log` 1.8.3 (published 2026-11-15, peers NestJS 12, TypeORM 1.1): `@Auditable()`, `@AuditMask()`, `AuditLogService.findByEntity`                                                                                                 |
+| Leyyo              | `leyyo/dist/main.js`                               | `@leyyo/entity` on `@leyyo/record-postgres`: system fields on every record, every field in the history unless `@IgnoreHistory`, `@Pii` on fields, record events in the transactional outbox. A hand-written outbox handler keeps them as rows, and a hand-written route reads them |
 
 What Leyyo does not have here, said plainly: the store and the reader of the history.
 `@leyyo/history-service` of history-mono is an application (private, 0.1.19, not on the registry)
@@ -79,7 +79,7 @@ events only for an attached reader.
 | A delete by id                           | –                                            | `repository.delete(id)`: no entry                                   | no entry                                                                                                                        | `record-removed` with the user                                                                                                                          | nvl-t651           |
 | A statement of the service's own         | –                                            | no entry; `version` stays 1                                         | no entry                                                                                                                        | no entry; `_revision` and `updatedBy` stay; the next entry says `price: 1 → 900`, a value the history did not see                                       | nvl-t652           |
 | The owner's email in the history         | –                                            | in clear, in the change and in the snapshot                         | masked in `oldValues`/`newValues` (`ada@***mple`), in clear in `diff`                                                           | a protected payload (`isProtected: true`), no clear value in the entry, the table or the outbox                                                         | nvl-t653           |
-| The bike as it was at a past time        | –                                            | no read for it; each entry holds the whole row of its time          | no read for it; `newValues` holds the whole row                                                                                 | no read for it; the entries hold the `@InHistory` fields only (`model`, `price`, `ownerEmail`)                                                          | nvl-t654           |
+| The bike as it was at a past time        | –                                            | no read for it; each entry holds the whole row of its time          | no read for it; `newValues` holds the whole row                                                                                 | no read for it; the entries hold every field but `frameNo` (`@IgnoreHistory`): `model`, `price`, `ownerEmail`                                           | nvl-t654           |
 | When the entry is there                  | –                                            | in the transaction of the change; the next read has it              | on a connection of its own, after the write                                                                                     | the event in the transaction of the change; the entry when the relay passes (within its interval)                                                       | nvl-t655, nvl-t647 |
 | A change that changes nothing            | –                                            | no write, no entry, `version` stays                                 | no entry                                                                                                                        | no write, no event, no entry; `_revision` and `updatedBy` stay (since `@leyyo/entity` 2.0.72)                                                           | nvl-t659           |
 
@@ -113,7 +113,7 @@ That is the same on every row: nobody's history sees SQL it did not run.
 
 ## Secrets and personal data
 
-`ownerEmail` is `@Pii` and `@InHistory` on Leyyo. The entity store keeps it as a protected value,
+`ownerEmail` is `@Pii` on Leyyo, and in the history as every field without `@IgnoreHistory`. The entity store keeps it as a protected value,
 and the event carries that payload, `{ isProtected: true, before: '<protected>', after:
 '<protected>' }`: no clear address is in the entry, in the table of the handler or in the outbox
 (nvl-t653). It takes `@leyyo/protect` with a key ring (`PROTECT_MASTER_KEYS`, one line of
@@ -152,12 +152,12 @@ and patched it files the delete under `unknown`.
 Lines without blanks and comments. The shop every NestJS row shares (`nest/src/shop/`) is 12
 files and 259 lines; the Leyyo application is 13 files and 323 lines in all (321 before the reader of 2026-12-24).
 
-| Row                | What a team writes for the history                                                                                                                                                                                      | Files | Lines |
-| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- | ----- |
-| NestJS, documented | three decorated columns on the entity                                                                                                                                                                                   | 0     | 6     |
-| NestJS, subscriber | the history entity (24), the subscriber (72), the CLS store type (5), a guard that fills it (23), the route (15), `ClsModule` and the providers in the module (10 more than the documented module)                      | 5     | 149   |
-| NestJS, package    | `@Auditable()` and `@AuditMask()` on the entity (3), a guard that sets the user (15), the route (10), the module set-up (19 more than the documented module), the token module the build needs (8)                      | 3     | 55    |
-| Leyyo              | `@InHistory` on three fields and `@Pii` on one (4), `entityContext.use`, the key ring, the reader and the outbox in `main.ts` (7), the outbox handler (36), the route (31), and the table `histories` (12 lines of SQL) | 2     | 90    |
+| Row                | What a team writes for the history                                                                                                                                                                                       | Files | Lines |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----- | ----- |
+| NestJS, documented | three decorated columns on the entity                                                                                                                                                                                    | 0     | 6     |
+| NestJS, subscriber | the history entity (24), the subscriber (72), the CLS store type (5), a guard that fills it (23), the route (15), `ClsModule` and the providers in the module (10 more than the documented module)                       | 5     | 149   |
+| NestJS, package    | `@Auditable()` and `@AuditMask()` on the entity (3), a guard that sets the user (15), the route (10), the module set-up (19 more than the documented module), the token module the build needs (8)                       | 3     | 55    |
+| Leyyo              | `@IgnoreHistory` on one field and `@Pii` on one (2), `entityContext.use`, the key ring, the reader and the outbox in `main.ts` (7), the outbox handler (36), the route (31), and the table `histories` (12 lines of SQL) | 2     | 88    |
 
 The package row of this repository has more files than that (`audited-bike.entity.ts`,
 `audited-bikes.service.ts`, two modules): the audited entity is a copy, so that the other rows run
@@ -172,8 +172,9 @@ without the package.
 - **Two writes in one transaction, and a write for many records.** `manager.transaction` and
   `repository.update(criteria)` exist; `Repo` of `@leyyo/entity` has neither (nvl-t647, nvl-t649).
 - **The whole row in every entry.** Both NestJS rows keep every column, so the bike of a past time
-  can be read from one entry (nvl-t654). Leyyo keeps the values of `@InHistory` fields only; a
-  field without it is named and its values are gone (nvl-t645).
+  can be read from one entry (nvl-t654). Leyyo keeps the values of every declared field but those with `@IgnoreHistory`; such a
+  field is named and its values are gone (nvl-t645). Up to `@leyyo/entity` 2.0.152 a field had to
+  be marked `@InHistory` to be kept.
 - **A package with the store and the reader.** After the patch the community package brings the
   table, the query service and the masking decorator in 55 lines of the team's own; Leyyo has no
   package for the store or the reader on PostgreSQL alone.
@@ -222,7 +223,8 @@ it a relation?` for `ProtectionKey.masterId`, a field of the package; no run of 
    1, `updatedBy` and `updatedAt` of its creation) with no event and no entry. With 2.0.63 it
    raised `_revision` to 2, set `updatedBy` and wrote a `record-updated` event with `fields: []`.
 5. **No transaction over two writes, no write for many records** on `Repo` (nvl-t647, nvl-t649).
-6. **A field without `@InHistory` is named and not kept** (nvl-t645): `fields: ['frameNo']`, no
+6. **A field with `@IgnoreHistory` is named and not kept** (nvl-t645; a field without `@InHistory`
+   up to `@leyyo/entity` 2.0.152): `fields: ['frameNo']`, no
    values, and the created entry holds no frame number, so the history alone cannot say what it
    was.
 7. **`container.get`, not `registry.get` or `inject()`**, hands a handler to
@@ -237,7 +239,7 @@ while the container creates an instance` (seen while building).
 - The text of the TypeORM chapter of docs.nestjs.com could not be read from this machine (the
   page renders in the browser); that the documentation has no history feature rests on its
   navigation, which was read, and on the installed packages.
-- `@Pii` with `@InHistory` without a key ring configured.
+- A `@Pii` field in the history without a key ring configured.
 - The package's `timestamp` column has no time zone and read three hours off on this UTC+3
   machine; seen, not asserted.
 - The relay after a crash between the write and the handler, and two relays at a time; the handler
