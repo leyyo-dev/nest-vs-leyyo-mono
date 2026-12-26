@@ -248,12 +248,13 @@ Months later the profile gets store credit, which an admin may change. The devel
 `creditCents` to the update DTO and forgets the one more step the variant needs. The customer
 sends `{ "creditCents": 5000 }`.
 
-| Variant                                               | Side   | The forgotten step                                     | Customer gets the credit? | Answer                                  | Anything in the log? | Test     |
-| ----------------------------------------------------- | ------ | ------------------------------------------------------ | ------------------------- | --------------------------------------- | -------------------- | -------- |
-| A check in the handler                                | NestJS | the `if` is not extended                               | yes, under every pipe     | 200, `creditCents: 5000`                | no                   | nvl-t214 |
-| A second DTO                                          | NestJS | the field went into the profile DTO, not the admin one | yes, under every pipe     | 200, `creditCents: 5000`                | no                   | nvl-t214 |
-| CASL                                                  | NestJS | the ability is not touched                             | **no**, under every pipe  | 403 `Not allowed to change creditCents` | no                   | nvl-t215 |
-| Field rule (the handler still calls `authorizeWrite`) | Leyyo  | the field has no `@CanUpdate`                          | yes                       | 200, `creditCents: 5000`                | no                   | nvl-t214 |
+| Variant                                               | Side   | The forgotten step                                     | Customer gets the credit? | Answer                                  | Anything in the log? | Test      |
+| ----------------------------------------------------- | ------ | ------------------------------------------------------ | ------------------------- | --------------------------------------- | -------------------- | --------- |
+| A check in the handler                                | NestJS | the `if` is not extended                               | yes, under every pipe     | 200, `creditCents: 5000`                | no                   | nvl-t214  |
+| A second DTO                                          | NestJS | the field went into the profile DTO, not the admin one | yes, under every pipe     | 200, `creditCents: 5000`                | no                   | nvl-t214  |
+| CASL                                                  | NestJS | the ability is not touched                             | **no**, under every pipe  | 403 `Not allowed to change creditCents` | no                   | nvl-t215  |
+| Field rule (the handler still calls `authorizeWrite`) | Leyyo  | the field has no `@CanUpdate`                          | yes                       | 200, `creditCents: 5000`                | no                   | nvl-t214  |
+| Field rule, the class denies fields without a rule    | Leyyo  | the field has no `@CanUpdate`                          | **no**                    | 403 `Not allowed to change creditCents` | no                   | nvl-t1137 |
 
 The field is two lines of code on every side (a decorator line and the field on NestJS's one line
 plus its import; `@Field` and the field on Leyyo). An admin's `{ "creditCents": 7000 }` is
@@ -265,6 +266,13 @@ written in every row.
   JSDoc of the field rules says so), so the new field is writable by everyone who reaches the
   handler, and neither the start nor the request logs a word (nvl-t214). The rule that was written
   still holds: `role` stays 403 in the same process (nvl-t214).
+- **Unless the class denies** (`@FieldAccess({ default: 'deny' })` on the DTO, or
+  `SECURITY_FIELD_ACCESS_DEFAULT=deny` for the application; `@leyyo/security` 2.0.52, the path id
+  open since 2.0.60): then `name` and `email` carry the `@CanUpdate` that the CASL ability lists,
+  and the forgotten `creditCents` is refused, 403, nothing written (nvl-t1137). Unlike CASL's
+  `manage all`, the admin is refused too until a rule names the field; the id comes from the path,
+  and an `id` in the body changes nothing. Open stays the default: deny would refuse every field
+  of every DTO that has no rules at all.
 - The handler check and the second DTO fail open as well, and no pipe option changes that: the
   field is in the DTO, so it is whitelisted (nvl-t214).
 
@@ -523,9 +531,10 @@ request (+18% in time, +26% in CPU) and takes ten times the bytes for it; its pe
 ## Where NestJS is ahead or equal
 
 - **The naive handler**: equal. The customer becomes admin on both (nvl-t206).
-- **CASL when a field is added later**: NestJS with CASL is ahead of Leyyo. The ability lists what
-  a customer may update, so `creditCents` is refused until somebody allows it; Leyyo's field rules
-  leave a field without a rule open (nvl-t215, nvl-t214).
+- **CASL when a field is added later**: equal when the Leyyo class denies its fields without a
+  rule (`@FieldAccess({ default: 'deny' })`, nvl-t1137, since 2026-12-26): both refuse
+  `creditCents` until somebody allows it, Leyyo for the admin too. On the default, NestJS with
+  CASL is ahead: Leyyo's field rules leave a field without a rule open (nvl-t215, nvl-t214).
 - **The handler check and the second DTO when a field is added later**: equal to Leyyo. All three
   let the customer write the new field and say nothing (nvl-t214).
 - **A protected field sent with the value it has**: equal. The handler check, CASL and Leyyo's
@@ -550,7 +559,8 @@ request (+18% in time, +26% in CPU) and takes ten times the bytes for it; its pe
   no documented option lets it pass (nvl-t209, nvl-t210). Up to 2.0.31 the variant with
   `authorizeWrite` answered it 200. (Up to 2.0.31 the rule alone protected nothing in a
   hand-written handler and nothing warned about it; that is fixed, nvl-t209.)
-- A field added without a rule is open, silently (nvl-t214).
+- A field added without a rule is open, silently, unless the class or the application denies the
+  fields without one (nvl-t214, nvl-t1137).
 - Fixed on `@leyyo/core` 2.0.195: a typed field took one level less than a free object (63 parts
   one inside the other passed and the 64th was refused for a field it did not send, `Expected
 leyyo.core.PlainText | undefined at ….name, got undefined (deeper than 64 levels)`). Now both

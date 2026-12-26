@@ -2648,10 +2648,12 @@ the Scoreboard has a row per criterion.
   environment keys in one start, and neither gathers mistakes of different kinds (nvl-t123,
   nvl-t124).
 
-- **Hostile input, a field added later**: NestJS with CASL is ahead. Its ability lists what a
-  customer may update, so a new `creditCents` is refused until somebody allows it; a Leyyo field
-  without a rule is open, and so is the field under NestJS's handler check and second DTO
-  (nvl-t214, nvl-t215).
+- **Hostile input, a field added later**: NestJS with CASL is ahead on Leyyo's default. Its
+  ability lists what a customer may update, so a new `creditCents` is refused until somebody
+  allows it; a Leyyo field without a rule is open, and so is the field under NestJS's handler
+  check and second DTO (nvl-t214, nvl-t215). A Leyyo class that denies its fields without a rule
+  (`@FieldAccess({ default: 'deny' })`) refuses it too, the admin included (nvl-t1137, since
+  2026-12-26).
 - **Hostile input, the body limit** (nvl-63): equal in behaviour, exact to the byte on both
   (nvl-t216); NestJS's default (100 KB) is ten times tighter than Leyyo's (1 MiB), so the array
   is stopped by both in about 3 ms (nvl-t218) and **100,000 keys only by NestJS**: 413 in 2.0 ms

@@ -386,4 +386,39 @@ describe('creditCents joins the profile later and a step is forgotten', () => {
     },
     TEST_TIMEOUT_MS,
   );
+
+  test(
+    '[nvl-t1137] Leyyo with `@FieldAccess({ default: deny })` on the DTO (since @leyyo/security 2.0.60, nvl-1017): the forgotten creditCents is refused for the customer and the admin alike, where CASL lets the admin set it; name changes through its rule; the path id stays open and an id in the body is not the record changed',
+    async () => {
+      const run = await runOf('leyyo', 'authorize-write.credit-deny.main', [
+        patch('customer', { creditCents: 5000 }),
+        patch('admin', { creditCents: 7000 }),
+        patch('customer', { name: 'Ada R.' }),
+        patch('customer', { id: 'c-2', name: 'Eve' }),
+      ]);
+      const refused = {
+        name: 'leyyo.security.FieldAccessDeniedError',
+        message: 'Not allowed to change creditCents',
+        params: { fields: ['creditCents'] },
+        status: 403,
+      };
+      for (const reply of run.replies.slice(0, 2)) {
+        const { time, correlation, ...body } = reply.body as Record<string, unknown>;
+        assert.equal(reply.status, 403);
+        assert.deepEqual(body, refused);
+        assert.equal(typeof time, 'number');
+        assert.equal(typeof correlation, 'string');
+      }
+      assert.deepEqual(run.replies[2], {
+        status: 200,
+        body: { ...ADA, name: 'Ada R.', creditCents: 0 },
+      });
+      // The id of the path is the record changed; the one in the body is not read.
+      assert.deepEqual(run.replies[3], {
+        status: 200,
+        body: { ...ADA, name: 'Eve', creditCents: 0 },
+      });
+    },
+    TEST_TIMEOUT_MS,
+  );
 });
