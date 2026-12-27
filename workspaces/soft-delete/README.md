@@ -363,3 +363,15 @@ security provider and its import, which the row no longer needs to start (nvl-t6
   as key documents instead of a partial index; only PostgreSQL was run.
 - **The root `npm run check` and `npx knip` of the whole repository**: other topics were being
   written in the same checkout.
+
+## Left as it is, on purpose
+
+- **No trash, no restore, no list of the deleted records out of the box.** Since `@leyyo/entity`
+  2.0.136 the framework hides a deleted record and purges it after 5 minutes; a product that keeps
+  deleted records attaches the trash, the restore and its list through the entity hooks, as it
+  attaches a history. TypeORM's `withDeleted` and `restore`, and `@dataui/crud`'s recover route,
+  serve them in the framework.
+- **A permanent delete of a referenced record is not refused, and the columns are not typed.** The
+  entity store keeps a JSON document per record, without a foreign key: the trade-off of
+  `document-entities`. `onDelete` of a relation (`keep`, `mark`, `cascade`) says what happens to a
+  reference, and SQL by hand reads `value->>'sku'`.
