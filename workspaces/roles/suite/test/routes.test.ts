@@ -287,7 +287,7 @@ describe('roles: a route by role', () => {
   );
 
   test(
-    '[nvl-t411] a typo in a role name: @HasRole("admn") of Leyyo starts without a word and refuses everyone, the admin too (403); the Role enum of the NestJS chapter does not compile (TS2551), and neither does a constant of the team on Leyyo',
+    '[nvl-t411] a typo in a role name: @HasRole("admn") of Leyyo without declared names starts without a word and refuses everyone, the admin too (403); the Role enum of the NestJS chapter does not compile (TS2551), and neither does a constant of the team on Leyyo, nor @HasRole("admn") where the application declares its names (SecurityNames, TS2345, since @leyyo/security 2.0.61)',
     async () => {
       assert.deepEqual(
         await statuses(leyyo, '/refunds', [tokens.admin, tokens.mechanic]),
@@ -295,14 +295,20 @@ describe('roles: a route by role', () => {
       );
       assert.doesNotMatch(leyyo.output, /admn|refunds/);
 
-      const [onNest, onLeyyo] = await Promise.all([
+      const [onNest, onLeyyo, onNames] = await Promise.all([
         compile('nest', 'role-typo'),
         compile('leyyo', 'role-typo'),
+        compile('leyyo', 'role-typo-names'),
       ]);
       assert.notEqual(onNest.code, 0);
       assert.match(onNest.output, /Property 'Admn' does not exist on type 'typeof Role'/);
       assert.notEqual(onLeyyo.code, 0);
       assert.match(onLeyyo.output, /Property 'Admn' does not exist on type/);
+      assert.notEqual(onNames.code, 0);
+      assert.match(
+        onNames.output,
+        /TS2345: Argument of type '"admn"' is not assignable to parameter of type '"admin" \| "mechanic" \| "customer"'/,
+      );
     },
     TEST_TIMEOUT_MS,
   );

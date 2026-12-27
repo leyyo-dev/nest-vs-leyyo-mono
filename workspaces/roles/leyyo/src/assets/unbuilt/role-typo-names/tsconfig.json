@@ -1,0 +1,10 @@
+// A typo in a role name where the application declares its names (`SecurityNames`) does not
+// compile, so the files are kept out of the application's sources; the suite compiles them here.
+{
+  "extends": "../../../../tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true
+  },
+  "include": ["."],
+  "exclude": []
+}
