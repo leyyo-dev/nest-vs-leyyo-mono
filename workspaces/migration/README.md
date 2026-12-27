@@ -199,6 +199,18 @@ leyyo, nest, suite, ...`. Up to `@leyyo/cli` 2.0.166 its fix read `Name one with
 5. **A schema that is ahead is warned about only when the migrations run in that process**
    (nvl-t675): a pod of the older image started without `SQL_MIGRATE_ON_START` says nothing.
 
+## Left as it is, on purpose
+
+- **Forward only, no `down`.** `@leyyo/sql-migrate` follows Flyway's model, as its README says:
+  each step runs once and a mistake is fixed with a new step. A `down` does not bring back the
+  data of a dropped column either (nvl-t671: `color` comes back as `null`s), and the step that
+  fixes forward is the one the team reviews and runs in every environment.
+- **No generator and no drift check.** The steps are SQL against `@leyyo/sql`, which has no model
+  of the tables, so there is nothing to diff the database with; an ORM is another package. The
+  pending steps are listed by `leyyo migrate --dry-run`, as `migration:show` lists them
+  (nvl-t1145), and a generated TypeORM file has to be read and corrected anyway (nvl-t663,
+  nvl-t664).
+
 ## Not measured
 
 - Prisma Migrate, the community row: `prisma migrate diff` ended with `Error in Schema engine:`
