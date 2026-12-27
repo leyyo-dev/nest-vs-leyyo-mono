@@ -835,6 +835,16 @@ to 16:33 at a load average of 1.64 at the start (darwin arm64, Node.js 24.22.1; 
 | Units, areas                   | RSS after a day                        | 164 MB (161–171)    | 152 MB (148–165)                         | equal (was 166 against 150)                      |
 | A worker per heavy call, areas | RSS after a week                       | 249 MB (231–259)    | 241 and 227 MB (222–246, 224–244)        | equal (was 258 against 240 and 242)              |
 
+The twenty first calls of the eager row start right after the first 200 of `/ping`. NestJS made its
+providers before it listened; Leyyo listens first and then makes what each route's first call
+needs, one route per turn of the event loop (`SERVER_SHOULD_WARM_UP`, on in production), so the
+calls run beside that warm-up. On Kubernetes the startup probe of `@leyyo/app-infra` answers 503
+until it is done, and no call competes with it. A probe the same day (a scratch client, the eager
+rows only, 20 fresh processes each, a load average of 2.4 to 3.7, so upper bounds), the sum of the
+twenty first calls 1 s after the first 200: 49 ms (46–148) on the defaults, 96 ms (71–105) with
+`SERVER_SHOULD_WARM_UP=false`; NestJS 37 to 59 ms in the same probe. So most of the 66 ms is the
+warm-up still running, and the rest is about half a millisecond a call.
+
 Leyyo stays ahead where it was: the first 200 of `/ping` (356 against 421 ms eager, 157 against
 204 and 207 ms with workers), the modules at start (1,952 against 2,582 eager, 665 against 1,343
 on units after an hour) and the RSS of the eager row after a week (213 against 229 MB).
