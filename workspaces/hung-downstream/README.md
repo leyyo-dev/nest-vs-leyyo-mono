@@ -482,6 +482,20 @@ comparison, and the official rows above are the ones that score.
    caller waited one time limit for a 503. The calls that come while it is open are 503 at once,
    as before.
 
+## Left as it is, on purpose
+
+- **The config is a class of typed keys.** `WarehouseConfig` takes 13 lines against the 6 of
+  `warehouseOptions`; each key has a type, so `WAREHOUSE_TIMEOUT_MS=2s` stops the start with the
+  key's name, where `Number('2s')` gives `NaN` and the NestJS application starts with it. The
+  four doc comments are the text of the keys in the config reference.
+- **The server and the client are attached, not imported by the framework.** `ShopAppSetup` and
+  `HttpClientSetup` take 18 lines: Leyyo chooses no HTTP server and no `fetch` for the
+  application, so the same code runs on `node:http`, axios (`axios.main.ts`) or another provider;
+  NestJS has Express and its `HttpService` built in.
+- **A call refused by an open circuit writes one `warn` line**, its error's name and reason
+  without a stack (nvl-t908): an open circuit is something the team looks at, and a refused call
+  that leaves no trace hides it.
+
 ## Not measured
 
 - **`@RemoteService` and `@Remote`** of `@leyyo/util-remote`: the README says they take the same
