@@ -74,7 +74,11 @@ function must(cwd, command, commandArgs) {
   return result;
 }
 
-const bin = (name) => path.join(BIN, name);
+/** A tool of the root, else of a side's own install, where npm put a version the root doesn't share. */
+const bin = (name) =>
+  [BIN, ...['leyyo', 'nest'].map((side) => path.join(__dirname, '..', side, 'node_modules/.bin'))]
+    .map((folder) => path.join(folder, name))
+    .find((file) => fs.existsSync(file)) ?? path.join(BIN, name);
 const rm = (...parts) => fs.rmSync(path.join(...parts), { recursive: true, force: true });
 
 /** Changes one string of one service, back and forth: the one changed file of a rebuild. */
@@ -460,8 +464,11 @@ function genTable(results, out) {
 
 function version(name, from = ROOT) {
   // Read from the folder: not every package exports its package.json.
-  const file = path.join(from, 'node_modules', name, 'package.json');
-  return fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')).version : 'not found';
+  // The root first, then a side's own install (like `bin`).
+  const file = [from, path.join(__dirname, '../leyyo'), path.join(__dirname, '../nest')]
+    .map((folder) => path.join(folder, 'node_modules', name, 'package.json'))
+    .find((candidate) => fs.existsSync(candidate));
+  return file === undefined ? 'not found' : JSON.parse(fs.readFileSync(file, 'utf8')).version;
 }
 
 function measure(areas) {
