@@ -396,6 +396,20 @@ NewBikeDto have @Field` with the file and line (run by hand on this sample, whos
 - Dropped fields are logged with their DTO (nvl-t344, nvl-t361); NestJS drops them without a
   word.
 
+## Left as it is, on purpose
+
+- **A generated route answers 500 until it is written.** The stub says `<Controller>.<method> is
+not written yet` under `DEPLOY_ENV=development` and is closed otherwise; a stub that answered
+  200 with an empty body would reach a client unfinished (nvl-38).
+- **A stale client gets a 502, not a wrong value.** After the rename the desk's answer from the
+  shop no longer fits the contract it was built with, so the call fails and the log names the
+  field (`$.price`); NestJS goes on with `NaN EUR` and an update that changes nothing. A count
+  that needs no price fails too: the whole answer is checked, not only the fields read (nvl-40).
+- **A body field without a decorator is a warning of `leyyo gen`, not a build error.** A class may
+  hold a public member that is not part of its input or answer; `leyyo gen` names the field
+  (`NewBikeDto.color has no field decorator`), and at run the answer that needs it fails with the
+  field's path where NestJS stores and answers without it (nvl-t351).
+
 ## Not measured
 
 - **Migration.** The bikes are kept in memory; the "stored bikes" row is the two bikes of the
