@@ -860,6 +860,17 @@ Leyyo stays ahead where it was: the first 200 of `/ping` (356 against 421 ms eag
 204 and 207 ms with workers), the modules at start (1,952 against 2,582 eager, 665 against 1,343
 on units after an hour) and the RSS of the eager row after a week (213 against 229 MB).
 
+## Left as it is, on purpose
+
+- **A job's first run builds what it uses.** Leyyo makes a singleton at its first use; NestJS
+  makes every provider at bootstrap. In the row whose job imports its service, the first payouts
+  run builds the service and its Stripe client, 1.7 to 1.8 ms that NestJS paid at start (0.0 ms);
+  that start is 282 against 328 ms. In the lazy rows each first run is 1.5 to 3 ms longer
+  (reminders 15.0 against 12.4 ms, payouts 26.3 against 24.6), and the start is 145 against 199 ms.
+  The four first runs add up to about 7 ms, once per process; the start saves about 50 ms on every
+  start. An HTTP route is made by the warm-up after `listen` (server-537); a job has no request
+  waiting on it, so it is not warmed.
+
 ## Not measured
 
 - **Real time.** The clock is compressed: no real time passes between the simulated minutes, so
