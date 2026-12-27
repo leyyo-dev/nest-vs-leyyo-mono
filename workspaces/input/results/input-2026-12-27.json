@@ -1,0 +1,724 @@
+{
+  "date": "2026-12-27T12:10:41.070Z",
+  "node": "v24.22.1",
+  "platform": "darwin arm64",
+  "cpu": "Apple M3 Max",
+  "repeats": 5,
+  "method": "a fresh process per sample; two normal orders, then the hostile body once; time at the client; CPU from process.cpuUsage() and peak RSS from process.resourceUsage().maxRSS of GET /test/usage before and after; maxPingMs is the slowest GET /test/ping sent while the hostile request was open",
+  "cells": [
+    {
+      "body": "keys",
+      "bodyBytes": 852035,
+      "framework": "leyyo",
+      "setup": "defaults",
+      "samples": [
+        {
+          "status": 422,
+          "body": "{\"name\":\"leyyo.core.ValidationError\",\"message\":\"Input is not valid\",\"params\":{\"type\":\"velo.shop.NewOrder\"},\"items\":[{\"name\":\"leyyo.core.TypeMismatchError\",\"message\":\"Expected velo.shop.NewOrder at $, got object (more than 1000 keys)\",\"params\":{\"path\":\"$\",\"expected\":\"velo.shop.NewOrder\",\"actual\":\"object\",\"reason\":\"more than 1000 keys\"}}],\"status\":422,\"time\":1798373370151,\"correlation\":\"91ae7c8c-7f54-4643-9164-c8b5467f19ed\"}",
+          "answerBytes": 426,
+          "ms": 6.3,
+          "maxPingMs": 3.3,
+          "cpuMs": 13.8,
+          "peakRssMb": 113.9,
+          "rssBeforeMb": 110.4,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.2,
+          "errors": []
+        },
+        {
+          "status": 422,
+          "body": "{\"name\":\"leyyo.core.ValidationError\",\"message\":\"Input is not valid\",\"params\":{\"type\":\"velo.shop.NewOrder\"},\"items\":[{\"name\":\"leyyo.core.TypeMismatchError\",\"message\":\"Expected velo.shop.NewOrder at $, got object (more than 1000 keys)\",\"params\":{\"path\":\"$\",\"expected\":\"velo.shop.NewOrder\",\"actual\":\"object\",\"reason\":\"more than 1000 keys\"}}],\"status\":422,\"time\":1798373370386,\"correlation\":\"16e90538-da34-4027-98da-f4ce7d14d693\"}",
+          "answerBytes": 426,
+          "ms": 5.4,
+          "maxPingMs": 2.6,
+          "cpuMs": 12.5,
+          "peakRssMb": 113.9,
+          "rssBeforeMb": 111.1,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.2,
+          "errors": []
+        },
+        {
+          "status": 422,
+          "body": "{\"name\":\"leyyo.core.ValidationError\",\"message\":\"Input is not valid\",\"params\":{\"type\":\"velo.shop.NewOrder\"},\"items\":[{\"name\":\"leyyo.core.TypeMismatchError\",\"message\":\"Expected velo.shop.NewOrder at $, got object (more than 1000 keys)\",\"params\":{\"path\":\"$\",\"expected\":\"velo.shop.NewOrder\",\"actual\":\"object\",\"reason\":\"more than 1000 keys\"}}],\"status\":422,\"time\":1798373370620,\"correlation\":\"2090d131-d89a-4360-a3aa-a9a1307d2ed8\"}",
+          "answerBytes": 426,
+          "ms": 5,
+          "maxPingMs": 2.6,
+          "cpuMs": 11.6,
+          "peakRssMb": 112.4,
+          "rssBeforeMb": 109.6,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 0.9,
+          "errors": []
+        },
+        {
+          "status": 422,
+          "body": "{\"name\":\"leyyo.core.ValidationError\",\"message\":\"Input is not valid\",\"params\":{\"type\":\"velo.shop.NewOrder\"},\"items\":[{\"name\":\"leyyo.core.TypeMismatchError\",\"message\":\"Expected velo.shop.NewOrder at $, got object (more than 1000 keys)\",\"params\":{\"path\":\"$\",\"expected\":\"velo.shop.NewOrder\",\"actual\":\"object\",\"reason\":\"more than 1000 keys\"}}],\"status\":422,\"time\":1798373370853,\"correlation\":\"f95bf2bf-d835-48c4-bc66-a57e7588355d\"}",
+          "answerBytes": 426,
+          "ms": 4.9,
+          "maxPingMs": 2.2,
+          "cpuMs": 11.9,
+          "peakRssMb": 111,
+          "rssBeforeMb": 108.5,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.1,
+          "errors": []
+        },
+        {
+          "status": 422,
+          "body": "{\"name\":\"leyyo.core.ValidationError\",\"message\":\"Input is not valid\",\"params\":{\"type\":\"velo.shop.NewOrder\"},\"items\":[{\"name\":\"leyyo.core.TypeMismatchError\",\"message\":\"Expected velo.shop.NewOrder at $, got object (more than 1000 keys)\",\"params\":{\"path\":\"$\",\"expected\":\"velo.shop.NewOrder\",\"actual\":\"object\",\"reason\":\"more than 1000 keys\"}}],\"status\":422,\"time\":1798373371086,\"correlation\":\"e5475aa7-6878-4e47-85d6-45ba9e5ee0e7\"}",
+          "answerBytes": 426,
+          "ms": 5.1,
+          "maxPingMs": 2.4,
+          "cpuMs": 11.9,
+          "peakRssMb": 112.3,
+          "rssBeforeMb": 109.1,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.1,
+          "errors": []
+        }
+      ],
+      "ms": {
+        "median": 5.1,
+        "min": 4.9,
+        "max": 6.3
+      },
+      "maxPingMs": {
+        "median": 2.6,
+        "min": 2.2,
+        "max": 3.3
+      },
+      "cpuMs": {
+        "median": 11.9,
+        "min": 11.6,
+        "max": 13.8
+      },
+      "peakRssMb": {
+        "median": 112.4,
+        "min": 111,
+        "max": 113.9
+      },
+      "statuses": [
+        422
+      ],
+      "survives": true
+    },
+    {
+      "body": "keys",
+      "bodyBytes": 852035,
+      "framework": "leyyo",
+      "setup": "body limit 10 MiB",
+      "samples": [
+        {
+          "status": 422,
+          "body": "{\"name\":\"leyyo.core.ValidationError\",\"message\":\"Input is not valid\",\"params\":{\"type\":\"velo.shop.NewOrder\"},\"items\":[{\"name\":\"leyyo.core.TypeMismatchError\",\"message\":\"Expected velo.shop.NewOrder at $, got object (more than 1000 keys)\",\"params\":{\"path\":\"$\",\"expected\":\"velo.shop.NewOrder\",\"actual\":\"object\",\"reason\":\"more than 1000 keys\"}}],\"status\":422,\"time\":1798373371318,\"correlation\":\"324f4f6d-5a9b-42ba-b9e0-66c31e4fae59\"}",
+          "answerBytes": 426,
+          "ms": 5,
+          "maxPingMs": 2.2,
+          "cpuMs": 11.5,
+          "peakRssMb": 113.1,
+          "rssBeforeMb": 109.7,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 0.9,
+          "errors": []
+        },
+        {
+          "status": 422,
+          "body": "{\"name\":\"leyyo.core.ValidationError\",\"message\":\"Input is not valid\",\"params\":{\"type\":\"velo.shop.NewOrder\"},\"items\":[{\"name\":\"leyyo.core.TypeMismatchError\",\"message\":\"Expected velo.shop.NewOrder at $, got object (more than 1000 keys)\",\"params\":{\"path\":\"$\",\"expected\":\"velo.shop.NewOrder\",\"actual\":\"object\",\"reason\":\"more than 1000 keys\"}}],\"status\":422,\"time\":1798373371549,\"correlation\":\"382087a0-322f-4e82-a5e6-db1b912b11a6\"}",
+          "answerBytes": 426,
+          "ms": 4.8,
+          "maxPingMs": 2.1,
+          "cpuMs": 11.5,
+          "peakRssMb": 113.4,
+          "rssBeforeMb": 110.2,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 0.9,
+          "errors": []
+        },
+        {
+          "status": 422,
+          "body": "{\"name\":\"leyyo.core.ValidationError\",\"message\":\"Input is not valid\",\"params\":{\"type\":\"velo.shop.NewOrder\"},\"items\":[{\"name\":\"leyyo.core.TypeMismatchError\",\"message\":\"Expected velo.shop.NewOrder at $, got object (more than 1000 keys)\",\"params\":{\"path\":\"$\",\"expected\":\"velo.shop.NewOrder\",\"actual\":\"object\",\"reason\":\"more than 1000 keys\"}}],\"status\":422,\"time\":1798373371781,\"correlation\":\"06490cea-65f2-4c04-b094-e9c6d49f6f06\"}",
+          "answerBytes": 426,
+          "ms": 5.2,
+          "maxPingMs": 2.4,
+          "cpuMs": 11.9,
+          "peakRssMb": 111,
+          "rssBeforeMb": 107.5,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 0.9,
+          "errors": []
+        },
+        {
+          "status": 422,
+          "body": "{\"name\":\"leyyo.core.ValidationError\",\"message\":\"Input is not valid\",\"params\":{\"type\":\"velo.shop.NewOrder\"},\"items\":[{\"name\":\"leyyo.core.TypeMismatchError\",\"message\":\"Expected velo.shop.NewOrder at $, got object (more than 1000 keys)\",\"params\":{\"path\":\"$\",\"expected\":\"velo.shop.NewOrder\",\"actual\":\"object\",\"reason\":\"more than 1000 keys\"}}],\"status\":422,\"time\":1798373372015,\"correlation\":\"6a06be9a-dca0-4d59-84d8-39f111d4f4eb\"}",
+          "answerBytes": 426,
+          "ms": 5,
+          "maxPingMs": 2.2,
+          "cpuMs": 11.6,
+          "peakRssMb": 112.1,
+          "rssBeforeMb": 109.9,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1,
+          "errors": []
+        },
+        {
+          "status": 422,
+          "body": "{\"name\":\"leyyo.core.ValidationError\",\"message\":\"Input is not valid\",\"params\":{\"type\":\"velo.shop.NewOrder\"},\"items\":[{\"name\":\"leyyo.core.TypeMismatchError\",\"message\":\"Expected velo.shop.NewOrder at $, got object (more than 1000 keys)\",\"params\":{\"path\":\"$\",\"expected\":\"velo.shop.NewOrder\",\"actual\":\"object\",\"reason\":\"more than 1000 keys\"}}],\"status\":422,\"time\":1798373372244,\"correlation\":\"9e2121e2-d60c-4c77-a849-c32b1c27c267\"}",
+          "answerBytes": 426,
+          "ms": 4.9,
+          "maxPingMs": 2.2,
+          "cpuMs": 12.3,
+          "peakRssMb": 113.7,
+          "rssBeforeMb": 110.5,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.5,
+          "errors": []
+        }
+      ],
+      "ms": {
+        "median": 5,
+        "min": 4.8,
+        "max": 5.2
+      },
+      "maxPingMs": {
+        "median": 2.2,
+        "min": 2.1,
+        "max": 2.4
+      },
+      "cpuMs": {
+        "median": 11.6,
+        "min": 11.5,
+        "max": 12.3
+      },
+      "peakRssMb": {
+        "median": 113.1,
+        "min": 111,
+        "max": 113.7
+      },
+      "statuses": [
+        422
+      ],
+      "survives": true
+    },
+    {
+      "body": "keys",
+      "bodyBytes": 852035,
+      "framework": "leyyo",
+      "setup": "body limit 10 MiB, INPUT_MAX_ITEMS=50, INPUT_MAX_KEYS=50, INPUT_MAX_DEPTH=8",
+      "samples": [
+        {
+          "status": 422,
+          "body": "{\"name\":\"leyyo.core.ValidationError\",\"message\":\"Input is not valid\",\"params\":{\"type\":\"velo.shop.NewOrder\"},\"items\":[{\"name\":\"leyyo.core.TypeMismatchError\",\"message\":\"Expected velo.shop.NewOrder at $, got object (more than 50 keys)\",\"params\":{\"path\":\"$\",\"expected\":\"velo.shop.NewOrder\",\"actual\":\"object\",\"reason\":\"more than 50 keys\"}}],\"status\":422,\"time\":1798373372477,\"correlation\":\"6befe389-0e50-451f-9b40-51a7d82520e7\"}",
+          "answerBytes": 422,
+          "ms": 2.6,
+          "maxPingMs": 0.5,
+          "cpuMs": 5.1,
+          "peakRssMb": 110.8,
+          "rssBeforeMb": 108.3,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 0.9,
+          "errors": []
+        },
+        {
+          "status": 422,
+          "body": "{\"name\":\"leyyo.core.ValidationError\",\"message\":\"Input is not valid\",\"params\":{\"type\":\"velo.shop.NewOrder\"},\"items\":[{\"name\":\"leyyo.core.TypeMismatchError\",\"message\":\"Expected velo.shop.NewOrder at $, got object (more than 50 keys)\",\"params\":{\"path\":\"$\",\"expected\":\"velo.shop.NewOrder\",\"actual\":\"object\",\"reason\":\"more than 50 keys\"}}],\"status\":422,\"time\":1798373372705,\"correlation\":\"583b90d5-0bef-44b6-a243-2e67e27f3a50\"}",
+          "answerBytes": 422,
+          "ms": 2.7,
+          "maxPingMs": 0.5,
+          "cpuMs": 5.2,
+          "peakRssMb": 110.9,
+          "rssBeforeMb": 108.7,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 0.8,
+          "errors": []
+        },
+        {
+          "status": 422,
+          "body": "{\"name\":\"leyyo.core.ValidationError\",\"message\":\"Input is not valid\",\"params\":{\"type\":\"velo.shop.NewOrder\"},\"items\":[{\"name\":\"leyyo.core.TypeMismatchError\",\"message\":\"Expected velo.shop.NewOrder at $, got object (more than 50 keys)\",\"params\":{\"path\":\"$\",\"expected\":\"velo.shop.NewOrder\",\"actual\":\"object\",\"reason\":\"more than 50 keys\"}}],\"status\":422,\"time\":1798373372933,\"correlation\":\"0214f2cc-9533-4e81-8bd7-feba07c552c7\"}",
+          "answerBytes": 422,
+          "ms": 2.9,
+          "maxPingMs": 0.6,
+          "cpuMs": 5.4,
+          "peakRssMb": 110.8,
+          "rssBeforeMb": 107.9,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 0.9,
+          "errors": []
+        },
+        {
+          "status": 422,
+          "body": "{\"name\":\"leyyo.core.ValidationError\",\"message\":\"Input is not valid\",\"params\":{\"type\":\"velo.shop.NewOrder\"},\"items\":[{\"name\":\"leyyo.core.TypeMismatchError\",\"message\":\"Expected velo.shop.NewOrder at $, got object (more than 50 keys)\",\"params\":{\"path\":\"$\",\"expected\":\"velo.shop.NewOrder\",\"actual\":\"object\",\"reason\":\"more than 50 keys\"}}],\"status\":422,\"time\":1798373373159,\"correlation\":\"5d38c950-7ad5-44d6-b0cc-95e1e7d76269\"}",
+          "answerBytes": 422,
+          "ms": 3,
+          "maxPingMs": 0.7,
+          "cpuMs": 5.8,
+          "peakRssMb": 113.7,
+          "rssBeforeMb": 111.2,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 0.9,
+          "errors": []
+        },
+        {
+          "status": 422,
+          "body": "{\"name\":\"leyyo.core.ValidationError\",\"message\":\"Input is not valid\",\"params\":{\"type\":\"velo.shop.NewOrder\"},\"items\":[{\"name\":\"leyyo.core.TypeMismatchError\",\"message\":\"Expected velo.shop.NewOrder at $, got object (more than 50 keys)\",\"params\":{\"path\":\"$\",\"expected\":\"velo.shop.NewOrder\",\"actual\":\"object\",\"reason\":\"more than 50 keys\"}}],\"status\":422,\"time\":1798373373386,\"correlation\":\"ddcc5a62-56b5-4c25-a1cb-b0a2959a7d2d\"}",
+          "answerBytes": 422,
+          "ms": 2.7,
+          "maxPingMs": 0.5,
+          "cpuMs": 5.3,
+          "peakRssMb": 112.5,
+          "rssBeforeMb": 110.2,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 0.9,
+          "errors": []
+        }
+      ],
+      "ms": {
+        "median": 2.7,
+        "min": 2.6,
+        "max": 3
+      },
+      "maxPingMs": {
+        "median": 0.5,
+        "min": 0.5,
+        "max": 0.7
+      },
+      "cpuMs": {
+        "median": 5.3,
+        "min": 5.1,
+        "max": 5.8
+      },
+      "peakRssMb": {
+        "median": 110.9,
+        "min": 110.8,
+        "max": 113.7
+      },
+      "statuses": [
+        422
+      ],
+      "survives": true
+    },
+    {
+      "body": "keys",
+      "bodyBytes": 852035,
+      "framework": "nest",
+      "setup": "defaults",
+      "samples": [
+        {
+          "status": 413,
+          "body": "{\"statusCode\":413,\"message\":\"request entity too large\"}",
+          "answerBytes": 55,
+          "ms": 1.6,
+          "maxPingMs": 0.6,
+          "cpuMs": 3.4,
+          "peakRssMb": 122.7,
+          "rssBeforeMb": 122.3,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 0.8,
+          "errors": []
+        },
+        {
+          "status": 413,
+          "body": "{\"statusCode\":413,\"message\":\"request entity too large\"}",
+          "answerBytes": 55,
+          "ms": 1.6,
+          "maxPingMs": 0.6,
+          "cpuMs": 3.5,
+          "peakRssMb": 123.2,
+          "rssBeforeMb": 122.3,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 0.9,
+          "errors": []
+        },
+        {
+          "status": 413,
+          "body": "{\"statusCode\":413,\"message\":\"request entity too large\"}",
+          "answerBytes": 55,
+          "ms": 2,
+          "maxPingMs": 0.7,
+          "cpuMs": 4.6,
+          "peakRssMb": 125.7,
+          "rssBeforeMb": 124.5,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.3,
+          "errors": []
+        },
+        {
+          "status": 413,
+          "body": "{\"statusCode\":413,\"message\":\"request entity too large\"}",
+          "answerBytes": 55,
+          "ms": 1.7,
+          "maxPingMs": 0.6,
+          "cpuMs": 3.9,
+          "peakRssMb": 127.2,
+          "rssBeforeMb": 126.3,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.2,
+          "errors": []
+        },
+        {
+          "status": 413,
+          "body": "{\"statusCode\":413,\"message\":\"request entity too large\"}",
+          "answerBytes": 55,
+          "ms": 1.4,
+          "maxPingMs": 0.5,
+          "cpuMs": 3.5,
+          "peakRssMb": 127.9,
+          "rssBeforeMb": 127.4,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.3,
+          "errors": []
+        }
+      ],
+      "ms": {
+        "median": 1.6,
+        "min": 1.4,
+        "max": 2
+      },
+      "maxPingMs": {
+        "median": 0.6,
+        "min": 0.5,
+        "max": 0.7
+      },
+      "cpuMs": {
+        "median": 3.5,
+        "min": 3.4,
+        "max": 4.6
+      },
+      "peakRssMb": {
+        "median": 125.7,
+        "min": 122.7,
+        "max": 127.9
+      },
+      "statuses": [
+        413
+      ],
+      "survives": true
+    },
+    {
+      "body": "keys",
+      "bodyBytes": 852035,
+      "framework": "nest",
+      "setup": "body limit 10mb",
+      "samples": [
+        {
+          "status": 201,
+          "body": "{\"bikeId\":\"gravel-one\",\"tagCount\":0,\"optionCount\":0,\"partDepth\":0}",
+          "answerBytes": 66,
+          "ms": 3930.4,
+          "maxPingMs": 3927.7,
+          "cpuMs": 3998.1,
+          "peakRssMb": 185.2,
+          "rssBeforeMb": 122.5,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1,
+          "errors": []
+        },
+        {
+          "status": 201,
+          "body": "{\"bikeId\":\"gravel-one\",\"tagCount\":0,\"optionCount\":0,\"partDepth\":0}",
+          "answerBytes": 66,
+          "ms": 3903.9,
+          "maxPingMs": 3901.3,
+          "cpuMs": 3971.5,
+          "peakRssMb": 193.3,
+          "rssBeforeMb": 121.2,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.2,
+          "errors": []
+        },
+        {
+          "status": 201,
+          "body": "{\"bikeId\":\"gravel-one\",\"tagCount\":0,\"optionCount\":0,\"partDepth\":0}",
+          "answerBytes": 66,
+          "ms": 4041.2,
+          "maxPingMs": 4038.8,
+          "cpuMs": 4107.8,
+          "peakRssMb": 229.7,
+          "rssBeforeMb": 123.4,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 2.9,
+          "errors": []
+        },
+        {
+          "status": 201,
+          "body": "{\"bikeId\":\"gravel-one\",\"tagCount\":0,\"optionCount\":0,\"partDepth\":0}",
+          "answerBytes": 66,
+          "ms": 3995.8,
+          "maxPingMs": 3993.4,
+          "cpuMs": 4061.8,
+          "peakRssMb": 230.3,
+          "rssBeforeMb": 123.7,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 2,
+          "errors": []
+        },
+        {
+          "status": 201,
+          "body": "{\"bikeId\":\"gravel-one\",\"tagCount\":0,\"optionCount\":0,\"partDepth\":0}",
+          "answerBytes": 66,
+          "ms": 4068.8,
+          "maxPingMs": 4067.4,
+          "cpuMs": 4139.7,
+          "peakRssMb": 194,
+          "rssBeforeMb": 121.1,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.1,
+          "errors": []
+        }
+      ],
+      "ms": {
+        "median": 3995.8,
+        "min": 3903.9,
+        "max": 4068.8
+      },
+      "maxPingMs": {
+        "median": 3993.4,
+        "min": 3901.3,
+        "max": 4067.4
+      },
+      "cpuMs": {
+        "median": 4061.8,
+        "min": 3971.5,
+        "max": 4139.7
+      },
+      "peakRssMb": {
+        "median": 194,
+        "min": 185.2,
+        "max": 230.3
+      },
+      "statuses": [
+        201
+      ],
+      "survives": true
+    },
+    {
+      "body": "keys",
+      "bodyBytes": 852035,
+      "framework": "nest",
+      "setup": "body limit 10mb, whitelist: true",
+      "samples": [
+        {
+          "status": 201,
+          "body": "{\"bikeId\":\"gravel-one\",\"tagCount\":0,\"optionCount\":0,\"partDepth\":0}",
+          "answerBytes": 66,
+          "ms": 4006.3,
+          "maxPingMs": 4003.7,
+          "cpuMs": 4076.5,
+          "peakRssMb": 228.9,
+          "rssBeforeMb": 122.3,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.2,
+          "errors": []
+        },
+        {
+          "status": 201,
+          "body": "{\"bikeId\":\"gravel-one\",\"tagCount\":0,\"optionCount\":0,\"partDepth\":0}",
+          "answerBytes": 66,
+          "ms": 4081.3,
+          "maxPingMs": 4078.4,
+          "cpuMs": 4152.5,
+          "peakRssMb": 201.7,
+          "rssBeforeMb": 122.9,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.1,
+          "errors": []
+        },
+        {
+          "status": 201,
+          "body": "{\"bikeId\":\"gravel-one\",\"tagCount\":0,\"optionCount\":0,\"partDepth\":0}",
+          "answerBytes": 66,
+          "ms": 4012.7,
+          "maxPingMs": 4010.1,
+          "cpuMs": 4083.2,
+          "peakRssMb": 238.7,
+          "rssBeforeMb": 124.8,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1,
+          "errors": []
+        },
+        {
+          "status": 201,
+          "body": "{\"bikeId\":\"gravel-one\",\"tagCount\":0,\"optionCount\":0,\"partDepth\":0}",
+          "answerBytes": 66,
+          "ms": 4149.7,
+          "maxPingMs": 4147.1,
+          "cpuMs": 4222.4,
+          "peakRssMb": 239.2,
+          "rssBeforeMb": 123.2,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.5,
+          "errors": []
+        },
+        {
+          "status": 201,
+          "body": "{\"bikeId\":\"gravel-one\",\"tagCount\":0,\"optionCount\":0,\"partDepth\":0}",
+          "answerBytes": 66,
+          "ms": 4108.4,
+          "maxPingMs": 4105.6,
+          "cpuMs": 4177.9,
+          "peakRssMb": 238.8,
+          "rssBeforeMb": 127.5,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.1,
+          "errors": []
+        }
+      ],
+      "ms": {
+        "median": 4081.3,
+        "min": 4006.3,
+        "max": 4149.7
+      },
+      "maxPingMs": {
+        "median": 4078.4,
+        "min": 4003.7,
+        "max": 4147.1
+      },
+      "cpuMs": {
+        "median": 4152.5,
+        "min": 4076.5,
+        "max": 4222.4
+      },
+      "peakRssMb": {
+        "median": 238.7,
+        "min": 201.7,
+        "max": 239.2
+      },
+      "statuses": [
+        201
+      ],
+      "survives": true
+    },
+    {
+      "body": "keys",
+      "bodyBytes": 852035,
+      "framework": "nest",
+      "setup": "body limit 10mb, forbidNonWhitelisted: true",
+      "samples": [
+        {
+          "status": 400,
+          "body": "{\"message\":[\"property 0 should not exist\",\"property 1 should not exist\",\"property 2 should not exist\",\"property 3 should not exist\",\"property 4 should not exist\",\"property 5 should not exist\",\"property 6 should not exist\",\"property 7 should not exist\",\"property 8 should not exist\",\"property 9 should not exist\",\"property 10 should not exist\",\"property 11 should not exist\",\"property 12 should not exist\",\"property 13 should not exist\",\"property 14 should not exist\",\"property 15 should not exist\",\"property 16 should not exist\",\"property 17 should not exist\",\"property 18 should not exist\",\"property",
+          "answerBytes": 969601,
+          "ms": 4041.9,
+          "maxPingMs": 4039.1,
+          "cpuMs": 4147,
+          "peakRssMb": 241.1,
+          "rssBeforeMb": 122.4,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.3,
+          "errors": []
+        },
+        {
+          "status": 400,
+          "body": "{\"message\":[\"property 0 should not exist\",\"property 1 should not exist\",\"property 2 should not exist\",\"property 3 should not exist\",\"property 4 should not exist\",\"property 5 should not exist\",\"property 6 should not exist\",\"property 7 should not exist\",\"property 8 should not exist\",\"property 9 should not exist\",\"property 10 should not exist\",\"property 11 should not exist\",\"property 12 should not exist\",\"property 13 should not exist\",\"property 14 should not exist\",\"property 15 should not exist\",\"property 16 should not exist\",\"property 17 should not exist\",\"property 18 should not exist\",\"property",
+          "answerBytes": 969601,
+          "ms": 4078.9,
+          "maxPingMs": 4076.1,
+          "cpuMs": 4181.8,
+          "peakRssMb": 248.1,
+          "rssBeforeMb": 124.5,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.1,
+          "errors": []
+        },
+        {
+          "status": 400,
+          "body": "{\"message\":[\"property 0 should not exist\",\"property 1 should not exist\",\"property 2 should not exist\",\"property 3 should not exist\",\"property 4 should not exist\",\"property 5 should not exist\",\"property 6 should not exist\",\"property 7 should not exist\",\"property 8 should not exist\",\"property 9 should not exist\",\"property 10 should not exist\",\"property 11 should not exist\",\"property 12 should not exist\",\"property 13 should not exist\",\"property 14 should not exist\",\"property 15 should not exist\",\"property 16 should not exist\",\"property 17 should not exist\",\"property 18 should not exist\",\"property",
+          "answerBytes": 969601,
+          "ms": 4092.2,
+          "maxPingMs": 4088.9,
+          "cpuMs": 4198,
+          "peakRssMb": 248.1,
+          "rssBeforeMb": 123.2,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.1,
+          "errors": []
+        },
+        {
+          "status": 400,
+          "body": "{\"message\":[\"property 0 should not exist\",\"property 1 should not exist\",\"property 2 should not exist\",\"property 3 should not exist\",\"property 4 should not exist\",\"property 5 should not exist\",\"property 6 should not exist\",\"property 7 should not exist\",\"property 8 should not exist\",\"property 9 should not exist\",\"property 10 should not exist\",\"property 11 should not exist\",\"property 12 should not exist\",\"property 13 should not exist\",\"property 14 should not exist\",\"property 15 should not exist\",\"property 16 should not exist\",\"property 17 should not exist\",\"property 18 should not exist\",\"property",
+          "answerBytes": 969601,
+          "ms": 4130.9,
+          "maxPingMs": 4128.9,
+          "cpuMs": 4234.8,
+          "peakRssMb": 245.2,
+          "rssBeforeMb": 123,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.5,
+          "errors": []
+        },
+        {
+          "status": 400,
+          "body": "{\"message\":[\"property 0 should not exist\",\"property 1 should not exist\",\"property 2 should not exist\",\"property 3 should not exist\",\"property 4 should not exist\",\"property 5 should not exist\",\"property 6 should not exist\",\"property 7 should not exist\",\"property 8 should not exist\",\"property 9 should not exist\",\"property 10 should not exist\",\"property 11 should not exist\",\"property 12 should not exist\",\"property 13 should not exist\",\"property 14 should not exist\",\"property 15 should not exist\",\"property 16 should not exist\",\"property 17 should not exist\",\"property 18 should not exist\",\"property",
+          "answerBytes": 969601,
+          "ms": 4208.3,
+          "maxPingMs": 4206.6,
+          "cpuMs": 4309,
+          "peakRssMb": 244.5,
+          "rssBeforeMb": 125.4,
+          "isAlive": true,
+          "afterStatus": 201,
+          "afterMs": 1.2,
+          "errors": []
+        }
+      ],
+      "ms": {
+        "median": 4092.2,
+        "min": 4041.9,
+        "max": 4208.3
+      },
+      "maxPingMs": {
+        "median": 4088.9,
+        "min": 4039.1,
+        "max": 4206.6
+      },
+      "cpuMs": {
+        "median": 4198,
+        "min": 4147,
+        "max": 4309
+      },
+      "peakRssMb": {
+        "median": 245.2,
+        "min": 241.1,
+        "max": 248.1
+      },
+      "statuses": [
+        400
+      ],
+      "survives": true
+    }
+  ]
+}

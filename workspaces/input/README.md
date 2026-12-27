@@ -477,8 +477,27 @@ and not the figures of the Scoreboard yet), medians:
 | Leyyo  | body limit 10 MiB | 422    | 5.4      | 12.3    | 112.5        | 3.1      |
 
 So on the defaults NestJS is still sooner (5.6 against 1.7 ms, the loop blocked 2.9 against
-0.5 ms) but by about a twelfth of the gap above; Leyyo's peak RSS is lower. The table above is
-measured again alone, by the protocol.
+0.5 ms) but by about a twelfth of the gap above; Leyyo's peak RSS is lower.
+
+Measured again alone on 2026-12-27 at 15:09 (`NVL_INPUT_RESULTS=1`, five samples a cell, a fresh
+process each, a load average of 1.87 at the start; `@leyyo/server` 2.0.167, `@leyyo/core` 2.0.319,
+`@nestjs/core` 12.7.6; `results/input-2026-12-27.json`), medians with the lowest and the highest:
+
+| Side   | Setup                                               | Answer | Time, ms                  | Loop, ms                  | CPU, ms                   |
+| ------ | --------------------------------------------------- | ------ | ------------------------- | ------------------------- | ------------------------- |
+| NestJS | defaults                                            | 413    | 1.6 (1.4–2.0)             | 0.6 (0.5–0.7)             | 3.5 (3.4–4.6)             |
+| Leyyo  | defaults                                            | 422    | 5.1 (4.9–6.3)             | 2.6 (2.2–3.3)             | 11.9 (11.6–13.8)          |
+| NestJS | body limit 10mb                                     | 201    | 3,995.8 (3,903.9–4,068.8) | 3,993.4 (3,901.3–4,067.4) | 4,061.8 (3,971.5–4,139.7) |
+| NestJS | body limit 10mb, `whitelist`                        | 201    | 4,081.3 (4,006.3–4,149.7) | 4,078.4 (4,003.7–4,147.1) | 4,152.5 (4,076.5–4,222.4) |
+| NestJS | body limit 10mb, `forbidNonWhitelisted`             | 400    | 4,092.2 (4,041.9–4,208.3) | 4,088.9 (4,039.1–4,206.6) | 4,198.0 (4,147.0–4,309.0) |
+| Leyyo  | body limit 10 MiB                                   | 422    | 5.0 (4.8–5.2)             | 2.2 (2.1–2.4)             | 11.6 (11.5–12.3)          |
+| Leyyo  | body limit 10 MiB, the input limits at 50, 50 and 8 | 422    | 2.7 (2.6–3.0)             | 0.5 (0.5–0.7)             | 5.3 (5.1–5.8)             |
+
+On the defaults NestJS answers in 1.6 ms against 5.1, 3.2 times, the ranges apart: its body limit
+of 100 KB refuses the 0.85 MB by its `Content-Length` before a byte is read, where Leyyo's limit
+of 1 MiB takes the body and refuses it at its keys (see "Left as it is, on purpose"). With a body
+limit that takes it, Leyyo answers 800 times sooner (5.0 ms against about 4 s, nvl-t221). Five
+samples a cell, not the ten of the protocol: the cells of NestJS take 4 s each.
 
 An array past `INPUT_MAX_ITEMS` (10,000) inside a field is still parsed first and refused at its
 field, on purpose (decided 2026-12-26 by the session that works the nvl items, nvl-1018, not by the
@@ -548,7 +567,8 @@ request (+18% in time, +26% in CPU) and takes ten times the bytes for it; its pe
 - **The array against the defaults**: equal. Both answer 413 in about 3 ms (nvl-t218).
 - **100,000 keys against the defaults**: NestJS is ahead. 413 in 2.0 ms before parsing, against
   Leyyo's 422 after 67.5 ms with the loop blocked (nvl-t221); since `@leyyo/server` 2.0.148 Leyyo
-  refuses it before parsing too, about 5.6 ms in a probe (above), still behind NestJS's 1.7 ms.
+  refuses it before parsing too: 5.1 ms against NestJS's 1.6 ms, measured alone on 2026-12-27
+  (above).
 - **Survival**: equal. No process of either side stopped in any cell (nvl-t218 to nvl-t221).
 
 ## Where Leyyo is weaker than expected
@@ -611,6 +631,17 @@ Lines of code as Prettier formats them, without comments and blank lines.
 | The input limits                                                           | Leyyo  | 0: on by default       | 0             | 0         | –               |
 | The body limit raised                                                      | NestJS | 1 (`useBodyParser`)    | 1             | 0         | –               |
 | The body limit raised                                                      | Leyyo  | 1 (`bodyLimitBytes`)   | 1             | 0         | –               |
+
+## Left as it is, on purpose
+
+- **The default body limit is 1 MiB, ten times NestJS's 100 KB.** A shop's normal bodies (an
+  order with its lines, a form with a few fields) stay under both; a body between 100 KB and
+  1 MiB is taken by Leyyo and refused by NestJS whatever it holds. The input limits (1,000 keys,
+  10,000 items, 64 levels) bound what such a body can cost, so a hostile one of 0.85 MB costs
+  5 ms against NestJS's 1.6 ms, where NestJS with a body limit raised to take it costs 4 s.
+- **An array past `INPUT_MAX_ITEMS` inside a field is parsed first** (decided 2026-12-26, see
+  above): the body limit bounds what it costs, and a scan of every array would cost every large
+  body.
 
 ## Not measured
 
