@@ -279,7 +279,7 @@ The NestJS rows call the shared `bootstrap` of `workspaces/shared` (17 lines, no
 `database.ts` of the NestJS application (21 lines, counted) holds 13 lines that only read the
 suite's settings for `retryAttempts`, `retryDelay` and `manualInitialization`. The Prisma row
 includes `prisma/schema.prisma` (14 lines) and not the generated client. The Leyyo application
-includes 28 lines for the server and its port and writes its two statements as SQL.
+includes 15 lines for the server, the guard and the namespace and writes its two statements as SQL.
 
 A second dependency (a cache, a broker) is one more indicator line and its provider on NestJS; on
 Leyyo its driver package registers the check.

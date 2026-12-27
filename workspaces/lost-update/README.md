@@ -336,7 +336,7 @@ The suite holds `SELECT ... FOR UPDATE` on the row in a transaction of its own.
 ## Code counted
 
 Lines without blank lines and comments. Both applications share their setup among the rows: Leyyo
-`shop/` (28 lines) and `main.ts` (14), the DTOs (44) and the repository of statements (59); NestJS
+`shop/` (15 lines: the server, the guard, the namespace) and `main.ts` (14), the DTOs (44) and the repository of statements (59); NestJS
 the module (40), the DTOs (18), `database.ts` (9) and `main.ts` (3), and the shared `bootstrap` of
 `workspaces/shared` (17 lines, not counted). Totals: Leyyo 20 files, 369 lines (373 before the sale with `change`, 9 lines); NestJS 16 files,
 362 lines.
