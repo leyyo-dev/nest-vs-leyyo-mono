@@ -68,7 +68,8 @@ leaves the machine.
 npm test -w @leyyo/nest-vs-leyyo-signup-email
 ```
 
-It needs the container `ly-postgres` of the leyyo catalog and the `SQL_POSTGRES_*` keys; without
-`SQL_POSTGRES_HOST` the scenarios are skipped.
+It needs the container `ly-postgres` of the leyyo catalog and the `SQL_POSTGRES_*` keys, and
+`QUEUE_PGBOSS_PASSWORD` too: the queue reads the other keys from `SQL_POSTGRES_*`, but a password
+never falls back to another key. Without `SQL_POSTGRES_HOST` the scenarios are skipped.
 
 The tables of what each framework does are in `../README.md`.

@@ -640,18 +640,16 @@ describe.skipIf(HOST === undefined)('signup-email', () => {
   );
 
   test(
-    '[nvl-t612] the worker is killed while it sends: another worker sends the mail, NestJS on its defaults, Leyyo with QUEUE_PGBOSS_HEARTBEAT_SECONDS=10',
+    '[nvl-t612] the worker is killed while it sends: another worker sends the mail, both rows on their defaults (Leyyo since @leyyo/queue-pgboss 2.0.55, a heartbeat of 30 s; QUEUE_PGBOSS_HEARTBEAT_SECONDS=10 before)',
     async () => {
-      const seen = await onRows(['leyyo', 'nest'], async (stage, row) => {
-        const env: Record<string, string> =
-          row === 'leyyo' ? { QUEUE_PGBOSS_HEARTBEAT_SECONDS: '10' } : {};
+      const seen = await onRows(['leyyo', 'nest'], async (stage) => {
         await stage.fake.plan('hang', 1);
-        const first = await stage.start(env);
+        const first = await stage.start();
         await signUp(first, ADA);
         await smtpState(stage.fake, (s) => s.attempts > 0);
         first.signal('SIGKILL');
         await first.exited();
-        const second = await stage.start(env);
+        const second = await stage.start();
         const state = await smtpState(stage.fake, (s) => s.messages.length > 0, 200_000);
         return { state, output: second.output };
       });

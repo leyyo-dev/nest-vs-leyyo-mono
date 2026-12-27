@@ -193,7 +193,7 @@ it and the domain of the sender. Up to 0.1.35 every try had a new one.
 |                                                                                                    | Leyyo (both rows)                                                                                                                                                                                                                                                                                                                                                                                                                                                           | NestJS                                                                                    |
 | -------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
 | the web process is killed after its 201, no worker ran yet (nvl-t611)                              | a worker started later sends the mail, one copy                                                                                                                                                                                                                                                                                                                                                                                                                             | the same                                                                                  |
-| the worker is killed while it sends (nvl-t612)                                                     | another worker sends it after the heartbeat is missed; run with `QUEUE_PGBOSS_HEARTBEAT_SECONDS=10`                                                                                                                                                                                                                                                                                                                                                                         | another process sends it when the lease of 30 seconds ends; on its defaults               |
+| the worker is killed while it sends (nvl-t612)                                                     | another worker sends it after the heartbeat of 30 seconds is missed; on its defaults since `@leyyo/queue-pgboss` 2.0.55                                                                                                                                                                                                                                                                                                                                                     | another process sends it when the lease of 30 seconds ends; on its defaults               |
 | the queue cannot be reached at sign-up (nvl-t617)                                                  | 201: the customer and the job are saved in one transaction, the job as a row of `leyyo_outbox` in the SQL database (`@leyyo/outbox`; with the queue's own table since `@leyyo/queue` 2.0.67); the relay logs the warning `an outbox target is unavailable; its messages wait uncounted` (`leyyo.queue.QueueUnavailableError`; `outbox round failed` before) once a second while it cannot reach the queue, and the mail is sent, one copy, once a process reaches the queue | no such case: the outbox table is the queue, in the database of the customer              |
 | the same, the job added directly (the sample up to `@leyyo/queue` 2.0.66; nvl-t617)                | 503 `leyyo.core.ServiceUnavailableError`; the customer is saved, no mail follows, also not when a process reaches the queue later                                                                                                                                                                                                                                                                                                                                           | –                                                                                         |
 | the table the job is written to is gone at sign-up (nvl-t617)                                      | 500 `leyyo.core.InternalError`; nothing is saved                                                                                                                                                                                                                                                                                                                                                                                                                            | 500; nothing is saved                                                                     |
@@ -357,9 +357,10 @@ topic therefore depended on class-validator `^0.14.4`, a copy of its own.
   the SMTP answer next to the reason `rejected`; Leyyo's keeps the name of the error's class
   (nvl-t609, nvl-t610; for a refused address since `@leyyo/queue-pgboss` 2.0.45, no reason on
   2.0.44).
-- Ahead: a worker killed while sending is replaced on the defaults (a lease of 30 seconds); Leyyo
-  needs `QUEUE_PGBOSS_HEARTBEAT_SECONDS`, otherwise the job waits for its timeout of 15 minutes
-  (nvl-t612).
+- Equal since `@leyyo/queue-pgboss` 2.0.55: a worker killed while sending is replaced on the
+  defaults, NestJS when its lease of 30 seconds ends, Leyyo when its heartbeat of 30 seconds is
+  missed; up to 2.0.54 Leyyo needed `QUEUE_PGBOSS_HEARTBEAT_SECONDS`, otherwise the job waited for
+  its timeout of 15 minutes (nvl-t612, run on the defaults on 2026-12-27).
 - Ahead in the parts, equal in the outcome: one store. Leyyo's job crosses two (the outbox table,
   then pg-boss), and a relay that dies between its add and its delete adds the job a second time
   a minute later; a third table of the queue (`leyyo_event`) is what lets the worker drop that
@@ -425,9 +426,10 @@ here`) ends the tries of its job at the first one (nvl-t610), as every error of 
    text part (nvl-t603). The worker now gives `idempotencyKey` (one line, as NestJS gives
    `idempotencyKey`), and a message with HTML only gets a text part written from it, the same
    text NestJS sends (`text: false` sends the HTML alone).
-5. On its defaults a job of a killed worker waits for `QUEUE_PGBOSS_JOB_TIMEOUT_MS` (15 minutes,
-   read in the README, not run); the suite passes only with `QUEUE_PGBOSS_HEARTBEAT_SECONDS=10`
-   (nvl-t612).
+5. Fixed in `@leyyo/queue-pgboss` 2.0.55: the heartbeat is on by default (30 seconds), so a job
+   of a killed worker is sent by another one on the defaults. Up to 2.0.54 it waited for
+   `QUEUE_PGBOSS_JOB_TIMEOUT_MS` (15 minutes), and the suite passed only with
+   `QUEUE_PGBOSS_HEARTBEAT_SECONDS=10` (nvl-t612).
 6. With `@leyyo/i18n-locale`, `callLanguage.set('de')` in a worker throws
    `leyyo.core.DeveloperError` (`leyyo.core.language.invalid`, "Not a language the service accepts:
    de"); the job is tried four times, given up, and the customer gets no mail (nvl-t616). Since
@@ -495,6 +497,20 @@ start failed` with `leyyo.outbox.missing-table`, which names `leyyo run core.sch
     compiling (TS2345 on `.outbox({ sql: 'main' })`). Neither the README nor the changelog says
     what happens to jobs still waiting in `leyyo_queue_outbox` at the upgrade; no code of 2.0.70
     names that table (read, not run).
+
+## Left as it is, on purpose
+
+- **The job crosses the outbox, then the queue.** On both sides the customer and the job are
+  written in one transaction. NestJS runs the mail from the outbox row itself (`@nestjs/outbox`,
+  one store); Leyyo's outbox only delivers the job, and the queue runs it (`@leyyo/outbox`, then
+  pg-boss): the tries, the failed list and the workers are the queue's, the same as for a job
+  added without an outbox, and the queue can be another one (Kafka, NATS) without a change to the
+  code that signs up. The cost is a second hop and the copy of the next point.
+- **A copy is dropped by the worker, not prevented by the relay.** A relay that dies between its
+  add and its delete adds the job again when its lease of 60 seconds ends; both copies carry one
+  `event-id`, and the worker drops the second against the table `leyyo_event` (nvl-t619). Taking
+  the row and adding the job in one transaction would need the queue in the same database, which
+  is what the outbox is there not to need.
 
 ## Not measured
 
