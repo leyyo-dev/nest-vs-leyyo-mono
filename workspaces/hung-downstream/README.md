@@ -380,6 +380,33 @@ again beside the three new ones; RSS in MiB, the medians, the range in brackets:
 - The log is counted in bytes written to a pipe; a log shipper, a file or a terminal cost
   differently.
 
+### Measured again alone (2026-12-27)
+
+`node workspaces/hung-downstream/commands/measure.cjs` from 17:37 at a load average of 2.31 (the
+protocol's threshold of 4), 3 runs a row, `@leyyo/core` 2.0.319, `@leyyo/server` 2.0.168; every
+run in `results/hung-downstream-2026-12-27.json`. The answers, the waits, what piles up and the
+recovery are as on 2026-12-10. The memory of the shop, in MiB:
+
+| Protection                             | Row            | RSS before the load | Highest RSS         |
+| -------------------------------------- | -------------- | ------------------- | ------------------- |
+| time limit                             | Leyyo          | 147.5 (146.4–149.4) | 211.3 (211.1–212.8) |
+| time limit                             | Leyyo on axios | 120.6 (119.7–122.3) | 185.6 (184.9–186.4) |
+| time limit                             | Nest           | 127.2 (124–127.7)   | 180 (179.8–183.7)   |
+| time limit, 2 retries                  | Leyyo          | 147.3 (145.7–147.5) | 274.5 (274.5–281)   |
+| time limit, 2 retries                  | Leyyo on axios | 122.6 (121.2–122.8) | 257.6 (256.9–264.1) |
+| time limit, 2 retries                  | Nest, rxjs     | 127 (125.3–131)     | 254.5 (251–254.9)   |
+| time limit, 2 retries, circuit breaker | Leyyo          | 144.2 (143.3–149.5) | 174.5 (170.5–178.7) |
+| time limit, 2 retries, circuit breaker | Leyyo on axios | 122.5 (122–123.2)   | 148.9 (145.8–149)   |
+| time limit, 2 retries, circuit breaker | Nest, opossum  | 127.9 (125.8–131.6) | 183.6 (183.5–187.6) |
+
+- With a time limit the highest RSS is 211.3 against 180 MiB, where it was 234.2 against 186.8:
+  31 MiB more, where it was 47. With the breaker Leyyo stays below NestJS (174.5 against 183.6).
+- The gap is the HTTP client. The same Leyyo application on `@leyyo/http-axios`, the client
+  NestJS uses, is 120.6 MiB before the load and 185.6 at the highest, 6 MiB above NestJS; on the
+  default `@leyyo/http-fetch` it is 147.5 and 211.3. Node.js's `fetch` (undici) holds about
+  27 MiB more than axios on `node:http` once it has sent its first calls, and keeps them.
+- A refused call writes 1,010 bytes of log on Leyyo against 17,717 on NestJS.
+
 ## Where NestJS is ahead or equal
 
 With `@nestjs/resilience`, the official package since 2026-12 (nvl-t1089 to nvl-t1093):
