@@ -208,7 +208,9 @@ Lines without blanks and comments. Both applications share the same probe routes
 - **A config value changes while running on NestJS too**, with `ConfigService#set` and
   `changes$` (nvl-t1097): equal for one process; the difference is what happens around the change
   (part C).
-- **Fewer lines for the application as a whole**, since it has no hub to attach.
+- **Fewer lines for the application as a whole**, since it has no hub to attach: 206 against 287,
+  1.39 times. On the same work, without the 19 lines of the hub transport that carry a change to
+  every process (the NestJS rows reach the one that was called), 206 against 268.
 - NestJS has no row where a level per logger, a fan-out to every process, an audit line, a signed
   command or a config change with rollback comes with the framework or the packages measured.
 
