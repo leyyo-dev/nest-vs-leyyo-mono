@@ -260,6 +260,18 @@ classes are four lines each and hold no text key; the key is the class.
 - **Next to nestjs-i18n**: the validation answer is the flat list of NestJS, not nestjs-i18n's
   `{ property, constraints }` per field (nvl-t828, nvl-t427); the package was at 0.0.3 when these rows were written; 1.0.1 takes class-validator 0.15.
 
+## Left as it is, on purpose
+
+- **Text keys are not checked by the compiler** (nvl-t838 shows it on `@nestjs/i18n`). A Leyyo
+  application may take its texts from a text server at run time, so the files are not the whole
+  set of keys: a key the compiler refused because no file has it could be one the server brings.
+  An error needs no key at all (the class is the key, its `@ErrorDef` message the fallback,
+  nvl-t430), and the editor check of `@leyyo/common-i18n/editor` names an error class with no text
+  in `en.json`.
+- **The lines, 219 in 16 files against 145 in 8 and 161 in 9.** Only 3 lines are written for the
+  texts; the rest is what every Leyyo application of this repository has: a config class, a guard
+  file and a DTO for each input and output, measured in their own topics.
+
 ## Findings on the Leyyo side
 
 1. **Fixed in `@leyyo/common-i18n` 2.0.64 and `@leyyo/core` 2.0.311 (2026-12-26, nvl-1033): a
