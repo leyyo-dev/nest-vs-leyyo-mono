@@ -269,7 +269,20 @@ The lines that are there for the soft delete, read from the sources:
 | Delete for good              | 7: the route                                                                                                                                                                              | 7: `purge` of the service 3, the route 4                       | not there                                        |
 | A SKU free again on delete   | 0                                                                                                                                                                                         | the migration: 2 statements, or 1 line of `@Index` (nvl-t638)  | the same                                         |
 
-The start of the Leyyo row is the larger one, 54 lines against 25: the server setup every Leyyo
+On the same work the start is about even, 31 lines against 30: the Leyyo start keeps the caller's
+user for `createdBy`, `updatedBy` and the trash (23 lines: its context field 8, its enricher 9 and
+6 in `store.ts`), which the NestJS row does not keep, and the NestJS entry point calls the shared
+bootstrap, whose 5 more lines (`NestFactory.create`, the `ValidationPipe`, the shutdown hooks,
+`listen` and their imports) a NestJS application writes in its `main.ts` (nvl-t639).
+
+The community row is measured on the bikes alone. On the same work, the bikes and their start
+without the caller's user, Leyyo takes 69 lines (the bikes 41, the start 28 without the 3 imports
+of the rentals and the routes added later) and `@dataui/crud` 86 (81 and the 5 of the shared
+bootstrap); in those lines `@dataui/crud` also serves the restore and the list with the deleted
+ones, which Leyyo leaves to a product. The 194 lines of Leyyo in the table above are the whole
+row: the rentals and the routes added later too.
+
+As written, the start of the Leyyo row is the larger one, 54 lines against 25: the server setup every Leyyo
 sample has (9 since `@leyyo/server` 2.0.112 reads the port itself; 22 with the config class it
 needed before) and the stand-in for the caller's user (17 with its context field) are the larger
 parts. It was 84 lines before `@leyyo/entity-http` 2.0.44: 17 were a
@@ -292,7 +305,8 @@ security provider and its import, which the row no longer needs to start (nvl-t6
 - **Ahead: typed columns.** The NestJS rows keep a bike in a table with a column per field and a
   real foreign key; the Leyyo entity store keeps a JSON document per record, so SQL by hand on it
   reads `value->>'sku'`.
-- **Ahead: less to write for the start.** 25 lines against 67 (nvl-t639).
+- **Equal on the same work: the start.** 31 lines against 30; as written 54 against 25, with the
+  caller's user only on the Leyyo side and the shared bootstrap on the NestJS side (nvl-t639).
 - **Equal: no security provider for routes without security.** Since `@leyyo/entity-http` 2.0.44
   the Leyyo row starts without one, like the NestJS rows (nvl-t640); before, it needed one.
 - **Ahead, the community row: the least code.** `@dataui/crud` serves the soft delete, the

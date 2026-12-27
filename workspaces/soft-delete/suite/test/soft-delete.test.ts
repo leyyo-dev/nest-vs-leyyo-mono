@@ -735,6 +735,19 @@ describe.skipIf(HOST === undefined)('soft delete and restore on PostgreSQL', () 
       assert.deepEqual(sizeOf('leyyo', ['rentals']), { files: 4, lines: 36 });
       // The start: the store, the server and the caller's user; no security provider.
       assert.deepEqual(sizeOf('leyyo', ['main.ts', 'shop']), { files: 8, lines: 54 });
+      // Of it, the caller's user, which the NestJS row does not keep: its context field and
+      // enricher, and their 6 lines in the store (imports, `entityContext.use`, `pipeline.use`).
+      assert.deepEqual(sizeOf('leyyo', ['shop/shop-ctx.ts', 'shop/user.enricher.ts']), {
+        files: 2,
+        lines: 17,
+      });
+      assert.equal(
+        linesMatching('leyyo', 'shop/store.ts', /pipeline|entityContext|shopCtx|userEnricher/),
+        6,
+      );
+      // The bikes alone, as the community row: the entry point imports the rentals and the routes
+      // added later in 3 lines.
+      assert.equal(linesMatching('leyyo', 'main.ts', /rentals|later/), 3);
       // The routes added later: the permanent delete, the reads, the SQL by hand.
       assert.deepEqual(sizeOf('leyyo', ['later']), { files: 3, lines: 63 });
       // No line is there for the soft delete: an entity has it by default.
