@@ -58,7 +58,8 @@ Node.js 26.12.1, macOS arm64, Apple M3 Max; leyyo CLI 2.0.64 from the cli-mono b
 
 Sizes again on 2026-12-27 (Node.js 24.22.1, the same machine; `leyyo new` of `@leyyo/create` 2.0.125
 with `@leyyo/core` 2.0.317, `nest new` of `@nestjs/cli` 12.1.0 with `@nestjs/core` 12.7.6). Only the
-installs: the machine was busy (a load of 3 to 6), so the timing columns above were not run again.
+installs: the machine was busy (a load of 3 to 6), so the timing columns were measured later the
+same day (below).
 
 | Application         | Direct deps (prod + dev) | Packages, prod | Packages, all | `node_modules`, prod  | `node_modules`, all     |
 | ------------------- | ------------------------ | -------------- | ------------- | --------------------- | ----------------------- |
@@ -71,6 +72,19 @@ installs: the machine was busy (a load of 3 to 6), so the timing columns above w
 - **With the dev tooling Leyyo is 22 MB larger.** Vite 8 with rolldown (22.7 MB) is on both sides.
   Leyyo's own share is the build: `@leyyo/build` and `@leyyo/cli-runner` bring `@leyyo/cli-manifest`
   and ts-morph (12.5 MB), and esbuild (10.4 MB) and tsx come for the bundle and `npm run dev`.
+
+Timed again on 2026-12-27 from 16:51 at a load average of 1.58: the applications were generated
+and installed first (`--keep`, `@leyyo/core` 2.0.319), then started 20 times each with nothing else
+running (`--dir <folder> --reuse`, which times what a kept run left there, so the registry can be
+off).
+
+| Application         | Core version | `node_modules`, prod  | First 200, median (min–max) | RSS at first 200 |
+| ------------------- | ------------ | --------------------- | --------------------------- | ---------------- |
+| Leyyo (`leyyo new`) | 2.0.319      | 8.9 MB (1,235 files)  | 122 ms (121–126)            | 105 MB           |
+| NestJS (`nest new`) | 12.7.6       | 11.3 MB (4,396 files) | 180 ms (176–184)            | 109 MB           |
+
+Leyyo answers 58 ms (32 %) sooner; the ranges don't overlap. The RSS is 4 MB lower. The production
+install is 8.9 MB: `@leyyo/core` 2.0.319 is 4.6 MB, its source maps 0.9 MB of it.
 
 Since 2.0.135 `@leyyo/core` ships as bundled ES modules (a file per `exports` entry, the worker and
 their shared chunks, instead of a file per source file): its import went from 63 ms to 25 ms, and

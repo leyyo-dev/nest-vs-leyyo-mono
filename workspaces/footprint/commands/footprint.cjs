@@ -3,7 +3,7 @@
  * Footprint of a fresh `leyyo new` application against a fresh `nest new` hello world:
  * node_modules size, number of packages and time to the first 200 answer.
  *
- *   node workspaces/footprint/commands/footprint.cjs [--runs 10] [--dir <folder>] [--keep]
+ *   node workspaces/footprint/commands/footprint.cjs [--runs 10] [--dir <folder>] [--keep] [--reuse]
  *
  * Both applications are generated into a temporary folder outside the monorepo (an npm workspace
  * would hoist their packages into the root node_modules), installed with the same npm, built with
@@ -161,24 +161,9 @@ function median(values) {
 
 const mb = (bytes) => `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 
-async function main() {
-  const runs = Number(arg('--runs', '10'));
-  const nvmrc = fs.readFileSync(path.join(REPO, '.nvmrc'), 'utf8').trim();
-  if (process.versions.node.split('.')[0] !== nvmrc.split('.')[0]) {
-    throw new Error(`run on Node.js ${nvmrc} (.nvmrc), not ${process.versions.node}`);
-  }
-  const work = arg('--dir', fs.mkdtempSync(path.join(os.tmpdir(), 'leyyo-footprint-')));
-  fs.mkdirSync(work, { recursive: true });
-  const cli = pickLeyyoCli();
-  const log = (line) => process.stderr.write(`${line}\n`);
-  log(`work folder ${work}; leyyo CLI ${cli.version} (${cli.source})`);
-
-  const apps = [
-    { name: 'leyyo', dir: path.join(work, 'hello-leyyo'), route: '/hello' },
-    { name: 'nest', dir: path.join(work, 'hello-nest'), route: '/' },
-  ];
+/** Generates both applications in `work`, installs and builds them, and copies each to `-prod`. */
+async function generate(apps, cli, work, log) {
   for (const app of apps) fs.rmSync(app.dir, { recursive: true, force: true });
-
   log('generating');
   const leyyoArgs = ['new', 'hello-leyyo', '--no-git'];
   if (cli.source === 'global') run('leyyo', leyyoArgs, work);
@@ -197,20 +182,46 @@ async function main() {
     ],
     work,
   );
-  const nestCli = run('npx', ['--yes', '@nestjs/cli@12', '--version'], work).trim();
 
   for (const app of apps) {
     log(`installing and building ${app.name}`);
     run('npm', ['install', ...NPM_FLAGS], app.dir);
     run('npm', ['run', 'build'], app.dir);
-    app.prodDir = `${app.dir}-prod`;
-    fs.rmSync(app.prodDir, { recursive: true, force: true });
-    fs.mkdirSync(app.prodDir);
+    const prodDir = `${app.dir}-prod`;
+    fs.rmSync(prodDir, { recursive: true, force: true });
+    fs.mkdirSync(prodDir);
     for (const file of ['package.json', 'package-lock.json']) {
-      fs.copyFileSync(path.join(app.dir, file), path.join(app.prodDir, file));
+      fs.copyFileSync(path.join(app.dir, file), path.join(prodDir, file));
     }
-    fs.cpSync(path.join(app.dir, 'dist'), path.join(app.prodDir, 'dist'), { recursive: true });
-    run('npm', ['ci', '--omit=dev', ...NPM_FLAGS], app.prodDir);
+    fs.cpSync(path.join(app.dir, 'dist'), path.join(prodDir, 'dist'), { recursive: true });
+    run('npm', ['ci', '--omit=dev', ...NPM_FLAGS], prodDir);
+  }
+}
+
+async function main() {
+  const runs = Number(arg('--runs', '10'));
+  const nvmrc = fs.readFileSync(path.join(REPO, '.nvmrc'), 'utf8').trim();
+  if (process.versions.node.split('.')[0] !== nvmrc.split('.')[0]) {
+    throw new Error(`run on Node.js ${nvmrc} (.nvmrc), not ${process.versions.node}`);
+  }
+  const work = arg('--dir', fs.mkdtempSync(path.join(os.tmpdir(), 'leyyo-footprint-')));
+  fs.mkdirSync(work, { recursive: true });
+  const cli = pickLeyyoCli();
+  const log = (line) => process.stderr.write(`${line}\n`);
+  log(`work folder ${work}; leyyo CLI ${cli.version} (${cli.source})`);
+
+  const apps = [
+    { name: 'leyyo', dir: path.join(work, 'hello-leyyo'), route: '/hello' },
+    { name: 'nest', dir: path.join(work, 'hello-nest'), route: '/' },
+  ];
+  // `--reuse` (with `--dir`): the applications a run with `--keep` left there are timed again as
+  // they are, nothing generated or installed, so the registry can be off while they run.
+  const isReused = process.argv.includes('--reuse');
+  if (isReused && !process.argv.includes('--dir')) throw new Error('--reuse needs --dir');
+  if (!isReused) await generate(apps, cli, work, log);
+  const nestCli = run('npx', ['--yes', '@nestjs/cli@12', '--version'], work).trim();
+  for (const app of apps) {
+    app.prodDir = `${app.dir}-prod`;
     app.direct = directDeps(readJson(path.join(app.dir, 'package.json')));
     app.full = measureModules(path.join(app.dir, 'node_modules'));
     app.prod = measureModules(path.join(app.prodDir, 'node_modules'));
