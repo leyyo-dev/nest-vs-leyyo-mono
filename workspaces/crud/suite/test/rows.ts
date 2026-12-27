@@ -291,6 +291,8 @@ export interface Generated {
   /** Every file the command created or changed, with its code lines, e.g. `src/bike.dto.ts 12`. */
   readonly files: readonly string[];
   readonly lines: number;
+  /** The text of each file it created or changed, by its path in the project. */
+  readonly texts: Readonly<Record<string, string>>;
 }
 
 /**
@@ -314,6 +316,7 @@ export const generate = async (
       output += done.output;
     }
     const files: string[] = [];
+    const texts: Record<string, string> = {};
     let lines = 0;
     for (const file of filesBelow(folder)) {
       const name = file.slice(folder.length + 1);
@@ -321,10 +324,11 @@ export const generate = async (
       if (seed[name] !== text) {
         const count = codeLinesOf(text).length;
         files.push(`${name} ${String(count)}`);
+        texts[name] = text;
         lines += count;
       }
     }
-    return { output, files, lines };
+    return { output, files, lines, texts };
   } finally {
     await rm(folder, { recursive: true, force: true });
   }

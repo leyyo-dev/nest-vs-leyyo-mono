@@ -88,6 +88,12 @@ describe('a CRUD endpoint from zero', () => {
         'test/bike.remote.test.ts 9',
       ]);
       assert.equal(leyyo.lines, 199);
+      // The update is a PATCH of a partial DTO since `@leyyo/cli` 2.0.185, as on NestJS; a PUT
+      // with the full body before.
+      const api = leyyo.texts['src/bike.api.ts'] ?? '';
+      assert.match(api, /@Patch\('\/:bikeId'\)\n {2}@Input\(BikePatchDto\)/);
+      assert.match(api, /class BikePatchDto extends PartialType\(NewBikeDto\)/);
+      assert.doesNotMatch(api, /@Put\(/);
       // The entry point has one line more, the import of the new controller (2 lines before);
       // up to `@leyyo/cli` 2.0.109 it stayed as it was and nothing said so.
       assert.match(leyyo.output, /changed {2}file=src\/main\.ts/);
