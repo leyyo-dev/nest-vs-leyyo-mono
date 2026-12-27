@@ -90,28 +90,25 @@ describe('Leyyo with the rate limit and the metrics', () => {
   );
 
   test(
-    '[nvl-t963] Leyyo: the first caller with an address loads the geo data of `@leyyo/caller-ip`, about 100 MiB outside the heap; `CALLER_IP_GEO=false` leaves it out',
+    '[nvl-t963] Leyyo: no geo data by default since `@leyyo/caller-ip` 2.0.20; `CALLER_IP_GEO=true` loads it at the first caller with an address, about 100 MiB outside the heap',
     async () => {
-      const withGeo = await load.collected();
-      assert.ok(withGeo.arrayBuffers > 80 * MIB, `arrayBuffers ${mib(withGeo.arrayBuffers)}`);
+      const withoutGeo = await load.collected();
+      assert.ok(withoutGeo.arrayBuffers < 10 * MIB, `arrayBuffers ${mib(withoutGeo.arrayBuffers)}`);
 
-      const plain = await apps.start('leyyo', 'equipped.main', {
+      const located = await apps.start('leyyo', 'equipped.main', {
         ...PRODUCTION,
         INFRA_METRICS_TOKEN: TOKEN,
         CALLER_IP_TRUSTED_PROXIES: '127.0.0.1',
-        CALLER_IP_GEO: 'false',
+        CALLER_IP_GEO: 'true',
       });
-      const second = new Load(plain);
+      const second = new Load(located);
       try {
         await second.run(200, { callers: 200 });
-        const withoutGeo = await second.collected();
-        assert.ok(
-          withoutGeo.arrayBuffers < 10 * MIB,
-          `arrayBuffers ${mib(withoutGeo.arrayBuffers)}`,
-        );
+        const withGeo = await second.collected();
+        assert.ok(withGeo.arrayBuffers > 80 * MIB, `arrayBuffers ${mib(withGeo.arrayBuffers)}`);
       } finally {
         second.close();
-        await plain.stop();
+        await located.stop();
       }
     },
     TEST_TIMEOUT_MS,

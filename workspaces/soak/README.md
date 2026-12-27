@@ -24,6 +24,8 @@ class-validator 0.15.1, class-transformer 0.5.1, `@nestjs/throttler` 6.8.0,
 `@leyyo/security` 2.0.33, `@leyyo/caller-limit` 2.0.22 (on rate-limiter-flexible 11.6.2),
 `@leyyo/caller-ip` 2.0.15 (with geoip-lite 2.0.3), `@leyyo/app-infra` 2.0.31
 (`@prometheus-io/client` 0.16.1).
+The suite of the equipped rows (nvl-t961 to nvl-t966) ran again on 2026-12-27 with `@leyyo/core`
+2.0.315, `@leyyo/server` 2.0.167, `@leyyo/caller-ip` 2.0.20 and `@leyyo/app-infra` 2.0.42; all passed.
 
 ## The rows
 
@@ -297,16 +299,16 @@ Against 2026-12-11 (core 2.0.196):
 
 ## What each side keeps per request, and where it shows
 
-| What                                 | Leyyo                                                                                                                                                                                   | NestJS                                                                                                                              | Where it shows                                            | Tests                        |
-| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- | ---------------------------- |
-| The correlation id                   | read from `Correlation-Id` or made, kept for the request and sent back; nothing is left after the answer that a collection does not free                                                | none (`workspaces/trace`)                                                                                                           | the floor of the heap, plain rows                         | nvl-t952                     |
-| The metrics label set                | the server's own: the route template, and the empty route for a path no route takes; 4,000 new addresses add no series                                                                  | the team's choice in its interceptor; with the route template 4,000 new addresses add no series, and a path no route takes has none | "What a scrape holds"                                     | nvl-t961, nvl-t964           |
-| The same, with the address           | not a choice the developer has for the server's metrics                                                                                                                                 | `request.path` as the label: 2,000 bike ids are over 20,000 series and over 2 MB more of every scrape, and nothing warns            | the row `nest-raw-label`                                  | nvl-t966                     |
-| The rate-limit counters              | one per caller for all routes (the bucket `app`), in the memory of rate-limiter-flexible; gone with the window                                                                          | one per caller and route in the `Map` of the throttler's storage; gone with the `ttl`                                               | the floor of the heap, equipped rows                      | nvl-t962, nvl-t965           |
-| A path no route takes                | not counted by the limit, counted by the metrics                                                                                                                                        | not counted by the limit, not in the metrics                                                                                        | –                                                         | nvl-t961 to nvl-t965         |
-| The geo data of the caller's address | `@leyyo/caller-ip` loads the data of geoip-lite at the first caller with an address: about 104 MiB of buffers outside the heap, as its README says; `CALLER_IP_GEO=false` leaves it out | none: no lookup                                                                                                                     | `external` and the RSS at the start, Leyyo's equipped row | nvl-t963                     |
-| Caches                               | none in either sample; the shelf is the only store and is bounded at 500 bikes                                                                                                          | the same                                                                                                                            | –                                                         | nvl-t953, nvl-t957           |
-| Log lines                            | no line per request in production, the 404 and the 422 included                                                                                                                         | no line per request, the 404 and the 400 included                                                                                   | "Lines logged"                                            | nvl-t954, nvl-t957, nvl-t960 |
+| What                                 | Leyyo                                                                                                                                                                                                                                    | NestJS                                                                                                                              | Where it shows                                                                            | Tests                        |
+| ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- | ---------------------------- |
+| The correlation id                   | read from `Correlation-Id` or made, kept for the request and sent back; nothing is left after the answer that a collection does not free                                                                                                 | none (`workspaces/trace`)                                                                                                           | the floor of the heap, plain rows                                                         | nvl-t952                     |
+| The metrics label set                | the server's own: the route template, and the empty route for a path no route takes; 4,000 new addresses add no series                                                                                                                   | the team's choice in its interceptor; with the route template 4,000 new addresses add no series, and a path no route takes has none | "What a scrape holds"                                                                     | nvl-t961, nvl-t964           |
+| The same, with the address           | not a choice the developer has for the server's metrics                                                                                                                                                                                  | `request.path` as the label: 2,000 bike ids are over 20,000 series and over 2 MB more of every scrape, and nothing warns            | the row `nest-raw-label`                                                                  | nvl-t966                     |
+| The rate-limit counters              | one per caller for all routes (the bucket `app`), in the memory of rate-limiter-flexible; gone with the window                                                                                                                           | one per caller and route in the `Map` of the throttler's storage; gone with the `ttl`                                               | the floor of the heap, equipped rows                                                      | nvl-t962, nvl-t965           |
+| A path no route takes                | not counted by the limit, counted by the metrics                                                                                                                                                                                         | not counted by the limit, not in the metrics                                                                                        | –                                                                                         | nvl-t961 to nvl-t965         |
+| The geo data of the caller's address | none since `@leyyo/caller-ip` 2.0.20: the lookup is off by default; `CALLER_IP_GEO=true` loads the data of geoip-lite at the first caller with an address, about 104 MiB of buffers outside the heap (up to 2.0.19 it was on by default) | none: no lookup                                                                                                                     | `external` and the RSS at the start, Leyyo's equipped row up to `@leyyo/caller-ip` 2.0.19 | nvl-t963                     |
+| Caches                               | none in either sample; the shelf is the only store and is bounded at 500 bikes                                                                                                                                                           | the same                                                                                                                            | –                                                                                         | nvl-t953, nvl-t957           |
+| Log lines                            | no line per request in production, the 404 and the 422 included                                                                                                                                                                          | no line per request, the 404 and the 400 included                                                                                   | "Lines logged"                                                                            | nvl-t954, nvl-t957, nvl-t960 |
 
 ### What is checked, and what breaks silently if forgotten
 
@@ -315,7 +317,7 @@ Against 2026-12-11 (core 2.0.196):
 | The label of an HTTP metric     | nothing to write and nothing to forget: the server labels by the route template (nvl-t961)                                 | the team writes it; the address instead of the template grows without an error or a warning, until the scrape is megabytes (nvl-t966) |
 | The caller behind a proxy       | `CALLER_IP_TRUSTED_PROXIES`; without it every caller behind the proxy shares the proxy's counter (`workspaces/rate-limit`) | `trust proxy` of Express; without it the same (`workspaces/rate-limit`)                                                               |
 | A store of the application      | the developer bounds it; neither framework checks a `Map` that grows                                                       | the same                                                                                                                              |
-| The memory the geo lookup takes | on by default with the rate limit by address; a line of the README of `@leyyo/caller-ip`, no line of the log               | –                                                                                                                                     |
+| The memory the geo lookup takes | off by default since `@leyyo/caller-ip` 2.0.20; on with `CALLER_IP_GEO=true`, as its README says                           | –                                                                                                                                     |
 
 ## The facts the suite asserts
 
@@ -360,9 +362,11 @@ The measurement is `commands/measure.cjs` (712 lines, no dependency); the suite'
 - **Ahead: less code for the plain shop**, 148 lines in 8 files against 183 in 11. Leyyo's count
   has a package guard, a namespace, a config class and an output DTO for the probe that the NestJS
   side does not need.
-- **Ahead: no geo data.** Leyyo's rate limit by address comes with `@leyyo/caller-ip`, whose
-  lookup holds about 104 MiB of buffers from the first caller on (nvl-t963); the throttler reads
-  `req.ip` and holds nothing of the kind. `CALLER_IP_GEO=false` removes it on Leyyo.
+- **Equal since `@leyyo/caller-ip` 2.0.20 (2026-12-27): no geo data.** Leyyo's rate limit by
+  address comes with `@leyyo/caller-ip`, whose lookup is now off by default; neither side holds
+  geo data (nvl-t963). Up to 2.0.19 the lookup was on and held about 104 MiB of buffers from the
+  first caller on, where the throttler reads `req.ip`; the measured tables of 2026-12-24 above
+  are of that version, so the equipped Leyyo row's RSS and `external` there include it.
 - **Equal: what the process holds does not grow** on any row in the suite: the collected heap
   after 20,000 requests is within a few percent of the heap after 2,000 on all three plain rows
   (nvl-t952, nvl-t956, nvl-t959).
@@ -379,10 +383,10 @@ The measurement is `commands/measure.cjs` (712 lines, no dependency); the suite'
 
 ## Findings against Leyyo
 
-1. The equipped Leyyo row starts about 100 MiB above the plain one outside the heap: the geo data
-   of `@leyyo/caller-ip`, loaded because the limit counts by address. The README of the package
-   says so; the README of `@leyyo/caller-limit`, which a team follows to add the limit, does not,
-   and no log line names it (nvl-t963).
+1. Fixed in `@leyyo/caller-ip` 2.0.20 (2026-12-27): the equipped Leyyo row started about 100 MiB
+   above the plain one outside the heap, the geo data of `@leyyo/caller-ip` loaded because the
+   limit counts by address, with no log line naming it. The lookup is now off by default and
+   `CALLER_IP_GEO=true` turns it on (nvl-t963).
 2. A path no route takes is not counted by the limit of every call (nvl-t962): the answer has no
    `RateLimit` header and the caller's counter does not move. NestJS's throttler behaves the same
    (nvl-t965).

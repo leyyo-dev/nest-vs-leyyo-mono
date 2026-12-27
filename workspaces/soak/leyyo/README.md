@@ -73,7 +73,8 @@ npm start -w @leyyo/nest-vs-leyyo-soak-leyyo   # dist/main.js; PORT, 8040 by def
 
 `equipped.main` reads `INFRA_METRICS_TOKEN` (the bearer token of `/infra/metrics`),
 `CALLER_IP_TRUSTED_PROXIES` (whose `X-Forwarded-For` is believed), `CALLER_LIMIT_*` (100 calls in
-60 seconds per caller by default) and `CALLER_IP_GEO`.
+60 seconds per caller by default) and `CALLER_IP_GEO` (off by default since `@leyyo/caller-ip`
+2.0.20; `true` looks up the country and time zone).
 
 The suite of the topic, `../suite`, and the measurement, `../commands/measure.cjs`, run it next to
 the other framework's application; the results are in `../README.md`.
