@@ -147,17 +147,22 @@ that hangs the first outcome comes one time limit after the first call.
 
 Lines without blanks and comments.
 
-| What                                               | Leyyo                                             | Nest as documented                                                                                     | Nest, community                                                                                               | Nest, official: `@nestjs/resilience` 1.0.0                                              |
-| -------------------------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| a time limit                                       | 1 line, `timeoutMs` on the client                 | 1 option, `{ timeout }` on the request or the module                                                   | the same                                                                                                      | 1 line in the preset, and the `signal` passed on in each call                           |
-| retries of what is safe to repeat, with jitter     | 1 line, `retry: { times: 2, delayMs }`            | 20 lines (`retried()` of `warehouse.client.ts`, 18, and its two constants), and the call wrapped in it | 10 lines: `axiosRetry(...)`, `SAFE_METHODS`, `RETRY_DEFAULT`, `RETRY_TIMEOUTS`, and the option on the request | 1 line, `retry: { attempts: 3, backoff: { delay } }`                                    |
-| a circuit breaker                                  | 7 lines, `circuit: { ... }` (1 with its defaults) | not in NestJS                                                                                          | 9 lines for the breaker and its options, 10 for the method that maps its open error to a 503                  | 7 lines, `circuitBreaker: { ... }` of the preset                                        |
-| the client of the warehouse (all rows)             | `warehouse.client.ts`, 42 lines                   | `warehouse.client.ts`, 57 lines (no breaker)                                                           | `community-warehouse.client.ts`, 80 lines                                                                     | `warehouse.client.ts`, 48 lines (with the breaker, and a row whose limit was forgotten) |
-| the application (all files of `src/` of the entry) | 12 files, 186 lines                               | 9 files, 126 lines                                                                                     | 9 files, 159 lines                                                                                            | 9 files, 154 lines (of them 35 in `app.module.ts`, the presets)                         |
+| What                                               | Leyyo                                                                                    | Nest as documented                                                                                     | Nest, community                                                                                               | Nest, official: `@nestjs/resilience` 1.0.0                                              |
+| -------------------------------------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| a time limit                                       | 1 line, `timeoutMs` on the client                                                        | 1 option, `{ timeout }` on the request or the module                                                   | the same                                                                                                      | 1 line in the preset, and the `signal` passed on in each call                           |
+| retries of what is safe to repeat, with jitter     | 1 line, `retry: { times: 2, delayMs }`                                                   | 20 lines (`retried()` of `warehouse.client.ts`, 18, and its two constants), and the call wrapped in it | 10 lines: `axiosRetry(...)`, `SAFE_METHODS`, `RETRY_DEFAULT`, `RETRY_TIMEOUTS`, and the option on the request | 1 line, `retry: { attempts: 3, backoff: { delay } }`                                    |
+| a circuit breaker                                  | 7 lines, `circuit: { ... }` (1 with its defaults)                                        | not in NestJS                                                                                          | 9 lines for the breaker and its options, 10 for the method that maps its open error to a 503                  | 7 lines, `circuitBreaker: { ... }` of the preset                                        |
+| the client of the warehouse (all rows)             | `warehouse.client.ts`, 42 lines                                                          | `warehouse.client.ts`, 57 lines (no breaker)                                                           | `community-warehouse.client.ts`, 80 lines                                                                     | `warehouse.client.ts`, 48 lines (with the breaker, and a row whose limit was forgotten) |
+| the application (all files of `src/` of the entry) | 12 files, 153 lines on the work of the documented row (no breaker); 175 with the breaker | 9 files, 126 lines                                                                                     | 9 files, 159 lines                                                                                            | 9 files, 154 lines (of them 35 in `app.module.ts`, the presets)                         |
 
-The Leyyo application is the longer one as a whole: its config classes, DTOs and setup services
-are files of their own. The route `retry-wrapped` of `reservations.controller.ts` and the import of
-`retryTool`, written for nvl-t1131 since these counts were taken, are left out of them.
+Each row is counted on the same work (recounted 2026-12-27, nvl-1058). The Leyyo count leaves out
+what no NestJS row has: the routes `retry-unsafe` and `retry-wrapped` of
+`reservations.controller.ts` with the import of `retryTool` (nvl-t1131), and the axios entry
+(`axios.main.ts`, `axios-client-setup.service.ts`). Against the documented row, which has no
+breaker, the breaker is left out too: the route `/quotes/breaker`, the client `guarded` and
+`WAREHOUSE_OPEN_MS`. Up to 2026-12-27 the totals were 199 lines in 13 files and 186 in 12 with some
+of these. The Leyyo application is still the longer one: its config class, DTOs and setup
+services are files of their own.
 
 ## The measurement
 
@@ -433,7 +438,9 @@ comparison, and the official rows above are the ones that score.
 - **Equal: both processes stay up and answer** after every burst, with their memory under three
   times the start (nvl-t911, nvl-t915, nvl-t918).
 - **Ahead: the application as a whole is shorter** on the NestJS side, 126 lines in 9 files
-  against 199 in 13, before the breaker.
+  against 153 in 12 on the same work, without the breaker; with it 154 (`@nestjs/resilience`) and
+  159 (the community row) against 175. Up to 2026-12-27 this said 199 in 13, a count that held
+  routes no NestJS row has.
 - **Ahead: a refused call writes no log line** with opossum and the mapping to a 503 (nvl-t918);
   Leyyo writes a `warn` line, the error's name and reason without a stack, for every call an open
   circuit refuses (nvl-t908; an `error` line with the whole error before `@leyyo/server` of
