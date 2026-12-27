@@ -1256,6 +1256,31 @@ linux arm64). From 11:07 to 13:03 local time on 2026-12-24 (6,942 s). The result
   `gc()` is equal or within 3 % (45.1 MB both, eager plain), so the extra RSS lies outside the JS
   heap (server-562).
 
+### Again on the developer machine, core 2.0.319 (2026-12-27)
+
+The whole command again from 18:18 to 19:47 local time (5,369 s), at a load average of 2.92 at
+the start, alone: `@leyyo/core` 2.0.319, `@leyyo/server` 2.0.168, NestJS 12.7.6 on Express,
+Node.js 24.22.1. The results file is `results/first-minute-2026-12-27.json`. Leyyo's `/ping` now
+answers 503 until the server is warm (the startup probe of lazy-curve); the command asks again
+2 ms later, as it does on a refused connection.
+
+- **The first calls of the eager rows are equal now.** The p99 of the requests of the first
+  second, plain `node dist`, is 2.77 ms on Leyyo against 2.96 on NestJS, and 2.83 against 2.99
+  bundled; on 2026-12-12 the first call of an area took 8.5 to 12.1 ms against 1.6 to 3.0. The
+  server's warm-up builds Node.js's date formatting before the first request (server 2.0.168,
+  the time-zone data NestJS loads with its logger), so warming after listen changes nothing any
+  more: 394 against 395 ms answering at 1 s.
+- **Eager, plain:** the waking request is equal to 15 % faster (378 to 413 ms against 436 to 448).
+  Bundled, the eager rows are equal or up to 8 % faster (230 to 263 against 247 to 261 ms).
+- **Lazy, plain:** `@Lazy()` wakes 16 to 28 % faster than `LazyModuleLoader` (137 to 233 ms
+  against 191 to 279) and answers at 1 s in 221 against 273 ms.
+- **Lazy, bundled, NestJS is a little ahead:** the waking request on rentals 195 against 186 ms
+  (5 %), answering at 1 s 226 against 214 ms; the other areas are equal (181 to 210 against 172
+  to 199 ms). Bundling still costs `@Lazy()` 32 % on `/ping` (137 to 181 ms) while it saves
+  `LazyModuleLoader` 10 % (191 to 172).
+- **Memory at 60 s:** the plain eager row holds 216 MB against 196 (10 % more), the lazy row 153
+  against 143; bundled the lazy rows are equal (168 against 167 MB) and the eager row 205 against 189. The heaps are within 3 % plain and 8 % bundled.
+
 ### What the numbers say
 
 Each sentence is a row of the tables of "On the developer machine"; the two runs on one vCPU are

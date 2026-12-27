@@ -72,7 +72,13 @@ const AREA_PACKAGES = [
 ];
 
 const ROWS = [
-  { name: 'leyyo-eager', side: 'leyyo', entry: 'eager-main', prefix: '/eager', label: 'Leyyo, eager controllers' },
+  {
+    name: 'leyyo-eager',
+    side: 'leyyo',
+    entry: 'eager-main',
+    prefix: '/eager',
+    label: 'Leyyo, eager controllers',
+  },
   {
     name: 'leyyo-eager-warm',
     side: 'leyyo',
@@ -81,10 +87,34 @@ const ROWS = [
     label: 'Leyyo, eager controllers, warmed after listen',
     env: { SERVER_SHOULD_WARM_UP: 'true' },
   },
-  { name: 'leyyo-lazy', side: 'leyyo', entry: 'main', prefix: '', label: 'Leyyo, `@Lazy()` controllers' },
-  { name: 'leyyo-units', side: 'leyyo', entry: 'units-main', prefix: '/units', label: 'Leyyo, units (`lazyEntry`)' },
-  { name: 'nest-eager', side: 'nest', entry: 'eager-main', prefix: '', label: 'NestJS, eager modules' },
-  { name: 'nest-lazy', side: 'nest', entry: 'lazy-main', prefix: '', label: 'NestJS, `LazyModuleLoader`' },
+  {
+    name: 'leyyo-lazy',
+    side: 'leyyo',
+    entry: 'main',
+    prefix: '',
+    label: 'Leyyo, `@Lazy()` controllers',
+  },
+  {
+    name: 'leyyo-units',
+    side: 'leyyo',
+    entry: 'units-main',
+    prefix: '/units',
+    label: 'Leyyo, units (`lazyEntry`)',
+  },
+  {
+    name: 'nest-eager',
+    side: 'nest',
+    entry: 'eager-main',
+    prefix: '',
+    label: 'NestJS, eager modules',
+  },
+  {
+    name: 'nest-lazy',
+    side: 'nest',
+    entry: 'lazy-main',
+    prefix: '',
+    label: 'NestJS, `LazyModuleLoader`',
+  },
 ];
 /** [Leyyo row, NestJS row, title]: eager against eager, lazy against lazy. */
 const PAIRS = [
@@ -166,7 +196,10 @@ async function getOk(port, route, agent) {
   if (status !== 200) throw new Error(`answered ${status} on ${route}`);
 }
 
-/** Asks `route` until it answers 200; a refused connection is asked again 2 ms later. */
+/**
+ * Asks `route` until it answers 200; a refused connection, or the 503 Leyyo's `/ping` answers
+ * until the server is warm (the startup probe of lazy-curve), is asked again 2 ms later.
+ */
 async function wake(child, port, route) {
   const deadline = Date.now() + START_TIMEOUT_MS;
   for (;;) {
@@ -175,7 +208,13 @@ async function wake(child, port, route) {
       await getOk(port, route);
       return;
     } catch (e) {
-      if (e instanceof Error && e.message.startsWith('answered')) throw e;
+      if (
+        e instanceof Error &&
+        e.message.startsWith('answered') &&
+        !e.message.startsWith('answered 503')
+      ) {
+        throw e;
+      }
       if (Date.now() > deadline) throw new Error(`no answer in ${START_TIMEOUT_MS} ms`);
       await sleep(2);
     }
@@ -231,7 +270,9 @@ function rssOf(pid) {
       const status = fs.readFileSync(`/proc/${pid}/status`, 'utf8');
       return Number(/VmRSS:\s+(\d+)/.exec(status)[1]) / 1024;
     }
-    return Number(execFileSync('ps', ['-o', 'rss=', '-p', String(pid)], { encoding: 'utf8' })) / 1024;
+    return (
+      Number(execFileSync('ps', ['-o', 'rss=', '-p', String(pid)], { encoding: 'utf8' })) / 1024
+    );
   } catch {
     return Number.NaN;
   }
@@ -449,7 +490,9 @@ async function main() {
   out.push(
     `Node.js ${process.version.slice(1)}, ${result.platform}, ${result.cpu}, ${result.cpus} CPUs` +
       (limit && limit !== 'max' ? `, memory limit ${f0(Number(limit) / MB)} MB` : '') +
-      (result.cgroup.cpuMax && !result.cgroup.cpuMax.startsWith('max') ? `, cpu.max ${result.cgroup.cpuMax}` : '') +
+      (result.cgroup.cpuMax && !result.cgroup.cpuMax.startsWith('max')
+        ? `, cpu.max ${result.cgroup.cpuMax}`
+        : '') +
       `; \`@leyyo/core\` ${version('@leyyo/core')}, \`@leyyo/server\` ${version('@leyyo/server')}; ` +
       `\`@nestjs/core\` ${version('@nestjs/core')} on Express; esbuild ${version('esbuild')}; ` +
       `${RUNS} fresh processes per cell for the waking request and ${MEMORY_RUNS} more for the memory; ` +
@@ -468,7 +511,12 @@ async function main() {
       .filter((file) => String(file).endsWith('.js'));
     const bundle = path.join(cwd, 'dist-bundle', `${row.entry}.mjs`);
     const bytes = fs.existsSync(bundle) ? fs.statSync(bundle).size : Number.NaN;
-    result.bundles.push({ row: row.name, file: `dist-bundle/${row.entry}.mjs`, bytes, distFiles: plain.length });
+    result.bundles.push({
+      row: row.name,
+      file: `dist-bundle/${row.entry}.mjs`,
+      bytes,
+      distFiles: plain.length,
+    });
     sizeLines.push([row.label, `\`dist-bundle/${row.entry}.mjs\``, `${f1(bytes / MB)} MB`]);
   }
   out.push(...table(['Row', 'Bundle', 'Size'], sizeLines), '');
@@ -477,15 +525,26 @@ async function main() {
     const file = path.join(TOPIC, side, 'commands', 'bundle.cjs');
     const lines = codeLines(file);
     result.code.push({ side, file: `${side}/commands/bundle.cjs`, lines });
-    codeRows.push([side === 'leyyo' ? 'Leyyo' : 'NestJS', `\`${side}/commands/bundle.cjs\``, '1', String(lines)]);
+    codeRows.push([
+      side === 'leyyo' ? 'Leyyo' : 'NestJS',
+      `\`${side}/commands/bundle.cjs\``,
+      '1',
+      String(lines),
+    ]);
   }
   out.push(...table(['Side', 'Written to be bundled', 'Files', 'Lines'], codeRows), '');
 
-  const cells = builds.flatMap((build) => rows.map((row) => ({ id: `${row.name} ${build.name}`, row, build })));
+  const cells = builds.flatMap((build) =>
+    rows.map((row) => ({ id: `${row.name} ${build.name}`, row, build })),
+  );
 
   if (ONLY.includes('wake')) {
-    const wakeCells = cells.flatMap((c) => FIRSTS.map((first) => ({ ...c, id: `${c.id} ${first.name}`, first })));
-    const timings = await alternate(wakeCells, RUNS, 'wake, times', (c) => wakeRun(c.row, c.build, c.first, false));
+    const wakeCells = cells.flatMap((c) =>
+      FIRSTS.map((first) => ({ ...c, id: `${c.id} ${first.name}`, first })),
+    );
+    const timings = await alternate(wakeCells, RUNS, 'wake, times', (c) =>
+      wakeRun(c.row, c.build, c.first, false),
+    );
     const memories = await alternate(wakeCells, MEMORY_RUNS, 'wake, memory', (c) =>
       wakeRun(c.row, c.build, c.first, true),
     );
@@ -499,7 +558,9 @@ async function main() {
       }),
     );
     const of = (row, build, first) =>
-      result.wake.find((w) => w.row === row.name && w.build === build.name && w.first === first.name);
+      result.wake.find(
+        (w) => w.row === row.name && w.build === build.name && w.first === first.name,
+      );
     for (const build of builds) {
       out.push(`#### The waking request, ${build.label}: spawn to the answer`, '');
       out.push(
@@ -507,7 +568,13 @@ async function main() {
           ['Row', ...FIRSTS.map((f) => f.label)],
           rows.map((row) => [
             row.label,
-            ...FIRSTS.map((first) => spread(of(row, build, first).runs.map((r) => r.wakeMs), 0, ' ms')),
+            ...FIRSTS.map((first) =>
+              spread(
+                of(row, build, first).runs.map((r) => r.wakeMs),
+                0,
+                ' ms',
+              ),
+            ),
           ]),
         ),
         '',
@@ -556,7 +623,13 @@ async function main() {
             of(leyyo, build, first).runs.map((r) => r.wakeMs),
             0,
           );
-          result.comparisons.push({ part: 'wake', build: build.name, first: first.name, pair: title, ...c });
+          result.comparisons.push({
+            part: 'wake',
+            build: build.name,
+            first: first.name,
+            pair: title,
+            ...c,
+          });
           line.push(`${pctText(c)}: ${f0(c.leyyo.median)} / ${f0(c.nest.median)} ms`);
         }
         lines.push(line);
@@ -578,7 +651,12 @@ async function main() {
                 of(row, builds[1], first).runs.map((r) => r.wakeMs),
                 0,
               );
-              result.comparisons.push({ part: `${builds[0].name}-${builds[1].name}`, row: row.name, first: first.name, ...c });
+              result.comparisons.push({
+                part: `${builds[0].name}-${builds[1].name}`,
+                row: row.name,
+                first: first.name,
+                ...c,
+              });
               return `${pctText(c)}: ${f0(c.nest.median)} → ${f0(c.leyyo.median)} ms`;
             }),
           ]),
@@ -589,7 +667,9 @@ async function main() {
   }
 
   if (ONLY.includes('minute')) {
-    const timings = await alternate(cells, MINUTE_RUNS, 'minute, times', (c) => minuteRun(c.row, c.build, false));
+    const timings = await alternate(cells, MINUTE_RUNS, 'minute, times', (c) =>
+      minuteRun(c.row, c.build, false),
+    );
     const memories = await alternate(cells, MINUTE_MEMORY_RUNS, 'minute, memory', (c) =>
       minuteRun(c.row, c.build, true),
     );
@@ -601,8 +681,10 @@ async function main() {
         memory: memories[i].map((m) => ({ wakeMs: m.wakeMs, points: m.points })),
       }),
     );
-    const of = (row, build) => result.minute.find((m) => m.row === row.name && m.build === build.name);
-    const at = (runs, index, key) => runs.map((r) => r.points[index][key]).filter((v) => v !== null);
+    const of = (row, build) =>
+      result.minute.find((m) => m.row === row.name && m.build === build.name);
+    const at = (runs, index, key) =>
+      runs.map((r) => r.points[index][key]).filter((v) => v !== null);
     for (const build of builds) {
       out.push(`#### The first minute, ${build.label}`, '');
       const isPlain = build.name === 'plain';
@@ -648,7 +730,11 @@ async function main() {
     const last = POINTS.length - 1;
     const measures = [
       ['the waking request (rentals)', (m) => m.runs.map((r) => r.wakeMs), 0],
-      ...POINTS.map((point, index) => [`time answering at ${point} s`, (m) => at(m.runs, index, 'totalMs'), 0]),
+      ...POINTS.map((point, index) => [
+        `time answering at ${point} s`,
+        (m) => at(m.runs, index, 'totalMs'),
+        0,
+      ]),
       [`p50 at ${POINTS[last]} s`, (m) => at(m.runs, last, 'p50Ms'), 2],
       [`p99 at ${POINTS[last]} s`, (m) => at(m.runs, last, 'p99Ms'), 2],
       [`heap at ${POINTS[last]} s`, (m) => at(m.memory, last, 'heapMb'), 1],
@@ -667,20 +753,33 @@ async function main() {
             continue;
           }
           const c = compare(values(of(nest, build)), values(of(leyyo, build)), digits);
-          result.comparisons.push({ part: 'minute', build: build.name, measure: label, pair: title, ...c });
-          line.push(`${pctText(c)}: ${c.leyyo.median.toFixed(digits)} / ${c.nest.median.toFixed(digits)}`);
+          result.comparisons.push({
+            part: 'minute',
+            build: build.name,
+            measure: label,
+            pair: title,
+            ...c,
+          });
+          line.push(
+            `${pctText(c)}: ${c.leyyo.median.toFixed(digits)} / ${c.nest.median.toFixed(digits)}`,
+          );
         }
         lines.push(line);
       }
     }
-    out.push(...table(['Build, measure (Leyyo / NestJS; ms, MB)', ...PAIRS.map((p) => p[2])], lines), '');
+    out.push(
+      ...table(['Build, measure (Leyyo / NestJS; ms, MB)', ...PAIRS.map((p) => p[2])], lines),
+      '',
+    );
   }
 
   result.elapsedSeconds = Math.round((Date.now() - started) / 1000);
   const name = `first-minute-${result.date}${SUFFIX ? `-${SUFFIX}` : ''}.json`;
   fs.mkdirSync(path.join(TOPIC, 'results'), { recursive: true });
   fs.writeFileSync(path.join(TOPIC, 'results', name), `${JSON.stringify(result)}\n`);
-  out.push(`Every run and every request: \`results/${name}\`; the run took ${f0(result.elapsedSeconds)} s.`);
+  out.push(
+    `Every run and every request: \`results/${name}\`; the run took ${f0(result.elapsedSeconds)} s.`,
+  );
   process.stdout.write(`${out.join('\n')}\n`);
 }
 
