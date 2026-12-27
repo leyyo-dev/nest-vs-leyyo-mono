@@ -574,6 +574,14 @@ catalog with a changed field (`GET /parts/labeled`): it holds the event loop 52 
 on Express and 112 ms on Fastify, and six at once are answered after 235 ms against 705 ms and 685
 ms. Each of the measured ones held in every run of the day that measured it.
 
+## Left as it is, on purpose
+
+- **The idle connection, 72 s against Node's 5 s.** A server behind a load balancer keeps an
+  idle connection longer than the balancer does (AWS's Application Load Balancer keeps 60 s by
+  default); a server that closes first can close a connection the balancer is reusing at that
+  moment, and the caller gets a 502. Fastify sets the same 72 s for this reason. A team without a
+  balancer in front lowers it with `keepAliveTimeoutMs` of `.http(...)` (nvl-t924, nvl-t919).
+
 ## Findings against Leyyo
 
 1. **Fixed in `@leyyo/server` 2.0.79: a limit below 30 s is kept** (nvl-t921). The server looks
