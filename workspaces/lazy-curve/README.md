@@ -835,15 +835,26 @@ to 16:33 at a load average of 1.64 at the start (darwin arm64, Node.js 24.22.1; 
 | Units, areas                   | RSS after a day                        | 164 MB (161–171)    | 152 MB (148–165)                         | equal (was 166 against 150)                      |
 | A worker per heavy call, areas | RSS after a week                       | 249 MB (231–259)    | 241 and 227 MB (222–246, 224–244)        | equal (was 258 against 240 and 242)              |
 
-The twenty first calls of the eager row start right after the first 200 of `/ping`. NestJS made its
-providers before it listened; Leyyo listens first and then makes what each route's first call
-needs, one route per turn of the event loop (`SERVER_SHOULD_WARM_UP`, on in production), so the
-calls run beside that warm-up. On Kubernetes the startup probe of `@leyyo/app-infra` answers 503
-until it is done, and no call competes with it. A probe the same day (a scratch client, the eager
-rows only, 20 fresh processes each, a load average of 2.4 to 3.7, so upper bounds), the sum of the
-twenty first calls 1 s after the first 200: 49 ms (46–148) on the defaults, 96 ms (71–105) with
-`SERVER_SHOULD_WARM_UP=false`; NestJS 37 to 59 ms in the same probe. So most of the 66 ms is the
-warm-up still running, and the rest is about half a millisecond a call.
+The twenty first calls of the eager row used to start right after the first 200 of `/ping`,
+while Leyyo was still warming up: NestJS makes its providers before it listens, Leyyo after (the
+warm-up of `SERVER_SHOULD_WARM_UP`, on in production), and on Kubernetes the startup probe of
+`@leyyo/app-infra` answers 503 until it is done. The rest of the gap was Node.js's own: the first
+`Intl.DateTimeFormat` of a process loads the time-zone data, about 10 ms, which NestJS pays at
+start (its logger makes its formatter when its module loads) and Leyyo paid at the first call that
+showed a date (rentals, luxon: 12.2 against 2.9 ms; every other area was equal).
+
+Since `@leyyo/server` 2.0.168 the warm-up formats one date first (server-t779), and since
+2026-12-27 the Leyyo `/ping` of this topic answers 503 until the warm-up is done, as that probe
+does, so a start ends where the first request would come. Measured again the same day
+(`--only steps --timing-only`, 17:30, a load of 2.14, `results/curve-2026-12-27-warm-intl.json`):
+
+| Eager row                        | Leyyo            | NestJS           |                         |
+| -------------------------------- | ---------------- | ---------------- | ----------------------- |
+| First 200 of `/ping`             | 402 ms (397–415) | 433 ms (425–443) | Leyyo 7 % less          |
+| Steps 1–20, sum of the latencies | 35 ms (33–38)    | 38 ms (35–39)    | equal (the ranges meet) |
+| Start plus steps 1–20            | 438 ms (434–448) | 471 ms (463–479) | Leyyo 7 % less          |
+
+The lazy rows did not move: the warm-up makes only the routes mounted at start.
 
 Leyyo stays ahead where it was: the first 200 of `/ping` (356 against 421 ms eager, 157 against
 204 and 207 ms with workers), the modules at start (1,952 against 2,582 eager, 665 against 1,343

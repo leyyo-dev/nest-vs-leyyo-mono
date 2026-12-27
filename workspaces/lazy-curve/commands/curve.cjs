@@ -122,7 +122,9 @@ const ISOLATED_ROUTES = { reports: '/isolated/reports', admin: '/isolated/admin'
 const AREA_ROWS = [
   app('leyyo', 'dist/eager-main.js', 'leyyo-eager', 'Leyyo, eager controllers', { '*': '/eager' }),
   app('leyyo', 'dist/main.js', 'leyyo', 'Leyyo, `@Lazy()` controllers'),
-  app('leyyo', 'dist/units-main.js', 'leyyo-units', 'Leyyo, units (`lazyEntry`)', { '*': '/units' }),
+  app('leyyo', 'dist/units-main.js', 'leyyo-units', 'Leyyo, units (`lazyEntry`)', {
+    '*': '/units',
+  }),
   app(
     'leyyo',
     'dist/main.js',
@@ -132,19 +134,44 @@ const AREA_ROWS = [
   ),
   app('nest', 'dist/eager-main.js', 'nest-eager', 'NestJS, eager modules'),
   app('nest', 'dist/lazy-main.js', 'nest-lazy', 'NestJS, `LazyModuleLoader`'),
-  app('nest', 'dist/worker-main.js', 'nest-worker', 'NestJS, `LazyModuleLoader`, reports and admin in `worker_threads`'),
-  app('nest', 'dist/piscina-main.js', 'nest-piscina', 'NestJS, `LazyModuleLoader`, reports and admin in Piscina'),
+  app(
+    'nest',
+    'dist/worker-main.js',
+    'nest-worker',
+    'NestJS, `LazyModuleLoader`, reports and admin in `worker_threads`',
+  ),
+  app(
+    'nest',
+    'dist/piscina-main.js',
+    'nest-piscina',
+    'NestJS, `LazyModuleLoader`, reports and admin in Piscina',
+  ),
 ];
 const JOB_ROWS = [
   app('leyyo', 'dist/jobs-plain-main.js', 'leyyo-plain', 'Leyyo, job imports its service'),
   app('leyyo', 'dist/jobs-main.js', 'leyyo-units', 'Leyyo, job takes a unit through `lazyEntry`'),
   app('leyyo', 'dist/jobs-lazy-main.js', 'leyyo-lazy', 'Leyyo, `scheduler.lazy`'),
   app('leyyo', 'dist/jobs-records-main.js', 'leyyo-records', 'Leyyo, `@Lazy()` jobs'),
-  app('leyyo', 'dist/jobs-isolated-main.js', 'leyyo-isolated', 'Leyyo, `@Lazy()`, weekly export `@Isolated()`'),
+  app(
+    'leyyo',
+    'dist/jobs-isolated-main.js',
+    'leyyo-isolated',
+    'Leyyo, `@Lazy()`, weekly export `@Isolated()`',
+  ),
   app('nest', 'dist/jobs-eager-main.js', 'nest-eager', 'NestJS, `@Cron` with the service imported'),
   app('nest', 'dist/jobs-lazy-main.js', 'nest-lazy', 'NestJS, `@Cron` with `LazyModuleLoader`'),
-  app('nest', 'dist/jobs-worker-main.js', 'nest-worker', 'NestJS, `@Cron`, weekly export in `worker_threads`'),
-  app('nest', 'dist/jobs-piscina-main.js', 'nest-piscina', 'NestJS, `@Cron`, weekly export in Piscina'),
+  app(
+    'nest',
+    'dist/jobs-worker-main.js',
+    'nest-worker',
+    'NestJS, `@Cron`, weekly export in `worker_threads`',
+  ),
+  app(
+    'nest',
+    'dist/jobs-piscina-main.js',
+    'nest-piscina',
+    'NestJS, `@Cron`, weekly export in Piscina',
+  ),
 ];
 /** The rows of the isolated pass: the heavy calls on the main thread and in a worker. */
 const ISOLATED_ROWS = AREA_ROWS.filter((r) =>
@@ -163,7 +190,11 @@ const JOB_PAIRS = [
   ['leyyo-records', 'nest-lazy', 'Lazy against lazy: `@Lazy()` jobs and `LazyModuleLoader`'],
   ['leyyo-lazy', 'nest-lazy', 'Lazy against lazy: `scheduler.lazy` and `LazyModuleLoader`'],
   ['leyyo-units', 'nest-lazy', 'Lazy against lazy: `lazyEntry` and `LazyModuleLoader`'],
-  ['leyyo-isolated', 'nest-worker', 'A worker per weekly export: `@Isolated()` and `worker_threads`'],
+  [
+    'leyyo-isolated',
+    'nest-worker',
+    'A worker per weekly export: `@Isolated()` and `worker_threads`',
+  ],
   ['leyyo-isolated', 'nest-piscina', 'A worker per weekly export: `@Isolated()` and Piscina'],
 ];
 const ISOLATED_PAIRS = [
@@ -203,7 +234,10 @@ async function getOk(port, route, agent) {
   if (status !== 200) throw new Error(`answered ${status} on ${route}`);
 }
 
-/** Polls `/ping` every 2 ms until it answers 200; refused connections are retried. */
+/**
+ * Polls `/ping` every 2 ms until it answers 200; refused connections and the 503 of a Leyyo row
+ * still warming up (its startup probe, nvl-1053) are retried.
+ */
 async function firstOk(child, port) {
   const deadline = Date.now() + START_TIMEOUT_MS;
   for (;;) {
@@ -212,7 +246,13 @@ async function firstOk(child, port) {
       await getOk(port, '/ping');
       return;
     } catch (e) {
-      if (e instanceof Error && e.message.startsWith('answered')) throw e;
+      if (
+        e instanceof Error &&
+        e.message.startsWith('answered') &&
+        !e.message.startsWith('answered 503')
+      ) {
+        throw e;
+      }
       if (Date.now() > deadline) throw new Error(`no answer in ${START_TIMEOUT_MS} ms`);
       await sleep(2);
     }
@@ -443,16 +483,16 @@ const HEAVY_CALLS = 5;
 const SETTLE_MS = 1000;
 const isRss = process.argv.includes('--rss');
 /** `--rss`: the seconds after the fifth call at which the memory is read (`--settle 1,10,30,60`). */
-const RSS_SETTLE_S = (process.argv.includes('--settle')
-  ? process.argv[process.argv.indexOf('--settle') + 1]
-  : '1,10'
+const RSS_SETTLE_S = (
+  process.argv.includes('--settle') ? process.argv[process.argv.indexOf('--settle') + 1] : '1,10'
 )
   .split(',')
   .map(Number);
 /** `--rss`: the heavy areas to call (`--areas admin`); both by default. */
-const RSS_AREAS = (process.argv.includes('--areas')
-  ? process.argv[process.argv.indexOf('--areas') + 1]
-  : 'admin,reports'
+const RSS_AREAS = (
+  process.argv.includes('--areas')
+    ? process.argv[process.argv.indexOf('--areas') + 1]
+    : 'admin,reports'
 ).split(',');
 const CGROUP = '/sys/fs/cgroup';
 
@@ -556,7 +596,13 @@ function pairTables(title, pairs, rows, measures, out, comparisons) {
     out.push('| --- | --- | --- | --- |');
     const data = [];
     for (const [label, valuesOf, digits, unit] of measures) {
-      const c = compareRow(label, valuesOf(index.get(nestName)), valuesOf(index.get(leyyoName)), digits, unit);
+      const c = compareRow(
+        label,
+        valuesOf(index.get(nestName)),
+        valuesOf(index.get(leyyoName)),
+        digits,
+        unit,
+      );
       out.push(c.line);
       data.push(c.data);
     }
@@ -575,15 +621,40 @@ function stepsTables(timing, samples, out, comparisons) {
   for (const [r, row] of AREA_ROWS.entries()) {
     for (const step of STEP_POINTS) {
       const at = samples[r].map((s) => s[step]);
-      const area = step === 0 ? 'start (`/ping`)' : `${AREAS[step - 1].name} (${AREAS[step - 1].pkg})`;
+      const area =
+        step === 0 ? 'start (`/ping`)' : `${AREAS[step - 1].name} (${AREAS[step - 1].pkg})`;
       const latency =
         step === 0
-          ? `${spread(timing[r].map((t) => t.startMs), 0, ' ms')} to the first 200`
-          : spread(timing[r].map((t) => t.latencies[step - 1]), 1, ' ms');
+          ? `${spread(
+              timing[r].map((t) => t.startMs),
+              0,
+              ' ms',
+            )} to the first 200`
+          : spread(
+              timing[r].map((t) => t.latencies[step - 1]),
+              1,
+              ' ms',
+            );
       out.push(
-        `| ${row.label} | ${step} | ${area} | ${spread(at.map((s) => s.modules), 0, '')} | ` +
-          `${spread(at.map((s) => s.watched), 0, '')} | ${spread(at.map((s) => s.heapMb), 1, ' MB')} | ` +
-          `${spread(at.map((s) => s.rssMb), 0, ' MB')} | ${latency} |`,
+        `| ${row.label} | ${step} | ${area} | ${spread(
+          at.map((s) => s.modules),
+          0,
+          '',
+        )} | ` +
+          `${spread(
+            at.map((s) => s.watched),
+            0,
+            '',
+          )} | ${spread(
+            at.map((s) => s.heapMb),
+            1,
+            ' MB',
+          )} | ` +
+          `${spread(
+            at.map((s) => s.rssMb),
+            0,
+            ' MB',
+          )} | ${latency} |`,
       );
     }
   }
@@ -593,7 +664,11 @@ function stepsTables(timing, samples, out, comparisons) {
   for (const [r, row] of AREA_ROWS.entries()) {
     const sums = timing[r].map((t) => sum(t.latencies));
     out.push(
-      `| ${row.label} | ${spread(sums, 0, ' ms')} | ${spread(timing[r].map((t, k) => t.startMs + sums[k]), 0, ' ms')} |`,
+      `| ${row.label} | ${spread(sums, 0, ' ms')} | ${spread(
+        timing[r].map((t, k) => t.startMs + sums[k]),
+        0,
+        ' ms',
+      )} |`,
     );
   }
   out.push('');
@@ -613,7 +688,12 @@ function stepsTables(timing, samples, out, comparisons) {
       ['Heap at step 20', step(20, 'heapMb'), 1, ' MB'],
       ['RSS at step 20', step(20, 'rssMb'), 0, ' MB'],
       ['Steps 1–20, sum of the latencies', (r) => timing[r].map((t) => sum(t.latencies)), 0, ' ms'],
-      ['Start plus steps 1–20', (r) => timing[r].map((t) => t.startMs + sum(t.latencies)), 0, ' ms'],
+      [
+        'Start plus steps 1–20',
+        (r) => timing[r].map((t) => t.startMs + sum(t.latencies)),
+        0,
+        ' ms',
+      ],
     ],
     out,
     comparisons,
@@ -629,9 +709,25 @@ function weekTable(title, rows, runs, out, extra) {
     for (const [hour, label] of HOUR_POINTS) {
       const at = runs[r].map((w) => w.hours[hour]);
       out.push(
-        `| ${row.label} | ${label} | ${spread(at.map((s) => s.modules), 0, '')} | ` +
-          `${spread(at.map((s) => s.watched), 0, '')} | ${spread(at.map((s) => s.heapMb), 1, ' MB')} | ` +
-          `${spread(at.map((s) => s.rssMb), 0, ' MB')} |`,
+        `| ${row.label} | ${label} | ${spread(
+          at.map((s) => s.modules),
+          0,
+          '',
+        )} | ` +
+          `${spread(
+            at.map((s) => s.watched),
+            0,
+            '',
+          )} | ${spread(
+            at.map((s) => s.heapMb),
+            1,
+            ' MB',
+          )} | ` +
+          `${spread(
+            at.map((s) => s.rssMb),
+            0,
+            ' MB',
+          )} |`,
       );
     }
   }
@@ -665,8 +761,16 @@ function isolatedTables(results, out, comparisons) {
           .map((phase) => spread(v(phase, key), digits, ''))
           .join(' → ');
       out.push(
-        `| ${row.label} | ${heavy.name} (${heavy.pkg}) | ${spread(runs.map((x) => x.callsMs[0]), 1, ' ms')} | ` +
-          `${spread(runs.flatMap((x) => x.callsMs.slice(1)), 1, ' ms')} | ` +
+        `| ${row.label} | ${heavy.name} (${heavy.pkg}) | ${spread(
+          runs.map((x) => x.callsMs[0]),
+          1,
+          ' ms',
+        )} | ` +
+          `${spread(
+            runs.flatMap((x) => x.callsMs.slice(1)),
+            1,
+            ' ms',
+          )} | ` +
           `${spread(v('before', 'modules'), 0, '')} → ${spread(v('after', 'modules'), 0, '')} | ` +
           `${runs[0].after.watched ? 'yes' : 'no'} | ${mb('heapMb', 1)} MB | ${mb('rssMb', 0)} MB |`,
       );
@@ -709,12 +813,21 @@ function rssTables(results, out) {
     out.push(`### ${title}, MB, after each heavy call (limit ${cgroupLimit()})`);
     out.push('');
     out.push(`| Row | Area | ${columns} |`);
-    out.push(`| --- | --- | ${columns.split(' | ').map(() => '---').join(' | ')} |`);
+    out.push(
+      `| --- | --- | ${columns
+        .split(' | ')
+        .map(() => '---')
+        .join(' | ')} |`,
+    );
     for (const heavy of heavies) {
       for (const [r, row] of ISOLATED_ROWS.entries()) {
         const runs = results[heavy.name][r];
         const cells = points(runs[0]).map((_, k) =>
-          spread(runs.map((x) => valueOf(points(x)[k])), 0, ''),
+          spread(
+            runs.map((x) => valueOf(points(x)[k])),
+            0,
+            '',
+          ),
         );
         out.push(`| ${row.label} | ${heavy.name} | ${cells.join(' | ')} |`);
       }
@@ -802,8 +915,18 @@ async function main() {
       AREA_ROWS,
       [
         ['First 200 of `/ping`', (r) => timing[r].map((t) => t.startMs), 0, ' ms'],
-        ['Steps 1–20, sum of the latencies', (r) => timing[r].map((t) => sum(t.latencies)), 0, ' ms'],
-        ['Start plus steps 1–20', (r) => timing[r].map((t) => t.startMs + sum(t.latencies)), 0, ' ms'],
+        [
+          'Steps 1–20, sum of the latencies',
+          (r) => timing[r].map((t) => sum(t.latencies)),
+          0,
+          ' ms',
+        ],
+        [
+          'Start plus steps 1–20',
+          (r) => timing[r].map((t) => t.startMs + sum(t.latencies)),
+          0,
+          ' ms',
+        ],
       ],
       out,
       comparisons,
@@ -840,7 +963,13 @@ async function main() {
       out.push('| Row | Latency of the weekly call (admin, exceljs), measure.cjs preloaded |');
       out.push('| --- | --- |');
       for (const [r, row] of AREA_ROWS.entries()) {
-        out.push(`| ${row.label} | ${spread(weeks[r].map((w) => w.weeklyMs), 1, ' ms')} |`);
+        out.push(
+          `| ${row.label} | ${spread(
+            weeks[r].map((w) => w.weeklyMs),
+            1,
+            ' ms',
+          )} |`,
+        );
       }
       out.push('');
     });
@@ -904,9 +1033,23 @@ async function main() {
       out.push(`| --- | --- | ${JOBS.map(() => '---').join(' | ')} | --- |`);
       for (const [r, row] of JOB_ROWS.entries()) {
         out.push(
-          `| ${row.label} | ${spread(timing[r].map((t) => t.startMs), 0, ' ms')} | ` +
-            `${JOBS.map((j) => spread(timing[r].map((t) => t.firstRunMs[j.name]), 1, ' ms')).join(' | ')} | ` +
-            `${spread(weeks[r].map((w) => w.runMs['weekly-export'][0]), 1, ' ms')} |`,
+          `| ${row.label} | ${spread(
+            timing[r].map((t) => t.startMs),
+            0,
+            ' ms',
+          )} | ` +
+            `${JOBS.map((j) =>
+              spread(
+                timing[r].map((t) => t.firstRunMs[j.name]),
+                1,
+                ' ms',
+              ),
+            ).join(' | ')} | ` +
+            `${spread(
+              weeks[r].map((w) => w.runMs['weekly-export'][0]),
+              1,
+              ' ms',
+            )} |`,
         );
       }
       out.push('');
@@ -998,22 +1141,23 @@ async function main() {
         ? { cgroupMb: round1(s.cgroup.currentMb), anonMb: round1(s.cgroup.anonMb) }
         : {}),
     });
-    raw[`rss-${cgroupLimit()}${RSS_SETTLE_S.at(-1) === 10 ? '' : `-${RSS_SETTLE_S.at(-1)}s`}`] = Object.fromEntries(
-      HEAVY.filter((h) => RSS_AREAS.includes(h.name)).map((heavy) => [
-        heavy.name,
-        ISOLATED_ROWS.map((row, r) => ({
-          row: row.name,
-          runs: results[heavy.name][r].map((x) => ({
-            callsMs: x.callsMs.map(round1),
-            before: point(x.before),
-            afterCalls: x.afterCalls.map(point),
-            ...Object.fromEntries(
-              RSS_SETTLE_S.map((seconds, k) => [`after${seconds}s`, point(x.settled[k])]),
-            ),
+    raw[`rss-${cgroupLimit()}${RSS_SETTLE_S.at(-1) === 10 ? '' : `-${RSS_SETTLE_S.at(-1)}s`}`] =
+      Object.fromEntries(
+        HEAVY.filter((h) => RSS_AREAS.includes(h.name)).map((heavy) => [
+          heavy.name,
+          ISOLATED_ROWS.map((row, r) => ({
+            row: row.name,
+            runs: results[heavy.name][r].map((x) => ({
+              callsMs: x.callsMs.map(round1),
+              before: point(x.before),
+              afterCalls: x.afterCalls.map(point),
+              ...Object.fromEntries(
+                RSS_SETTLE_S.map((seconds, k) => [`after${seconds}s`, point(x.settled[k])]),
+              ),
+            })),
           })),
-        })),
-      ]),
-    );
+        ]),
+      );
   }
   save();
   out.push(`Every run: \`${path.relative(REPO, file)}\`.`);
