@@ -606,6 +606,22 @@ The facts with an nvl-t id are of the suite, the measured numbers of the run of 
     route that lacks `source: "push"` and stalled after another pulled stream did was not
     told; now it is, on its first stalled stream (nvl-t941).
 
+## Left as it is, on purpose
+
+- **A stream is pulled unless the route says `source: 'push'`.** A pulled generator makes the next
+  event only when the reader took the last one, so a stalled reader holds what its socket took
+  and nothing more (0.2 MiB here). A source that cannot wait is declared on the route, and the
+  server then bounds what waits for each reader (1 MiB by default). A route that keeps a queue of
+  its own without saying so (the `on()` of `node:events` in a generator) is not seen by the
+  server; the warning of the cut names `source: 'push'` (nvl-t938, nvl-t989).
+- **A reader that reads nothing is cut after 5 seconds, not after an amount.** On a pulled stream
+  nothing waits for it, so the cut is by time, `eventStreamWriteStallMs` (5000 by default), which
+  leaves a slow mobile reader time to catch up; NestJS cuts by the 4M characters waiting for it,
+  0.4 s here.
+- **A wait inside the generator takes `ctx.signal`.** The server ends the generator when the
+  reader leaves (`return()`); a wait on its own I/O cannot be ended from outside without the
+  signal, as with `fetch` or `setTimeout` of `node:timers/promises` (nvl-t939).
+
 ## Not measured
 
 - **A reader slower than its feed, in the suite.** The command measures it (the row "A reader
