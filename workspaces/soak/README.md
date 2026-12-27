@@ -359,9 +359,13 @@ The measurement is `commands/measure.cjs` (712 lines, no dependency); the suite'
 
 ## Where NestJS is ahead or equal
 
-- **Ahead: less code for the plain shop**, 148 lines in 8 files against 183 in 11. Leyyo's count
-  has a package guard, a namespace, a config class and an output DTO for the probe that the NestJS
-  side does not need.
+- **Ahead in the count, close on the same work: the plain shop**, 148 lines in 8 files against 183
+  in 11. The probe is the measurement's, not the shop's: without it (and its import) the shop is
+  137 lines in 9 files against 126 in 7, and 131 with a `main.ts` of its own in place of the
+  shared `bootstrap` (+5). Of the 6 lines left, 4 are the package guard, which NestJS has no
+  counterpart of (a second copy of the application's packages fails at start), and 2 the
+  namespace (recounted 2026-12-27, nvl-1061). The probe itself is 45 lines against 21: Leyyo's
+  answer has an output DTO, so the memory is typed in the API document.
 - **Equal since `@leyyo/caller-ip` 2.0.20 (2026-12-27): no geo data.** Leyyo's rate limit by
   address comes with `@leyyo/caller-ip`, whose lookup is now off by default; neither side holds
   geo data (nvl-t963). Up to 2.0.19 the lookup was on and held about 104 MiB of buffers from the
@@ -390,6 +394,15 @@ The measurement is `commands/measure.cjs` (712 lines, no dependency); the suite'
 2. A path no route takes is not counted by the limit of every call (nvl-t962): the answer has no
    `RateLimit` header and the caller's counter does not move. NestJS's throttler behaves the same
    (nvl-t965).
+
+## Left as it is, on purpose
+
+- **Every route declares its answer.** The probe's `MemoryDto` (22 lines) is the price of
+  `@Output`: the answer is typed in the API document, which the NestJS probe, returning a plain
+  object, does not give.
+- **The package guard and the namespace stay in a small application** (6 lines): the guard
+  stops a second copy of the application's packages at start, and the namespace names its
+  classes in the API document and the logs.
 
 ## Not measured
 
