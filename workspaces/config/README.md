@@ -357,7 +357,9 @@ every answer and the files of `shop/` (the namespace, the guard, the server's st
   NestJS (nvl-t457), `@Secret()` on Leyyo (nvl-t458).
 - **Lines**: the Joi and the zod schema are shorter than the Leyyo section (15 and 18 lines
   against 24, 27 before the format types of 2026-12-27), and every NestJS application is shorter
-  than the Leyyo one.
+  than the Leyyo one. On the same work, the keys checked and read as a typed object, the schema
+  takes the 9 lines of the `shop` namespace too: 24 lines with Joi, 27 with zod and 58 with
+  class-validator against the 24 of the section, equal to Joi (recounted 2026-12-27, nvl-1034).
 
 ## Left as it is, on purpose
 
@@ -368,6 +370,15 @@ every answer and the files of `shop/` (the namespace, the guard, the server's st
   answer for every source is the refusal, with the line of the source and a fix that names
   `@OnBootstrap` or a handler. A value a decorator needs at import is a constant of the code, or
   an option the area reads at start.
+
+- **A key is a field with its decorators, one per line.** The type, the secret mark and a
+  pattern sit on the key they belong to, and the section is the object the code reads, typed, so
+  there is no second place that names the keys. A Joi or zod key is one line in the schema, and
+  the typed object is written again beside it.
+- **Every answer of the sample has a DTO.** It is what the API document and the check of the
+  answer read; the NestJS applications return plain objects. The DTOs of the answers are 57
+  lines (the probe's 44), more than the difference of the applications (147 lines against 93 to
+  142).
 
 ## Findings on the Leyyo side
 
