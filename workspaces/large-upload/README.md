@@ -392,6 +392,30 @@ it started and 4.3 when it ended. Leyyo on `@leyyo/core` 2.0.277, `@leyyo/server
 - **A small request no longer waits on Leyyo.** 1 ms (1 ms to 3 ms) against 2 ms on tus; it was
   7 ms to 8 ms on 2026-12-23.
 
+### The chunked rows on the versions of 2026-12-27
+
+Measured 2026-12-27 from 14:21, the whole command (all rows, three runs per row and size, 120 s),
+`results/large-upload-2026-12-27.json`; the load average was 1.96 when it started and 2.6 when it
+ended. Leyyo on `@leyyo/core` 2.0.319, `@leyyo/server` 2.0.167, `@leyyo/file-chunked` 0.2.37 (the
+digest of a chunk a CRC-32), `@leyyo/bucket` 2.0.54, `@leyyo/bucket-fs` 2.0.37; NestJS on 12.7.6,
+`@tus/server` 2.4.7, `@tus/file-store` 2.1.2.
+
+| Row                                                                          | Size    | Kept whole | Time                      | Peak RSS                     | RSS before                   | Peak heap used            | Peak buffers              | Processor time            | Longest wait of a small request | Peak RSS under 512 MiB |
+| ---------------------------------------------------------------------------- | ------- | ---------- | ------------------------- | ---------------------------- | ---------------------------- | ------------------------- | ------------------------- | ------------------------- | ------------------------------- | ---------------------- |
+| NestJS with `@tus/server` and `@tus/file-store`                              | 500 MB  | 3 of 3     | 348 ms (342 ms to 375 ms) | 366 MiB (343 MiB to 384 MiB) | 122 MiB (121 MiB to 123 MiB) | 28 MiB (28 MiB to 30 MiB) | 34 MiB (27 MiB to 50 MiB) | 730 ms (704 ms to 785 ms) | 2 ms (1 ms to 2 ms)             | yes                    |
+| Leyyo `@ChunkedUpload` (tus), the folder store `ChunkedFiles`, folder bucket | 500 MB  | 3 of 3     | 789 ms (780 ms to 802 ms) | 287 MiB (278 MiB to 297 MiB) | 138 MiB (134 MiB to 138 MiB) | 36 MiB (35 MiB to 37 MiB) | 11 MiB (8 MiB to 20 MiB)  | 1.2 s (1.2 s to 1.3 s)    | 2 ms (2 ms to 2 ms)             | yes                    |
+| NestJS with `@tus/server` and `@tus/file-store`                              | 1000 MB | 3 of 3     | 675 ms (675 ms to 723 ms) | 390 MiB (379 MiB to 409 MiB) | 122 MiB (121 MiB to 123 MiB) | 28 MiB (28 MiB to 29 MiB) | 37 MiB (19 MiB to 39 MiB) | 1.5 s (1.5 s to 1.5 s)    | 2 ms (1 ms to 2 ms)             | yes                    |
+| Leyyo `@ChunkedUpload` (tus), the folder store `ChunkedFiles`, folder bucket | 1000 MB | 3 of 3     | 1.5 s (1.5 s to 1.5 s)    | 342 MiB (300 MiB to 366 MiB) | 136 MiB (135 MiB to 139 MiB) | 43 MiB (41 MiB to 43 MiB) | 22 MiB (21 MiB to 37 MiB) | 2.5 s (2.5 s to 2.7 s)    | 2 ms (2 ms to 2 ms)             | yes                    |
+
+- **NestJS is still ahead in time and processor time, by less again.** Leyyo takes 789 ms and
+  1.5 s against 348 ms and 675 ms, 2.3 and 2.2 times (2.9 and 3.0 times on 2026-12-24), with
+  1.2 s and 2.5 s of processor time against 730 ms and 1.5 s, 1.6 and 1.7 times (2.2 and 2.3).
+  What is left is how the store writes: each byte goes to a chunk file, a part file and the
+  object (see "Left as it is, on purpose").
+- **Leyyo is ahead in memory**: the peak RSS is 287 MiB and 342 MiB against 366 MiB and 390 MiB.
+- The other rows of this run are in the JSON file; the forms on disk are equal to `diskStorage`:
+  311 ms and 610 ms on `temp` against 315 ms and 602 ms.
+
 ### 1000 MB against a limit of 16 MiB
 
 | Row                                                                         | Answer                                                                                        | Refused                                    | The client had sent | Time to the answer | Left on disk 1 s later |
@@ -741,6 +765,16 @@ unavailable (multipart)`. Attached in `main.ts` before `lifecycle.start()`, as t
     `@leyyo/file-chunked-files` names the trade: a kill loses the part being gathered, at most a
     second of what the client sent. A `SIGTERM` loses nothing (nvl-t994): the drain waits 9 s,
     long past the second. Open: whether the second is worth it next to tus, which loses nothing.
+
+## Left as it is, on purpose
+
+- **A chunked upload writes each byte three times.** The folder store keeps each chunk as a file
+  until the part it belongs to is whole, writes the part, and the bucket makes the object of the
+  parts. `@tus/file-store` appends to one file on the server's disk, which is where the upload
+  stays. Leyyo's upload ends in a bucket (a folder here, S3 or another store in production)
+  through the bucket's own multipart upload, so the route does not change with the store. The
+  cost is 2.2 times the time and 1.7 times the processor time of tus at 1000 MB on 2026-12-27,
+  with less memory.
 
 ## Not measured
 

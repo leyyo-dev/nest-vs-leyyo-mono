@@ -1,0 +1,1008 @@
+{
+ "topic": "large-upload",
+ "date": "2026-12-27",
+ "quick": false,
+ "node": "24.22.1",
+ "platform": "darwin 24.2.0 arm64",
+ "cpu": "Apple M3 Max",
+ "cpus": 16,
+ "memoryGiB": 64,
+ "versions": {
+  "@nestjs/core": "12.7.6",
+  "@nestjs/common": "12.7.6",
+  "@nestjs/platform-express": "12.7.6",
+  "express": "5.3.0",
+  "multer": "2.5.0",
+  "busboy": "1.6.0",
+  "file-type": "22.3.0",
+  "@tus/server": "2.4.7",
+  "@tus/file-store": "2.1.2",
+  "@leyyo/core": "2.0.319",
+  "@leyyo/server": "2.0.167",
+  "@leyyo/server-node": "2.0.46",
+  "@leyyo/common-http": "2.0.100",
+  "@leyyo/file-chunked": "0.2.37",
+  "@leyyo/file-probe": "0.1.11",
+  "@leyyo/file-upload": "0.1.7",
+  "@leyyo/bucket": "2.0.54",
+  "@leyyo/bucket-fs": "2.0.37"
+ },
+ "parameters": {
+  "sizesBytes": [
+   500000000,
+   1000000000
+  ],
+  "runs": 3,
+  "rows": [
+   "nest-memory",
+   "nest-disk",
+   "nest-tus",
+   "leyyo-memory",
+   "leyyo-temp",
+   "leyyo-spill",
+   "leyyo-chunked"
+  ],
+  "chunkBytes": 8388608,
+  "limitBytes": 16777216,
+  "threeBytes": 500000000,
+  "env": {
+   "NODE_ENV": "production",
+   "DEPLOY_ENV": "production"
+  },
+  "rssEveryMs": 50,
+  "probeEveryMs": 250
+ },
+ "durationSeconds": 120,
+ "peakDiskBytes": 1681436451,
+ "upload": [
+  {
+   "row": "nest-memory",
+   "sizeBytes": 500000000,
+   "runs": [
+    {
+     "ok": true,
+     "status": 201,
+     "ms": 566,
+     "beforeRssMiB": 122,
+     "peakRssMiB": 1077.5,
+     "peakHeapUsedMiB": 30.5,
+     "peakBuffersMiB": 954,
+     "cpuMs": 525,
+     "longestWaitMs": 6,
+     "rssSamples": 13
+    },
+    {
+     "ok": true,
+     "status": 201,
+     "ms": 348,
+     "beforeRssMiB": 123.2,
+     "peakRssMiB": 1079,
+     "peakHeapUsedMiB": 30.2,
+     "peakBuffersMiB": 954,
+     "cpuMs": 495,
+     "longestWaitMs": 28,
+     "rssSamples": 9
+    },
+    {
+     "ok": true,
+     "status": 201,
+     "ms": 355,
+     "beforeRssMiB": 124.1,
+     "peakRssMiB": 1079.4,
+     "peakHeapUsedMiB": 30.4,
+     "peakBuffersMiB": 954,
+     "cpuMs": 517,
+     "longestWaitMs": 35,
+     "rssSamples": 9
+    }
+   ]
+  },
+  {
+   "row": "nest-disk",
+   "sizeBytes": 500000000,
+   "runs": [
+    {
+     "ok": true,
+     "status": 201,
+     "ms": 381,
+     "beforeRssMiB": 121.8,
+     "peakRssMiB": 334.8,
+     "peakHeapUsedMiB": 28.1,
+     "peakBuffersMiB": 9.9,
+     "cpuMs": 655,
+     "longestWaitMs": 2,
+     "rssSamples": 10
+    },
+    {
+     "ok": true,
+     "status": 201,
+     "ms": 315,
+     "beforeRssMiB": 120.9,
+     "peakRssMiB": 322.2,
+     "peakHeapUsedMiB": 28,
+     "peakBuffersMiB": 52.5,
+     "cpuMs": 611,
+     "longestWaitMs": 4,
+     "rssSamples": 9
+    },
+    {
+     "ok": true,
+     "status": 201,
+     "ms": 310,
+     "beforeRssMiB": 120,
+     "peakRssMiB": 384.7,
+     "peakHeapUsedMiB": 28.4,
+     "peakBuffersMiB": 30.5,
+     "cpuMs": 598,
+     "longestWaitMs": 3,
+     "rssSamples": 8
+    }
+   ]
+  },
+  {
+   "row": "nest-tus",
+   "sizeBytes": 500000000,
+   "runs": [
+    {
+     "ok": true,
+     "status": 200,
+     "ms": 375,
+     "beforeRssMiB": 121.8,
+     "peakRssMiB": 365.8,
+     "peakHeapUsedMiB": 28.2,
+     "peakBuffersMiB": 49.9,
+     "cpuMs": 785,
+     "longestWaitMs": 2,
+     "rssSamples": 10
+    },
+    {
+     "ok": true,
+     "status": 200,
+     "ms": 348,
+     "beforeRssMiB": 122.7,
+     "peakRssMiB": 383.8,
+     "peakHeapUsedMiB": 28.4,
+     "peakBuffersMiB": 26.8,
+     "cpuMs": 730,
+     "longestWaitMs": 2,
+     "rssSamples": 9
+    },
+    {
+     "ok": true,
+     "status": 200,
+     "ms": 342,
+     "beforeRssMiB": 121.2,
+     "peakRssMiB": 343.3,
+     "peakHeapUsedMiB": 30,
+     "peakBuffersMiB": 34,
+     "cpuMs": 704,
+     "longestWaitMs": 1,
+     "rssSamples": 9
+    }
+   ]
+  },
+  {
+   "row": "leyyo-memory",
+   "sizeBytes": 500000000,
+   "runs": [
+    {
+     "ok": true,
+     "status": 201,
+     "ms": 352,
+     "beforeRssMiB": 133.2,
+     "peakRssMiB": 609.7,
+     "peakHeapUsedMiB": 30.6,
+     "peakBuffersMiB": 477.6,
+     "cpuMs": 462,
+     "longestWaitMs": 5,
+     "rssSamples": 9
+    },
+    {
+     "ok": true,
+     "status": 201,
+     "ms": 304,
+     "beforeRssMiB": 135.6,
+     "peakRssMiB": 619.3,
+     "peakHeapUsedMiB": 30.6,
+     "peakBuffersMiB": 477.6,
+     "cpuMs": 430,
+     "longestWaitMs": 3,
+     "rssSamples": 8
+    },
+    {
+     "ok": true,
+     "status": 201,
+     "ms": 300,
+     "beforeRssMiB": 133,
+     "peakRssMiB": 609.3,
+     "peakHeapUsedMiB": 30.9,
+     "peakBuffersMiB": 477.6,
+     "cpuMs": 426,
+     "longestWaitMs": 3,
+     "rssSamples": 8
+    }
+   ]
+  },
+  {
+   "row": "leyyo-temp",
+   "sizeBytes": 500000000,
+   "runs": [
+    {
+     "ok": true,
+     "status": 201,
+     "ms": 311,
+     "beforeRssMiB": 132.7,
+     "peakRssMiB": 354.8,
+     "peakHeapUsedMiB": 30.4,
+     "peakBuffersMiB": 54.3,
+     "cpuMs": 598,
+     "longestWaitMs": 2,
+     "rssSamples": 8
+    },
+    {
+     "ok": true,
+     "status": 201,
+     "ms": 310,
+     "beforeRssMiB": 134.9,
+     "peakRssMiB": 419.2,
+     "peakHeapUsedMiB": 30.4,
+     "peakBuffersMiB": 57.6,
+     "cpuMs": 597,
+     "longestWaitMs": 2,
+     "rssSamples": 8
+    },
+    {
+     "ok": true,
+     "status": 201,
+     "ms": 312,
+     "beforeRssMiB": 133.2,
+     "peakRssMiB": 408.2,
+     "peakHeapUsedMiB": 30.4,
+     "peakBuffersMiB": 39.3,
+     "cpuMs": 586,
+     "longestWaitMs": 2,
+     "rssSamples": 9
+    }
+   ]
+  },
+  {
+   "row": "leyyo-spill",
+   "sizeBytes": 500000000,
+   "runs": [
+    {
+     "ok": true,
+     "status": 201,
+     "ms": 312,
+     "beforeRssMiB": 133.7,
+     "peakRssMiB": 353,
+     "peakHeapUsedMiB": 30.7,
+     "peakBuffersMiB": 46.5,
+     "cpuMs": 593,
+     "longestWaitMs": 1,
+     "rssSamples": 8
+    },
+    {
+     "ok": true,
+     "status": 201,
+     "ms": 313,
+     "beforeRssMiB": 132.9,
+     "peakRssMiB": 363,
+     "peakHeapUsedMiB": 30.5,
+     "peakBuffersMiB": 37.1,
+     "cpuMs": 587,
+     "longestWaitMs": 2,
+     "rssSamples": 9
+    },
+    {
+     "ok": true,
+     "status": 201,
+     "ms": 317,
+     "beforeRssMiB": 134.2,
+     "peakRssMiB": 458.8,
+     "peakHeapUsedMiB": 30.9,
+     "peakBuffersMiB": 31.8,
+     "cpuMs": 608,
+     "longestWaitMs": 2,
+     "rssSamples": 9
+    }
+   ]
+  },
+  {
+   "row": "leyyo-chunked",
+   "sizeBytes": 500000000,
+   "runs": [
+    {
+     "ok": true,
+     "status": 200,
+     "ms": 780,
+     "beforeRssMiB": 137.5,
+     "peakRssMiB": 287.2,
+     "peakHeapUsedMiB": 34.6,
+     "peakBuffersMiB": 10.6,
+     "cpuMs": 1250,
+     "longestWaitMs": 2,
+     "rssSamples": 17
+    },
+    {
+     "ok": true,
+     "status": 200,
+     "ms": 789,
+     "beforeRssMiB": 137.7,
+     "peakRssMiB": 297.1,
+     "peakHeapUsedMiB": 37.3,
+     "peakBuffersMiB": 20,
+     "cpuMs": 1200,
+     "longestWaitMs": 2,
+     "rssSamples": 17
+    },
+    {
+     "ok": true,
+     "status": 200,
+     "ms": 802,
+     "beforeRssMiB": 134,
+     "peakRssMiB": 277.8,
+     "peakHeapUsedMiB": 35.7,
+     "peakBuffersMiB": 8.4,
+     "cpuMs": 1238,
+     "longestWaitMs": 2,
+     "rssSamples": 18
+    }
+   ]
+  },
+  {
+   "row": "nest-memory",
+   "sizeBytes": 1000000000,
+   "runs": [
+    {
+     "ok": true,
+     "status": 201,
+     "ms": 677,
+     "beforeRssMiB": 122.4,
+     "peakRssMiB": 2038.6,
+     "peakHeapUsedMiB": 30,
+     "peakBuffersMiB": 1907.7,
+     "cpuMs": 951,
+     "longestWaitMs": 28,
+     "rssSamples": 15
+    },
+    {
+     "ok": true,
+     "status": 201,
+     "ms": 672,
+     "beforeRssMiB": 123.8,
+     "peakRssMiB": 2038.6,
+     "peakHeapUsedMiB": 30.5,
+     "peakBuffersMiB": 1907.7,
+     "cpuMs": 984,
+     "longestWaitMs": 31,
+     "rssSamples": 15
+    },
+    {
+     "ok": true,
+     "status": 201,
+     "ms": 698,
+     "beforeRssMiB": 121.5,
+     "peakRssMiB": 2037.4,
+     "peakHeapUsedMiB": 30.8,
+     "peakBuffersMiB": 1907.7,
+     "cpuMs": 1013,
+     "longestWaitMs": 58,
+     "rssSamples": 16
+    }
+   ]
+  },
+  {
+   "row": "nest-disk",
+   "sizeBytes": 1000000000,
+   "runs": [
+    {
+     "ok": true,
+     "status": 201,
+     "ms": 598,
+     "beforeRssMiB": 120.7,
+     "peakRssMiB": 487.6,
+     "peakHeapUsedMiB": 28,
+     "peakBuffersMiB": 70.6,
+     "cpuMs": 1145,
+     "longestWaitMs": 3,
+     "rssSamples": 14
+    },
+    {
+     "ok": true,
+     "status": 201,
+     "ms": 602,
+     "beforeRssMiB": 119.6,
+     "peakRssMiB": 523.8,
+     "peakHeapUsedMiB": 28.7,
+     "peakBuffersMiB": 68.7,
+     "cpuMs": 1155,
+     "longestWaitMs": 3,
+     "rssSamples": 14
+    },
+    {
+     "ok": true,
+     "status": 201,
+     "ms": 610,
+     "beforeRssMiB": 121.3,
+     "peakRssMiB": 504.2,
+     "peakHeapUsedMiB": 28.3,
+     "peakBuffersMiB": 68.1,
+     "cpuMs": 1159,
+     "longestWaitMs": 3,
+     "rssSamples": 14
+    }
+   ]
+  },
+  {
+   "row": "nest-tus",
+   "sizeBytes": 1000000000,
+   "runs": [
+    {
+     "ok": true,
+     "status": 200,
+     "ms": 723,
+     "beforeRssMiB": 120.9,
+     "peakRssMiB": 409.3,
+     "peakHeapUsedMiB": 28.2,
+     "peakBuffersMiB": 38.7,
+     "cpuMs": 1525,
+     "longestWaitMs": 1,
+     "rssSamples": 16
+    },
+    {
+     "ok": true,
+     "status": 200,
+     "ms": 675,
+     "beforeRssMiB": 121.5,
+     "peakRssMiB": 379.2,
+     "peakHeapUsedMiB": 29,
+     "peakBuffersMiB": 18.5,
+     "cpuMs": 1469,
+     "longestWaitMs": 2,
+     "rssSamples": 15
+    },
+    {
+     "ok": true,
+     "status": 200,
+     "ms": 675,
+     "beforeRssMiB": 122.5,
+     "peakRssMiB": 390.1,
+     "peakHeapUsedMiB": 28.4,
+     "peakBuffersMiB": 36.8,
+     "cpuMs": 1460,
+     "longestWaitMs": 2,
+     "rssSamples": 15
+    }
+   ]
+  },
+  {
+   "row": "leyyo-memory",
+   "sizeBytes": 1000000000,
+   "runs": [
+    {
+     "ok": true,
+     "status": 201,
+     "ms": 609,
+     "beforeRssMiB": 133.5,
+     "peakRssMiB": 1093.2,
+     "peakHeapUsedMiB": 30.5,
+     "peakBuffersMiB": 954.4,
+     "cpuMs": 856,
+     "longestWaitMs": 5,
+     "rssSamples": 14
+    },
+    {
+     "ok": true,
+     "status": 201,
+     "ms": 605,
+     "beforeRssMiB": 132.8,
+     "peakRssMiB": 1092.4,
+     "peakHeapUsedMiB": 30.5,
+     "peakBuffersMiB": 953.9,
+     "cpuMs": 897,
+     "longestWaitMs": 5,
+     "rssSamples": 14
+    },
+    {
+     "ok": true,
+     "status": 201,
+     "ms": 616,
+     "beforeRssMiB": 133.2,
+     "peakRssMiB": 1092.8,
+     "peakHeapUsedMiB": 30.5,
+     "peakBuffersMiB": 953.9,
+     "cpuMs": 942,
+     "longestWaitMs": 5,
+     "rssSamples": 14
+    }
+   ]
+  },
+  {
+   "row": "leyyo-temp",
+   "sizeBytes": 1000000000,
+   "runs": [
+    {
+     "ok": true,
+     "status": 201,
+     "ms": 595,
+     "beforeRssMiB": 134.3,
+     "peakRssMiB": 416.4,
+     "peakHeapUsedMiB": 30.4,
+     "peakBuffersMiB": 49.4,
+     "cpuMs": 1149,
+     "longestWaitMs": 4,
+     "rssSamples": 14
+    },
+    {
+     "ok": true,
+     "status": 201,
+     "ms": 610,
+     "beforeRssMiB": 133,
+     "peakRssMiB": 436.3,
+     "peakHeapUsedMiB": 30.7,
+     "peakBuffersMiB": 53.8,
+     "cpuMs": 1222,
+     "longestWaitMs": 3,
+     "rssSamples": 14
+    },
+    {
+     "ok": true,
+     "status": 201,
+     "ms": 613,
+     "beforeRssMiB": 135.9,
+     "peakRssMiB": 426,
+     "peakHeapUsedMiB": 30.4,
+     "peakBuffersMiB": 39.2,
+     "cpuMs": 1183,
+     "longestWaitMs": 4,
+     "rssSamples": 14
+    }
+   ]
+  },
+  {
+   "row": "leyyo-spill",
+   "sizeBytes": 1000000000,
+   "runs": [
+    {
+     "ok": true,
+     "status": 201,
+     "ms": 602,
+     "beforeRssMiB": 132.6,
+     "peakRssMiB": 401.4,
+     "peakHeapUsedMiB": 30.5,
+     "peakBuffersMiB": 61.5,
+     "cpuMs": 1174,
+     "longestWaitMs": 4,
+     "rssSamples": 14
+    },
+    {
+     "ok": true,
+     "status": 201,
+     "ms": 602,
+     "beforeRssMiB": 131.8,
+     "peakRssMiB": 409.1,
+     "peakHeapUsedMiB": 30.5,
+     "peakBuffersMiB": 57.8,
+     "cpuMs": 1172,
+     "longestWaitMs": 4,
+     "rssSamples": 14
+    },
+    {
+     "ok": true,
+     "status": 201,
+     "ms": 611,
+     "beforeRssMiB": 133.6,
+     "peakRssMiB": 458.2,
+     "peakHeapUsedMiB": 30.5,
+     "peakBuffersMiB": 49.1,
+     "cpuMs": 1198,
+     "longestWaitMs": 4,
+     "rssSamples": 14
+    }
+   ]
+  },
+  {
+   "row": "leyyo-chunked",
+   "sizeBytes": 1000000000,
+   "runs": [
+    {
+     "ok": true,
+     "status": 200,
+     "ms": 1524,
+     "beforeRssMiB": 135.8,
+     "peakRssMiB": 366.1,
+     "peakHeapUsedMiB": 42.9,
+     "peakBuffersMiB": 20.8,
+     "cpuMs": 2548,
+     "longestWaitMs": 2,
+     "rssSamples": 31
+    },
+    {
+     "ok": true,
+     "status": 200,
+     "ms": 1528,
+     "beforeRssMiB": 135.4,
+     "peakRssMiB": 341.6,
+     "peakHeapUsedMiB": 40.9,
+     "peakBuffersMiB": 21.7,
+     "cpuMs": 2662,
+     "longestWaitMs": 2,
+     "rssSamples": 31
+    },
+    {
+     "ok": true,
+     "status": 200,
+     "ms": 1529,
+     "beforeRssMiB": 139.3,
+     "peakRssMiB": 300.4,
+     "peakHeapUsedMiB": 42.6,
+     "peakBuffersMiB": 37.3,
+     "cpuMs": 2547,
+     "longestWaitMs": 2,
+     "rssSamples": 31
+    }
+   ]
+  }
+ ],
+ "limit": [
+  {
+   "row": "nest-memory",
+   "sizeBytes": 1000000000,
+   "limitBytes": 16777216,
+   "status": 413,
+   "message": "File too large",
+   "step": "form",
+   "sentWhenAnsweredBytes": 1000000000,
+   "answeredMs": 471,
+   "leftFiles": 0,
+   "leftBytes": 0
+  },
+  {
+   "row": "nest-disk",
+   "sizeBytes": 1000000000,
+   "limitBytes": 16777216,
+   "status": 413,
+   "message": "File too large",
+   "step": "form",
+   "sentWhenAnsweredBytes": 1000000000,
+   "answeredMs": 499,
+   "leftFiles": 0,
+   "leftBytes": 0
+  },
+  {
+   "row": "nest-tus",
+   "sizeBytes": 1000000000,
+   "limitBytes": 16777216,
+   "status": 413,
+   "message": "Maximum size exceeded",
+   "step": "creation",
+   "sentWhenAnsweredBytes": 0,
+   "answeredMs": 5,
+   "leftFiles": 0,
+   "leftBytes": 0
+  },
+  {
+   "row": "leyyo-temp",
+   "sizeBytes": 1000000000,
+   "limitBytes": 16777216,
+   "status": 413,
+   "message": "The file of video is larger than 16777216 bytes",
+   "name": "leyyo.http.UploadTooLargeError",
+   "step": "form",
+   "sentWhenAnsweredBytes": 31457280,
+   "answeredMs": 23,
+   "leftFiles": 0,
+   "leftBytes": 0
+  },
+  {
+   "row": "leyyo-chunked",
+   "sizeBytes": 1000000000,
+   "limitBytes": 16777216,
+   "status": 413,
+   "message": "An upload may have at most 16777216 bytes",
+   "name": "leyyo.file.chunked.ChunkedUploadTooLargeError",
+   "step": "creation",
+   "sentWhenAnsweredBytes": 0,
+   "answeredMs": 6,
+   "leftFiles": 0,
+   "leftBytes": 0
+  }
+ ],
+ "cut": [
+  {
+   "row": "nest-memory",
+   "sizeBytes": 500000000,
+   "cutAtBytes": 300000000,
+   "leftFiles": 0,
+   "leftBytes": 0,
+   "canResume": false,
+   "standsAtBytes": 0,
+   "sentAgainBytes": 300000000,
+   "finished": true
+  },
+  {
+   "row": "nest-disk",
+   "sizeBytes": 500000000,
+   "cutAtBytes": 300000000,
+   "leftFiles": 0,
+   "leftBytes": 0,
+   "canResume": false,
+   "standsAtBytes": 0,
+   "sentAgainBytes": 300000000,
+   "finished": true
+  },
+  {
+   "row": "nest-tus",
+   "sizeBytes": 500000000,
+   "cutAtBytes": 300000000,
+   "leftFiles": 1,
+   "leftBytes": 300000000,
+   "canResume": true,
+   "standsAtBytes": 300000000,
+   "sentAgainBytes": 0,
+   "finished": true
+  },
+  {
+   "row": "leyyo-memory",
+   "sizeBytes": 500000000,
+   "cutAtBytes": 300000000,
+   "leftFiles": 0,
+   "leftBytes": 0,
+   "canResume": false,
+   "standsAtBytes": 0,
+   "sentAgainBytes": 300000000,
+   "finished": true
+  },
+  {
+   "row": "leyyo-temp",
+   "sizeBytes": 500000000,
+   "cutAtBytes": 300000000,
+   "leftFiles": 0,
+   "leftBytes": 0,
+   "canResume": false,
+   "standsAtBytes": 0,
+   "sentAgainBytes": 300000000,
+   "finished": true
+  },
+  {
+   "row": "leyyo-spill",
+   "sizeBytes": 500000000,
+   "cutAtBytes": 300000000,
+   "leftFiles": 0,
+   "leftBytes": 0,
+   "canResume": false,
+   "standsAtBytes": 0,
+   "sentAgainBytes": 300000000,
+   "finished": true
+  },
+  {
+   "row": "leyyo-chunked",
+   "sizeBytes": 500000000,
+   "cutAtBytes": 300000000,
+   "leftFiles": 58,
+   "leftBytes": 300000000,
+   "canResume": true,
+   "standsAtBytes": 300000000,
+   "sentAgainBytes": 0,
+   "finished": true
+  }
+ ],
+ "three": [
+  {
+   "row": "nest-memory",
+   "sizeBytes": 500000000,
+   "ok": 3,
+   "keptWhole": 3,
+   "statuses": [
+    201,
+    201,
+    201
+   ],
+   "totalMs": 1074,
+   "eachMs": [
+    1041,
+    1047,
+    1045
+   ],
+   "beforeRssMiB": 122.5,
+   "peakRssMiB": 2993,
+   "peakHeapUsedMiB": 30.1,
+   "peakBuffersMiB": 2383.6,
+   "cpuMs": 1541,
+   "longestWaitMs": 49,
+   "rssSamples": 22
+  },
+  {
+   "row": "nest-disk",
+   "sizeBytes": 500000000,
+   "ok": 3,
+   "keptWhole": 3,
+   "statuses": [
+    201,
+    201,
+    201
+   ],
+   "totalMs": 1016,
+   "eachMs": [
+    921,
+    924,
+    923
+   ],
+   "beforeRssMiB": 125.5,
+   "peakRssMiB": 503.1,
+   "peakHeapUsedMiB": 28.1,
+   "peakBuffersMiB": 54.1,
+   "cpuMs": 1899,
+   "longestWaitMs": 3,
+   "rssSamples": 20
+  },
+  {
+   "row": "nest-tus",
+   "sizeBytes": 500000000,
+   "ok": 3,
+   "keptWhole": 3,
+   "statuses": [
+    200,
+    200,
+    200
+   ],
+   "totalMs": 1019,
+   "eachMs": [
+    762,
+    760,
+    764
+   ],
+   "beforeRssMiB": 122.9,
+   "peakRssMiB": 700.3,
+   "peakHeapUsedMiB": 28.8,
+   "peakBuffersMiB": 102.9,
+   "cpuMs": 1989,
+   "longestWaitMs": 2,
+   "rssSamples": 17
+  },
+  {
+   "row": "leyyo-memory",
+   "sizeBytes": 500000000,
+   "ok": 3,
+   "keptWhole": 3,
+   "statuses": [
+    201,
+    201,
+    201
+   ],
+   "totalMs": 1031,
+   "eachMs": [
+    936,
+    931,
+    932
+   ],
+   "beforeRssMiB": 133.1,
+   "peakRssMiB": 1575.7,
+   "peakHeapUsedMiB": 31.4,
+   "peakBuffersMiB": 1432.4,
+   "cpuMs": 1362,
+   "longestWaitMs": 9,
+   "rssSamples": 20
+  },
+  {
+   "row": "leyyo-temp",
+   "sizeBytes": 500000000,
+   "ok": 3,
+   "keptWhole": 3,
+   "statuses": [
+    201,
+    201,
+    201
+   ],
+   "totalMs": 1018,
+   "eachMs": [
+    877,
+    878,
+    879
+   ],
+   "beforeRssMiB": 133.8,
+   "peakRssMiB": 518.6,
+   "peakHeapUsedMiB": 30.4,
+   "peakBuffersMiB": 50.4,
+   "cpuMs": 1872,
+   "longestWaitMs": 4,
+   "rssSamples": 19
+  },
+  {
+   "row": "leyyo-spill",
+   "sizeBytes": 500000000,
+   "ok": 3,
+   "keptWhole": 3,
+   "statuses": [
+    201,
+    201,
+    201
+   ],
+   "totalMs": 1017,
+   "eachMs": [
+    921,
+    922,
+    923
+   ],
+   "beforeRssMiB": 132.3,
+   "peakRssMiB": 580.7,
+   "peakHeapUsedMiB": 30.8,
+   "peakBuffersMiB": 69.4,
+   "cpuMs": 1859,
+   "longestWaitMs": 4,
+   "rssSamples": 20
+  },
+  {
+   "row": "leyyo-chunked",
+   "sizeBytes": 500000000,
+   "ok": 3,
+   "keptWhole": 3,
+   "statuses": [
+    200,
+    200,
+    200
+   ],
+   "totalMs": 1522,
+   "eachMs": [
+    1379,
+    1299,
+    1376
+   ],
+   "beforeRssMiB": 136.7,
+   "peakRssMiB": 501.5,
+   "peakHeapUsedMiB": 52.8,
+   "peakBuffersMiB": 88,
+   "cpuMs": 3191,
+   "longestWaitMs": 3,
+   "rssSamples": 28
+  }
+ ],
+ "content": [
+  {
+   "row": "nest-memory",
+   "status": 400,
+   "message": "Validation failed (current file type is application/x-msdownload, expected type is /^(video\\/mp4|image\\/png)$/)",
+   "kept": false
+  },
+  {
+   "row": "nest-disk",
+   "status": 201,
+   "message": "{\"storedName\":\"83cf48043ae42bcbef0c000a491bc34d\",\"type\":\"image/png\",\"size\":2097152,\"isOnDisk\":true,\"title\":\"Test ride\"}",
+   "kept": true
+  },
+  {
+   "row": "nest-tus",
+   "status": 200,
+   "message": "{\"storedName\":\"b72cf121fef9057f412c889e13f88a10\",\"type\":\"image/png\",\"size\":2097152,\"isOnDisk\":true,\"title\":\"Test ride\"}",
+   "kept": true
+  },
+  {
+   "row": "leyyo-memory",
+   "status": 422,
+   "name": "leyyo.http.UploadContentMismatchError",
+   "message": "The content of the file of video is application/x-msdownload, not image/png",
+   "kept": false
+  },
+  {
+   "row": "leyyo-temp",
+   "status": 422,
+   "name": "leyyo.http.UploadContentMismatchError",
+   "message": "The content of the file of video is application/x-msdownload, not image/png",
+   "kept": false
+  },
+  {
+   "row": "leyyo-spill",
+   "status": 422,
+   "name": "leyyo.http.UploadContentMismatchError",
+   "message": "The content of the file of video is application/x-msdownload, not image/png",
+   "kept": false
+  },
+  {
+   "row": "leyyo-chunked",
+   "status": 422,
+   "name": "leyyo.file.probe.FileTypeMismatchError",
+   "message": "The content of the file is application/x-msdownload, not image/png",
+   "kept": false
+  }
+ ]
+}
