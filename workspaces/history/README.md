@@ -235,7 +235,7 @@ while the container creates an instance` (seen while building).
 
 - **The entry follows the change through the outbox.** The event of a change is written in the
   transaction of the change, and the entry when the relay passes; a history store that is down or
-  slow never fails or slows the write, and the entry is never lost (nvl-t655).
+  slow never fails or slows the write; the event waits in the outbox until it is delivered (nvl-t655).
 - **An entry holds what changed, not the whole row.** Each entry names the changed fields with
   their values before and after, so the state at a time is the entries laid over each other
   (nvl-t654); a field marked `@IgnoreHistory` is named without its values (nvl-t645).
