@@ -165,6 +165,12 @@ fields, because the form its READMEs show does not pass the lint of this reposit
 Leyyo is weaker than expected"); the NestJS library does the same for its one DTO, for the same
 rule. `nestia.config.ts` and the packing script serve all four versions.
 
+On the same work the order stays. In the form the READMEs show, a class without the interface of
+the same fields, Leyyo writes 155 lines: the four interfaces are 16. With one entry in
+`nestia.config.ts` (8 lines, not the 20 of four versions) nestia writes 108 and 13 in `orders`.
+The documented NestJS row keeps its interfaces, since its client is typed by them; it stays
+at 147.
+
 ### A failure of `inventory` in the `catch` of `orders`
 
 What `POST /orders/probe` answered, the row's own `catch` describing what it held.
