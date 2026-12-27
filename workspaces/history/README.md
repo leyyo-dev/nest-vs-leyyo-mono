@@ -231,6 +231,18 @@ it a relation?` for `ProtectionKey.masterId`, a field of the package; no run of 
    `EntityOutbox.create().configure({ handlers })` in `main.ts`: `inject()` there throws `DeveloperError: inject() can only be used
 while the container creates an instance` (seen while building).
 
+## Left as it is, on purpose
+
+- **The entry follows the change through the outbox.** The event of a change is written in the
+  transaction of the change, and the entry when the relay passes; a history store that is down or
+  slow never fails or slows the write, and the entry is never lost (nvl-t655).
+- **An entry holds what changed, not the whole row.** Each entry names the changed fields with
+  their values before and after, so the state at a time is the entries laid over each other
+  (nvl-t654); a field marked `@IgnoreHistory` is named without its values (nvl-t645).
+- **No history store or reader in the framework.** `@leyyo/entity` hands the entries to the hooks;
+  the product that keeps a history attaches its store and its reader there, as it attaches a
+  trash.
+
 ## Not measured
 
 - `@leyyo/history-service` itself: it needs a broker, and this batch runs on PostgreSQL alone.
