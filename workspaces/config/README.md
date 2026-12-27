@@ -314,7 +314,7 @@ Lines without blank lines and comments.
 | the eight keys from `SHOP_PORT` to `SHOP_SUPPLIER_KEY`, checked | nothing, unchecked | 15 lines more in the module, 1 file | 49 lines, 2 files (`env.validation.ts`, the module) | 18 lines, 2 files (`env.schema.ts`, the module) | 24 lines of the section, 1 file (27 up to 2026-12-27) |
 | the namespace `shop` with six of them, parsed by hand           | 9 lines, 1 file    | the same 9                          | the same 9                                          | the same 9                                      | – (the section is the typed object)                   |
 | one secret more, with its pattern                               | 1 line             | 2 lines in 2 files                  | 3 lines in 2 files                                  | 2 lines in 2 files                              | 4 lines in 1 file, one of them `@Secret()`            |
-| the application of the row (the probes included)                | 93 lines, 5 files  | 108 lines, 5 files                  | 142 lines, 6 files                                  | 111 lines, 6 files                              | 150 lines, 7 files                                    |
+| the application of the row (the probes included)                | 93 lines, 5 files  | 108 lines, 5 files                  | 142 lines, 6 files                                  | 111 lines, 6 files                              | 147 lines, 7 files (150 up to 2026-12-27)             |
 
 A Leyyo field takes one to three lines (a decorator per line), a Joi or zod key one: the section is
 longer than the Joi and the zod schema. Since `@leyyo/core` 2.0.319 (2026-12-27) a key with a
