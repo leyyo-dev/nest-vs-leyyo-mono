@@ -27,6 +27,16 @@ const LEYYO_BUILD = fileURLToPath(
   new URL('../../../../node_modules/.bin/leyyo-build', import.meta.url),
 );
 
+/** `leyyo-build assets <folder>` of the Leyyo application: its exit code and what it printed. */
+const assetsOf = (folder: string): Promise<{ code: number; stdout: string }> =>
+  run(LEYYO_BUILD, ['assets', folder], { cwd: apps.folderOf('leyyo') }).then(
+    (r) => ({ code: 0, stdout: r.stdout }),
+    (e: unknown) => {
+      const failed = e as { code?: number; stdout?: string };
+      return { code: failed.code ?? -1, stdout: failed.stdout ?? '' };
+    },
+  );
+
 /** The packages of the twenty areas, in the order of lazy-curve. */
 const AREA_PACKAGES = [
   'luxon',
@@ -614,10 +624,19 @@ describe('first minute: what a bundle needs', () => {
   );
 
   test(
-    '[nvl-t865] a Leyyo bundle without keepNames starts, answers /ping, and answers every lazy area with 500 and unit.entry-missing, which names the renamed class and keepNames since core 2.0.304',
+    '[nvl-t865] a Leyyo bundle without keepNames is refused by leyyo-build assets, naming the renamed classes and keepNames (@leyyo/build 2.0.76); started all the same it answers /ping, and every lazy area with 500 and unit.entry-missing, which names the renamed class and keepNames since core 2.0.304',
     async () => {
       for (const row of [LEYYO_LAZY, LEYYO_UNITS]) {
-        const started = await start(row, await bundleAs(row, 'renamed', BANNER));
+        const bundle = await bundleAs(row, 'renamed', BANNER);
+        // Since @leyyo/build 2.0.76 the assets step refuses the bundle before it starts.
+        const refused = await assetsOf('.run-renamed');
+        assert.equal(refused.code, 1, row.name);
+        assert.match(
+          refused.stdout,
+          /^assets not copied: the bundle in \.run-renamed renamed \d+ classe?s? of the application \(/,
+        );
+        assert.match(refused.stdout, /fix: give esbuild keepNames: true/);
+        const started = await start(row, bundle);
         try {
           assert.equal((await wake(started, '/ping')).status, 200, row.name);
           const reply = await ask(started, started.route('rentals'));
@@ -641,9 +660,15 @@ describe('first minute: what a bundle needs', () => {
   );
 
   test(
-    '[nvl-t866] the eager Leyyo bundle and both NestJS bundles answer without keepNames; the log of NestJS then names the classes as esbuild renamed them',
+    '[nvl-t866] the eager Leyyo bundle and both NestJS bundles answer without keepNames; the log of NestJS then names the classes as esbuild renamed them; leyyo-build assets refuses the eager Leyyo bundle, naming its 23 renamed classes',
     async () => {
       const eager = await bundleAs(LEYYO_EAGER, 'renamed', BANNER);
+      // It answers, under FQNs esbuild renamed; the assets step refuses it as it refuses the lazy
+      // rows, unless --allow-renamed-classes gives a reason (since @leyyo/build 2.0.77).
+      const step = await assetsOf('.run-renamed');
+      assert.equal(step.code, 1);
+      assert.match(step.stdout, /renamed 23 classes of the application \(AdminController, /);
+      assert.match(step.stdout, /an eager one runs under the new name/);
       // The bundle of the NestJS side is built without keepNames already.
       const files: [Row, string][] = [
         [LEYYO_EAGER, eager],
@@ -702,18 +727,13 @@ describe('first minute: what a bundle needs', () => {
 
       const leyyo = await bundleAs(LEYYO_LAZY, 'bannerless', { keepNames: true });
       // The step the README of @leyyo/build gives every bundle fails before anything starts.
-      const refused = await run(LEYYO_BUILD, ['assets', '.run-bannerless'], {
-        cwd: apps.folderOf('leyyo'),
-      }).then(
-        () => undefined,
-        (e: unknown) => e as { code?: number; stdout?: string },
-      );
-      assert.equal(refused?.code, 1);
+      const refused = await assetsOf('.run-bannerless');
+      assert.equal(refused.code, 1);
       assert.match(
-        refused.stdout ?? '',
+        refused.stdout,
         /^assets not copied: .+\.mjs of \.run-bannerless calls require of CommonJS packages/,
       );
-      assert.match(refused.stdout ?? '', /fix: give esbuild the banner/);
+      assert.match(refused.stdout, /fix: give esbuild the banner/);
       const started = await start(LEYYO_LAZY, leyyo);
       try {
         assert.equal((await wake(started, '/rentals')).status, 200);

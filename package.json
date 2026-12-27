@@ -238,7 +238,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@leyyo/build": "^2.0.75",
+    "@leyyo/build": "^2.0.77",
     "@leyyo/cli-eslint": "^2.0.53",
     "@leyyo/test": "^2.0.36",
     "@types/node": "^26.6.5",
