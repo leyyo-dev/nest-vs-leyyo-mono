@@ -531,6 +531,24 @@ run.
   (1.1 to 7.1 MB), the first `POST` against Express in all four cells (1.8 to 2.8 ms) and against
   Fastify in three (0.5 to 0.7 ms).
 
+## Measured again alone (2026-12-27)
+
+`node workspaces/cold-start/commands/measure.cjs` from 16:43 at a load average of 1.76 (Node.js
+24.22.1, darwin arm64; `@leyyo/core` 2.0.319, `@leyyo/server` 2.0.167, `@nestjs/core` 12.7.6),
+20 fresh processes per row; every run in `results/cold-start-2026-12-27.json`. Process start to the
+first answer, medians with the lowest and the highest:
+
+| Row             | `tsc`, 50 routes | bundle, 50 routes | `tsc`, 200 routes | bundle, 200 routes |
+| --------------- | ---------------- | ----------------- | ----------------- | ------------------ |
+| Leyyo           | 138 ms (136–143) | 108 ms (105–110)  | 193 ms (191–201)  | 137 ms (135–139)   |
+| NestJS, Express | 196 ms (193–202) | 141 ms (137–143)  | 226 ms (223–231)  | 157 ms (154–159)   |
+| NestJS, Fastify | 227 ms (223–231) | 164 ms (161–171)  | 263 ms (260–274)  | 186 ms (183–192)   |
+
+Bundling takes 30 and 56 ms off Leyyo's start, against 55 and 69 ms on Express and 63 and 77 ms
+on Fastify. The gain is smaller because there is less to take: bundled, Leyyo still answers first
+in every cell, 24% and 13% sooner than Express, 34% and 26% sooner than Fastify. The gain is not a
+row of its own; the start of each build is.
+
 ## Left as it is, on purpose
 
 - **A resource is 150 lines against 94.** The 56 lines are the contract: four DTOs (the answer,
