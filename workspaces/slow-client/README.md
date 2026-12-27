@@ -534,7 +534,10 @@ not the memory. The RSS after the `/parts` run 400 MB against 434 and 527 MB.
 - **Ahead on Express, a client that reads nothing of the whole answer, while it is held**: 12.7 MB
   of RSS each (11.9 to 12.8) against Leyyo's 16.2 MB (15.3 to 16.2), 468 MB against 552 MB with
   20 of them, the ranges apart, 1.28 times as much on Leyyo; NestJS was ahead in all three runs of
-  the day. Leyyo cuts such a client after 60 s; the adapter holds it.
+  the day. The command again on 2026-12-27 from 14:25 at a load average of 1.5 to 1.6
+  (`results/slow-client-2026-12-27.json`): 14.3 MB (13.5 to 15.3) on Leyyo against 13.1 MB (12.6 to
+  13.3) on Express and 12.8 MB (12.7 to 12.9) on Fastify, 1.09 and 1.12 times, slight; the ranges
+  are still apart (nvl-1059). Leyyo cuts such a client after 60 s; the adapter holds it.
 - **Equal on Fastify, the same client**, as it differs between today's runs: 11.9 MB (11.8 to
   14.3) against Leyyo's 16.2 MB in this run and 13.5 MB against 16.7 MB at 17:01, Fastify ahead;
   19.2 MB against 15.5 MB at 12:15, Leyyo ahead.
@@ -754,7 +757,11 @@ lowest to highest in brackets: of 10 for one request, of 5 for six at once; the 
 - **The plain catalog, one request**: equal. The hold of the event loop and the whole request
   overlap on all three.
 - **The plain catalog, six at once**: NestJS is ahead on both adapters, 169 ms and 140 ms against
-  234 ms, 1.4 and 1.7 times as long on Leyyo; the ranges do not overlap.
+  234 ms, 1.4 and 1.7 times as long on Leyyo; the ranges do not overlap. Read again on 2026-12-27
+  at 14:52 at a load average of 1.3 to 1.5 (`@leyyo/core` 2.0.319, `@leyyo/server` 2.0.167; the
+  same reading, 7 times, each server alone): 159 ms (134 to 163) and 162 ms (132 to 165) on Leyyo
+  in two runs, 149 ms (113 to 152) on Express and 136 ms (100 to 142) on Fastify. Against Express
+  the ranges overlap, equal; Fastify is ahead by 1.17 times, slight (nvl-1059).
 - **The catalog with a changed field**: Leyyo is ahead on both adapters. One request holds the
   loop 52 ms against 134 ms and 112 ms (2.6 and 2.2 times as long on NestJS), the whole request
   takes 64 ms against 144 ms and 121 ms, and six at once are answered after 235 ms against 705 ms
