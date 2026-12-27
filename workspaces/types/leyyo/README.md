@@ -61,13 +61,13 @@ npm run build -w @leyyo/nest-vs-leyyo-types-leyyo   # leyyo gen, tsc, the assets
 npm start -w @leyyo/nest-vs-leyyo-types-leyyo       # PORT, 8040 by default
 ```
 
-| Route                 | What it shows                                                                     |
-| --------------------- | --------------------------------------------------------------------------------- |
-| `GET /bikes`          | `@Output('velo.shop.Page<velo.shop.Bike>')`: the generic page as an expression    |
-| `GET /customers`      | `@Output(generic(PageDto, CustomerDto))`: the same page with `generic()`          |
-| `POST /bikes/import`  | `@Input(generic(PageDto, BikeDto))`: the page as a body                           |
-| `POST /listings`      | no `@Input` / `@Output`: the interfaces of the signature, recorded by `leyyo gen` |
-| `/infra/openapi.json` | the OpenAPI document, served when `API_DOC_IS_SERVED=true`                        |
+| Route                 | What it shows                                                                                   |
+| --------------------- | ----------------------------------------------------------------------------------------------- |
+| `GET /bikes`          | `@Output('leyyo.http.HttpList<velo.shop.Bike>')`: the framework's generic list as an expression |
+| `GET /customers`      | `@Output(generic(HttpList, CustomerDto))`: the same list with `generic()`                       |
+| `POST /bikes/import`  | `@Input(generic(HttpList, BikeDto))`: the list as a body                                        |
+| `POST /listings`      | no `@Input` / `@Output`: the interfaces of the signature, recorded by `leyyo gen`               |
+| `/infra/openapi.json` | the OpenAPI document, served when `API_DOC_IS_SERVED=true`                                      |
 
 `src/assets/leyyo/types.json` is written by `leyyo gen` (the first step of the build) and is
 committed; `npx leyyo gen --check` fails while it is out of date.

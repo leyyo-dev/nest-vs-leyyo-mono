@@ -110,7 +110,9 @@ describe('a generic page as the body of a route', () => {
       // Leyyo: the type argument of the use is walked item by item.
       assert.equal(replies.leyyo.status, 422);
       assert.equal(jsonOf(replies.leyyo)['name'], 'leyyo.core.ValidationError');
-      assert.deepEqual(jsonOf(replies.leyyo)['params'], { type: 'velo.shop.Page<velo.shop.Bike>' });
+      assert.deepEqual(jsonOf(replies.leyyo)['params'], {
+        type: 'leyyo.http.HttpList<velo.shop.Bike>',
+      });
       assert.deepEqual(problemsOf(replies.leyyo), [
         'Expected leyyo.core.Integer at $.items[1].gears, got string',
       ]);
@@ -222,20 +224,25 @@ describe('a generic page in the OpenAPI document', () => {
           'schema',
         );
       assert.deepEqual(schemaOf('/bikes'), {
-        $ref: '#/components/schemas/velo.shop.Page_velo.shop.Bike',
+        $ref: '#/components/schemas/leyyo.http.HttpList_velo.shop.Bike',
       });
       assert.deepEqual(schemaOf('/customers'), {
-        $ref: '#/components/schemas/velo.shop.Page_velo.shop.Customer',
+        $ref: '#/components/schemas/leyyo.http.HttpList_velo.shop.Customer',
       });
       const schemas = at(document, 'components', 'schemas') as Json;
-      assert.deepEqual(at(schemas, 'velo.shop.Page_velo.shop.Bike', 'properties'), {
+      assert.deepEqual(at(schemas, 'leyyo.http.HttpList_velo.shop.Bike', 'properties'), {
         items: { type: 'array', items: { $ref: '#/components/schemas/velo.shop.Bike' } },
-        pagination: { $ref: '#/components/schemas/velo.shop.Pagination' },
+        pagination: { $ref: '#/components/schemas/leyyo.http.HttpPagination' },
+        // HttpList's own optional field: the actions on the list itself.
+        actions: { type: 'array', items: { type: 'string', minLength: 1 } },
       });
-      assert.deepEqual(at(schemas, 'velo.shop.Page_velo.shop.Customer', 'properties', 'items'), {
-        type: 'array',
-        items: { $ref: '#/components/schemas/velo.shop.Customer' },
-      });
+      assert.deepEqual(
+        at(schemas, 'leyyo.http.HttpList_velo.shop.Customer', 'properties', 'items'),
+        {
+          type: 'array',
+          items: { $ref: '#/components/schemas/velo.shop.Customer' },
+        },
+      );
       // The limits of the field come from its one declaration.
       assert.deepEqual(at(schemas, 'velo.shop.Bike', 'properties', 'gears'), {
         type: 'integer',

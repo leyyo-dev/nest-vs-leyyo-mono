@@ -13,12 +13,5 @@
   "velo.shop.ImportReceipt.imported": "2.0.0",
   "velo.shop.ImportReceipt.names": "2.0.0",
   "velo.shop.ListingsController": "2.0.0",
-  "velo.shop.ListingsController.create": "2.0.0",
-  "velo.shop.Page": "2.0.0",
-  "velo.shop.Page.items": "2.0.0",
-  "velo.shop.Page.pagination": "2.0.0",
-  "velo.shop.Pagination": "2.0.0",
-  "velo.shop.Pagination.limit": "2.0.0",
-  "velo.shop.Pagination.offset": "2.0.0",
-  "velo.shop.Pagination.total": "2.0.0"
+  "velo.shop.ListingsController.create": "2.0.0"
 }
