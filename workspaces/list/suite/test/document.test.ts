@@ -482,10 +482,11 @@ describe('the OpenAPI document of a list', () => {
         dtos: '2 files, 31 lines',
         // 32 and 98 up to `@leyyo/common-http` 2.0.87: the contract declared `@Throws(BadRequestError)`.
         // 30, 35 and 96 up to 2.0.93: the contract now declares its filter with the types of its
-        // fields (`httpListFilter.requestOf`, nvl-1031), which the controller repeats with readers.
+        // fields (`httpListFilter.requestOf`, nvl-1031), which the controller repeated with readers
+        // up to 2.0.99 (34 and 104); since 2.0.100 `apply` reads them from the request.
         contract: '1 files, 39 lines',
-        controller: '1 files, 34 lines',
-        all: '4 files, 104 lines',
+        controller: '1 files, 21 lines',
+        all: '4 files, 91 lines',
         document: '1 files, 9 lines',
       },
     );

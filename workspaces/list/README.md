@@ -141,12 +141,12 @@ store, the Leyyo setup (`shop/`) and the NestJS `main.ts` are in no row.
 | -------------------------------------- | ----------------------------------------------- | ---------------------------------------------------- | ------------------------------- |
 | The answer                             | 2 files, 31 lines (`CustomerDto`, `AddressDto`) | 4 files, 41 lines (with the envelope and its paging) | the entity and its embed        |
 | The input                              | – (`PageQuery`, `HttpFilterRequest`)            | 4 files, 67 lines (the query DTO, three filter DTOs) | – (`@Paginate()`)               |
-| The allowed fields and their operators | 8 of the controller's lines                     | 1 file, 19 lines                                     | the config, 33 lines of the 117 |
+| The allowed fields and their operators | 8 lines of the contract (`requestOf`)           | 1 file, 19 lines                                     | the config, 33 lines of the 117 |
 | Filter, sort and page                  | – (`httpListFilter`)                            | 1 file, 85 lines                                     | – (`paginate()`)                |
 | Operator and values against the type   | – (`httpListFilter`)                            | 1 file, 33 lines                                     | – (the config)                  |
-| Contract, controller, service, module  | 2 files, 73 lines (contract 39, controller 34)  | 3 files, 74 lines                                    | controller and module           |
+| Contract, controller, service, module  | 2 files, 60 lines (contract 39, controller 21)  | 3 files, 74 lines                                    | controller and module           |
 | The envelope in the document           | –                                               | 1 file, 18 lines                                     | –                               |
-| **The list**                           | **4 files, 104 lines**                          | **15 files, 337 lines**                              | **5 files, 117 lines**          |
+| **The list**                           | **4 files, 91 lines**                           | **15 files, 337 lines**                              | **5 files, 117 lines**          |
 | Document setup                         | 1 file, 9 lines                                 | 1 file, 6 lines                                      | the same file                   |
 
 Of the 337 NestJS lines, 27 are `@Api...` decorators and 18 the envelope decorator; without the
@@ -383,8 +383,10 @@ which were not written.
 
 Since `@leyyo/common-http` 2.0.94 the contract names the allowed fields with the types of their
 values (`httpListFilter.requestOf`), and the document lists them, the operators of those types and
-`asc` / `desc` as enums; the controller still gives the same names with their readers to `apply`,
-so a name is written twice, as on the NestJS row (the constants and the service). The values are
+`asc` / `desc` as enums. Since `@leyyo/common-http` 2.0.100 the controller writes them no more:
+`apply` without fields reads each field of the request by its dotted name (common-t2285); up to
+2.0.99 it was given the same names with their readers, so a name was written twice, as on the
+NestJS row (the constants and the service). The values are
 read as text and refused by `apply`, so a refusal is the same `ChoiceMismatchError` as before.
 The example of the body is one the route takes since `@leyyo/common-http` 2.0.98 and
 `@leyyo/doc-openapi` 2.0.47 (`httpListFilter.exampleOf`: a condition on the first field with an
@@ -464,8 +466,8 @@ $.where[0].name (field of the list)`, with the list in `params.allowed` too; bef
    enums in the document when the contract declares its filter with `httpListFilter.requestOf`;
    up to 2.0.93 they were plain texts and the allowed fields were in it nowhere. The example of
    the body is one the route takes since `@leyyo/common-http` 2.0.98 and `@leyyo/doc-openapi`
-   2.0.47. Left: the field names are written twice, in the contract with their types and in
-   the controller with their readers (nvl-t400, nvl-t401).
+   2.0.47. The field names are written once, in the contract, since `@leyyo/common-http` 2.0.100;
+   up to 2.0.99 the controller gave them again with their readers (nvl-t400, nvl-t401).
 4. Fixed in `@leyyo/common-http` 2.0.88: a refused filter names the allowed fields, operators or
    directions; up to 2.0.87 it said `"message": "Bad Request"` with no list (nvl-t388,
    nvl-t390).
@@ -485,7 +487,7 @@ $.where[0].name (field of the list)`, with the list in `params.allowed` too; bef
 
 ## Where Leyyo is ahead
 
-- The list is 4 files and 104 lines against 15 files and 337; the 118 lines that filter, sort,
+- The list is 4 files and 91 lines against 15 files and 337 (104 up to `@leyyo/common-http` 2.0.99); the 118 lines that filter, sort,
   page and check are not written (nvl-t401).
 - The three things the first-written NestJS row leaves out cannot be left out: the range is in
   `PageQuery`, the field map is an argument of the helper, the check per type is inside it
