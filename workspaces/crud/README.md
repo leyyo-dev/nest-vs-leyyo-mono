@@ -398,6 +398,10 @@ NewBikeDto have @Field` with the file and line (run by hand on this sample, whos
 
 ## Left as it is, on purpose
 
+- **The endpoint has a contract** (`bike.api.ts`, 50 lines): the routes with their inputs,
+  answers and errors, which the client imports. It is the difference of the endpoint (198 lines
+  against 131) and what makes the client 8 lines against the 54 of the hand-written NestJS client
+  and its types (232 against 191 in all).
 - **A generated route answers 500 until it is written.** The stub says `<Controller>.<method> is
 not written yet` under `DEPLOY_ENV=development` and is closed otherwise; a stub that answered
   200 with an empty body would reach a client unfinished (nvl-38).
