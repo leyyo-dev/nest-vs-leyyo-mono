@@ -405,7 +405,9 @@ recovery are as on 2026-12-10. The memory of the shop, in MiB:
   NestJS uses, is 120.6 MiB before the load and 185.6 at the highest, 6 MiB above NestJS; on the
   default `@leyyo/http-fetch` it is 147.5 and 211.3. Node.js's `fetch` (undici) holds about
   27 MiB more than axios on `node:http` once it has sent its first calls, and keeps them.
-- A refused call writes 1,010 bytes of log on Leyyo against 17,717 on NestJS.
+- A call that timed out writes 1,010 bytes of log on Leyyo against 17,717 on NestJS (its stack
+  and the axios error). A call refused for having no time limit writes 2,680 bytes on Leyyo; NestJS
+  sends it and writes nothing (0 bytes).
 
 ## Where NestJS is ahead or equal
 
