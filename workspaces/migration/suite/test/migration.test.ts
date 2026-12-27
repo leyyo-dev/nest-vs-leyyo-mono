@@ -509,6 +509,28 @@ describe.skipIf(HOST === undefined)('migration', () => {
   );
 
   test(
+    '[nvl-t1146] the same with SQL_MIGRATE_IS_ALL_OR_NOTHING: Leyyo takes both back too, and a warning names the one it took back',
+    async () => {
+      const leyyo = await releaseOne('leyyo');
+      const bin = process.execPath;
+      const ended = await journey.command(leyyoBroken, leyyo, bin, ['dist/main.js'], {
+        LEYYO_TASK: 'sql.migrate',
+        SQL_MIGRATE_IS_ALL_OR_NOTHING: 'true',
+      });
+      assert.notEqual(ended.code, 0);
+      const back = logLines(ended.output).find(
+        (l) => l.message === 'Migrations taken back with the failed one',
+      );
+      assert.equal(back?.level, 'warn');
+      assert.deepEqual(back.fields?.['versions'], [2]);
+      assert.equal(back.fields['failed'], 3);
+      assert.deepEqual(await journey.columns(leyyo), ['id', 'name', 'price', 'color']);
+      assert.deepEqual(await history(leyyo), [1]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  test(
     '[nvl-t671] going back: migration:revert runs the down of the last migration, the colours stay lost; Leyyo has no task for it',
     async () => {
       const nest = await releaseTwo('nest');
