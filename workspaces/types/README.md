@@ -404,6 +404,16 @@ newer is required.`
   takes a class, typia with a second compiler (nvl-t196, nvl-t199), or a zod schema that the
   type is derived from (nvl-t1124).
 
+## Left as it is, on purpose
+
+- **One line per use against none on typia / nestia.** A route names its answer type with
+  `@Output(...)`; typia reads the return type through a compiler transform. Leyyo runs on the
+  stock `tsc` of the repository, so the type is named where the code runs (nvl-t196 shows what the
+  transform asks of the build).
+- **The generated file** (`leyyo gen`, 126 lines here) is the build step that records an interface
+  as a rule without a second compiler; it is counted under "Around the build", never in the
+  hand-written lines.
+
 ## Code
 
 Lines without blanks and comments; the NestJS classes keep several decorators on a line, as
