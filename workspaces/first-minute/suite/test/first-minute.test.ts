@@ -22,6 +22,10 @@ const MEASURE = fileURLToPath(new URL('../../commands/measure.cjs', import.meta.
 const RESULTS = fileURLToPath(new URL('../../results/', import.meta.url));
 const MB = 1024 * 1024;
 const run = promisify(execFile);
+/** `leyyo-build` of the repository, as the bundle scripts run it. */
+const LEYYO_BUILD = fileURLToPath(
+  new URL('../../../../node_modules/.bin/leyyo-build', import.meta.url),
+);
 
 /** The packages of the twenty areas, in the order of lazy-curve. */
 const AREA_PACKAGES = [
@@ -689,7 +693,7 @@ describe('first minute: what a bundle needs', () => {
   );
 
   test(
-    '[nvl-t868] without the createRequire banner the NestJS bundle stops at its start and the Leyyo bundle answers rentals and fails on admin',
+    '[nvl-t868] without the createRequire banner the NestJS bundle stops at its start; the Leyyo bundle is refused by its assets step (leyyo-build assets, since @leyyo/build 2.0.75, naming the banner), and run all the same it answers rentals and fails on admin',
     async () => {
       const nest = await bundleAs(NEST_LAZY, 'bannerless', { external: NEST_OPTIONAL });
       const exit = await exited(await start(NEST_LAZY, nest));
@@ -697,6 +701,19 @@ describe('first minute: what a bundle needs', () => {
       assert.match(exit.output, /No driver \(HTTP\) has been selected/);
 
       const leyyo = await bundleAs(LEYYO_LAZY, 'bannerless', { keepNames: true });
+      // The step the README of @leyyo/build gives every bundle fails before anything starts.
+      const refused = await run(LEYYO_BUILD, ['assets', '.run-bannerless'], {
+        cwd: apps.folderOf('leyyo'),
+      }).then(
+        () => undefined,
+        (e: unknown) => e as { code?: number; stdout?: string },
+      );
+      assert.equal(refused?.code, 1);
+      assert.match(
+        refused.stdout ?? '',
+        /^assets not copied: .+\.mjs of \.run-bannerless calls require of CommonJS packages/,
+      );
+      assert.match(refused.stdout ?? '', /fix: give esbuild the banner/);
       const started = await start(LEYYO_LAZY, leyyo);
       try {
         assert.equal((await wake(started, '/rentals')).status, 200);

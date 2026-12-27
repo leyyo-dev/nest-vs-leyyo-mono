@@ -123,22 +123,22 @@ instance of a function; it is a parameter, and the todo line does not fix it.
 Facts that do not depend on the clock (`suite/test/first-minute.test.ts`); equal on both sides
 unless the row says otherwise.
 
-| Fact                                                                                                                                           | Leyyo                                                          | NestJS                                                                       | Test               |
-| ---------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- | ---------------------------------------------------------------------------- | ------------------ |
-| A fresh process answers rentals, billing or admin as its first request with 200, plain                                                         | all three rows                                                 | both rows                                                                    | nvl-t855           |
-| The same from the one-file bundle                                                                                                              | all three rows                                                 | both rows                                                                    | nvl-t856           |
-| After the waking request a lazy row holds the package of that area and no other of the twenty; an eager row all twenty                         | `@Lazy()` and units: 1; eager: 20                              | `LazyModuleLoader`: 1; eager: 20                                             | nvl-t857           |
-| Log lines written up to the first answer (`/ping`), at the defaults of production                                                              | 4 on every row                                                 | 45 lazy, 65 eager (a line per module and per route)                          | nvl-t858           |
-| After the minute's traffic (300 requests) a lazy row holds luxon, nanoid and stripe, and no module is loaded after the first call of each area | `@Lazy()` and units                                            | `LazyModuleLoader`                                                           | nvl-t859           |
-| An eager row loads no module after its waking request                                                                                          | eager                                                          | eager                                                                        | nvl-t860           |
-| The heap after 300 requests stays under 1.5 times the heap after the first six                                                                 | all three rows                                                 | both rows                                                                    | nvl-t861           |
-| The RSS after the waking request and 300 requests stays under 512 MB, plain and bundled (read by `ps` on the machine of the run)               | all three rows                                                 | both rows                                                                    | nvl-t862           |
-| A bundle is one file: after rentals and admin the process has loaded no file of `node_modules`                                                 | all three rows                                                 | both rows                                                                    | nvl-t863           |
-| Without the data files of pdfkit beside the bundle                                                                                             | lazy rows: `/reports` 500, the rest 200; eager: no start       | the same                                                                     | nvl-t864           |
-| Without the `assets` folder of `leyyo-build assets` beside the bundle (since `@leyyo/core` 2.0.29x)                                            | no start in production: `leyyo.core.di.records.missing`        | has no such folder                                                           | nvl-t1112          |
-| A bundle made without `keepNames`                                                                                                              | `@Lazy()` and units: `/ping` 200, every area 500; eager: works | works; its log names the classes as esbuild renamed them (`PingController2`) | nvl-t865, nvl-t866 |
-| A bundle made without a list of `external` packages                                                                                            | builds (the list is empty)                                     | does not build: 9 errors, `Could not resolve "mqtt"` the first               | nvl-t867           |
-| A bundle made without the `createRequire` banner                                                                                               | starts, answers rentals; admin 500                             | stops at its start                                                           | nvl-t868           |
+| Fact                                                                                                                                           | Leyyo                                                                                                                    | NestJS                                                                       | Test               |
+| ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------- | ------------------ |
+| A fresh process answers rentals, billing or admin as its first request with 200, plain                                                         | all three rows                                                                                                           | both rows                                                                    | nvl-t855           |
+| The same from the one-file bundle                                                                                                              | all three rows                                                                                                           | both rows                                                                    | nvl-t856           |
+| After the waking request a lazy row holds the package of that area and no other of the twenty; an eager row all twenty                         | `@Lazy()` and units: 1; eager: 20                                                                                        | `LazyModuleLoader`: 1; eager: 20                                             | nvl-t857           |
+| Log lines written up to the first answer (`/ping`), at the defaults of production                                                              | 4 on every row                                                                                                           | 45 lazy, 65 eager (a line per module and per route)                          | nvl-t858           |
+| After the minute's traffic (300 requests) a lazy row holds luxon, nanoid and stripe, and no module is loaded after the first call of each area | `@Lazy()` and units                                                                                                      | `LazyModuleLoader`                                                           | nvl-t859           |
+| An eager row loads no module after its waking request                                                                                          | eager                                                                                                                    | eager                                                                        | nvl-t860           |
+| The heap after 300 requests stays under 1.5 times the heap after the first six                                                                 | all three rows                                                                                                           | both rows                                                                    | nvl-t861           |
+| The RSS after the waking request and 300 requests stays under 512 MB, plain and bundled (read by `ps` on the machine of the run)               | all three rows                                                                                                           | both rows                                                                    | nvl-t862           |
+| A bundle is one file: after rentals and admin the process has loaded no file of `node_modules`                                                 | all three rows                                                                                                           | both rows                                                                    | nvl-t863           |
+| Without the data files of pdfkit beside the bundle                                                                                             | lazy rows: `/reports` 500, the rest 200; eager: no start                                                                 | the same                                                                     | nvl-t864           |
+| Without the `assets` folder of `leyyo-build assets` beside the bundle (since `@leyyo/core` 2.0.29x)                                            | no start in production: `leyyo.core.di.records.missing`                                                                  | has no such folder                                                           | nvl-t1112          |
+| A bundle made without `keepNames`                                                                                                              | `@Lazy()` and units: `/ping` 200, every area 500; eager: works                                                           | works; its log names the classes as esbuild renamed them (`PingController2`) | nvl-t865, nvl-t866 |
+| A bundle made without a list of `external` packages                                                                                            | builds (the list is empty)                                                                                               | does not build: 9 errors, `Could not resolve "mqtt"` the first               | nvl-t867           |
+| A bundle made without the `createRequire` banner                                                                                               | `leyyo-build assets` refuses it, naming the banner (since `@leyyo/build` 2.0.75); run anyway: answers rentals, admin 500 | stops at its start                                                           | nvl-t868           |
 
 The messages:
 
@@ -173,8 +173,13 @@ driver (HTTP) has been selected. In order to use the default driver, please, ins
   Express's `require` of a built-in of Node.js. Leyyo starts and answers rentals; the first
   request to admin is answered with 500, `leyyo.http.lazy-load-failed`, caused by `Dynamic
 require of "..." is not supported`. NestJS fails earlier, at the start, with a message that
-  points the wrong way; Leyyo fails later, at the first request that needs a CommonJS package
-  with a `require` of a built-in, with the cause in the log.
+  points the wrong way. On Leyyo, since `@leyyo/build` 2.0.75, the `leyyo-build assets` step
+  that the README of `@leyyo/build` gives every bundle fails before anything starts: `assets not
+copied: main.mjs of .run-bannerless calls require of CommonJS packages with no require of its
+own`, with the banner as the fix (`--allow-dynamic-require "<reason>"` for a bundle whose only
+  such `require` is optional). A bundle started without that step starts, answers rentals and
+  answers the first request to admin with 500, `leyyo.http.lazy-load-failed`, caused by
+  `Dynamic require of "..." is not supported`.
 
 ## What each side writes
 
@@ -1402,8 +1407,9 @@ which side, and where one run makes the overlap, it says that too.
   nvl-t866).
 - **NestJS ahead: lines of application code.** 514 lines eager and 614 lazy, against 659, 660
   and 722 on Leyyo; the lazy row has more files (63 against 43).
-- **NestJS ahead: a missing banner shows at the start**, not at the first request that needs it
-  (nvl-t868), though with a message that names the wrong cause.
+- **Leyyo ahead: a missing banner fails the build** (`leyyo-build assets`, since `@leyyo/build`
+  2.0.75), naming the banner; NestJS stops at its start with a message that names the wrong cause
+  (nvl-t868).
 - **Leyyo ahead** on what is not time: no `external` list to keep (nvl-t867), 4 log lines up to
   the first answer against 45 and 65 (nvl-t858), a bundle script of 26 lines against 36, and
   bundles 1.1 to 1.5 MB smaller.
