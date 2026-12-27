@@ -531,6 +531,21 @@ run.
   (1.1 to 7.1 MB), the first `POST` against Express in all four cells (1.8 to 2.8 ms) and against
   Fastify in three (0.5 to 0.7 ms).
 
+## Left as it is, on purpose
+
+- **A resource is 150 lines against 94.** The 56 lines are the contract: four DTOs (the answer,
+  the new record, the id in the path, the change) and `@Input`, `@Output` and `@Throws` on each of
+  the five routes. They give the answer cast to its DTO, the API document and the typed client
+  (`workspaces/output-routes`, `workspaces/api-docs`, `workspaces/sdk`), which NestJS writes in
+  other files when it has them. At 200 routes the same holds: 6,076 lines against 3,928.
+- **`dist/` is 2.0 MB against 0.5.** Measured 2026-12-27 on the build of this topic: 1.20 MB of
+  JavaScript against 0.34 (a controller 6.4 KB against 3.3: the standard decorators that `tsc`
+  rewrites for Node.js, and the four DTOs a resource), 0.27 MB of source maps against 0.18, and
+  `leyyo.manifest.json`, 0.57 MB, which only the development tools read (the editor, `leyyo
+doctor`, `leyyo search`, the lint rules); nothing reads it at runtime. What a deployment carries
+  is `dist/` with `node_modules`: 10.8 MB on Leyyo against 38.7 MB on NestJS (see "What is
+  deployed"), and the bundles are 2.17 and 2.99 MB against 2.82 and 3.03 MB on Express.
+
 ## Not measured
 
 - **Other bundlers.** `nest build --builder webpack` and `--builder rspack --bundle-dependencies`
