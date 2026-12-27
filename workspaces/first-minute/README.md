@@ -1281,6 +1281,25 @@ answers 503 until the server is warm (the startup probe of lazy-curve); the comm
 - **Memory at 60 s:** the plain eager row holds 216 MB against 196 (10 % more), the lazy row 153
   against 143; bundled the lazy rows are equal (168 against 167 MB) and the eager row 205 against 189. The heaps are within 3 % plain and 8 % bundled.
 
+### One vCPU, 512 MB, on core 2.0.319 (2026-12-27)
+
+The 512 MB container again, only the rows the open questions were about (eager and `@Lazy()` /
+`LazyModuleLoader`, plain and bundled), from 19:48 to 20:50 local time (3,733 s) at a load average
+of 3.04 at the start: `--rows leyyo-eager,nest-eager,leyyo-lazy,nest-lazy --builds plain,bundled`.
+The results file is `results/first-minute-2026-12-27-linux-1cpu-512m.json`.
+
+- **The eager first calls are equal on one vCPU too.** The p99 of the first second, bundled, is
+  4.00 ms on Leyyo against 4.23 on NestJS; on 2026-12-24 a first call took 4.5 to 17.1 ms against
+  1.2 to 3.9. Plain, NestJS answers one request in the first second (it wakes at 960 ms), so there
+  is no p99 to set against Leyyo's 2.05 ms.
+- **Plain, Leyyo wakes earlier:** eager 739 to 817 ms against 876 to 911 (equal within the
+  ranges), `@Lazy()` 207 to 431 ms against 356 to 559 for `LazyModuleLoader` (23 to 46 %).
+- **Bundled, the lazy rows are equal within the ranges with NestJS in front:** the waking request
+  on rentals 252 against 223 ms, answering at 1 s 290 against 254; `/ping` 226 against 227. The
+  same small lead as on the developer machine (195 against 186 ms).
+- **Memory at 60 s:** plain eager 139 against 135 MB, lazy 111 against 104; bundled eager 159
+  against 150, lazy 134 against 132.
+
 ### What the numbers say
 
 Each sentence is a row of the tables of "On the developer machine"; the two runs on one vCPU are
