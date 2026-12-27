@@ -1,4 +1,4 @@
-import { Config, Field, Host, Port, Secret, Url } from '@leyyo/core';
+import { Config, Field, Secret } from '@leyyo/core';
 import { Matches } from '@leyyo/rule-validator';
 import { FQN } from './namespace.ts';
 
@@ -6,12 +6,10 @@ import { FQN } from './namespace.ts';
 @Config(FQN, { prefix: 'SHOP' })
 export class ShopConfig {
   /** `SHOP_HOST`: the address the server listens on. */
-  @Field('leyyo.core.PlainText')
-  @Host()
+  @Field('leyyo.core.Host')
   host = '127.0.0.1';
   /** `SHOP_PORT`: the port the server listens on (7261, free in the Docker catalog). */
-  @Field('leyyo.core.Integer')
-  @Port()
+  @Field('leyyo.core.Port')
   port = 7261;
   /** `SHOP_IS_PREVIEW`: whether the bikes of next season are listed. */
   @Field('boolean')
@@ -23,8 +21,7 @@ export class ShopConfig {
   @Field("'EUR' | 'TRY'")
   currency: 'EUR' | 'TRY' = 'EUR';
   /** `SHOP_SUPPLIER_URL`: the API of the supplier. */
-  @Field('leyyo.core.PlainText')
-  @Url()
+  @Field('leyyo.core.Url')
   supplierUrl!: string;
   /** `SHOP_CACHE_TTL_MS`: how long a price list is kept. */
   @Field('leyyo.core.Integer')

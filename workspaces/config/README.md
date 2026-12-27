@@ -130,8 +130,8 @@ a type and the type it is part of), and a class with an `@OnBootstrap()` method 
   "fix":"Fix each item; the next start names those left."}, "items":[
   {"name":"leyyo.core.ConfigLoadError","message":"Config could not be loaded","params":{"count":3, … the three keys …}, "items":[ … ]},
   {"name":"leyyo.core.DeveloperError","code":"leyyo.core.decorator.requires-class",
-   "message":"@leyyo.core.OnBootstrap can be used only in classes marked with @leyyo.core.Injectable: warm (src/several/price-list.ts:15) is in a class with no class decorator",
-   "params":{ … "fix":"Mark the class of warm (src/several/price-list.ts:15) with @leyyo.core.Injectable, or move the member to such a class."}},
+   "message":"@leyyo.core.OnBootstrap can be used only in classes marked with @leyyo.core.Injectable: PriceList.warm (src/several/price-list.ts:15) is in a class with no class decorator",
+   "params":{ … "fix":"Mark the class of PriceList.warm (src/several/price-list.ts:15) with @leyyo.core.Injectable, or move the member to such a class."}},
   {"name":"leyyo.core.DeveloperError","code":"leyyo.core.type.held-member",
    "message":"leyyo.core.Integer is part of number, so number | leyyo.core.Integer is number",
    "params":{"where":"PriceDto.cents","union":"number | leyyo.core.Integer","member":"leyyo.core.Integer","holder":"number",
@@ -175,7 +175,7 @@ zod              ERROR [ExceptionHandler] ZodError: [
 Leyyo            "message":"application start failed" … "error":{"name":"leyyo.core.ConfigLoadError","group":"developer",
                  "message":"Config could not be loaded","params":{"count":3,"hint":"The config is checked as a whole at start; …",
                  "fix":"Correct these keys (environment, .env or the config files); the fix of each says whether it may be left unset:
-                 SHOP_SUPPLIER_URL: required, not set (a value of leyyo.core.PlainText)
+                 SHOP_SUPPLIER_URL: required, not set (a value of leyyo.core.Url)
                  SHOP_DB_PASSWORD: required, not set (a value of leyyo.core.PlainText)
                  SHOP_SUPPLIER_KEY: required, not set (a value of leyyo.core.PlainText)"}, "items":[ … one ConfigValueError per key ]}
 ```
@@ -184,7 +184,7 @@ The wrong values, the sentence per key:
 
 | Given                         | Joi                                                                | class-validator (the constraints) | zod                                                     | Leyyo                                   | Test     |
 | ----------------------------- | ------------------------------------------------------------------ | --------------------------------- | ------------------------------------------------------- | --------------------------------------- | -------- |
-| `SHOP_PORT=abc`               | `"SHOP_PORT" must be a number`                                     | `max, min, isInt`                 | `Invalid input: expected number, received NaN`          | `must be a value of leyyo.core.Integer` | nvl-t447 |
+| `SHOP_PORT=abc`               | `"SHOP_PORT" must be a number`                                     | `max, min, isInt`                 | `Invalid input: expected number, received NaN`          | `must be a value of leyyo.core.Port`    | nvl-t447 |
 | `SHOP_CURRENCY=USD`           | `"SHOP_CURRENCY" must be one of [EUR, TRY]`                        | `isIn`                            | `Invalid option: expected one of "EUR"\|"TRY"`          | `must be one of 'EUR' \| 'TRY'`         | nvl-t448 |
 | `SHOP_SUPPLIER_URL=supplier`  | `"SHOP_SUPPLIER_URL" must be a valid uri`                          | `isUrl`                           | `Invalid URL`                                           | `Must be a URL`                         | nvl-t449 |
 | `SHOP_CACHE_TTL_MS=30s`       | `"SHOP_CACHE_TTL_MS" must be a number`                             | `isInt`                           | `Invalid input: expected number, received NaN`          | `must be a value of leyyo.core.Integer` | nvl-t455 |
@@ -309,15 +309,18 @@ params of an error, a crash, the diagnostic report) is measured in `workspaces/s
 
 Lines without blank lines and comments.
 
-| What                                                            | no schema          | Joi                                 | class-validator                                     | zod                                             | Leyyo                                      |
-| --------------------------------------------------------------- | ------------------ | ----------------------------------- | --------------------------------------------------- | ----------------------------------------------- | ------------------------------------------ |
-| the eight keys from `SHOP_PORT` to `SHOP_SUPPLIER_KEY`, checked | nothing, unchecked | 15 lines more in the module, 1 file | 49 lines, 2 files (`env.validation.ts`, the module) | 18 lines, 2 files (`env.schema.ts`, the module) | 27 lines of the section, 1 file            |
-| the namespace `shop` with six of them, parsed by hand           | 9 lines, 1 file    | the same 9                          | the same 9                                          | the same 9                                      | – (the section is the typed object)        |
-| one secret more, with its pattern                               | 1 line             | 2 lines in 2 files                  | 3 lines in 2 files                                  | 2 lines in 2 files                              | 4 lines in 1 file, one of them `@Secret()` |
-| the application of the row (the probes included)                | 93 lines, 5 files  | 108 lines, 5 files                  | 142 lines, 6 files                                  | 111 lines, 6 files                              | 150 lines, 7 files                         |
+| What                                                            | no schema          | Joi                                 | class-validator                                     | zod                                             | Leyyo                                                 |
+| --------------------------------------------------------------- | ------------------ | ----------------------------------- | --------------------------------------------------- | ----------------------------------------------- | ----------------------------------------------------- |
+| the eight keys from `SHOP_PORT` to `SHOP_SUPPLIER_KEY`, checked | nothing, unchecked | 15 lines more in the module, 1 file | 49 lines, 2 files (`env.validation.ts`, the module) | 18 lines, 2 files (`env.schema.ts`, the module) | 24 lines of the section, 1 file (27 up to 2026-12-27) |
+| the namespace `shop` with six of them, parsed by hand           | 9 lines, 1 file    | the same 9                          | the same 9                                          | the same 9                                      | – (the section is the typed object)                   |
+| one secret more, with its pattern                               | 1 line             | 2 lines in 2 files                  | 3 lines in 2 files                                  | 2 lines in 2 files                              | 4 lines in 1 file, one of them `@Secret()`            |
+| the application of the row (the probes included)                | 93 lines, 5 files  | 108 lines, 5 files                  | 142 lines, 6 files                                  | 111 lines, 6 files                              | 150 lines, 7 files                                    |
 
-A Leyyo field takes two to four lines (a decorator per line), a Joi or zod key one: the section is
-longer than the Joi and the zod schema. The Leyyo application is longer as a whole: a DTO for
+A Leyyo field takes one to three lines (a decorator per line), a Joi or zod key one: the section is
+longer than the Joi and the zod schema. Since `@leyyo/core` 2.0.319 (2026-12-27) a key with a
+format names it in its type, `@Field('leyyo.core.Port')`, one line where `@Field('leyyo.core.Integer')`
+and `@Port()` took two, and a wrong value names the format: `SHOP_PORT: must be a value of
+leyyo.core.Port` (nvl-t447, common-t2284). The Leyyo application is longer as a whole: a DTO for
 every answer and the files of `shop/` (the namespace, the guard, the server's start).
 
 ## Where NestJS is ahead or equal
@@ -353,7 +356,8 @@ every answer and the files of `shop/` (the namespace, the guard, the server's st
 - **A careless secret**: equal in kind. Each side has one step that nothing checks: the schema on
   NestJS (nvl-t457), `@Secret()` on Leyyo (nvl-t458).
 - **Lines**: the Joi and the zod schema are shorter than the Leyyo section (15 and 18 lines
-  against 27), and every NestJS application is shorter than the Leyyo one.
+  against 24, 27 before the format types of 2026-12-27), and every NestJS application is shorter
+  than the Leyyo one.
 
 ## Left as it is, on purpose
 

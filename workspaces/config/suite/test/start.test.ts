@@ -21,14 +21,14 @@ import {
 const CONFIG = [get('/probe/config')];
 
 const LEYYO_KEYS = [
-  'SHOP_SUPPLIER_URL: required, not set (a value of leyyo.core.PlainText)',
+  'SHOP_SUPPLIER_URL: required, not set (a value of leyyo.core.Url)',
   'SHOP_DB_PASSWORD: required, not set (a value of leyyo.core.PlainText)',
   'SHOP_SUPPLIER_KEY: required, not set (a value of leyyo.core.PlainText)',
 ];
 const HELD_MEMBER =
   'leyyo.core.Integer is part of number, so number | leyyo.core.Integer is number';
 const REQUIRES_CLASS =
-  '@leyyo.core.OnBootstrap can be used only in classes marked with @leyyo.core.Injectable: warm (src/several/price-list.ts:15) is in a class with no class decorator';
+  '@leyyo.core.OnBootstrap can be used only in classes marked with @leyyo.core.Injectable: PriceList.warm (src/several/price-list.ts:15) is in a class with no class decorator';
 
 describe('config checked at the start', () => {
   test(
@@ -72,11 +72,12 @@ describe('config checked at the start', () => {
       assert.equal(leyyoStartErrorOf(runs.leyyo)?.params?.count, 3);
       assert.deepEqual(leyyoKeysOf(runs.leyyo), LEYYO_KEYS);
       // What to do, per key: the three keys have no default, and no fix offers one.
-      for (const key of ['SHOP_SUPPLIER_URL', 'SHOP_DB_PASSWORD', 'SHOP_SUPPLIER_KEY']) {
-        assert.ok(
-          runs.leyyo.output.includes(`"fix":"Set ${key} to a value of leyyo.core.PlainText."`),
-          key,
-        );
+      for (const [key, type] of [
+        ['SHOP_SUPPLIER_URL', 'leyyo.core.Url'],
+        ['SHOP_DB_PASSWORD', 'leyyo.core.PlainText'],
+        ['SHOP_SUPPLIER_KEY', 'leyyo.core.PlainText'],
+      ] as const) {
+        assert.ok(runs.leyyo.output.includes(`"fix":"Set ${key} to a value of ${type}."`), key);
       }
       assert.doesNotMatch(runs.leyyo.output, /unset (them )?for (their|the field's) default/);
 
@@ -102,7 +103,7 @@ describe('config checked at the start', () => {
       );
       assert.equal(
         found.items[1]?.params?.fix,
-        'Mark the class of warm (src/several/price-list.ts:15) with @leyyo.core.Injectable, or move the member to such a class.',
+        'Mark the class of PriceList.warm (src/several/price-list.ts:15) with @leyyo.core.Injectable, or move the member to such a class.',
       );
       assert.deepEqual((found.items[0]?.params?.fix ?? '').split('\n').slice(1), LEYYO_KEYS);
       assert.equal(found.items[0]?.items?.length, 3);
@@ -166,12 +167,12 @@ describe('config checked at the start', () => {
           /"SHOP_PORT"\s+\],\s+"message": "Invalid input: expected number, received NaN"/,
         );
         assert.deepEqual(leyyoKeysOf(runs.leyyo), [
-          'SHOP_PORT: must be a value of leyyo.core.Integer',
+          'SHOP_PORT: must be a value of leyyo.core.Port',
         ]);
         // A key with a default: its fix says it may be left unset.
         assert.ok(
           runs.leyyo.output.includes(
-            `"fix":"Set SHOP_PORT to a value of leyyo.core.Integer, or leave it unset for the field's default."`,
+            `"fix":"Set SHOP_PORT to a value of leyyo.core.Port, or leave it unset for the field's default."`,
           ),
         );
       } finally {
