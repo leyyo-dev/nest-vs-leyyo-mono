@@ -85,6 +85,12 @@ the client that calls them (nvl-t147). Not counted, the same work on every row: 
 | NestJS | nothing                                | controller, two DTOs, answer types, two exceptions, module: 7 files, 92 lines                      | client, the types written again, module: 3 files, 66 lines                      | 10 files, 158 lines |
 | nestia | the SDK, generated: 9 files, 128 lines | controller, types, two exceptions, module: 5 files, 83 lines; `nestia.config.ts`: 1 file, 22 lines | nothing written                                                                 | 6 files, 105 lines  |
 
+On the same work nestia is further ahead, 94 lines against 147. `nestia.config.ts` lists the
+five states of this topic in 22 lines; one service writes one entry, 8 lines (the two imports of
+`@nestia/sdk` and `NestFactory`, its module, `input`, `output` and the export). The address of
+the stock service is 3 lines of the desk controller on nestia (`connection`, `host`), not
+counted, and 7 of `StockRemoteConfig` on Leyyo, counted; with them nestia writes 83 + 8 + 3.
+
 The contract of Leyyo is one class per file (five DTOs, two errors, the API, the entry of the
 package). `nestia.config.ts` here lists five states; one state is one entry of it.
 
@@ -286,8 +292,9 @@ reaches the caller with its name, message and params (nvl-t157, nvl-t158).
 ## Where NestJS is ahead or equal
 
 - **Least code: nestia.** 6 files and 105 lines written, no client code at all; Leyyo writes 13
-  files and 147 lines, the documented NestJS row 10 files and 158 lines (nvl-t147). Leyyo has
-  the most files.
+  files and 147 lines, the documented NestJS row 10 files and 158 lines (nvl-t147). On the same
+  work, one entry of `nestia.config.ts` and the address of the service counted on both sides,
+  nestia writes 94. Leyyo has the most files.
 - **Equal at compile time: nestia and Leyyo.** Both stop the unchanged client on a renamed
   answer field and on a field made required, with the same TypeScript errors (nvl-t152,
   nvl-t154).
