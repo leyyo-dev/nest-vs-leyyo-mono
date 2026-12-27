@@ -66,6 +66,10 @@ Lines are code lines: no blank lines, no comments, as Prettier lays them out.
 - A Leyyo DTO is longer by its `@Fqn` line (a class that reaches the wire without one is a
   developer warning, `leyyo.core.fqn.missing`); a NestJS answer DTO needs `@Exclude()` on the
   class and `@Expose()` on each field to be a whitelist.
+- Of the 79 lines of the Leyyo base, 3 are `@Throws(NotFoundError)`: the contract and the
+  OpenAPI document name the 404 of `GET`, `PATCH` and `DELETE /:id`. The mixin says nothing of it;
+  on NestJS that is an `@ApiNotFoundResponse()` of `@nestjs/swagger` per route. Without them, on
+  the same work, the base is 76 lines against 70.
 - The base of the community rows is the package's service contract (`CrudService`, eight
   methods) over the in-memory store: what `@nestjsx/crud-typeorm` is for a TypeORM repository. With
   TypeORM that file is not written.
