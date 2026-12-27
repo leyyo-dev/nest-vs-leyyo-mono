@@ -400,6 +400,14 @@ nvl-t154, nvl-t155).
   (nvl-t371, nvl-t372).
 - A renamed field is not silent (nvl-t376), and a new field is said once in the log (nvl-t374).
 
+## Left as it is, on purpose
+
+- **A renamed field is a 502 whose detail stays in the log outside `development`**, as in the
+  contract topic (decided by the user, after CWE-209); nestia's 500 names it to the caller.
+- **The 16 lines of interfaces next to the DTO classes** are for `no-unsafe-class-instance-assignment`
+  of `strictTypeChecked`, which this repository lints with; an application made by `leyyo new`
+  lints with `recommendedTypeChecked` and does not need them (see the contract topic).
+
 ## Not measured
 
 - A shared library whose client maps the `AxiosError` back to its exception classes, and one

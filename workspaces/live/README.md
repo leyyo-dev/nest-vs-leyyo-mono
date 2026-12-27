@@ -221,6 +221,16 @@ READMEs write it, fails the repository's lint:
 `@typescript-eslint/no-unsafe-class-instance-assignment` ("This object literal is used where an
 instance of class `OrderDto` is expected"). The handlers of this application return interfaces.
 
+## Left as it is, on purpose
+
+- **An unfilled placeholder of an error's text shows as `{{orderNo}}`** (the user's rule of
+  2026-12-24, common-t2114): a sentence with a hole that is visible is found and fixed, one that
+  reads `Order  was cancelled` is not. A text given params drops a param without a value since
+  `@leyyo/common-i18n` 2.0.62.
+- **The hub transport carries a change to every process of the service** (19 lines): a level or
+  a config value changed through one process holds on all of them. The NestJS rows change the
+  process that was called; without the transport the sample is 268 lines against 206.
+
 ## Not measured
 
 - A real config server, text server or central application; `@leyyo/app-config-client`.

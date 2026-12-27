@@ -314,6 +314,11 @@ reaches the caller with its name, message and params (nvl-t157, nvl-t158).
 
 ## Left as it is, on purpose
 
+- **A renamed answer field is a 502 whose detail stays in the log outside `development`**
+  (decided by the user, after CWE-209: an internal name is no business of the caller). In
+  `development` the answer carries it as `chain` since `@leyyo/core` 2.0.305; nestia's 500 names
+  the field to every caller (nvl-t153, nvl-t1135).
+
 Decided 2026-12-26 (nvl-1020, by the session that works the nvl items):
 
 - **A plain object where a DTO class is named.** The DTO classes of a Leyyo contract are shapes:

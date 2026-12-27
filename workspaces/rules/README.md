@@ -395,6 +395,15 @@ its two routes with their DTOs (nvl-t135). Up to 2.0.109 the three had `"routes"
   options instead of a base class (nvl-t133); it also gives filtering, sorting, paging and bulk
   create over a query string, which neither hand-written base has and which were not measured.
 
+## Left as it is, on purpose
+
+- **Every DTO names itself with `@Fqn`.** The name is what the wire, the API document and the
+  client know the class by, so a class that reaches the wire without one is a developer warning
+  (`leyyo.core.fqn.missing`). That is one line per DTO, most of the 3 lines per entity and of the
+  6 lines of the base (76 against 70 on the same work).
+- **The base declares the 404 of its routes** (`@Throws(NotFoundError)`, 3 lines): the contract
+  and the API document name it, where the mixin says nothing of it.
+
 ## Not measured
 
 - `@nestjsx/crud` beyond what fails: output, 404, one different rule.
