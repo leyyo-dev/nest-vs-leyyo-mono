@@ -148,15 +148,17 @@ rows differ only in what the seven losers are told.
 ## Code counted
 
 Lines without blank lines and comments. "The application" is everything the row runs from its
-`src/` (the Leyyo rows include `shop/`, 28 lines for the server and its port; the NestJS rows call
-the shared `bootstrap` of `workspaces/shared`, 17 lines, not counted; the Prisma rows include
+`src/` (the Leyyo rows include `shop/`, 15 lines: the server, the guard, the namespace; the NestJS
+rows call the shared `bootstrap` of `workspaces/shared`, not counted, which a NestJS `main.ts`
+writes in 5 more lines: `NestFactory.create`, the `ValidationPipe`, the shutdown hooks, `listen`
+and their imports; the Prisma rows include
 `prisma/schema.prisma`, 18 lines, and not the generated client).
 
 | Row                    | The application    | For the conflict                                                                                   |
 | ---------------------- | ------------------ | -------------------------------------------------------------------------------------------------- |
-| Leyyo, plain           | 8 files, 125 lines | nothing                                                                                            |
-| Leyyo, README's catch  | 11 files, 163      | 3 files, 38 lines: the service with the catch (29), `FieldTakenError` (4), the column table (5)    |
-| Leyyo, one mapper      | 11 files, 145      | 3 files, 20 lines: the mapper (10), `FieldTakenError` (4), the column table (5), its import (1)    |
+| Leyyo, plain           | 8 files, 112 lines | nothing                                                                                            |
+| Leyyo, README's catch  | 11 files, 150      | 3 files, 38 lines: the service with the catch (29), `FieldTakenError` (4), the column table (5)    |
+| Leyyo, one mapper      | 11 files, 132      | 3 files, 20 lines: the mapper (10), `FieldTakenError` (4), the column table (5), its import (1)    |
 | NestJS, TypeORM        | 8 files, 106 lines | nothing                                                                                            |
 | NestJS, TypeORM filter | 10 files, 136      | 2 files, 30 lines: the filter (21), the column table (5), registering it in the entry point (4)    |
 | NestJS, Prisma         | 9 files, 99 lines  | nothing                                                                                            |
@@ -170,8 +172,11 @@ The Leyyo repository writes its two statements as SQL (24 lines); TypeORM and Pr
 - **Equal since 2026-12-26: nothing of the schema on the wire by default.** Neither the default
   500 of NestJS nor the default 409 of Leyyo names a constraint, table, column or connection
   (nvl-t302, nvl-t305, nvl-t307); Leyyo's still tells the caller the key is taken, with 409.
-- **Ahead: less code for the application.** The NestJS rows are 106 and 99 lines against 125: an
-  ORM writes the statements.
+- **About equal: the code of the application.** 112 lines against 106 and 99 as written; with the
+  5 lines of a NestJS `main.ts`, 112 against 111 and 104. The Leyyo repository writes its two
+  statements as SQL (24 lines), where an ORM writes them and the NestJS rows write an entity (15)
+  or a schema (18). Before `@leyyo/server` 2.0.112 read the port itself, the Leyyo rows were 13
+  lines longer (125).
 - **Equal: the handled answer.** With a filter both ORMs answer 409 with the field, for the
   insert, the second column, the composite key, the race and the update, like the two Leyyo rows
   with their own code (nvl-t306, nvl-t308, nvl-t313 to nvl-t317).
@@ -192,6 +197,17 @@ The Leyyo repository writes its two statements as SQL (24 lines); TypeORM and Pr
 2. `fields` in the params (for the service and its log) are columns, not DTO properties
    (`card_no` for `cardNo`).
 3. Nothing is logged for the conflict at the default level (nvl-t309).
+
+## Left as it is, on purpose
+
+- **No line for a refused call at the default level.** A 409 is an answer the caller gets, not a
+  fault of the service, so Leyyo writes nothing for it at `info` (a decision of 2026-12-23);
+  `LOG_LEVEL=debug` writes the statement and the refused call with its cause (nvl-t312). The ERROR
+  line of NestJS is there for every unhandled conflict, and with TypeORM it holds the request's
+  personal data (nvl-t310).
+- **The statements are SQL.** `@leyyo/sql` runs statements and maps a duplicate key to
+  `SqlDuplicateError`; an ORM is another package, so the plain rows write their two statements
+  (24 lines) where TypeORM and Prisma write an entity or a schema.
 
 ## Not measured
 
