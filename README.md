@@ -3094,8 +3094,9 @@ from 2026-12-25 on; a table measured before names its own conditions and is re-m
 when its topic is next run.
 
 1. **One machine, quiet.** Nothing else of this repository or another one runs (no other test
-   run, build, soak or agent); the 1-minute load average before the start is below 2 on the
-   developer machine, and the run states it. The published figures are taken on Linux x64; a
+   run, build, soak or agent); the 1-minute load average before the start is below 4 on the
+   developer machine (16 cores, 12 of them performance cores, so at least 8 of those stay free;
+   below 2 until 2026-12-27), and the run states it. The published figures are taken on Linux x64; a
    figure of the developer machine (darwin arm64) says so next to it.
 2. **One Node.js and one lock for both sides.** The run names the Node.js version and the
    versions of the packages it measured, from the lock of the commit it ran on.
