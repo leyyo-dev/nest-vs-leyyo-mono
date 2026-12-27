@@ -817,6 +817,28 @@ the worker (`NestFactory.createApplicationContext`), which is not measured. Leyy
 its own container and injects (`inject(AdminService)`), and carries the context of the call, the
 config and errors across.
 
+## Measured again alone (2026-12-27)
+
+`node workspaces/lazy-curve/commands/curve.cjs`, 20 runs per row in alternating order, from 16:04
+to 16:33 at a load average of 1.64 at the start (darwin arm64, Node.js 24.22.1; `@leyyo/core`
+2.0.319, `@leyyo/server` 2.0.167, `@nestjs/core` 12.7.6); every run in
+`results/curve-2026-12-27.json`. Medians with the lowest and the highest, against the rows of
+2026-12-12 that were still NestJS's:
+
+| Row                 | Measure                                | Leyyo               | NestJS                                   | Now                                              |
+| ------------------- | -------------------------------------- | ------------------- | ---------------------------------------- | ------------------------------------------------ |
+| Eager, steps        | the twenty first calls, summed         | 66 ms (65–70)       | 38 ms (35–40)                            | NestJS ahead, as before (61 against 38)          |
+| Eager, jobs         | first run of payouts                   | 1.7 ms (1.6–2.2)    | 0.0 ms (0.0–0.1)                         | NestJS ahead, as before (1.8 against 0.0)        |
+| Eager, jobs         | first run of daily-report              | 4.0 ms (3.8–4.3)    | 3.8 ms (3.6–4.7)                         | equal (was 4.5 against 3.7)                      |
+| A worker per export | first run of reminders                 | 17.7 ms (15.3–22.9) | 12.9 ms (12.4–13.9)                      | NestJS ahead (was 15.1 against 12.3)             |
+| A worker per export | first runs of payouts and daily-report | 28.0 and 27.5 ms    | 25.9 and 25.1 ms (Piscina 25.9 and 25.0) | equal (was 26.5 against 24.4, 26.1 against 24.5) |
+| Units, areas        | RSS after a day                        | 164 MB (161–171)    | 152 MB (148–165)                         | equal (was 166 against 150)                      |
+| A worker per export | RSS after a week                       | 191 MB (184–198)    | 177 and 180 MB                           | equal (was 258 against 240 and 242)              |
+
+Leyyo stays ahead where it was: the first 200 of `/ping` (356 against 421 ms eager, 157 against
+204 and 207 ms with workers), the modules at start (1,952 against 2,582 eager, 665 against 1,343
+on units after an hour) and the RSS of the eager row after a week (213 against 229 MB).
+
 ## Not measured
 
 - **Real time.** The clock is compressed: no real time passes between the simulated minutes, so
