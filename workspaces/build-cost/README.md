@@ -407,7 +407,11 @@ leyyo.core.Integer?`, nvl-t980).
   before it; the Leyyo script has five steps, and a build that calls the compiler without
   `leyyo gen` can lose a lazy route without a word (nvl-t981).
 - **The code of an area: NestJS writes less**, 6 files and 96 lines against 9 files and 174
-  (nvl-t969).
+  (nvl-t969). 14 of Leyyo's lines are work the NestJS area does not do: the list is paged
+  (`limit`, `offset`, `total`; the query file, its imports and the cut, 11 lines), where
+  `findAll` answers every bike, and the three routes that may not find the bike declare their 404
+  (`@Throws`, 3 lines). On the same work it is 160 lines against 96; the rest is the contract
+  (recounted 2026-12-27, nvl-1062).
 - **The emitted JavaScript: NestJS is smaller**, less than a third of the bytes for the same
   routes (nvl-t971); in the measured run 157 kB against 728 kB at 20 areas and 1,563 kB against
   7,198 kB at 200, about a fifth. `dist` in all is about a quarter.
@@ -449,6 +453,17 @@ against 1.11 s, a row that leaves out `leyyo gen` and the manifest (see "Reading
 5. `leyyo gen` with nothing changed takes as long as with its records deleted (0.80 s and 0.81 s
    at 20 areas, 1.88 s and 1.88 s at 200), and `leyyo gen --check` the same: it has no cache of
    what it read. It is paid by every build and every `npm run check`.
+
+## Left as it is, on purpose
+
+- **An area is a contract and a controller.** `leyyo generate resource` writes the routes twice:
+  `<name>.api.ts` declares them with their inputs, outputs and errors and is what a client or
+  another service imports (see the sdk topic), and the controller serves them. NestJS's
+  controller is the only place of its routes, so it has no contract to share; that is the larger
+  part of the 160 lines against 96.
+- **More emitted JavaScript per area.** The DTOs and the contract are classes with decorators,
+  which the build keeps; they are what the API document, the checks of the input and the client
+  read at runtime.
 
 ## Not measured
 
